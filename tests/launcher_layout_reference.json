@@ -38546,9 +38546,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 666.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 666.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -38586,7 +38592,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 671.5,
     "glyph_h": 31,
@@ -38594,6 +38600,17 @@
     "h": 31,
     "baseline": 695.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 671.5,
+    "glyph_h": 31,
+    "top": 671.5,
+    "h": 31,
+    "baseline": 695.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -38692,7 +38709,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 660,
     "glyph_h": 24,
     "top": 658,
@@ -39043,14 +39060,20 @@
     "w": 153.953,
     "h": 90
    },
+   "unvisited visited": {
+    "x": 573.943,
+    "y": 743,
+    "w": 156.158,
+    "h": 90
+   },
    "unvisited dungeons": {
-    "x": 573.953,
+    "x": 742.102,
     "y": 743,
     "w": 209.953,
     "h": 90
    },
    "unvisited hidden": {
-    "x": 795.906,
+    "x": 964.049,
     "y": 743,
     "w": 166.313,
     "h": 90
@@ -39088,8 +39111,19 @@
     "width": 105.953,
     "lines": 1
    },
+   "unvisited visited text": {
+    "x": 597.943,
+    "w": 108.158,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.305,
+    "h": 41.391,
+    "baseline": 800.305,
+    "width": 108.158,
+    "lines": 1
+   },
    "unvisited dungeons text": {
-    "x": 597.953,
+    "x": 766.102,
     "w": 161.953,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -39100,7 +39134,7 @@
     "lines": 1
    },
    "unvisited hidden text": {
-    "x": 819.906,
+    "x": 988.049,
     "w": 118.313,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -39362,14 +39396,20 @@
     "w": 153.953,
     "h": 90
    },
+   "unvisited visited": {
+    "x": 573.943,
+    "y": 743,
+    "w": 156.158,
+    "h": 90
+   },
    "unvisited dungeons": {
-    "x": 573.953,
+    "x": 742.102,
     "y": 743,
     "w": 209.953,
     "h": 90
    },
    "unvisited hidden": {
-    "x": 795.906,
+    "x": 964.049,
     "y": 743,
     "w": 166.313,
     "h": 90
@@ -39407,8 +39447,19 @@
     "width": 105.953,
     "lines": 1
    },
+   "unvisited visited text": {
+    "x": 597.943,
+    "w": 108.158,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.305,
+    "h": 41.391,
+    "baseline": 800.305,
+    "width": 108.158,
+    "lines": 1
+   },
    "unvisited dungeons text": {
-    "x": 597.953,
+    "x": 766.102,
     "w": 161.953,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -39419,7 +39470,7 @@
     "lines": 1
    },
    "unvisited hidden text": {
-    "x": 819.906,
+    "x": 988.049,
     "w": 118.313,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -40136,9 +40187,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 708.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 708.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -40176,7 +40233,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 713.5,
     "glyph_h": 31,
@@ -40184,6 +40241,17 @@
     "h": 31,
     "baseline": 737.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 713.5,
+    "glyph_h": 31,
+    "top": 713.5,
+    "h": 31,
+    "baseline": 737.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -40282,7 +40350,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 688,
     "glyph_h": 24,
     "top": 686,
@@ -40492,9 +40560,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 708.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 708.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -40532,7 +40606,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 713.5,
     "glyph_h": 31,
@@ -40540,6 +40614,17 @@
     "h": 31,
     "baseline": 737.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 713.5,
+    "glyph_h": 31,
+    "top": 713.5,
+    "h": 31,
+    "baseline": 737.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -40638,7 +40723,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 688,
     "glyph_h": 24,
     "top": 686,
@@ -41520,9 +41605,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 666.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 666.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -41560,7 +41651,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 671.5,
     "glyph_h": 31,
@@ -41568,6 +41659,17 @@
     "h": 31,
     "baseline": 695.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 671.5,
+    "glyph_h": 31,
+    "top": 671.5,
+    "h": 31,
+    "baseline": 695.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -41666,7 +41768,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 660,
     "glyph_h": 24,
     "top": 658,
@@ -42001,9 +42103,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 666.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 666.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -42041,7 +42149,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 671.5,
     "glyph_h": 31,
@@ -42049,6 +42157,17 @@
     "h": 31,
     "baseline": 695.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 671.5,
+    "glyph_h": 31,
+    "top": 671.5,
+    "h": 31,
+    "baseline": 695.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -42147,7 +42266,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 660,
     "glyph_h": 24,
     "top": 658,
@@ -42351,14 +42470,20 @@
     "w": 153.953,
     "h": 90
    },
+   "unvisited visited": {
+    "x": 573.943,
+    "y": 743,
+    "w": 156.158,
+    "h": 90
+   },
    "unvisited dungeons": {
-    "x": 573.953,
+    "x": 742.102,
     "y": 743,
     "w": 209.953,
     "h": 90
    },
    "unvisited hidden": {
-    "x": 795.906,
+    "x": 964.049,
     "y": 743,
     "w": 166.313,
     "h": 90
@@ -42396,8 +42521,19 @@
     "width": 105.953,
     "lines": 1
    },
+   "unvisited visited text": {
+    "x": 597.943,
+    "w": 108.158,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.305,
+    "h": 41.391,
+    "baseline": 800.305,
+    "width": 108.158,
+    "lines": 1
+   },
    "unvisited dungeons text": {
-    "x": 597.953,
+    "x": 766.102,
     "w": 161.953,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -42408,7 +42544,7 @@
     "lines": 1
    },
    "unvisited hidden text": {
-    "x": 819.906,
+    "x": 988.049,
     "w": 118.313,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -42472,13 +42608,13 @@
    },
    "help text": {
     "x": 64,
-    "w": 807.594,
+    "w": 840.708,
     "glyph_top": 74,
     "glyph_h": 36,
     "top": 69,
     "h": 47,
     "baseline": 103,
-    "width": 807.594,
+    "width": 840.708,
     "lines": 1
    }
   },
@@ -42670,14 +42806,20 @@
     "w": 153.953,
     "h": 90
    },
+   "unvisited visited": {
+    "x": 573.943,
+    "y": 743,
+    "w": 156.158,
+    "h": 90
+   },
    "unvisited dungeons": {
-    "x": 573.953,
+    "x": 742.102,
     "y": 743,
     "w": 209.953,
     "h": 90
    },
    "unvisited hidden": {
-    "x": 795.906,
+    "x": 964.049,
     "y": 743,
     "w": 166.313,
     "h": 90
@@ -42715,8 +42857,19 @@
     "width": 105.953,
     "lines": 1
    },
+   "unvisited visited text": {
+    "x": 597.943,
+    "w": 108.158,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.305,
+    "h": 41.391,
+    "baseline": 800.305,
+    "width": 108.158,
+    "lines": 1
+   },
    "unvisited dungeons text": {
-    "x": 597.953,
+    "x": 766.102,
     "w": 161.953,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -42727,7 +42880,7 @@
     "lines": 1
    },
    "unvisited hidden text": {
-    "x": 819.906,
+    "x": 988.049,
     "w": 118.313,
     "glyph_top": 765.297,
     "glyph_h": 45,
@@ -42791,13 +42944,13 @@
    },
    "help text": {
     "x": 64,
-    "w": 807.594,
+    "w": 840.708,
     "glyph_top": 74,
     "glyph_h": 36,
     "top": 69,
     "h": 47,
     "baseline": 103,
-    "width": 807.594,
+    "width": 840.708,
     "lines": 1
    },
    "hint 0": {
@@ -43120,9 +43273,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 708.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 708.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -43160,7 +43319,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 713.5,
     "glyph_h": 31,
@@ -43168,6 +43327,17 @@
     "h": 31,
     "baseline": 737.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 713.5,
+    "glyph_h": 31,
+    "top": 713.5,
+    "h": 31,
+    "baseline": 737.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -43266,7 +43436,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 688,
     "glyph_h": 24,
     "top": 686,
@@ -43487,9 +43657,15 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
+    "x": 1307.702,
     "y": 708.5,
     "w": 107.578,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1423.273,
+    "y": 708.5,
+    "w": 109.11,
     "h": 41
    },
    "unvisited dungeons": {
@@ -43527,7 +43703,7 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 1324.702,
     "w": 73.578,
     "glyph_top": 713.5,
     "glyph_h": 31,
@@ -43535,6 +43711,17 @@
     "h": 31,
     "baseline": 737.5,
     "width": 73.578,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1440.273,
+    "w": 75.11,
+    "glyph_top": 713.5,
+    "glyph_h": 31,
+    "top": 713.5,
+    "h": 31,
+    "baseline": 737.5,
+    "width": 75.11,
     "lines": 1
    },
    "unvisited dungeons text": {
@@ -43633,7 +43820,7 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
+    "w": 286.296,
     "glyph_top": 688,
     "glyph_h": 24,
     "top": 686,

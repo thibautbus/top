@@ -588,7 +588,7 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
             const OraclesUiOptionLayout *options = size_options[i];
             wrapped(draw, st->row_text, &l.size_explanations[n], oracles_ui_rgba(NOTE, opacity));
             text(draw, st->row_note, &l.size_notes[n], t.size_notes[n], oracles_ui_rgba(NOTE_ITALIC, opacity));
-            for (int c = 0; c < (r == ORACLES_DISPLAY_UNVISITED ? 3 : 2); c++)
+            for (int c = 0; c < (r == ORACLES_DISPLAY_UNVISITED ? ORACLES_DISPLAY_UNVISITED_CHOICES : 2); c++)
                 option(draw, st, lk, &options[c], 0, names[c], NULL, c == values[n], r == row, accent, CHOICE_OFF, opacity);
         }
         return;
@@ -751,7 +751,7 @@ int oracles_ui_display_hit(const OraclesHomeNav *nav, float x, float y, int *opt
         for (int c = 0; c < 2; c++) if (inside(&l.colour[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_COLOUR; }
         for (int c = 0; t.far_size && c < 2; c++) if (inside(&l.far_size[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_FAR_SIZE; }
         for (int c = 0; c < 2; c++) if (inside(&l.menus[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_MENUS; }
-        for (int c = 0; c < 3; c++) if (inside(&l.unvisited[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_UNVISITED; }
+        for (int c = 0; c < ORACLES_DISPLAY_UNVISITED_CHOICES; c++) if (inside(&l.unvisited[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_UNVISITED; }
         if (inside(&l.filter_prev, x, y)) { *option = 0; return ORACLES_DISPLAY_FILTER; }
         if (inside(&l.filter_next, x, y)) { *option = 1; return ORACLES_DISPLAY_FILTER; }
         const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,

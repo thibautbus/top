@@ -241,7 +241,7 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
             OraclesUiLine *const notes_out[1] = { &out->size_notes[n] };
             y += DISPLAY_ROW_GAP;
             y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[row], left, t->size_explanations[n], ADVANCED_EXPLANATION_H, notes,
-                                        t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL, row == ORACLES_DISPLAY_UNVISITED ? 3 : 2, &out->labels[row],
+                                        t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL, row == ORACLES_DISPLAY_UNVISITED ? ORACLES_DISPLAY_UNVISITED_CHOICES : 2, &out->labels[row],
                                         &out->size_explanations[n], notes_out,
                                         size_options[i], &out->rows[row]);
         }
@@ -501,7 +501,7 @@ static void display_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *
         if (t->far_size)
             y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_FAR_SIZE, oracles_display_far_size_choices, NULL, NULL, 2, out->far_size, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_MENUS, oracles_display_menus_choices, NULL, NULL, 2, out->menus, out) + DISPLAY_ROW_GAP_4_3;
-        oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_UNVISITED, oracles_display_unvisited_choices, NULL, NULL, 3, out->unvisited, out);
+        oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_UNVISITED, oracles_display_unvisited_choices, NULL, NULL, ORACLES_DISPLAY_UNVISITED_CHOICES, out->unvisited, out);
     } else if (t->advanced) {
         const char *workers[3];
         for (int i = 0; i < 3; i++) workers[i] = t->workers_names[i];
@@ -637,7 +637,7 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
         "Accurate: the reference. Fast: lighter.", "Rooms scroll into one another, swimming too.", VSYNC_SHORT, "Two fill the view faster, on one more core.",
         "Sharp: exact pixels. Fill: the whole screen.", "Smooth: diagonal walks glide.", "Keeps the picture clear of hidden screen edges.", NULL, NULL,
         NULL, NULL, "Scaling, filter, margin, colors, menus and scenes.", "Large: menus and scenes at their largest scale.",
-        "Fitted: a Far made for this screen.", "Dungeons: Link's room alone. Hidden: unentered dark too.", NULL,
+        "Fitted: a Far made for this screen.", "Visited: unentered dark. Dungeons: one room. Hidden: both.", NULL,
         "Bar color: the bar's own color. Neutral: light gray.",
     };
     const unsigned row = nav->row < ORACLES_DISPLAY_ROWS ? nav->row : ORACLES_DISPLAY_PROFILE;

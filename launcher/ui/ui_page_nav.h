@@ -274,7 +274,7 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PICTURE,       /* the link to Display › Picture, its settings summed up beside it */
     ORACLES_DISPLAY_MENUS,         /* Display › Picture's Menus & scenes: View or Large */
     ORACLES_DISPLAY_FAR_SIZE,      /* its Far size: Fitted or Fixed, where it changes something */
-    ORACLES_DISPLAY_UNVISITED,     /* its Unvisited rooms, the last: Shown, Dungeons or Hidden */
+    ORACLES_DISPLAY_UNVISITED,     /* its Unvisited rooms, the last: Shown, Visited, Dungeons or Hidden */
     ORACLES_DISPLAY_FILTER,        /* its Filter, after Scaling: one of ORACLES_DISPLAY_FILTERS, stepped */
     ORACLES_DISPLAY_PANELS,        /* Display's Panels, after HUD while it is on Floating: Bar color or Neutral */
     ORACLES_DISPLAY_ROWS
@@ -420,23 +420,25 @@ const char *oracles_display_colour_explanation(const OraclesHomeNav *nav, int fo
  * size fills badly or kept at its own, a row only where far is fitted to the screen (oracles_display_far_size_shown:
  * aspect=auto, 1280x960 or 1240x1080); Menus & scenes, "View" or "Large" (menus=view|large, Large Android's default),
  * the game's menus, map, cutscenes and file screen framed at the view's scale or shown alone at their own largest one;
- * Unvisited rooms, "Shown", "Dungeons" or "Hidden" (unvisited_rooms=shown|dungeons|hidden, Dungeons the default), every
- * room around Link drawn, in a dungeon the room he is in alone, or that and elsewhere the rooms he never entered dark.  The three apply in Enhanced, as the HUD does (the profile chosen, from the pause the running game's):
+ * Unvisited rooms, "Shown", "Visited", "Dungeons" or "Hidden" (unvisited_rooms=shown|visited|dungeons|hidden, Dungeons the
+ * default), every room around Link drawn, the rooms he never entered dark everywhere, in a dungeon the room he is in
+ * alone, or that and elsewhere the rooms he never entered dark.  The three apply in Enhanced, as the HUD does (the profile chosen, from the pause the running game's):
  * dimmed and inert elsewhere, "Enhanced only.".  From the pause Menus & scenes applies at once and Unvisited rooms when
  * the game resumes ("Applies when the game resumes."); Far size, which changes the view, is dimmed there, and Unvisited
  * rooms where --unvisited-rooms gave it for the run.  A row's note, under its explanation (16:9) or on the help's note
  * line (4:3): those reasons, else Far size's sizes on this screen, "Here Fitted is 426x320 at 3x; Fixed is 480x360 at
  * 2x."; empty for none.  Picture's summary: the scaling, the margin and the colors, "Sharp · No margin · Color off", then
  * the extras that apply and differ from the platform's default, " · Far fixed", " · Large menus" (" · View menus" on
- * Android) and " · Rooms shown" or " · Rooms hidden", named while they hold on the line (twelve characters in the 16:9 layout, 23 in 4:3's),
+ * Android) and " · Rooms shown", " · Rooms visited" or " · Rooms hidden", named while they hold on the line (thirteen characters in the 16:9 layout, 23 in 4:3's),
  * else counted, " · 2 more". */
 int oracles_display_far_size_shown(const OraclesHomeNav *nav);
 void oracles_display_picture_summary(const OraclesHomeNav *nav, char *out, size_t capacity);
 extern const char *const oracles_display_menus_choices[2];
 extern const char *const oracles_display_far_size_choices[2];
-extern const char *const oracles_display_unvisited_choices[3];
+#define ORACLES_DISPLAY_UNVISITED_CHOICES 4
+extern const char *const oracles_display_unvisited_choices[ORACLES_DISPLAY_UNVISITED_CHOICES];
 /* Unvisited rooms' choice, by its place in the row, and nav->display.unvisited's value (settings.txt's: 0 shown, 1 hidden,
- * 2 dungeons), each of the other. */
+ * 2 dungeons, 3 visited), each of the other. */
 int oracles_display_unvisited_value(int choice);
 int oracles_display_unvisited_choice(int value);
 int oracles_display_size_row_live(const OraclesHomeNav *nav, unsigned row);

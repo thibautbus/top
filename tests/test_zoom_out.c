@@ -1995,6 +1995,51 @@ static unsigned veil_step(OraclesEnhancedView *v, uint8_t room)
     return veil;
 }
 
+/* Visited: the rooms never entered kept dark everywhere, a dungeon's as the rooms outside, read from the game's flags
+ * (the dungeon's page), never the room in play alone; a room of the dungeon visited since fades in, as outside.
+ * Dungeons and Hidden keep the room in play alone there, visited or not, as before. */
+static void unvisited_visited(void)
+{
+    rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_start(&r));
+    OraclesEnhancedView *v = r.guest ? oracles_enhanced_view_start(r.core, r.guest, NULL, 0) : NULL;
+    CHECK(v != NULL);
+    if (!v) { rig_stop(&r); return; }
+    uint8_t *w0 = oracles_guest_wram_writable(r.guest, 0);
+    #define FLAGS(group, room) w0[ev_room_flags_address(v, (group), (room)) - 0xc000u]
+    const uint8_t visited = oracles_guest_tables_ages.roomflag_visited;
+    /* In a dungeon's large room, 4:10, its neighbour 4:11 visited, 4:12 never entered. */
+    v->observation.large_grid = 1;
+    v->observation.group = 4; v->observation.room = 0x10;
+    v->observer.ref_group = 4; v->observer.ref_room = 0x10;
+    FLAGS(4, 0x10) = visited; FLAGS(4, 0x11) = visited; FLAGS(4, 0x12) = 0;
+    for (int mode = ORACLES_ENHANCED_UNVISITED_HIDDEN; mode <= ORACLES_ENHANCED_UNVISITED_DUNGEONS; mode++) {
+        oracles_enhanced_view_set_unvisited_hidden(v, mode);
+        CHECK(oracles_enhanced_view_unvisited_hidden(v) == mode && oracles_enhanced_view_room_only(v));
+        CHECK(ev_room_hidden(v, 4, 0x11) && ev_room_hidden(v, 4, 0x12) && !ev_room_hidden(v, 4, 0x10));
+    }
+    oracles_enhanced_view_set_unvisited_hidden(v, ORACLES_ENHANCED_UNVISITED_VISITED);
+    CHECK(oracles_enhanced_view_unvisited_hidden(v) == ORACLES_ENHANCED_UNVISITED_VISITED && !oracles_enhanced_view_room_only(v) && v->unvisited_hidden);
+    CHECK(!ev_room_hidden(v, 4, 0x10) && !ev_room_hidden(v, 4, 0x11) && ev_room_hidden(v, 4, 0x12));
+    CHECK(veil_step(v, 0x11) == 0u && veil_step(v, 0x12) == 256u && veil_step(v, 0x12) == 256u);
+    FLAGS(4, 0x12) |= visited;   /* entered: it fades in */
+    CHECK(veil_step(v, 0x12) == 240u && veil_step(v, 0x12) == 224u);
+    /* Outside, the same rule: Hidden's. */
+    v->observation.large_grid = 0;
+    v->observation.group = 0; v->observation.room = 0x45;
+    v->observer.ref_group = 0; v->observer.ref_room = 0x45;
+    FLAGS(0, 0x46) = visited; FLAGS(0, 0x47) = 0;
+    ev_unvisited_apply(v);
+    CHECK(!oracles_enhanced_view_room_only(v) && v->unvisited_hidden && !ev_room_hidden(v, 0, 0x46) && ev_room_hidden(v, 0, 0x47));
+    /* A value the view does not know is Shown. */
+    oracles_enhanced_view_set_unvisited_hidden(v, 9);
+    CHECK(oracles_enhanced_view_unvisited_hidden(v) == ORACLES_ENHANCED_UNVISITED_SHOWN && !v->unvisited_hidden && !ev_room_hidden(v, 0, 0x47));
+    #undef FLAGS
+    oracles_enhanced_view_stop(v);
+    rig_stop(&r);
+}
+
 /* The rooms never visited from one composition to the next: a room visited between two of them fades in through
  * every veil, once; across an epoch (a warp, a time travel), another group, a savestate's load or the setting
  * switched, it shows at once; the room a scroll enters shows, fading in where the band shows it beside the window, and
@@ -2597,6 +2642,7 @@ int main(void)
     black_kinds();
     unvisited_rooms();
     unvisited_states();
+    unvisited_visited();
     parent_keys();
     parent_visits();
     beside_reads();
