@@ -530,6 +530,14 @@ static int check_profile(session *s, const OraclesSessionOptions *o, OraclesSess
         fprintf(stderr, "oracles: the cheats are not qualified for %s; this game plays without them\n", s->profile ? oracles_compat_name(s->profile) : "this image");
         s->cheats = 0;
     }
+    /* A cheat whose routine the game has not (the Advance Shop's, in a fan game): the same, the others kept. */
+    const unsigned missing = s->cheats & ~oracles_guest_cheats_available(oracles_compat_guest_tables(s->profile));
+    if (missing) {
+        char names[64];
+        if (!from_home) return failed(result, "%s has no %s cheat", oracles_compat_name(s->profile), oracles_cheats_format(missing, NULL, names, sizeof names));
+        fprintf(stderr, "oracles: %s has no %s cheat; this game plays without it\n", oracles_compat_name(s->profile), oracles_cheats_format(missing, NULL, names, sizeof names));
+        s->cheats &= ~missing;
+    }
     /* The compact text changes what the core draws: never in Faithful, where the core's image is shown as it is. */
     if (s->compact_text && (!oracles_compat_compact_text(s->profile) || !s->enhanced)) {
         if (!from_home) return failed(result, "--text compact plays in Enhanced alone, on Ages, Seasons and the fan games made on them");

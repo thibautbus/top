@@ -302,6 +302,7 @@ const OraclesGuestTables oracles_guest_tables_kinomi = {
     .dec_num_bombs = { 0x00, 0x175c },
     .get_rupee_value = { 0x00, 0x1713 },
     .bomb_fairy_lose_all_bombs = { 0x15, 0x623c },
+    .advance_shop_door = { ORACLES_GUEST_ABSENT, 0 },
     .draw_line_of_text = { 0x3f, 0x5077 },
     .set_line_text_buffers = { 0x3f, 0x50c8 },
     .display_next_text_character = { 0x3f, 0x51fd },

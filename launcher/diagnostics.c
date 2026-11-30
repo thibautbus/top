@@ -88,6 +88,7 @@ static void on_event(void *opaque, const OraclesGuestEvent *e)
         case ORACLES_EVENT_CHEAT_DAMAGE:
         case ORACLES_EVENT_CHEAT_AMMO:
         case ORACLES_EVENT_CHEAT_RUPEES:
+        case ORACLES_EVENT_CHEAT_ADVANCE_SHOP:
             break;   /* the cheats' points */
         case ORACLES_EVENT_TEXT_LINE:
         case ORACLES_EVENT_TEXT_CHARACTER:

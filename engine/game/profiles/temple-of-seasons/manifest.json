@@ -1019,6 +1019,7 @@
       "address": "0x1698"
     },
     "bomb_fairy_lose_all_bombs": null,
+    "advance_shop_door": null,
     "draw_line_of_text": {
       "bank": 63,
       "address": "0x509c"
@@ -1204,7 +1205,8 @@
     "link_name": "Japanese names in capitals: a fan game does not play in Japanese",
     "kid_name": "Japanese names in capitals: a fan game does not play in Japanese",
     "name_buffer": "Japanese names in capitals: a fan game does not play in Japanese",
-    "name_buffer_end": "Japanese names in capitals: a fan game does not play in Japanese"
+    "name_buffer_end": "Japanese names in capitals: a fan game does not play in Japanese",
+    "advance_shop_door": "the Advance Shop cheat plays on the original ROMs only"
   },
   "guest_table_sizes": {
     "global_flags_size": 16,

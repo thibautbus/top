@@ -269,6 +269,10 @@ void oracles_ghost_set_held_season(OraclesGhost *ghost, int season);
  * run times out.  The state given must be primeable.  -1 none, the default.
  * Taken with each request. */
 void oracles_ghost_set_level_change(OraclesGhost *ghost, int group);
+/* The next runs answer the Advance Shop cheat as the live instance does (its point armed at the creation, where the game
+ * has it): a room's load opens the shop's door, hGameboyType kept the Game Boy Color's.  Off, the default.  Taken with
+ * each request. */
+void oracles_ghost_set_advance_shop(OraclesGhost *ghost, int on);
 /* The rooms of a half of the ROM as the ghost and the view read them, once: the room packs whose season never changes
  * (Seasons) and the pack of each overworld room, the rooms of the open sea (Ages), the rooms of the overworld groups on
  * their map, and the rooms whose transitions the game routes itself, its routine's case plus one. */

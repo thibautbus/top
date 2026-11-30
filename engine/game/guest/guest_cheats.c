@@ -20,13 +20,20 @@
  * stack the transaction's write point.  Oracles Combined's removeRupeeValue loads hl by a call (ldhl_wNumRupees, `ld
  * hl,wNumRupees / ret` in the cartridge RAM's code, each half its own variable): the same call of getRupeeValue follows.
  *
+ * The Advance Shop's door (roomSpecificTileChanges.s, bank 4: Ages' tileReplacement_group1Map58, Seasons'
+ * tileReplacement_group0Mapc5) is `ldh a,(hGameboyType) / rlca / ret nc / ld hl,wRoomLayout+n / ld (hl),<door> / ret`:
+ * begin stores $ff in hGameboyType on a Game Boy Advance, $01 on a Game Boy Color, and bit 7 into the carry opens the
+ * door.  At the `rlca`, a gains bit 7: the routine writes the door, and nothing else reads that a.  hGameboyType stays
+ * $01, so that refreshDirtyPalettes keeps the Game Boy Color's colours (on a GBA it brightens every palette), and the
+ * other readers of the hardware (initializeGame's respawn, the boot's double speed) are the Game Boy Color's.
+ *
  * In an image of two games each half has its points: those armed in the half left are armed again in the half the game
  * goes to (oracles_guest_add_half_listener). */
 #include "guest_internal.h"
 
 #include <stdio.h>
 
-static const char *const cheat_names[ORACLES_CHEATS] = { "no-damage", "ammo", "rupees" };
+static const char *const cheat_names[ORACLES_CHEATS] = { "no-damage", "ammo", "rupees", "advance-shop" };
 
 const char *oracles_cheat_name(unsigned index) { return index < ORACLES_CHEATS ? cheat_names[index] : NULL; }
 
@@ -129,12 +136,24 @@ uint16_t oracles_guest_find_cheat_point(const OraclesGuestTables *t, const uint8
         if (at) return (uint16_t)(at + 3u);
         return find_loaded_rupee_call(t, rom, size, sram_code, call, sizeof call);
     }
+    if (cheat == ORACLES_CHEAT_ADVANCE_SHOP) {
+        if (t->gameboy_type.bank == ORACLES_GUEST_ABSENT || (t->gameboy_type.addr >> 8) != 0xffu) return 0;
+        const uint8_t read[] = { 0xf0, (uint8_t)t->gameboy_type.addr, 0x07, 0xd0 };   /* ldh a,(hGameboyType) / rlca / ret nc */
+        const uint16_t at = oracles_guest_find_in_routine(rom, size, t->advance_shop_door, read, sizeof read);
+        return at ? (uint16_t)(at + 2u) : 0;
+    }
     return 0;
+}
+
+unsigned oracles_guest_cheats_available(const OraclesGuestTables *t)
+{
+    const unsigned all = (1u << ORACLES_CHEATS) - 1u;
+    return t && t->advance_shop_door.bank != ORACLES_GUEST_ABSENT ? all : all & ~(unsigned)ORACLES_CHEAT_ADVANCE_SHOP;
 }
 
 static OraclesGuestSym cheat_routine(const OraclesGuestTables *t, unsigned index)
 {
-    return index == 0 ? t->link_apply_damage : index == 1 ? t->dec_num_bombs : t->remove_rupee_value;
+    return index == 0 ? t->link_apply_damage : index == 1 ? t->dec_num_bombs : index == 2 ? t->remove_rupee_value : t->advance_shop_door;
 }
 
 /* The return address of the bomb-upgrade fairy's `call decNumBombs`, in the routine's bank; 0 when the game has no such
@@ -156,7 +175,8 @@ static int find_scripted_ammo(OraclesGuest *guest, const OraclesGuestRom *rom)
 static unsigned arm_points(OraclesGuest *guest, unsigned cheats)
 {
     const OraclesGuestRom rom = oracles_guest_rom(guest);
-    static const OraclesGuestEventType events[ORACLES_CHEATS] = { ORACLES_EVENT_CHEAT_DAMAGE, ORACLES_EVENT_CHEAT_AMMO, ORACLES_EVENT_CHEAT_RUPEES };
+    static const OraclesGuestEventType events[ORACLES_CHEATS] = { ORACLES_EVENT_CHEAT_DAMAGE, ORACLES_EVENT_CHEAT_AMMO, ORACLES_EVENT_CHEAT_RUPEES,
+                                                                  ORACLES_EVENT_CHEAT_ADVANCE_SHOP };
     unsigned refused = 0;
     for (unsigned index = 0; index < ORACLES_CHEATS; index++) {
         const unsigned cheat = 1u << index;
@@ -237,5 +257,9 @@ void oracles_guest_cheat_point(OraclesGuest *guest, OraclesGuestEventType type)
         set_a(guest, &r, 0);
         guest->cheat_counts.payments++;
         guest->cheat_counts.rupees_kept += (unsigned)amount;
+    } else if (type == ORACLES_EVENT_CHEAT_ADVANCE_SHOP) {
+        if (!(guest->cheats & ORACLES_CHEAT_ADVANCE_SHOP) || (a & 0x80u)) return;   /* on a GBA the door is the game's */
+        set_a(guest, &r, (uint8_t)(a | 0x80u));
+        guest->cheat_counts.shop_doors++;
     }
 }

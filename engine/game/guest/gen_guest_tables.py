@@ -306,6 +306,10 @@ VARIABLES = [
     ("link_name", "wLinkName"), ("kid_name", "wKidName"), ("name_buffer", "w4NameBuffer"), ("name_buffer_end", "w4SecretBuffer"),
     ("general_purpose_hram", "hFF8A"), ("general_purpose_hram_end", "hRng1"), ("tmp_cec0", "wTmpcec0"), ("tmp_cec0_end", "wRoomLayout"),
 ]
+# Functions that each game names otherwise: (C field, {game: symbol}).  The Advance Shop cheat's routine is the room's
+# own code that opens the shop's door on a Game Boy Advance (roomSpecificTileChanges.s): Ages' in the past of Lynna
+# Village, Seasons' in Horon Village.
+GAME_FUNCTIONS = [("advance_shop_door", {"ages": "tileReplacement_group1Map58", "seasons": "tileReplacement_group0Mapc5"})]
 # Defines of wram.s expressed as symbol + offset.
 DEFINES = [("game_state", "wGameState"), ("cutscene_index", "wCutsceneIndex")]
 # The flag byte of one room, read by name by the load around the substitutions (the coarse list, ghost_key.c): the
@@ -679,6 +683,11 @@ def emit_game(game: str, labels: dict[str, tuple[int, int]], defines: dict[str, 
                 continue
             raise SystemExit(f"{game}: missing symbol {symbol}")
         bank, addr = labels[symbol]
+        lines.append(f"    .{field} = {{ 0x{bank:02x}, 0x{addr:04x} }},")
+    for field, symbols in GAME_FUNCTIONS:
+        if symbols[game] not in labels:
+            raise SystemExit(f"{game}: missing symbol {symbols[game]}")
+        bank, addr = labels[symbols[game]]
         lines.append(f"    .{field} = {{ 0x{bank:02x}, 0x{addr:04x} }},")
     for field, symbol in DEFINES:
         if symbol not in defines or defines[symbol][0] not in labels:

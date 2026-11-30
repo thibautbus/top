@@ -520,6 +520,12 @@ static void hold_live_season(OraclesEnhancedView *v)
     oracles_ghost_set_held_season(v->ghost, oracles_compat_seasons_rules(oracles_guest_profile(v->guest)) ? oracles_guest_read8(v->guest, t->room_state_modifier) : -1);
 }
 
+/* Every run answers the Advance Shop cheat as the live game does: a neighbour's shop door as the room will load it. */
+static void follow_live_shop(OraclesEnhancedView *v)
+{
+    oracles_ghost_set_advance_shop(v->ghost, (oracles_guest_cheats(v->guest) & ORACLES_CHEAT_ADVANCE_SHOP) != 0);
+}
+
 /* The live wEnemiesKilledList a run from the live state stands for. */
 static void note_live_killed_list(OraclesEnhancedView *v)
 {
@@ -540,6 +546,7 @@ int ev_start_job(OraclesEnhancedView *v, entry *e, const uint8_t *state, size_t 
 {
     if (e->in_flight) return 0;   /* the other ghost runs it (a parent run again for a room beyond): not a failure */
     hold_live_season(v);
+    follow_live_shop(v);
     const int chained = parent != NULL;
     /* A run from the live state for the other side of the sea crosses it first. */
     const int across = !chained && v->level_change >= 0;
@@ -636,6 +643,7 @@ void ev_blind_prerun(OraclesEnhancedView *v)
         oracles_ghost_set_held_season(v->ghost, oracles_compat_seasons_rules(oracles_guest_profile(v->guest)) ? ORACLES_GHOST_HOLD_OWN : -1);
         oracles_ghost_set_level_change(v->ghost, -1);
         oracles_ghost_set_release(v->ghost, 0);
+        follow_live_shop(v);
         if (v->sync_budget) rc = oracles_ghost_begin_ex(v->ghost, v->snapshot, v->state_size, dir, 1, v->colours, v->job);
         else rc = oracles_ghost_request_ex(v->ghost, v->snapshot, v->state_size, dir, 1, v->colours, GHOST_BLIND_SETTLE_FRAMES);
         /* The thread's worker still busy: the direction asked again at the next frame, no failure. */

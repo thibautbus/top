@@ -36,7 +36,7 @@ const char *oracles_achievements_cheats_note(const OraclesHomeNav *nav)
         const int g = oracles_home_game(nav);
         running = a->on && a->user[0] && (g == ORACLES_HOME_GAME_AGES || g == ORACLES_HOME_GAME_SEASONS) && nav->games[g].rom == ORACLES_ROM_ORIGINAL;
     }
-    return running ? "Turning a cheat on suspends achievements for this game session." : NULL;
+    return running ? "Turning a cheat on, Advance Shop aside, suspends achievements for this game session." : NULL;
 }
 
 void oracles_achievements_open(OraclesHomeNav *nav)

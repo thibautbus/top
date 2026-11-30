@@ -85,6 +85,7 @@ typedef enum OraclesGuestEventType {
     ORACLES_EVENT_CHEAT_DAMAGE,            /* linkApplyDamage's `or a` of the damage it read, with a cheat armed: the cheats' transaction runs here */
     ORACLES_EVENT_CHEAT_AMMO,              /* the `ld (hl),a` of decNumBombs' end, the same */
     ORACLES_EVENT_CHEAT_RUPEES,            /* removeRupeeValue's `call getRupeeValue`, the same */
+    ORACLES_EVENT_CHEAT_ADVANCE_SHOP,      /* the `rlca` after advance_shop_door's read of hGameboyType, the same */
     ORACLES_EVENT_TEXT_LINE,               /* entry of drawLineOfText, with the compact text armed: its transaction runs here, */
     ORACLES_EVENT_TEXT_CHARACTER,          /* at setLineTextBuffers' entry, */
     ORACLES_EVENT_TEXT_LINE_DRAWN,         /* at drawLineOfText's return, */
@@ -224,6 +225,7 @@ typedef struct OraclesGuestTransitionState {
         const uint8_t *room_flags_all, *obtained_treasures;
         uint16_t room_flags_all_size, obtained_treasures_size;
         uint8_t gameboy_type, ricky_state, essences_obtained, animal_companion, bought_shop_items1, seed_tree_refilled;
+        uint8_t advance_shop;                           /* the Advance Shop cheat on: its door's routine sees a GBA (ORACLES_CHEAT_ADVANCE_SHOP) */
         uint8_t given;                                  /* which of those six the image has (ORACLES_LOAD_*): a routine reading one it has not is refused */
         uint8_t room_code_replay;                       /* the image's room code the original game's (its profile), which the prediction replays */
         uint8_t tileset_override_rules;                 /* its expanded tilesets' checkTilesetOverride the one the prediction follows (its profile) */
@@ -661,16 +663,22 @@ void oracles_guest_line_counts(const OraclesGuest *guest, OraclesGuestLineCounts
  * holds: the counter is written back as it was; at zero the routine returns before; Ages' bomb-upgrade fairy taking
  * every bomb (bombUpgradeFairy_loseAllBombs' call, found in the ROM) is left to the game.  Rupees never run out: at
  * removeRupeeValue's `call getRupeeValue`, with hl on wNumRupees, the value to take away becomes 0, whose amount is
- * none; Seasons' ore chunks, and a call of the call transaction (a mod's game.pay), are left as they are.  A cheat
+ * none; Seasons' ore chunks, and a call of the call transaction (a mod's game.pay), are left as they are.  Advance
+ * Shop: at the `rlca` after the `ldh a,(hGameboyType)` of the room's own code that opens the Advance Shop's door on a
+ * Game Boy Advance (advance_shop_door), a gains bit 7, as on a GBA: the door opens, while hGameboyType stays the Game
+ * Boy Color's, so that the palettes keep its colours; the original games alone (absent in the fan games).  A cheat
  * changes from one frame to the next: its point stays armed once armed, and answers only while the cheat is on. */
 typedef enum OraclesGuestCheat {
     ORACLES_CHEAT_NO_DAMAGE = 1u << 0,
     ORACLES_CHEAT_AMMO = 1u << 1,
-    ORACLES_CHEAT_RUPEES = 1u << 2
+    ORACLES_CHEAT_RUPEES = 1u << 2,
+    ORACLES_CHEAT_ADVANCE_SHOP = 1u << 3
 } OraclesGuestCheat;
-#define ORACLES_CHEATS 3u   /* the cheats, bits 0 to ORACLES_CHEATS - 1 */
+#define ORACLES_CHEATS 4u   /* the cheats, bits 0 to ORACLES_CHEATS - 1 */
+/* The cheats that give what the game itself gives on other hardware, and so leave the achievements on. */
+#define ORACLES_CHEATS_HARDWARE ((unsigned)ORACLES_CHEAT_ADVANCE_SHOP)
 
-/* The name of the cheat of bit 1 << `index` ("no-damage", "ammo", "rupees"), as the settings, the command line and,
+/* The name of the cheat of bit 1 << `index` ("no-damage", "ammo", "rupees", "advance-shop"), as the settings, the command line and,
  * after "cheat-", a route's options write it; NULL past the last. */
 const char *oracles_cheat_name(unsigned index);
 /* Pure: the cheats a comma-separated list names into *cheats; with `prefix`, only its items that start with it name a
@@ -690,8 +698,11 @@ uint16_t oracles_guest_find_in_routine_within(const uint8_t *rom, size_t size, O
  * or a` in linkApplyDamage, its `or a`; `ld a,(hl) / sub $01 / daa / ld (hl),a / or h / ret` in decNumBombs, its
  * `ld (hl),a`; `ld hl,wNumRupees / call getRupeeValue` in removeRupeeValue, its call, or else `call <ld hl,wNumRupees /
  * ret> / call getRupeeValue` (the loader in bank 0, or in the cartridge RAM's code for a game that runs code there,
- * `sram_code`), its second call; 0 when not found once. */
+ * `sram_code`), its second call; `ldh a,(hGameboyType) / rlca / ret nc` in advance_shop_door, its `rlca`; 0 when not
+ * found once. */
 uint16_t oracles_guest_find_cheat_point(const OraclesGuestTables *tables, const uint8_t *rom, size_t size, OraclesGuestCheat cheat, int sram_code);
+/* Pure: the cheats a game's tables have the routines of (the Advance Shop's absent in the fan games). */
+unsigned oracles_guest_cheats_available(const OraclesGuestTables *tables);
 /* Sets the cheats on (a mask of OraclesGuestCheat, 0 for none), arming the point of each the first time; -1, the cheats
  * unchanged, when the profile does not qualify them, a point is not found once, or the hook table is full (the others'
  * points armed all the same).  In an image of two games, the points armed are armed again in each half the game goes
@@ -705,6 +716,7 @@ typedef struct OraclesGuestCheatCounts {
     unsigned ammo_kept;                  /* seeds, bombs and Bombchus used and not taken away */
     unsigned payments, rupees_kept;      /* payments of rupees cancelled, and their rupees */
     unsigned calls_charged;              /* payments of the call transaction (a mod's game.pay) left to the game */
+    unsigned shop_doors;                 /* the Advance Shop's door opened by a room's load */
 } OraclesGuestCheatCounts;
 void oracles_guest_cheat_counts(const OraclesGuest *guest, OraclesGuestCheatCounts *counts);
 

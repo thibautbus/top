@@ -121,8 +121,10 @@ typedef struct OraclesGuestTables {
     /* The cheats: the routines whose one read of a register each answers, Link's damage (linkApplyDamage's body, bank 6,
      * which reads w1Link.damageToApply), the ammunition used up (decNumBombs, whose end decNumActiveSeeds and
      * decNumBombchus share) and the rupees taken away (removeRupeeValue's call of getRupeeValue; remove_rupee_value is
-     * above); the routine of Ages' bomb-upgrade fairy that takes every bomb through decNumBombs (absent in Seasons). */
-    OraclesGuestSym link_apply_damage, link_damage_to_apply, dec_num_bombs, get_rupee_value, bomb_fairy_lose_all_bombs;
+     * above); the routine of Ages' bomb-upgrade fairy that takes every bomb through decNumBombs (absent in Seasons); and
+     * the room's own code that opens the Advance Shop's door on a Game Boy Advance, reading hGameboyType (Ages'
+     * tileReplacement_group1Map58, Seasons' tileReplacement_group0Mapc5; absent in the fan games). */
+    OraclesGuestSym link_apply_damage, link_damage_to_apply, dec_num_bombs, get_rupee_value, bomb_fairy_lose_all_bombs, advance_shop_door;
     /* The compact text: the routine that composes a line of the text box before its DMA, the one that keeps each of its
      * characters in the line's buffers, the one that reveals its next character, the choices' command, which takes the
      * column of the cursor (textbox.s); in WRAM bank 7 the line's graphics, characters, attributes, delays, sounds and
