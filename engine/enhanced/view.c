@@ -878,6 +878,10 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
             v->background_count = n + 1u;
         }
         in.soft_edges = !v->unvisited_hard && !v->room_only;
+        /* The screen in play marked (oracles_enhanced_screen_in_play), but in a dungeon showing the room in play alone:
+         * the rest is black already, and a mark there would hold the room a scroll enters dimmed until it ends. */
+        in.screen_edge = v->room_only ? ORACLES_ENHANCED_SCREEN_EDGE_OFF : v->screen_edge;
+        oracles_enhanced_screen_in_play(&v->observation, &in.screen_left, &in.screen_top, &in.screen_width, &in.screen_height);
         in.edge_seed = v->observer.ref_group;
         in.shown_width = v->shown_width;
         in.shown_height = v->shown_height;

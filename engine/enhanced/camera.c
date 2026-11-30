@@ -411,6 +411,20 @@ void oracles_enhanced_observe(OraclesGuest *guest, OraclesEnhancedObserver *o, O
     o->last_link_epoch = out->epoch;
 }
 
+void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32_t *left, int32_t *top, unsigned *width, unsigned *height)
+{
+    if (!ob->large) {
+        *left = ob->window_left; *top = ob->window_top;
+        *width = GAME_WINDOW_W; *height = NARROW_BAND_H;
+        return;
+    }
+    *left = ob->world.origin_x; *top = ob->world.origin_y;
+    *width = LARGE_ROOM_W; *height = LARGE_ROOM_H;
+    if (!ob->large_grid || !ob->in_scroll) return;
+    if (ob->scroll_direction & 1u) *left += (ob->window_left - ob->scroll_start_left) * LARGE_ROOM_W / GAME_WINDOW_W;
+    else *top += (ob->window_top - ob->scroll_start_top) * LARGE_ROOM_H / NARROW_BAND_H;
+}
+
 void oracles_enhanced_observation_rebound(const OraclesEnhancedObserver *o, OraclesEnhancedObservation *out)
 {
     const int lx = out->world.link_x - out->world.origin_x, ly = out->world.link_y - out->world.origin_y;

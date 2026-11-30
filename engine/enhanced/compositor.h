@@ -208,6 +208,14 @@ typedef struct OraclesEnhancedNeighbour {
  * or a world column (`vertical` 1, the place a row): 0 to ORACLES_ENHANCED_EDGE_WAVE. */
 unsigned oracles_enhanced_edge_wave(uint32_t seed, int32_t line, int vertical, int32_t along);
 
+/* The screen in play marked in the world band (Display › Picture › Screen edge), so that a player sees where the next
+ * scroll starts with the camera off the room: Dim takes every pixel outside it ORACLES_ENHANCED_SCREEN_DIM 256ths of the
+ * way to the band's black; Outline lightens the ring of world pixels just outside it ORACLES_ENHANCED_SCREEN_OUTLINE
+ * 256ths of the way to white.  The screen itself, the game's window, is never touched. */
+enum { ORACLES_ENHANCED_SCREEN_EDGE_OFF, ORACLES_ENHANCED_SCREEN_EDGE_DIM, ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE };
+#define ORACLES_ENHANCED_SCREEN_DIM 72u
+#define ORACLES_ENHANCED_SCREEN_OUTLINE 128u
+
 typedef struct OraclesEnhancedCompose {
     OraclesEnhancedMode mode;
     int32_t world_left, world_top;                               /* world position of the world band's top-left pixel (the camera) */
@@ -229,6 +237,9 @@ typedef struct OraclesEnhancedCompose {
     int soft_edges;                                              /* world mode: a source kept dark or fading in takes the edge toward the sources drawn in clear beside it; 0: its veil alone */
     uint32_t edge_seed;                                          /* the world its waves are drawn in (the rooms' group) */
     unsigned *uncovered_edges;                                   /* world mode, not NULL: set to the sides of the part shown whose edge column or line has uncovered pixels counted, bits 0 to 3 left, right, top, bottom */
+    int screen_edge;                                             /* world mode: the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_*; 0 none */
+    int32_t screen_left, screen_top;                             /* its world rectangle: the game's window, or a large room whole */
+    unsigned screen_width, screen_height;                        /* 0: none marked */
 } OraclesEnhancedCompose;
 
 /* The game's status bar as it keeps it: its map (two rows of 32 cells, tiles and attributes), the LCDC of its lines

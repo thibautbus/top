@@ -25,6 +25,7 @@ int harness_usage(void)
                     "                       [--hud original|full|wide|floating]   (with --enhanced-check: the gutters beside the status bar dark, or the bar's own background, or the bar laid out on it, or no band and the bar's blocks over the world, as the launcher's hud=; original by default)\n");
     fprintf(stderr, "                       [--hud-switch FRAME[,FRAME]...] [--hud-panel bar|neutral] [--floating-avoid X,Y,W,H[/X,Y,W,H]...] [--enhanced-band-out FILE FROM] [--enhanced-band-against FILE FROM]   (with --enhanced-check: the bar floating or back at each frame, as from the pause; the floating panels in the bar's colour or light grey; the touch controls' rectangles on the surface, which the floating panels keep clear of; the world band of 128 eighth frames from FROM written, or held floating against it world row by world row)\n"
                     "                       [--unvisited-rooms shown|hidden|dungeons]   (with --enhanced-check: every room drawn; or in a dungeon the room Link is in alone, and with hidden the rooms the game has never seen him enter kept dark elsewhere, as the launcher's unvisited_rooms=; shown by default, whatever the launcher's default)\n"
+                    "                       [--screen-edge off|dim|outline]   (with --enhanced-check: the screen in play marked, the rooms around it dimmed or a faint line around it, as the launcher's screen_edge=; off by default)\n"
                     "                       [--mods DIR]... [--mod-trace FILE]   (the mods the route was recorded with, and their state after every frame, to --compare with the session's ROUTE.mod.tsv)\n"
                     "                       [--language en|en-eu|fr|de|it|es|ja|pl [--eu-rom FILE|DIR] [--language-pack FILE]]   (the European ROM's English or a translation, the Japanese ROM's Japanese (ja), or Kaxus's Polish (pl) from the Polish ROM or his patch, which --eu-rom then names, from that ROM or its pack, served at getTextAddress; a fan game's too, with --patch, but for Japanese and Polish)\n"
                     "                       (--enhanced-paced holds each frame to the Game Boy's period by a busy wait: a core a replay, as in play)\n"
@@ -188,6 +189,13 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
             }
             o->unvisited_hidden = !strcmp(name, "hidden") ? ORACLES_ENHANCED_UNVISITED_HIDDEN : !strcmp(name, "dungeons") ? ORACLES_ENHANCED_UNVISITED_DUNGEONS
                                                                                           : ORACLES_ENHANCED_UNVISITED_SHOWN;
+        }
+        else if (!strcmp(argv[i], "--screen-edge") && i + 1 < argc) {
+            const char *name = argv[++i];
+            if (!strcmp(name, "off")) o->screen_edge = ORACLES_ENHANCED_SCREEN_EDGE_OFF;
+            else if (!strcmp(name, "dim")) o->screen_edge = ORACLES_ENHANCED_SCREEN_EDGE_DIM;
+            else if (!strcmp(name, "outline")) o->screen_edge = ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE;
+            else { fprintf(stderr, "harness: --screen-edge is off, dim or outline, not %s\n", name); return -1; }
         }
         else if (!strcmp(argv[i], "--enhanced-camera") && i + 1 < argc) {
             const char *camera = argv[++i];

@@ -6,7 +6,9 @@
  * Far size with its note on the help's note line (34f); from the pause, every row live (34g); in Faithful, Menus &
  * scenes dimmed, "Enhanced only." (34h); and Advanced's five rows, Camera highlighted (34i, 34i 4:3).  Turn 35's: the
  * page's last row, Unvisited rooms, Shown and Hidden (35a, 35b), in 4:3 (35c), at 640x480 on Android (35d), from the
- * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a). */
+ * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a).
+ * Turn 49's: the page's new last row, Screen edge, on Dim (49a), in 4:3 (49b), at 640x480 on Android (49c), from the
+ * pause (49d), in Faithful (49e) and held by --screen-edge (49f). */
 #include "layout_reference.h"
 #include "ui_page_layout.h"
 #include "ui_page_nav.h"
@@ -16,9 +18,11 @@
 
 #define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); layout_fail(); } } while (0)
 
-static const char *const ids[5] = { "scaling", "margin", "color", "menus", "unvisited" };
-static const unsigned rows_of[5] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-static const char *const choice_ids[5][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" }, { "shown", "dungeons", "hidden" } };
+static const char *const ids[6] = { "scaling", "margin", "color", "menus", "unvisited", "edge" };
+static const unsigned rows_of[6] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED,
+                                     ORACLES_DISPLAY_SCREEN_EDGE };
+static const char *const choice_ids[6][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" }, { "shown", "dungeons", "hidden" },
+                                              { "off", "dim", "outline" } };
 
 /* Oracle of Ages with its original ROM; Display at a `width` x `height` screen's sizes, after a key (or a controller's
  * button, `gamepad`). */
@@ -71,10 +75,10 @@ static void hints(const char *frame, const OraclesHomeNav *nav, unsigned count)
 /* The page's rows, their labels and choices; 16:9's explanations and the section; 4:3's texts by their line boxes. */
 static void rows(const char *frame, const OraclesUiDisplayTexts *t, const OraclesUiDisplayLayout *l, int four_three)
 {
-    const OraclesUiOptionLayout *options[5] = { l->scaling, l->margin, l->colour, l->menus, l->unvisited };
-    const unsigned counts[5] = { 2, ORACLES_DISPLAY_MARGINS, 2, 2, 3 };
+    const OraclesUiOptionLayout *options[6] = { l->scaling, l->margin, l->colour, l->menus, l->unvisited, l->screen_edge };
+    const unsigned counts[6] = { 2, ORACLES_DISPLAY_MARGINS, 2, 2, 3, 3 };
     char what[48];
-    for (unsigned i = 0; i < 5u; i++) {
+    for (unsigned i = 0; i < 6u; i++) {
         const unsigned row = rows_of[i];
         snprintf(what, sizeof what, "%s row", ids[i]); layout_box(frame, what, &l->rows[row]);
         snprintf(what, sizeof what, "%s grid", ids[i]); layout_near(frame, what, "y", l->rows[row].y);
@@ -91,9 +95,11 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
         }
         snprintf(what, sizeof what, "unvisited %s text", choice_ids[4][c]);
         if (four_three) layout_line(frame, what, &l->unvisited[c].name); else layout_text(frame, what, &l->unvisited[c].name);
+        snprintf(what, sizeof what, "edge %s text", choice_ids[5][c]);
+        if (four_three) layout_line(frame, what, &l->screen_edge[c].name); else layout_text(frame, what, &l->screen_edge[c].name);
     }
     layout_near(frame, "rows", "y", l->rows[ORACLES_DISPLAY_SCALING].y);
-    layout_near(frame, "rows", "h", l->rows[ORACLES_DISPLAY_UNVISITED].y + l->rows[ORACLES_DISPLAY_UNVISITED].h - l->rows[ORACLES_DISPLAY_SCALING].y);
+    layout_near(frame, "rows", "h", l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y);
     CHECK(!strcmp(t->section, "Display \xe2\x80\xba Picture") && t->picture && !t->advanced);
     /* No link on the page, nor Display's own rows, nor the Advanced rows. */
     CHECK(l->link == ORACLES_DISPLAY_ROWS && l->rows[ORACLES_DISPLAY_ADVANCED].w == 0.0f && l->rows[ORACLES_DISPLAY_CORE].w == 0.0f
@@ -115,6 +121,104 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
     layout_near(frame, "menus explanation", "lines", (float)l->size_explanations[0].count);
     layout_text(frame, "unvisited explanation", &l->size_explanations[2].lines[0]);
     layout_near(frame, "unvisited explanation", "lines", (float)l->size_explanations[2].count);
+    layout_text(frame, "edge explanation", &l->size_explanations[3].lines[0]);
+    layout_near(frame, "edge explanation", "lines", (float)l->size_explanations[3].count);
+}
+
+/* Turn 49: Screen edge, Picture's last row since, Off by default; Dim, then in 4:3, at 640x480 on Android, from the
+ * pause, in Faithful and held by --screen-edge; its choices in screen_edge='s order; Picture's summary naming it. */
+static void screen_edge_layouts(void)
+{
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    /* 49a: 16:9, Dim, live, no note. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    CHECK(nav.display.screen_edge == 0 && !nav.display.screen_edge_fixed);   /* Off, the default */
+    CHECK(!strcmp(oracles_display_screen_edge_choices[0], "Off") && !strcmp(oracles_display_screen_edge_choices[1], "Dim")
+          && !strcmp(oracles_display_screen_edge_choices[2], "Outline"));
+    nav.display.screen_edge = 1;
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    CHECK(!t.size_notes[3][0] && oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE) && l.size_explanations[3].count <= 2);
+    rows("49a", &t, &l, 0);
+    layout_box("49a", "panel", &l.panel);
+    /* Off, Dim, Outline, then round to Off; a click its choice. */
+    nav.display.screen_edge = 0;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.screen_edge == 1);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.screen_edge == 2);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.screen_edge == 0);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.screen_edge == 2);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 1) == ORACLES_HOME_STORE && nav.display.screen_edge == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 1) == ORACLES_HOME_STAY && nav.display.screen_edge == 1);
+    /* 49b: 4:3, its short help; the rows still fit without scrolling. */
+    ages(&nav, ORACLES_UI_LAYOUT_4_3, 1440, 1080, 0);
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    rows("49b", &t, &l, 1);
+    layout_line("49b", "help text", &l.help);
+    CHECK(l.scroll_max == 0.0f && !strcmp(t.help, "Marks the game's screen: rooms around dimmed, or a line.") && !t.help_note);
+    /* 49c: 640x480 on Android with a controller. */
+    ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480, 1);
+    nav.android = 1;
+    nav.display.fullscreen_only = 1;
+    nav.display.menus = 1;
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    rows("49c", &t, &l, 1);
+    layout_line("49c", "help text", &l.help);
+    /* 49d: from the pause, live, when the game resumes. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    nav.display.screen_edge = 2;
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.size_notes[3], "Applies when the game resumes.") && oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
+    rows("49d", &t, &l, 0);
+    layout_text("49d", "edge note", &l.size_notes[3]);
+    layout_box("49d", "panel", &l.panel);
+    /* 49e: Faithful, dimmed, "Enhanced only.", and not changed. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    nav.display.profile = ORACLES_PROFILE_FAITHFUL;
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.size_notes[3], "Enhanced only.") && !oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 2) == ORACLES_HOME_STAY && nav.display.screen_edge == 0);
+    rows("49e", &t, &l, 0);
+    layout_text("49e", "edge note", &l.size_notes[3]);
+    /* 49f: held by --screen-edge, dimmed and inert, no note, on the home screen as from the pause. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    nav.display.screen_edge = 2;
+    nav.display.screen_edge_fixed = 1;
+    picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
+    lay_out(&nav, &t, &l);
+    CHECK(!t.size_notes[3][0] && !oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE) && oracles_display_row_fixed(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.display.screen_edge == 2);
+    rows("49f", &t, &l, 0);
+    /* Picture's summary: Off, the default, no extra; Dim and Outline named in 4:3, counted past 16:9's twelve characters,
+     * not named in Faithful. */
+    char summary[96];
+    nav.display.screen_edge_fixed = 0;
+    nav.display.screen_edge = 0;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off"));
+    nav.display.screen_edge = 1;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 1 more"));
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Screen dimmed"));
+    nav.display.screen_edge = 2;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Screen outlined"));
+    nav.display.unvisited = 1;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 2 more"));
+    nav.display.unvisited = 2;
+    nav.display.profile = ORACLES_PROFILE_FAITHFUL;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off"));
 }
 
 static void layouts(void)
@@ -239,7 +343,7 @@ static void layouts(void)
     nav.playing = ORACLES_PROFILE_ENHANCED;
     picture(&nav, ORACLES_DISPLAY_COLOUR);
     lay_out(&nav, &t, &l);
-    for (unsigned i = 0; i < 5u; i++) CHECK(!oracles_display_row_fixed(&nav, rows_of[i]));
+    for (unsigned i = 0; i < 6u; i++) CHECK(!oracles_display_row_fixed(&nav, rows_of[i]));
     CHECK(oracles_display_size_row_live(&nav, ORACLES_DISPLAY_MENUS) && !oracles_display_size_row_live(&nav, ORACLES_DISPLAY_FAR_SIZE));
     rows("34g", &t, &l, 0);
     layout_text("34g", "page note", &l.page_note.lines[0]);
@@ -364,6 +468,8 @@ static void layouts(void)
     oracles_display_picture_summary(&nav, t.picture_summary, sizeof t.picture_summary);
     CHECK(!strcmp(t.picture_summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Far fixed \xc2\xb7 View menus"));
 
+    screen_edge_layouts();
+
     /* 34i: Advanced's five rows, Camera highlighted; no link. */
     for (int four_three = 0; four_three < 2; four_three++) {
         const char *frame = four_three ? "34i 4:3" : "34i";
@@ -407,9 +513,11 @@ static void keys(void)
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.picture_page && nav.row == ORACLES_DISPLAY_SCALING);
     CHECK(oracles_display_row_shown(&nav, ORACLES_DISPLAY_COLOUR) && !oracles_display_row_shown(&nav, ORACLES_DISPLAY_FAR_SIZE)
           && !oracles_display_row_shown(&nav, ORACLES_DISPLAY_PICTURE) && !oracles_display_row_shown(&nav, ORACLES_DISPLAY_CORE));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SCREEN_EDGE);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_UNVISITED);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_MENUS);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_UNVISITED);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SCREEN_EDGE);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SCALING);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.scaling == 1);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_MARGIN, 2) == ORACLES_HOME_STORE && nav.display.margin == 2);
@@ -462,6 +570,15 @@ static void keys(void)
     oracles_display_size_note(&nav, ORACLES_DISPLAY_UNVISITED, note, sizeof note);
     CHECK(!note[0]);
     nav.display.unvisited_fixed = 0;
+    /* Screen edge the same: from the pause when the game resumes; held by --screen-edge, it does not change, and says nothing. */
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 2) == ORACLES_HOME_STORE && nav.display.screen_edge == 2);
+    oracles_display_size_note(&nav, ORACLES_DISPLAY_SCREEN_EDGE, note, sizeof note);
+    CHECK(!strcmp(note, "Applies when the game resumes."));
+    nav.display.screen_edge_fixed = 1;
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 0) == ORACLES_HOME_STAY && nav.display.screen_edge == 2);
+    oracles_display_size_note(&nav, ORACLES_DISPLAY_SCREEN_EDGE, note, sizeof note);
+    CHECK(!note[0] && oracles_display_row_fixed(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
+    nav.display.screen_edge_fixed = 0;
     /* A game running in Faithful: Menus & scenes dimmed whatever the profile chosen. */
     nav.playing = ORACLES_PROFILE_FAITHFUL;
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_MENUS, 1) == ORACLES_HOME_STAY);

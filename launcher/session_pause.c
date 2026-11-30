@@ -59,7 +59,8 @@ static int pause_settings_changed(void *opaque)
                                       s->view && oracles_compat_text_size(s->profile) ? (int)oracles_enhanced_view_text_size(s->view) : -1,
                                       s->swim_setting, s->hotkeys_game, s->hotkeys_setting, s->text_speed_setting, s->vsync_setting,
                                       s->view ? s->menus_large : -1, s->view && !s->unvisited_option ? oracles_enhanced_view_unvisited_hidden(s->view) : -1,
-                                      oracles_settings_filter_index(oracles_sdl_filter_name()), s->view ? s->settings_hud_panel : -1 };
+                                      oracles_settings_filter_index(oracles_sdl_filter_name()), s->view ? s->settings_hud_panel : -1,
+                                      s->view && !s->screen_edge_option ? oracles_enhanced_view_screen_edge(s->view) : -1 };
     const unsigned changed = oracles_session_settings_changed(s->settings, s->screen_margin_option, s->text_size_option, &applied);
     if (changed & ORACLES_SESSION_CHANGED_FILTER) {   /* the image behind the pause at once, through the renderer made again if need be */
         SDL_Window *window;
@@ -116,6 +117,10 @@ static int pause_settings_changed(void *opaque)
         oracles_enhanced_view_set_unvisited_hidden(s->view, applied.unvisited_hidden);
         fprintf(stderr, "oracles: unvisited rooms %s\n", applied.unvisited_hidden == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "dungeons"
                                                          : applied.unvisited_hidden ? "hidden" : "shown");
+    }
+    if (changed & ORACLES_SESSION_CHANGED_SCREEN_EDGE) {   /* the same: the game resuming shows it */
+        oracles_enhanced_view_set_screen_edge(s->view, applied.screen_edge);
+        fprintf(stderr, "oracles: screen edge %s\n", applied.screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM ? "dim" : applied.screen_edge ? "outline" : "off");
     }
     if (changed & ORACLES_SESSION_CHANGED_TEXT_SIZE) {
         oracles_enhanced_view_set_text_size(s->view, (unsigned)applied.text_size);

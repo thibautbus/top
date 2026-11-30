@@ -323,9 +323,51 @@ static void exact_walk(unsigned profile, const int32_t *steps, unsigned frames, 
     walk_with(profile, 1, steps, NULL, frames, cameras, NULL);
 }
 
+/* The screen in play the view marks: the game's window outside a large room; a large room whole, which a dungeon's
+ * scroll slides from the room left to the room entered with the game's window (dungeon.route's frames: 160 px across,
+ * 128 lines down, 4 a frame), so that it reaches the room entered as the observation's origin moves there. */
+static void screen_in_play(void)
+{
+    OraclesEnhancedObservation ob;
+    memset(&ob, 0, sizeof ob);
+    int32_t l, t;
+    unsigned w, h;
+    ob.window_left = 2240; ob.window_top = 1024; ob.world.origin_x = 2080; ob.world.origin_y = 1024;
+    ob.in_scroll = 1; ob.scroll_direction = 3; ob.scroll_start_left = 2400; ob.scroll_start_top = 1024;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 2240 && t == 1024 && w == 160 && h == 128);   /* a small room's: the window, scrolling with the game's */
+    /* A large room of a dungeon, Link scrolling left out of the room at (720,1232), the game's window from 720 to 560. */
+    ob.large = ob.large_grid = 1;
+    ob.world.origin_x = 720; ob.world.origin_y = 1232; ob.window_left = 720; ob.window_top = 1250;
+    ob.scroll_start_left = 720; ob.scroll_start_top = 1250;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 720 && t == 1232 && w == 240 && h == 176);    /* the scroll's still first frames: the room left */
+    ob.window_left = 640;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 600 && t == 1232);                             /* halfway: halfway between the two rooms */
+    ob.window_left = 560;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232);                             /* its end: the room entered, where the origin goes next */
+    ob.in_scroll = 0; ob.world.origin_x = 480;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232);
+    /* Up out of the room at (480,1232): the window's 128 lines from 1232 to 1104 take the rooms' 176. */
+    ob.in_scroll = 1; ob.scroll_direction = 0; ob.window_left = 521; ob.window_top = 1168; ob.scroll_start_left = 521; ob.scroll_start_top = 1232;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232 - 88);
+    ob.window_top = 1104;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1056);
+    /* A large room off the dungeons' grid stays whole at its origin. */
+    ob.large_grid = 0;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232 && w == 240 && h == 176);
+}
+
 int main(void)
 {
     half_switch();
+    screen_in_play();
     /* ---- world-coordinate math ---- */
     OraclesEnhancedWorld w;
     /* Small overworld room, column 3 row 2, Link at (40,50): world grid. */

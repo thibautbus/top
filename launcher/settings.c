@@ -392,6 +392,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->far_fixed = 0;   /* fitted to the screen */
     s->unvisited_hidden = 2;   /* dungeons: the room in play alone in a dungeon, every room around shown elsewhere */
     s->unvisited_old_shown = 0;
+    s->screen_edge = 0;        /* off */
     s->ghosts = 0;   /* auto */
     s->hud = 1;   /* full: the bar across the whole view, not a strip between two dark bands */
     s->hud_panel = 0;   /* floating, the panels in the bar's colour */
@@ -419,7 +420,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `screen_edge=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -518,6 +519,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         return 1;
     }
     if (!strcmp(name, "unvisited_rooms_default")) { s->unvisited_old_shown = 2; return 1; }
+    if (!strcmp(name, "screen_edge")) {
+        s->screen_edge = !strcmp(word, "dim") ? 1 : !strcmp(word, "outline") ? 2 : 0;
+        return 1;
+    }
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
         char expected[32];
         snprintf(expected, sizeof expected, "rom_%s", game_names[g]);
@@ -832,6 +837,9 @@ int oracles_settings_store(const oracles_settings *s)
                "# file was written under: without it, shown, the default before, reads as dungeons.\n");
     put(&w, "unvisited_rooms=%s\n", s->unvisited_hidden == 2 ? "dungeons" : s->unvisited_hidden == 1 ? "hidden" : "shown");
     put(&w, "unvisited_rooms_default=dungeons\n");
+    put(&w, "# The screen in play marked in enhanced, to see where the next scroll starts: off, dim (the rooms around it\n"
+               "# dimmed) or outline (a faint line just outside it).\n");
+    put(&w, "screen_edge=%s\n", s->screen_edge == 1 ? "dim" : s->screen_edge == 2 ? "outline" : "off");
     put(&w, "# The ghosts that prepare the rooms around in Enhanced, each on its own processor core: auto (two on a device of\n"
                "# four processor threads or more), 1 or 2. Two fill the view faster after a warp or a load.\n");
     if (s->ghosts == 1 || s->ghosts == 2) put(&w, "ghosts=%d\n", s->ghosts); else put(&w, "ghosts=auto\n");

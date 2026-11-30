@@ -64,6 +64,7 @@ typedef struct OraclesSessionOptions {
                                       * it); 0: settings.txt's text_size= */
     int text_instant;                /* --text-speed: 1 classic, 2 instant (each line of the text box whole, in either profile); 0 for a game
                                       * the home screen starts: settings.txt's text_speed= */
+    int screen_edge;                 /* --screen-edge: 1 off, 2 dim, 3 outline (the screen in play marked, in Enhanced), for the run; 0: settings.txt's screen_edge= */
     int unvisited_hidden;            /* --unvisited-rooms: 1 shown, 2 hidden (the rooms never entered kept dark, in Enhanced), 3 dungeons (kept
                                       * dark in a dungeon alone), for the run; 0: settings.txt's unvisited_rooms= */
     int text_box_wide;               /* --text-box: 1 standard, 2 wide (the host's box, 192 pixels of text, in Enhanced alone); 0 for a game
@@ -160,6 +161,7 @@ typedef struct OraclesSessionApplied {
     int unvisited_hidden;   /* unvisited_rooms= (ORACLES_ENHANCED_UNVISITED_*; -1 without the Enhanced view, or while --unvisited-rooms holds it for the run) */
     int filter;             /* filter= (oracles_settings_filter_names), which the renderer draws the game through; 0 for the tests that leave it */
     int hud_panel;          /* hud_panel=, Floating's panels (-1 without the Enhanced view): a change is the HUD's */
+    int screen_edge;        /* screen_edge= (ORACLES_ENHANCED_SCREEN_EDGE_*; -1 without the Enhanced view, or while --screen-edge holds it for the run) */
 } OraclesSessionApplied;
 #define ORACLES_SESSION_CHANGED_COLOUR 1u
 #define ORACLES_SESSION_CHANGED_FILL 2u
@@ -173,6 +175,7 @@ typedef struct OraclesSessionApplied {
 #define ORACLES_SESSION_CHANGED_MENUS 512u
 #define ORACLES_SESSION_CHANGED_UNVISITED 1024u
 #define ORACLES_SESSION_CHANGED_FILTER 2048u
+#define ORACLES_SESSION_CHANGED_SCREEN_EDGE 4096u
 /* The settings after the pause's Display changed them, set against what the game shows: `applied` takes them, and the
  * ORACLES_SESSION_CHANGED_* bits say which changed.  The margin is --screen-margin's for the run when `margin_option`
  * gives one (oracles_session_screen_margin), and the text size --text-size's when `text_size_option` gives one (the

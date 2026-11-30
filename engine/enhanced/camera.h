@@ -197,6 +197,11 @@ void oracles_enhanced_observe(OraclesGuest *guest, OraclesEnhancedObserver *obse
  * reference changes in the same frame), so that the bounds the reducer sees
  * never lag the room they belong to. */
 void oracles_enhanced_observation_rebound(const OraclesEnhancedObserver *observer, OraclesEnhancedObservation *out);
+/* Pure: the screen in play the view marks (Display › Picture › Screen edge): the game's 160x128 window, which a scroll
+ * slides with the game's, or a large room whole; a dungeon's (large_grid) slides during a scroll from the room left,
+ * which `world.origin` names until the scroll ends, to the room entered, as the band's camera does: the game's window's
+ * travel since the scroll began, its 160 px across stretched to the rooms' 240, its 128 lines to their 176. */
+void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32_t *left, int32_t *top, unsigned *width, unsigned *height);
 
 typedef struct OraclesEnhancedCamera OraclesEnhancedCamera;
 
