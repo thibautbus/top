@@ -28,9 +28,9 @@ int oracles_session_screen_margin(int option, const oracles_settings *settings)
 
 void oracles_session_report_transitions(const OraclesRoomTransitionStats *stats, FILE *out)
 {
-    fprintf(out, "oracles: continuous transitions: %u taken over (%u swum, %u started by a stroke at an edge), Link moved on %u frames (%u swimming), held back by a wall ahead on %u, left alone on %u, palette_refreshes %u (background palettes refreshed after a palette mix outlived the doubled scroll); "
+    fprintf(out, "oracles: continuous transitions: %u taken over (%u swum, %u started by a stroke at an edge), Link moved on %u frames (%u swimming), held back by a wall ahead on %u, by an object of the room entered on %u, left alone on %u, palette_refreshes %u (background palettes refreshed after a palette mix outlived the doubled scroll); "
                  "the room entered's collisions predicted at %u transitions while the game loaded them (%u the same as the game's, %u not), %u left to the load",
-            stats->transitions, stats->swim_transitions, stats->forced_transitions, stats->walked_frames, stats->swum_frames, stats->capped_frames, stats->refused_frames,
+            stats->transitions, stats->swim_transitions, stats->forced_transitions, stats->walked_frames, stats->swum_frames, stats->capped_frames, stats->object_held_frames, stats->refused_frames,
             stats->palette_refreshes, stats->predicted_transitions, stats->predicted_matched, stats->predicted_mismatched, stats->predict_fallbacks);
     unsigned listed = 0;
     for (unsigned v = 1; v < ORACLES_ROOM_PREDICT_VERDICTS; v++)

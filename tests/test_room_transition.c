@@ -454,6 +454,50 @@ int main(void)
         CHECK(oracles_room_transition_wall_excess(walls, 160, 128, 28, 9) == 0);   /* past it, his left points (x-5) on its last pixel */
     }
 
+    /* The room entered's interactions that keep Link out (objectPreventLinkFromPassing): one at (x 80, y 20) of the room
+     * entered, radii 6, Link's 6, in each direction his coordinates the room left's through the scroll.  On each axis the
+     * game's test holds from 12 before the object to 11 past it (checkObjectsCollidedFromVariables). */
+    {
+        static uint8_t objects[0x1000];
+        memset(objects, 0, sizeof objects);
+        objects[0x26] = objects[0x27] = 6;                         /* w1Link's collision radii */
+        uint8_t *npc = objects + 0x340;                            /* the interaction of slot $d3 */
+        npc[0x00] = 1; npc[0x1a] = 0x82; npc[0x0b] = 20; npc[0x0d] = 80; npc[0x26] = npc[0x27] = 6;
+        OraclesGuestTransitionState o = eligible();
+        o.load.objects = objects;
+        o.transition_direction = 2;                                 /* down: the room entered 128 below */
+        CHECK(oracles_room_transition_object_at(&o, 80, 128 + 8) && oracles_room_transition_object_at(&o, 80, 128 + 31));
+        CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 7) && !oracles_room_transition_object_at(&o, 80, 128 + 32));
+        CHECK(oracles_room_transition_object_at(&o, 68, 128 + 20) && !oracles_room_transition_object_at(&o, 67, 128 + 20));
+        CHECK(oracles_room_transition_object_at(&o, 91, 128 + 20) && !oracles_room_transition_object_at(&o, 92, 128 + 20));
+        CHECK(!oracles_room_transition_object_at(&o, 80, 20));      /* the same place in the room left: not the object's */
+        o.transition_direction = 0;                                 /* up: the room entered 128 above, his coordinate below zero */
+        CHECK(oracles_room_transition_object_at(&o, 80, (20 - 128) & 0xff) && !oracles_room_transition_object_at(&o, 80, 20));
+        CHECK(!oracles_room_transition_object_at(&o, 80, (32 - 128) & 0xff) && oracles_room_transition_object_at(&o, 80, (31 - 128) & 0xff));
+        o.transition_direction = 1;                                 /* right: 160 to the right */
+        CHECK(oracles_room_transition_object_at(&o, 160 + 68, 20) && !oracles_room_transition_object_at(&o, 160 + 67, 20) && !oracles_room_transition_object_at(&o, 80, 20));
+        o.transition_direction = 3;                                 /* left: 160 to the left, below zero */
+        CHECK(oracles_room_transition_object_at(&o, (80 - 160) & 0xff, 20) && !oracles_room_transition_object_at(&o, (92 - 160) & 0xff, 20));
+        CHECK(!oracles_room_transition_object_at(&o, 80, 20));
+        /* Its radii count: 2 across, 10 along, the box 8 by 16 more than Link's. */
+        o.transition_direction = 2;
+        npc[0x26] = 10; npc[0x27] = 2;
+        CHECK(oracles_room_transition_object_at(&o, 80, 128 + 4) && !oracles_room_transition_object_at(&o, 80, 128 + 3));
+        CHECK(oracles_room_transition_object_at(&o, 72, 128 + 20) && !oracles_room_transition_object_at(&o, 71, 128 + 20));
+        npc[0x26] = npc[0x27] = 6;
+        /* Not drawn, the room left's (enabled 2), or kept across rooms (3): none of them. */
+        npc[0x1a] = 0x02; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        npc[0x1a] = 0x82; npc[0x00] = 2; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        npc[0x00] = 3; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        npc[0x00] = 0x81; CHECK(oracles_room_transition_object_at(&o, 80, 128 + 20));   /* bit 7, updated whatever freezes the others */
+        /* The objects not given (a vblank), or not the room entered's yet (the decision, wScrollMode 4): nothing. */
+        o.scroll_mode = 4; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        o.scroll_mode = 8; o.load.objects = NULL; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        /* An enemy in the slot's third object is not an interaction. */
+        o.load.objects = objects; npc[0x00] = 0; objects[0x380] = 1; objects[0x380 + 0x1a] = 0x80; objects[0x380 + 0x0b] = 20; objects[0x380 + 0x0d] = 80;
+        CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+    }
+
     if (failures) return 1;
     puts("test_room_transition: ok");
     return 0;

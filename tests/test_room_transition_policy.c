@@ -387,6 +387,44 @@ int main(void)
     r = (run){ 2u, 16u, 40 << 8, 121 << 8, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
     play(&r, &x, &y);
     CHECK(y == (137 << 8) + 0x80);
+    /* An NPC of the room entered (an interaction, drawn, radii 6 as Link's) at (40, 30) in it: beyond the game's distance
+     * he goes only as far as the game's test leaves him clear of its box (y=17, 13 above it), never into it, where its
+     * push would take him out once the scroll is over; 40 px across, it holds nothing. */
+    {
+        static uint8_t objects[0x1000];
+        memset(objects, 0, sizeof objects);
+        memset(collisions, 0, sizeof collisions);
+        objects[0x26] = objects[0x27] = 6;
+        uint8_t *npc = objects + 0x340;
+        npc[0x00] = 1; npc[0x1a] = 0x80; npc[0x0b] = 30; npc[0x0d] = 40; npc[0x26] = npc[0x27] = 6;
+        room_objects = objects;
+        OraclesRoomTransitionStats before, after;
+        r = (run){ 2u, 16u, 40 << 8, 121 << 8, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((y >> 8) - 128 == 17 && x == 40 << 8 && after.object_held_frames > before.object_held_frames && after.capped_frames == before.capped_frames);
+        /* At the game's own place already (y=9, its box from 18): held at that place, the game's own. */
+        npc[0x0b] = 21;
+        play(&r, &x, &y);
+        CHECK((y >> 8) - 128 == 9 || (y >> 8) - 128 == 8);
+        npc[0x0b] = 30; npc[0x0d] = 80;
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK(y - (121 << 8) == (12 + 2 + 16 + 2) << 8 && after.object_held_frames == before.object_held_frames);
+        /* Not drawn: nothing either. */
+        npc[0x0d] = 40; npc[0x1a] = 0;
+        play(&r, &x, &y);
+        CHECK(y - (121 << 8) == (12 + 2 + 16 + 2) << 8);
+        /* Carried down and right toward it (the NPC at (60, 30)): his step along held where the carried path would
+         * meet its box, the carry going on above it. */
+        npc[0x1a] = 0x80; npc[0x0d] = 60;
+        r.angle = 12u;
+        play(&r, &x, &y);
+        CHECK((y >> 8) - 128 < 30 - 12 && (x >> 8) > 40 + 12);   /* above its box, carried on across: (62, 15) */
+        room_objects = NULL;
+    }
     /* Carried down and right, a hole in row 1 under the carried path's tile (y+5) beyond the game's distance and not
      * under the straight path's: the cap holds him where his tile stays clear of it. */
     memset(collisions, 0, sizeof collisions);
@@ -859,6 +897,29 @@ int main(void)
         CHECK(end_respawn && end_respawn_x == 9 && end_respawn_y == 9 && after.respawns_placed == before.respawns_placed + 1);
         CHECK(after.line_wall_frames > before.line_wall_frames && after.line_unknown_frames == before.line_unknown_frames);
         CHECK(oracles_room_transition_wall_excess(collisions, 160, 128, 14, 9) > 0);   /* where the steps from the line took him */
+        /* The same walk, the room clear, an NPC at (30, 9) of the room entered: past the game's place (9) his step stops
+         * on the last pixel clear of its box (17, 13 short of it), the machine's later steps undone, the frame that ends
+         * the scroll included. */
+        {
+            static uint8_t objects[0x1000];
+            static uint8_t clear[176];
+            memset(objects, 0, sizeof objects);
+            objects[0x26] = objects[0x27] = 6;
+            uint8_t *npc = objects + 0x340;
+            npc[0x00] = 1; npc[0x1a] = 0x80; npc[0x0b] = 9; npc[0x0d] = 30; npc[0x26] = npc[0x27] = 6;
+            room_objects = objects;
+            run beside_npc = r;
+            beside_npc.collisions = clear;
+            oracles_room_transition_stats(tr, &before);
+            play(&beside_npc, &x, &y);
+            oracles_room_transition_stats(tr, &after);
+            CHECK((x >> 8) == 160 + 17 && (y >> 8) == 9 && after.object_held_frames > before.object_held_frames);
+            /* None there: on to the scroll's end, past it. */
+            npc[0x00] = 0;
+            play(&beside_npc, &x, &y);
+            CHECK((x >> 8) > 160 + 30);
+            room_objects = NULL;
+        }
         /* Its collisions unknown through the scroll: held at the game's place (169), a step on at the frame that ends it,
          * which knows them. */
         r.unknown = 1;

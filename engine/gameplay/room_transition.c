@@ -1857,6 +1857,14 @@ static int line_wall_hold(OraclesRoomTransition *tr, const OraclesGuestTransitio
     if (forward ? to <= from : to >= from) return extra;
     for (int q = from >> 8; q != to >> 8; q += sign) {
         if (forward ? q < place : q > place) continue;
+        /* One of the room entered's interactions on the pixel he would step onto: as far as this one, out of whose box
+         * the NPC's push once the scroll is over would otherwise take him, across if he went into it deeper along than
+         * across. */
+        if (oracles_room_transition_object_at(s, horizontal ? q + sign : cross, horizontal ? cross : q + sign)) {
+            const int stop = forward ? (q << 8) | 0xff : q << 8;
+            tr->stats.object_held_frames++;
+            return sign * (stop - now);
+        }
         int held = !entered->room_collisions;
         for (unsigned i = 0; i < 2u && !held; i++) {
             int ex = 0, ey = 0;
@@ -1964,8 +1972,13 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
     const OraclesGuestTransitionState *entered = tr->steps ? c : s;
     const int beyond = forward ? ((tr->start_pos + travelled + reach) >> 8) > ((tr->start_pos + native_total) >> 8)
                                : ((tr->start_pos - travelled - reach) >> 8) < ((tr->start_pos - native_total) >> 8);
-    if (legacy ? extra > 0 && travelled + extra > native_total && !legacy_walkable(s, extra)
-        : extra > 0 && beyond
+    const int past = legacy ? extra > 0 && travelled + extra > native_total : extra > 0 && beyond;
+    /* Nor where the scroll would leave him in one of the room entered's interactions, an NPC whose push would take him
+     * out of its box once the scroll is over, across if he went into it deeper along than across.  At the line his step
+     * is held so pixel by pixel instead, the machine's own undone (line_wall_hold). */
+    const int object_ahead = past && !(keyed && tr->line) && oracles_room_transition_object_at(s, (reach_x & 0xffff) >> 8, (reach_y & 0xffff) >> 8);
+    if (legacy ? past && !legacy_walkable(s, extra)
+        : past
         && (!entered->room_collisions
             || !(swimming ? oracles_room_transition_swimmable(tr->rom, tr->rom_size, entered, machine_rest, reach)
                  : tr->swim ? oracles_room_transition_passable(entered, machine_rest, reach) : oracles_room_transition_walkable(entered, machine_rest, reach))
@@ -1973,6 +1986,10 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
         extra = 0;
         tr->along_owed = 0;
         tr->stats.capped_frames++;
+    } else if (object_ahead) {
+        extra = 0;
+        tr->along_owed = 0;
+        tr->stats.object_held_frames++;
     }
     /* On foot he stops when he may not go on; swimming, his animation runs on
      * whether he moves or not, as linkUpdateDiving animates it every frame. */
@@ -2140,6 +2157,19 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
                 carried = tries[k][1];
                 break;
             }
+        }
+    }
+    /* Nor a carry into one of the room entered's interactions, where the scroll would leave him (the machine's steps to
+     * come included but at the line, where his step undoes them) and his straight path would not. */
+    if (carried) {
+        const int sign = forward ? 1 : -1, cross_sign = across == 1 || across == 2 ? 1 : -1;
+        const int along = sign * (extra + (keyed && tr->line ? 0 : machine_rest));
+        const int x = s->link_x + (horizontal ? along : 0), y = s->link_y + (horizontal ? 0 : along);
+        const int cx = x + (horizontal ? 0 : cross_sign * carried), cy = y + (horizontal ? cross_sign * carried : 0);
+        if (oracles_room_transition_object_at(s, (cx & 0xffff) >> 8, (cy & 0xffff) >> 8) && !oracles_room_transition_object_at(s, (x & 0xffff) >> 8, (y & 0xffff) >> 8)) {
+            carried = 0;
+            tr->owed = 0;
+            tr->stats.object_held_frames++;
         }
     }
     if (carried && beside && edge_room(s, across, 1) < carried) tr->stats.beside_past_frames++;

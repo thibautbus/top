@@ -58,10 +58,11 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
     if (r->transition) {
         OraclesRoomTransitionStats stats;
         oracles_room_transition_stats(r->transition, &stats);
-        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
-                stats.transitions, stats.walked_frames, stats.capped_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
+        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, by an object of the room entered (an NPC's box) on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
+                stats.transitions, stats.walked_frames, stats.capped_frames, stats.object_held_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
                 stats.refused_by[3], stats.refused_by[4], stats.refused_by[8], stats.refused_by[9], stats.refused_by[5], stats.refused_by[6], stats.refused_by[7], stats.refused_by[10],
                 stats.unanimated_frames);
+        if (summary) fprintf(summary, "transitions.object_held_frames=%u\n", stats.object_held_frames);
         fprintf(stderr, "continuous transitions: palettes refreshed after a palette transition on %u\n", stats.palette_refreshes);
         fprintf(stderr, "continuous transitions: swimming (--continuous-swim): %u taken over, Link moved on %u frames; %u started by his momentum at an edge, the direction not held\n", stats.swim_transitions, stats.swum_frames, stats.forced_transitions);
         unsigned by_state[8];

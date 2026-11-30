@@ -1,0 +1,57 @@
+oracles-route 16
+game seasons
+rom_sha1 ba1268290fb2b1b70505d2d7b5825fc8a4816a4b
+sram_sha1 51260936e76a09488bb325defedec1ae035f6438
+options continuous-transitions,continuous-swim,continuous-diagonal,continuous-steps,continuous-line,text-compact,text-box-wide,text-instant
+core joypad-bouncing-off
+inputs
+0 keys 00
+196 keys 80
+224 keys 00
+316 keys 80
+344 keys 00
+569 keys 80
+600 keys 00
+712 keys 80
+736 keys 00
+874 keys 80
+899 keys 00
+1005 keys 80
+1026 keys 00
+1170 keys 02
+1212 keys 0a
+1314 keys 08
+1319 keys 0a
+1330 keys 08
+1454 keys 09
+1461 keys 01
+1509 keys 09
+1511 keys 08
+1539 keys 00
+1571 keys 08
+1605 keys 00
+1621 keys 01
+1651 keys 00
+1665 keys 04
+1686 keys 00
+1732 keys 08
+1767 keys 00
+1770 keys 01
+1802 keys 00
+1885 keys 02
+1894 keys 06
+1924 keys 04
+1934 keys 06
+1936 keys 02
+1952 keys 00
+1954 keys 08
+1965 keys 0a
+1966 keys 02
+1977 keys 06
+1979 keys 04
+1988 keys 02
+1998 keys 06
+1999 keys 04
+2005 keys 00
+2007 keys 02
+2013 keys 00
