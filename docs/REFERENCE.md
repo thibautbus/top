@@ -858,7 +858,7 @@ The end-of-game report says the scaling in effect at the last frame. The pause h
 
 ### Keys and buttons
 
-Keyboard by default: arrows, X = A, Z = B, Enter = Start, Backspace = Select; F2 color correction, F3 wide world or framed core, F5 save state, F7 load state, F11 fullscreen, Escape quit (the pause menu for a game the home screen started).
+Keyboard by default: arrows, X = A, Z = B, Enter = Start, Backspace = Select; F2 color correction, F3 wide world or framed core, F5 save state, F7 load state, F11 fullscreen, Tab fast forward while held (the right trigger on a controller, where neither is bound to something else: four frames run for each one shown, the sound sped up with them, the frames between run whole and unshown; the pause menu ends it), Escape quit (the pause menu for a game the home screen started).
 
 Controller by default: d-pad or left stick, A, B, Start, Back = Select (on Android, Android's Back opens the pause menu, a handheld's included: [Android](PLAYING.md#android)), the left stick's click (L3) = Escape, the pause menu, as Guide (the Home button) is too wherever the system gives it to the application (with `--rom`, which has no pause menu, neither does anything); every controller plugged in plays, several at once included (a handheld whose system counts another input as a controller, a phone with a Bluetooth pad).
 

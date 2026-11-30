@@ -35,6 +35,7 @@ typedef struct sdl_backend {
     SDL_GamepadButton menu_pad;   /* Escape's on a controller, besides Guide; SDL_GAMEPAD_BUTTON_INVALID: none */
     SDL_GamepadAxis menu_trigger; /* or a trigger's (SDL_GAMEPAD_AXIS_INVALID: none), pressed as oracles_sdl_trigger_pressed says */
     int menu_trigger_held;
+    int fast_trigger_held;        /* the right trigger held for fast forward, where it is not the menu's (oracles_sdl_trigger_pressed's hysteresis) */
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;

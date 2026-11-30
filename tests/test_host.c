@@ -306,6 +306,16 @@ static int suspending_poll_event(void *opaque, oracles_host_event *event, int *h
 static oracles_host_pause_result pause_after_store(void *opaque) { (void)opaque; stores_at_pause = stores; pauses_seen++; return ORACLES_HOST_PAUSE_RESUME; }
 static void on_started(void *opaque) { (void)opaque; started_calls++; }
 
+/* Fast forward: the speed asked frame by frame (1 for the first `fast_from` frames, 4 after), the presents and the sound's
+ * samples queued, counted. */
+static uint32_t fast_from, fast_frames, fast_presents;
+static size_t fast_audio;
+static int (*fast_base_present)(void *, const oracles_host_video_frame *);
+static int (*fast_base_audio)(void *, const oracles_host_audio_chunk *);
+static unsigned fast_speed(void *opaque) { (void)opaque; return fast_frames++ < fast_from ? 1u : 4u; }
+static int fast_present(void *opaque, const oracles_host_video_frame *frame) { fast_presents++; return fast_base_present(opaque, frame); }
+static int fast_queue(void *opaque, const oracles_host_audio_chunk *chunk) { fast_audio += chunk->sample_count; return fast_base_audio(opaque, chunk); }
+
 int main(void)
 {
     const size_t size = 1024u * 1024u;
@@ -351,6 +361,26 @@ int main(void)
         CHECK(oracles_host_run(&unpaced, &backend, &untimed, error, sizeof error) == ORACLES_HOST_OK && untimed.frame_ns_total == 0);
         unpaced.measure_frames = 1;
         CHECK(oracles_host_run(&unpaced, &backend, &timed, error, sizeof error) == ORACLES_HOST_OK && timed.frame_ns_total > 0 && timed.frames_late == 0);
+    }
+
+    {   /* Fast forward at 4: every frame run, every fourth presented, and its sound sped up as much, a quarter of its samples. */
+        oracles_host_backend fast = backend;
+        oracles_host_run_config ff = config;
+        oracles_host_run_report fast_report;
+        fast_base_present = backend.present_frame;
+        fast_base_audio = backend.queue_audio;
+        fast.present_frame = fast_present;
+        fast.queue_audio = fast_queue;
+        ff.pace_frames = 0; ff.quit_after_frames = 120; ff.store_save = NULL; ff.save_interval_frames = 0;
+        ff.speed = fast_speed;
+        fast_from = 120;   /* at its own pace first: the sound of 120 frames */
+        CHECK(oracles_host_run(&ff, &fast, &fast_report, error, sizeof error) == ORACLES_HOST_OK);
+        CHECK(fast_report.frames_presented == 120 && fast_presents == 120u);
+        const size_t normal = fast_audio;
+        fast_frames = 0; fast_presents = 0; fast_audio = 0; fast_from = 0;
+        CHECK(oracles_host_run(&ff, &fast, &fast_report, error, sizeof error) == ORACLES_HOST_OK);
+        CHECK(fast_report.frames_presented == 120 && fast_presents == 30u);
+        CHECK(normal > 0 && fast_audio * 4u + 8u >= normal && fast_audio * 4u <= normal + 8u);   /* a quarter, to a sample */
     }
 
     {   /* Under vsync the host checks that the display paces. */

@@ -461,10 +461,10 @@ static void place_key(OraclesUiBox *frame, OraclesUiLine *text, float x, float y
  * room, Menu's row then on one line. */
 static void layout_shortcuts(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 {
-    enum { PIECES = 7, ESC = 5 };   /* the label, Menu, the five other keys with their meanings */
+    enum { PIECES = ORACLES_CONTROLS_SHORTCUTS + 1, ESC = ORACLES_CONTROLS_SHORTCUT_MENU };   /* the label, Menu, the other keys with their meanings */
     out->shortcuts_text = "In game";
     out->shortcuts_label = line_at(&oracles_ui_controls_heading, out->shortcuts_text, 0.0f, 0.0f, 0.0f);
-    for (int i = 0; i < 6; i++) {
+    for (int i = 0; i < ORACLES_CONTROLS_SHORTCUTS; i++) {
         const int shown = oracles_controls_shortcut_shown(nav, i);
         key_frame(oracles_controls_shortcuts[i][0], shown, &out->shortcut_keys[i], &out->shortcut_key_texts[i]);
         if (shown || i == ESC) out->shortcut_labels[i] = line_at(&oracles_ui_controls_shortcut_label, oracles_controls_shortcuts[i][1], 0.0f, 0.0f, 0.0f);
@@ -477,7 +477,7 @@ static void layout_shortcuts(const OraclesHomeNav *nav, OraclesUiControlsLayout 
     float w[PIECES], h[PIECES];
     which[pieces++] = -1;
     which[pieces++] = ESC;
-    for (int i = 0; i < ESC; i++) if (out->shortcut_keys[i].w > 0.0f) which[pieces++] = i;
+    for (int i = 0; i < ORACLES_CONTROLS_SHORTCUTS; i++) if (i != ESC && out->shortcut_keys[i].w > 0.0f) which[pieces++] = i;
     for (int p = 0; p < pieces; p++) {
         const int i = which[p];
         if (i < 0) { w[p] = out->shortcuts_label.w; h[p] = out->shortcuts_label.h; continue; }
@@ -657,7 +657,7 @@ static void hotkeys_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 static float fixed_row_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, int i, float y)
 {
     const float left = LEFT_4_3 + GRID_PAD_X_4_3;
-    const int menu = i == 5, shown = oracles_controls_shortcut_shown(nav, i);
+    const int menu = i == ORACLES_CONTROLS_SHORTCUT_MENU, shown = oracles_controls_shortcut_shown(nav, i);
     if (!shown && !menu) return y;
     OraclesUiLine *key = &out->shortcut_key_texts[i], *label = &out->shortcut_labels[i];
     float key_w = 0.0f, key_h = 0.0f;
@@ -709,8 +709,8 @@ static void shortcuts_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *ou
     out->shortcuts_text = "Fixed keys in game";
     out->shortcuts_label = line_at(&oracles_ui_controls_heading_4_3, out->shortcuts_text, left, SHORTCUTS_Y_4_3, 0.0f);
     float y = out->shortcuts_label.y + out->shortcuts_label.h + SHORTCUTS_TITLE_PAD_4_3 + SHORTCUTS_GAP_4_3;
-    y = fixed_row_4_3(nav, out, 5, y);   /* Esc first */
-    if (!nav->android) for (int i = 0; i < 5; i++) y = fixed_row_4_3(nav, out, i, y);
+    y = fixed_row_4_3(nav, out, ORACLES_CONTROLS_SHORTCUT_MENU, y);   /* Esc first */
+    if (!nav->android) for (int i = 0; i < ORACLES_CONTROLS_SHORTCUTS; i++) if (i != ORACLES_CONTROLS_SHORTCUT_MENU) y = fixed_row_4_3(nav, out, i, y);
     out->swim = box(LEFT_4_3, y + (nav->android ? SWIM_MARGIN_ANDROID_4_3 : SWIM_MARGIN_4_3), WIDTH_4_3, MODE_H_4_3);
     chips_4_3(oracles_ui_controls_swim_choices, right, out->swim.y, out->swim_choices);
     out->swim_title = line_at(&oracles_ui_row_title_4_3, "Swimming", left, 0.0f, 0.0f);
@@ -730,7 +730,7 @@ static void shortcuts_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *ou
                                   out->vibration_text.y + out->vibration_text.h + MODE_LINE_GAP, VIBRATION_NOTE_LINE_4_3);
     out->vibration = box(LEFT_4_3, top, WIDTH_4_3, out->vibration_note.y + out->vibration_note.h + MODE_TEXT_PAD_TOP_4_3 - top);
     y = out->vibration.y + out->vibration.h + SHORTCUTS_GAP_4_3;
-    for (int i = 0; i < 5; i++) y = fixed_row_4_3(nav, out, i, y);
+    for (int i = 0; i < ORACLES_CONTROLS_SHORTCUTS; i++) if (i != ORACLES_CONTROLS_SHORTCUT_MENU) y = fixed_row_4_3(nav, out, i, y);
 }
 
 void oracles_ui_layout_controls(OraclesUiLayout layout, const OraclesHomeNav *nav, OraclesUiControlsLayout *out)

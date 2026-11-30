@@ -65,7 +65,12 @@ extern const char *const oracles_controls_default_hotkey_keys[ORACLES_HOME_HOTKE
 extern const char *const oracles_controls_default_hotkey_pads[ORACLES_HOME_SLOTS];
 extern const char *const oracles_controls_default_menu_pad;   /* the left stick's click, which the game does not use */
 /* The fixed shortcuts in game, key and meaning, as the screen recalls them. */
-extern const char *const oracles_controls_shortcuts[6][2];
+/* The fixed keys in game: F2, F3, F5, F7, F11, Esc (Menu, ORACLES_CONTROLS_SHORTCUT_MENU) and Tab (fast forward while
+ * held, the right trigger on a controller; the game's own where a binding takes it). */
+#define ORACLES_CONTROLS_SHORTCUTS 7
+#define ORACLES_CONTROLS_SHORTCUT_MENU 5
+#define ORACLES_CONTROLS_SHORTCUT_FAST 6
+extern const char *const oracles_controls_shortcuts[ORACLES_CONTROLS_SHORTCUTS][2];
 /* Whether the screen recalls fixed shortcut `i` (Esc's is 5): the keys once one was pressed, or on a desktop until a
  * controller's input; on Android none until a key is pressed, and never F11 (always fullscreen there).  Menu's
  * controller cell always shows. */

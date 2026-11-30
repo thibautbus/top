@@ -49,8 +49,8 @@ typedef struct OraclesUiControlsLayout {
      * does not recall (oracles_controls_shortcut_shown), Menu's meaning and cell kept.  On Android, in 16:9, Back
      * framed after the cell (zero elsewhere); in 4:3, Menu's meaning broken into lines in its column (shortcut_labels[5]
      * its first), zero in 16:9. */
-    OraclesUiBox shortcut_keys[6];
-    OraclesUiLine shortcut_key_texts[6], shortcut_labels[6];
+    OraclesUiBox shortcut_keys[ORACLES_CONTROLS_SHORTCUTS];
+    OraclesUiLine shortcut_key_texts[ORACLES_CONTROLS_SHORTCUTS], shortcut_labels[ORACLES_CONTROLS_SHORTCUTS];
     OraclesUiBox menu_pad;
     OraclesUiLine menu_pad_text;
     OraclesUiBox menu_back;

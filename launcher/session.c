@@ -223,6 +223,14 @@ void oracles_session_stop_recording(session *s, const char *why)
     else { fprintf(stderr, "oracles: route recording %s, written to %s\n", why, s->record_path); s->route_written = 1; }
 }
 
+/* Fast forward's frames run for each one shown: ORACLES_SESSION_FAST_FORWARD while its key is held. */
+#define ORACLES_SESSION_FAST_FORWARD 4u
+static unsigned speed(void *opaque)
+{
+    const session *s = opaque;
+    return s->fast_forward ? ORACLES_SESSION_FAST_FORWARD : 1u;
+}
+
 static void on_command(void *opaque, int command)
 {
     session *s = opaque;
@@ -240,6 +248,11 @@ static void on_command(void *opaque, int command)
                 oracles_enhanced_view_toggle(s->view);
                 fprintf(stderr, "oracles: Enhanced %s\n", oracles_enhanced_view_framed_only(s->view) ? "shows the framed core" : "shows the wide world");
             }
+            break;
+        case ORACLES_COMMAND_FAST_FORWARD_ON:
+        case ORACLES_COMMAND_FAST_FORWARD_OFF:
+            if (s->fast_forward != (command == ORACLES_COMMAND_FAST_FORWARD_ON)) fprintf(stderr, "oracles: fast forward %s\n", command == ORACLES_COMMAND_FAST_FORWARD_ON ? "on" : "off");
+            s->fast_forward = command == ORACLES_COMMAND_FAST_FORWARD_ON;
             break;
         case ORACLES_COMMAND_SAVE_STATE: oracles_session_save_state(s, message, sizeof message); break;
         case ORACLES_COMMAND_LOAD_STATE:
@@ -793,6 +806,8 @@ static void configure(session *s, const OraclesSessionOptions *o, oracles_host_r
     }
     config->on_command = on_command;
     config->on_command_opaque = s;
+    config->speed = speed;
+    config->speed_opaque = s;
     if (o->play_path) { config->input_source = input_source; config->input_source_opaque = s; }
     if (o->record_path) { config->input_sink = input_sink; config->input_sink_opaque = s; }
     /* The item hotkeys' filter for a game that has them, or whose pause may turn them on. */

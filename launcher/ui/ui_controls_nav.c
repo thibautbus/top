@@ -16,8 +16,9 @@ const char *const oracles_controls_default_hotkey_keys[ORACLES_HOME_HOTKEY_ROWS]
 const char *const oracles_controls_default_hotkey_pads[ORACLES_HOME_SLOTS] = { "x", "y", "leftshoulder", "rightshoulder" };
 const char *const oracles_controls_default_menu_pad = "leftstick";
 const char *const oracles_controls_tab_names[ORACLES_CONTROLS_TABS] = { "Buttons", "Hotkeys", "In game" };
-const char *const oracles_controls_shortcuts[6][2] = {
+const char *const oracles_controls_shortcuts[ORACLES_CONTROLS_SHORTCUTS][2] = {
     { "F2", "Color" }, { "F3", "Wide world or frame" }, { "F5", "Save state" }, { "F7", "Load state" }, { "F11", "Fullscreen" }, { "Esc", "Menu" },
+    { "Tab", "Fast forward, held" },
 };
 
 int oracles_controls_shortcut_shown(const OraclesHomeNav *nav, int i)

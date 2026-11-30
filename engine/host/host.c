@@ -230,6 +230,9 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
     uint64_t work_ns = UINT64_MAX;   /* the last frame's work but its presentation, when it was timed */
     uint64_t budget_ns = 0;
     unsigned buttons = 0;
+    unsigned fast_frames = 0;   /* fast forward: frames run since the last one shown */
+    int32_t fast_sum[2] = { 0, 0 };   /* and the sound's left and right summed over the `fast_count` stereo samples of the one it makes */
+    unsigned fast_count = 0;
     int started = 0, quit = 0;
     int result = ORACLES_HOST_BACKEND_FAILED;
     static int16_t audio_chunk[AUDIO_CHUNK_SAMPLES];
@@ -349,6 +352,10 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
         }
         if (quit) break;
 
+        /* Fast forward: this frame shown, or one of those between that run unseen and unpaced. */
+        const unsigned speed = config->speed ? config->speed(config->speed_opaque) : 1u;
+        const int shown = speed <= 1u || ++fast_frames >= speed;
+        if (shown) fast_frames = 0;
         if (audio && backend->audio_queued_frames) {
             const double target = (double)config->sample_rate_hz * AUDIO_TARGET_MS / 1000.0;
             const double queued = (double)backend->audio_queued_frames(backend->opaque);
@@ -376,7 +383,26 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
             for (;;) {
                 const size_t count = oracles_core_take_audio(config->core, audio_chunk, AUDIO_CHUNK_SAMPLES);
                 if (count == 0) break;
-                const oracles_host_audio_chunk chunk = { audio_chunk, count, config->sample_rate_hz };
+                size_t kept = count;
+                if (speed > 1u) {
+                    /* Fast forward: the sound sped up as the picture is, each `speed` stereo samples averaged into one, in
+                     * place (the pitch rises with it, as on any emulator's fast forward). */
+                    kept = 0;
+                    for (size_t i = 0; i + 1u < count; i += 2u) {
+                        fast_sum[0] += audio_chunk[i];
+                        fast_sum[1] += audio_chunk[i + 1u];
+                        if (++fast_count < speed) continue;
+                        audio_chunk[kept++] = (int16_t)(fast_sum[0] / (int32_t)speed);
+                        audio_chunk[kept++] = (int16_t)(fast_sum[1] / (int32_t)speed);
+                        fast_sum[0] = fast_sum[1] = 0;
+                        fast_count = 0;
+                    }
+                    if (kept == 0) continue;
+                } else {
+                    fast_count = 0;
+                    fast_sum[0] = fast_sum[1] = 0;
+                }
+                const oracles_host_audio_chunk chunk = { audio_chunk, kept, config->sample_rate_hz };
                 if (!backend->queue_audio(backend->opaque, &chunk)) {
                     set_error(error, error_capacity, "backend audio queue failed");
                     goto done;
@@ -384,6 +410,19 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
             }
         }
 
+        if (!shown) {
+            /* Run whole but neither presented nor paced: the frame source still composes it, the view following every frame. */
+            if (config->frame_source) (void)config->frame_source(config->frame_source_opaque);
+            if (config->on_frame_end) config->on_frame_end(config->frame_opaque, local.frames_presented);
+            local.frames_presented++;
+            if (config->save_interval_frames && local.frames_presented % config->save_interval_frames == 0) {
+                const int stored = store_if_changed(config, &save);
+                if (stored < 0) { result = ORACLES_HOST_SAVE_FAILED; set_error(error, error_capacity, "save failed"); goto done; }
+                if (stored == 0) local.saves_written++;
+            }
+            if (config->quit_after_frames && local.frames_presented >= config->quit_after_frames) quit = 1;
+            continue;
+        }
         const uint64_t source_started_ns = frame_started_ns ? backend->monotonic_ns(backend->opaque) : 0;
         oracles_host_video_frame frame = {
             config->frame_source ? config->frame_source(config->frame_source_opaque) : oracles_core_pixels(config->core),
