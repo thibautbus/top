@@ -465,6 +465,7 @@ typedef struct OraclesEnhancedPoseCounts {
     unsigned frozen_low;          /* that would animate, frozen: the Low quality */
     unsigned frozen_unplaced;     /* that would animate, frozen: the captured pose, built at their place, is not what the capture drew */
     unsigned frozen_unreadable;   /* their animation's data cannot be read */
+    unsigned frozen_moved;        /* held still where the frame kept draws them: moved between the two frames a capture keeps, the same sprites shifted (view_poses.c) */
     unsigned steps;               /* updates of the live objects the neighbours stepped */
     unsigned changes;             /* pose changes stepped */
     unsigned changes_drawn;       /* pose changes a render drew */

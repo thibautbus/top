@@ -267,9 +267,9 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.poses_animated=%u\nenhanced.poses_frozen_code=%u\nenhanced.poses_frozen_enemies=%u\nenhanced.poses_frozen_low=%u\nenhanced.poses_frozen_unplaced=%u\n"
                      "enhanced.poses_frozen_unreadable=%u\nenhanced.pose_steps=%u\nenhanced.pose_changes=%u\nenhanced.pose_changes_drawn=%u\nenhanced.pose_renders=%u\n"
                      "enhanced.pose_lines=%u\nenhanced.pose_resets=%u\nenhanced.poses_drawn_wrong=%u\nenhanced.pose_lines_wrong=%u\nenhanced.pose_lag_max=%u\n"
-                     "enhanced.pose_probes=%u\nenhanced.pose_probe_frames=%u\nenhanced.pose_probe_restarts=%u\n",
+                     "enhanced.pose_probes=%u\nenhanced.pose_probe_frames=%u\nenhanced.pose_probe_restarts=%u\nenhanced.poses_frozen_moved=%u\n",
                 p.animated, p.frozen_code, p.frozen_enemies, p.frozen_low, p.frozen_unplaced, p.frozen_unreadable, p.steps, p.changes, p.changes_drawn,
-                p.renders, p.lines, p.resets, p.drawn_wrong, p.lines_wrong, p.lag_max, p.probes, p.probe_frames, p.probe_restarts);
+                p.renders, p.lines, p.resets, p.drawn_wrong, p.lines_wrong, p.lag_max, p.probes, p.probe_frames, p.probe_restarts, p.frozen_moved);
     }
     if (c->reload_at)
         fprintf(out, "enhanced.reload=%s\nenhanced.reload_settled_after=%u\nenhanced.reload_camera_delta=%" PRId32 "\nenhanced.reload_camera_frozen=%u\nenhanced.reload_transition_frames=%u\nenhanced.reload_transition_differing=%u\n",

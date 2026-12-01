@@ -207,6 +207,8 @@ VARIABLES = [
     # The screen shake, added to the scroll registers past the camera (updateScreenShake): the band shakes with it.
     ("screen_shake_counter_y", "wScreenShakeCounterY"), ("screen_shake_counter_x", "wScreenShakeCounterX"),
     ("camera_x", "hCameraX"), ("camera_y", "hCameraY"),
+    # The object whose code runs: its type ($40 an interaction, $80 an enemy, $c0 a part) and its slot's high byte.
+    ("active_object_type", "hActiveObjectType"), ("active_object", "hActiveObject"),
     ("keys_pressed", "wKeysPressed"), ("keys_just_pressed", "wKeysJustPressed"),
     ("frame_counter", "wFrameCounter"),
     ("text_is_active", "wTextIsActive"), ("selected_text_option", "wSelectedTextOption"),

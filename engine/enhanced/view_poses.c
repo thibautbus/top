@@ -107,12 +107,42 @@ static int placed(const OraclesEnhancedView *v, const entry *e, const OraclesObj
     return -1;
 }
 
+/* The two frames a capture keeps are shown in turn (ev_neighbour_oam) so that what the game draws one frame in two
+ * flickers.  An object its code moves even while the ghost holds the room's objects still (one whose `enabled` has
+ * bit 7, which updates whatever disables the others: Seasons' strange brothers hop in place) is drawn in both at two
+ * places, the same sprites shifted: shown in turn it would shake.  Its motion is a change of place, not an animation
+ * of its own, and a neighbour keeps it still where the frame kept draws it, as it keeps the enemies.  Returns the
+ * objects shown so held. */
+static unsigned steady_moved(entry *e)
+{
+    unsigned held = 0;
+    for (unsigned k = 0; k < e->object_count && e->tag_count_before; k++) {
+        const OraclesObjectRecord *r = &e->objects[k];
+        if (!shown(r)) continue;
+        const OraclesSpriteTag *tag = own_tag(e->tags, e->tag_count, r->kind, r->slot), *before = own_tag(e->tags_before, e->tag_count_before, r->kind, r->slot);
+        if (!tag || !before || tag->count != before->count || (unsigned)tag->first + tag->count > OAM_ENTRIES || (unsigned)before->first + before->count > OAM_ENTRIES
+            || !on_screen(e->oam, tag) || !on_screen(e->oam_before, before)) continue;
+        const uint8_t *now = e->oam + tag->first * 4u;
+        uint8_t *then = e->oam_before + before->first * 4u;
+        const int dy = (int)now[0] - (int)then[0], dx = (int)now[1] - (int)then[1];
+        int shifted = dy != 0 || dx != 0;
+        for (unsigned n = 0; n < tag->count && shifted; n++)
+            shifted = (int)now[n * 4u] - (int)then[n * 4u] == dy && (int)now[n * 4u + 1u] - (int)then[n * 4u + 1u] == dx
+                      && now[n * 4u + 2u] == then[n * 4u + 2u] && now[n * 4u + 3u] == then[n * 4u + 3u];
+        if (!shifted) continue;
+        memcpy(then, now, tag->count * 4u);
+        held++;
+    }
+    return held;
+}
+
 void ev_poses_deliver(OraclesEnhancedView *v, entry *e)
 {
     e->pose_count = 0;
     e->poses_reset = 0;
     e->pose_lag_since = 0;
     memset(e->rendered_oam, 0, sizeof e->rendered_oam);
+    if (v->neighbour_objects) v->poses.frozen_moved += steady_moved(e);
     if (!v->neighbour_objects || !v->rom || e->large) return;
     const OraclesGuestTables *t = oracles_guest_tables(v->guest);
     for (unsigned k = 0; k < e->object_count; k++) {

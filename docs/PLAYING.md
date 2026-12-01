@@ -111,7 +111,7 @@ After a game in Enhanced that ran slowly, the home screen suggests the quality j
 
 **Faithful** shows the game's own screen, 160x144, exactly as the game draws it.
 
-**Enhanced** shows the game in a wide view. The rooms around Link are drawn beside the one he is in, so that the world reads as one piece, and the camera follows him. The neighboring rooms are computed by the game itself, in a second copy of it that runs in the background: a room not ready yet stays black for a moment, and one that changes while you play (a door that opens) keeps its picture until the new one is ready.
+**Enhanced** shows the game in a wide view. The rooms around Link are drawn beside the one he is in, so that the world reads as one piece, and the camera follows him. The neighboring rooms are computed by the game itself, in a second copy of it that runs in the background: a room not ready yet stays black for a moment, and one that changes while you play (a door that opens) keeps its picture until the new one is ready. The characters of a scene that leads Link from room to room (Rosa, the strange brothers of Subrosia) are drawn only in the room they are in, not in the rooms ahead where the game would make them again.
 
 The rooms nearest Link come first; in the drawn-back views, the far corners of the view follow before a room change brings them in, and in Ages' sea the rooms on the other side of the surface, below Link as he swims or above him under water, are ready sooner for a dive or a return to the surface.
 

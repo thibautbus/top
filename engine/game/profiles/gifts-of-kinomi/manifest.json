@@ -623,6 +623,8 @@
       "bank": 0,
       "address": "0xffaa"
     },
+    "active_object_type": null,
+    "active_object": null,
     "keys_pressed": {
       "bank": 0,
       "address": "0xc481"
@@ -1492,6 +1494,8 @@
     "link_name": "Japanese names in capitals: a fan game does not play in Japanese",
     "kid_name": "Japanese names in capitals: a fan game does not play in Japanese",
     "name_buffer": "Japanese names in capitals: a fan game does not play in Japanese",
-    "name_buffer_end": "Japanese names in capitals: a fan game does not play in Japanese"
+    "name_buffer_end": "Japanese names in capitals: a fan game does not play in Japanese",
+    "active_object_type": "the object running not bound for this revision: what a carried interaction creates is numbered as the room's",
+    "active_object": "the object running not bound for this revision: what a carried interaction creates is numbered as the room's"
   }
 }
