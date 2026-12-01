@@ -465,6 +465,13 @@ void oracles_enhanced_view_set_unvisited_hidden(OraclesEnhancedView *v, int mode
 }
 
 int oracles_enhanced_view_unvisited_hidden(const OraclesEnhancedView *v) { return v->unvisited_mode; }
+
+void oracles_enhanced_view_set_screen_edge(OraclesEnhancedView *v, int mode)
+{
+    v->screen_edge = mode == ORACLES_ENHANCED_SCREEN_EDGE_DIM || mode == ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE ? mode : ORACLES_ENHANCED_SCREEN_EDGE_OFF;
+}
+
+int oracles_enhanced_view_screen_edge(const OraclesEnhancedView *v) { return v->screen_edge; }
 void oracles_enhanced_view_set_unvisited_edge(OraclesEnhancedView *v, int soft) { v->unvisited_hard = !soft; }
 int oracles_enhanced_view_room_only(const OraclesEnhancedView *v) { return v->room_only; }
 

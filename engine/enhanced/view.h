@@ -533,6 +533,10 @@ unsigned oracles_enhanced_view_waiting_frames(const OraclesEnhancedView *view);
  * scroll enters shows from the scroll's first frame beside the room left, which goes dark as the scroll ends. */
 enum { ORACLES_ENHANCED_UNVISITED_SHOWN, ORACLES_ENHANCED_UNVISITED_HIDDEN, ORACLES_ENHANCED_UNVISITED_DUNGEONS };
 void oracles_enhanced_view_set_unvisited_hidden(OraclesEnhancedView *view, int mode);
+/* The screen in play marked in the world band (Display › Picture › Screen edge, compositor.h): the rooms around it dimmed,
+ * or an outline just outside it; the screen is the game's window, or a large room whole.  Off by default. */
+void oracles_enhanced_view_set_screen_edge(OraclesEnhancedView *view, int mode);
+int oracles_enhanced_view_screen_edge(const OraclesEnhancedView *view);
 int oracles_enhanced_view_unvisited_hidden(const OraclesEnhancedView *view);
 /* The room in play shown alone where Link is now. */
 int oracles_enhanced_view_room_only(const OraclesEnhancedView *view);

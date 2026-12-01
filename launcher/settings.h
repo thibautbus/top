@@ -164,6 +164,9 @@ typedef struct oracles_settings {
                                    * ORACLES_ENHANCED_UNVISITED_*; a value the launcher does not know is the default.  Shown read from a
                                    * file without unvisited_rooms_default=, which every store writes, was the default before: dungeons. */
     int unvisited_old_shown;      /* while settings.txt is read: 1 shown read, 2 unvisited_rooms_default= read */
+    int screen_edge;              /* screen_edge=off|dim|outline, in Enhanced: the screen in play marked, the rooms around it dimmed or an
+                                   * outline just outside it (ORACLES_ENHANCED_SCREEN_EDGE_*); off, the default, and a value the launcher
+                                   * does not know, none */
     int far_fixed;                /* far=screen|fixed: the far view fitted to the screen where its size fills it badly (screen, the default;
                                    * compositor.h, oracles_enhanced_far_fitting), or at its size whatever the screen (fixed); not in Display */
     OraclesHotkeysMode item_hotkeys[ORACLES_HOTKEY_GAMES];   /* item_hotkeys_<game>=off|use (equip reads too); item_hotkeys_combined= for Oracles Combined */

@@ -532,6 +532,7 @@ struct OraclesEnhancedView {
     unsigned room_only_scroll_lit_frames;   /* those showing a pixel outside the room left and the room entered, the game's window aside */
     unsigned room_only_scroll_lit_max;      /* the most such pixels in one frame */
     int unvisited_hard;               /* their edge toward the rooms drawn in clear cut hard (the Low quality) */
+    int screen_edge;                  /* the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_* (oracles_enhanced_view_set_screen_edge) */
     int dark_check;                   /* the harness's check of the rooms kept dark past their edge */
     unsigned dark_lit;                /* the rooms the last composition kept dark and showed in clear past their edge */
     unsigned dark_stray;              /* and those it lit on a side where nothing in clear stands beyond */

@@ -130,7 +130,8 @@ static int usage(void)
                     "                           [--screen-margin off|auto|small|large]   (the band of the screen kept to, for this run: the whole screen,\n"
                     "                           clear of a cutout Android reports above or below, or 24 or 48 dp clear at the top and the bottom)\n"
                     "                           [--unvisited-rooms shown|hidden|dungeons]   (Enhanced: every room around Link drawn, or in a dungeon his room alone, as in the game,\n"
-                    "                           and with hidden the rooms he has never entered kept dark elsewhere, as on the game's map)\n"
+                    "                           and with hidden the rooms he has never entered kept dark elsewhere, as on the game's map)\n");
+    fprintf(stderr, "                           [--screen-edge off|dim|outline]   (Enhanced: the screen in play marked, the rooms around it dimmed or a faint line around it)\n"
                     "                           [--ghosts auto|1|2]   (Enhanced: the ghosts preparing the rooms around at once, for this run; auto: two on four processor threads or more)\n"
                     "                           [--mods DIR]...   (a mod in Lua, run during the game, --mods repeated for up to 8; its conversations hold the keys and draw over the screen)\n"
                     "                           [--start-at-house NAME]   (with --mods: every file of the save starts in front of the house NAME, or MOD/NAME)\n"
@@ -225,6 +226,11 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
             const char *size = argv[++i];
             o->text_size = !strcmp(size, "normal") ? 1 : !strcmp(size, "large") ? 2 : !strcmp(size, "xlarge") ? 3 : 0;
             if (!o->text_size) return 1;
+        }
+        else if (!strcmp(argv[i], "--screen-edge") && more) {
+            const char *edge = argv[++i];
+            o->screen_edge = !strcmp(edge, "off") ? 1 : !strcmp(edge, "dim") ? 2 : !strcmp(edge, "outline") ? 3 : 0;
+            if (!o->screen_edge) return 1;
         }
         else if (!strcmp(argv[i], "--unvisited-rooms") && more) {
             const char *rooms = argv[++i];

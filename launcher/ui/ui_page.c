@@ -546,16 +546,16 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
     text(draw, st->help_note, &l.help_note, t.help_note, oracles_ui_rgb(NOTE_ITALIC));
     if (t.picture) {
         /* The scaling, the margin and the colors in either profile, the margin dimmed while --screen-margin holds it; Far
-         * size, Menus & scenes and Unvisited rooms where they change (oracles_display_size_row_live), dimmed with their
-         * reason else. */
+         * size, Menus & scenes, Unvisited rooms and Screen edge where they change (oracles_display_size_row_live), dimmed
+         * with their reason else. */
         const float margin_applied = oracles_display_row_fixed(nav, ORACLES_DISPLAY_MARGIN) ? ROW_NOT_APPLIED : 1.0f;
-        const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
-                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-        for (unsigned i = 0; i < 7u; i++) {
+        const unsigned rows[8] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
+                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED, ORACLES_DISPLAY_SCREEN_EDGE };
+        for (unsigned i = 0; i < 8u; i++) {
             const unsigned r = rows[i];
             if (r == ORACLES_DISPLAY_FAR_SIZE && !t.far_size) continue;
             const float opacity = r == ORACLES_DISPLAY_MARGIN ? margin_applied
-                                : r >= ORACLES_DISPLAY_MENUS && r <= ORACLES_DISPLAY_UNVISITED ? (oracles_display_size_row_live(nav, r) ? 1.0f : ROW_NOT_APPLIED)
+                                : r >= ORACLES_DISPLAY_MENUS && r <= ORACLES_DISPLAY_SCREEN_EDGE ? (oracles_display_size_row_live(nav, r) ? 1.0f : ROW_NOT_APPLIED)
                                 : 1.0f;
             highlight_dimmed(draw, lk, &l.rows[r], r == row, opacity);
             wrapped(draw, st->row_label, &l.labels[r], oracles_ui_rgba(LABEL, opacity));
@@ -577,18 +577,19 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
         for (int c = 0; c < 2; c++)
             option(draw, st, lk, &l.colour[c], 0, oracles_display_colour_choices[c], NULL, c == nav->display.colour, row == ORACLES_DISPLAY_COLOUR, accent,
                    CHOICE_OFF, 1.0f);
-        const int values[3] = { nav->display.menus, nav->display.far_fixed, oracles_display_unvisited_choice(nav->display.unvisited) };
-        static const unsigned size_rows[3] = { ORACLES_DISPLAY_FAR_SIZE, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-        const char *const *const size_names[3] = { oracles_display_far_size_choices, oracles_display_menus_choices, oracles_display_unvisited_choices };
-        const OraclesUiOptionLayout *const size_options[3] = { l.far_size, l.menus, l.unvisited };
-        for (unsigned i = t.far_size ? 0u : 1u; i < 3u; i++) {
+        const int values[4] = { nav->display.menus, nav->display.far_fixed, oracles_display_unvisited_choice(nav->display.unvisited), nav->display.screen_edge };
+        static const unsigned size_rows[4] = { ORACLES_DISPLAY_FAR_SIZE, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED, ORACLES_DISPLAY_SCREEN_EDGE };
+        const char *const *const size_names[4] = { oracles_display_far_size_choices, oracles_display_menus_choices, oracles_display_unvisited_choices,
+                                                   oracles_display_screen_edge_choices };
+        const OraclesUiOptionLayout *const size_options[4] = { l.far_size, l.menus, l.unvisited, l.screen_edge };
+        for (unsigned i = t.far_size ? 0u : 1u; i < 4u; i++) {
             const unsigned r = size_rows[i], n = r - ORACLES_DISPLAY_MENUS;
             const float opacity = oracles_display_size_row_live(nav, r) ? 1.0f : ROW_NOT_APPLIED;
             const char *const *names = size_names[i];
             const OraclesUiOptionLayout *options = size_options[i];
             wrapped(draw, st->row_text, &l.size_explanations[n], oracles_ui_rgba(NOTE, opacity));
             text(draw, st->row_note, &l.size_notes[n], t.size_notes[n], oracles_ui_rgba(NOTE_ITALIC, opacity));
-            for (int c = 0; c < (r == ORACLES_DISPLAY_UNVISITED ? 3 : 2); c++)
+            for (int c = 0; c < (r >= ORACLES_DISPLAY_UNVISITED ? 3 : 2); c++)
                 option(draw, st, lk, &options[c], 0, names[c], NULL, c == values[n], r == row, accent, CHOICE_OFF, opacity);
         }
         return;
@@ -752,11 +753,12 @@ int oracles_ui_display_hit(const OraclesHomeNav *nav, float x, float y, int *opt
         for (int c = 0; t.far_size && c < 2; c++) if (inside(&l.far_size[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_FAR_SIZE; }
         for (int c = 0; c < 2; c++) if (inside(&l.menus[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_MENUS; }
         for (int c = 0; c < 3; c++) if (inside(&l.unvisited[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_UNVISITED; }
+        for (int c = 0; c < 3; c++) if (inside(&l.screen_edge[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_SCREEN_EDGE; }
         if (inside(&l.filter_prev, x, y)) { *option = 0; return ORACLES_DISPLAY_FILTER; }
         if (inside(&l.filter_next, x, y)) { *option = 1; return ORACLES_DISPLAY_FILTER; }
-        const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
-                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-        for (int i = 0; i < 7; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
+        const unsigned rows[8] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
+                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED, ORACLES_DISPLAY_SCREEN_EDGE };
+        for (int i = 0; i < 8; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
         return -1;
     }
     if (t.advanced) {

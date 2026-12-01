@@ -407,6 +407,30 @@ __attribute__((noinline)) static void edge_span(const OraclesEnhancedCompose *in
  * every source is read at the same shifted place, so the whole band ripples
  * with the room, and the window, drawn with that scroll, stays in place.
  * `row` holds the band's columns x0 to x1. */
+/* The screen in play marked on the row of world line `wy` (ORACLES_ENHANCED_SCREEN_EDGE_*), its painted columns alone: band
+ * column x shows world column left + x. */
+static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t left, int32_t wy,
+                        uint32_t black)
+{
+    const int32_t l = in->screen_left, t = in->screen_top, r = l + (int32_t)in->screen_width, b = t + (int32_t)in->screen_height;
+    const int within = wy >= t && wy < b;
+    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM) {
+        for (unsigned x = x0; x < x1; x++) {
+            const int32_t wx = left + (int32_t)x;
+            if (painted[x] && !(within && wx >= l && wx < r)) row[x] = toward(row[x], black, ORACLES_ENHANCED_SCREEN_DIM);
+        }
+        return;
+    }
+    if (in->screen_edge != ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE || wy < t - 1 || wy > b) return;
+    /* The ring just outside: the lines above and below across the corners, the two columns beside between them. */
+    const int across = wy == t - 1 || wy == b;
+    for (int32_t wx = l - 1; wx <= r; wx++) {
+        if (!across && wx != l - 1 && wx != r) continue;
+        const int32_t x = wx - left;
+        if (x >= (int32_t)x0 && x < (int32_t)x1 && painted[x]) row[x] = toward(row[x], 0xffffffffu, ORACLES_ENHANCED_SCREEN_OUTLINE);
+    }
+}
+
 static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *edges, const uint32_t *core, uint32_t *row, unsigned x0, unsigned x1,
                             int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides)
 {
@@ -448,6 +472,7 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
             memset(painted + from, 1, (size_t)(to - from));
         }
     }
+    if (in->screen_edge && in->screen_width && in->screen_height) mark_screen(in, row, painted, x0, x1, left, wy, black);
     unsigned uncovered = 0;
     const int counted_row = !in->counted_width || (wy >= in->counted_top && wy < in->counted_top + (int32_t)in->counted_height);
     for (unsigned x = x0; x < x1; x++) {
