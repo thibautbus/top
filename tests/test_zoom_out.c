@@ -1446,6 +1446,7 @@ static void late_logic_window(void)
         oracles_enhanced_observe(r.guest, &observer, &ob);
         CHECK(ob.drawn_camera_y == drawn[f]);
         CHECK(observer.drawn_camera_still_y == (f == 4));
+        CHECK(ob.window_held == (f == 3));
     }
     rig_stop(&r);
 }

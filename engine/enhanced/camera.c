@@ -290,7 +290,10 @@ static void place_window(OraclesGuest *guest, const OraclesGuestTables *t, Oracl
      * the next frame shows this one's window again, whatever camera the logic has written so far. */
     if (out->playing && !out->in_transition && oracles_guest_read8(guest, t->vblank_checker) != 0xffu
         && o->have_last_window && o->last_window_epoch == out->epoch && o->last_window_group == o->ref_group && o->last_window_room == o->ref_room
-        && out->world.origin_x == o->last_origin_x && out->world.origin_y == o->last_origin_y) return;
+        && out->world.origin_x == o->last_origin_x && out->world.origin_y == o->last_origin_y) {
+        out->window_held = 1;
+        return;
+    }
     o->have_last_window = 1;
     o->last_window_left = window_left; o->last_window_top = window_top;
     o->last_origin_x = out->world.origin_x; o->last_origin_y = out->world.origin_y;
