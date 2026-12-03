@@ -285,6 +285,20 @@ static void turbo_trigger(SDL_Window *window, SDL_Renderer *renderer)
     SDL_DetachVirtualJoystick(pad);
 }
 
+/* An event as the home screen and the pause take it: a waiting cell's capture first (a trigger it took held still),
+ * else the screen's action, a trigger read with `held`.  STORE when the capture stored. */
+static OraclesHomeCommand screen_event(OraclesHomeNav *nav, const SDL_Event *e, int *held)
+{
+    OraclesHomeCommand command = ORACLES_HOME_STAY;
+    OraclesHomeAction action;
+    if (oracles_home_capture(nav, e, &command)) {
+        if (command == ORACLES_HOME_STORE) *held = oracles_home_trigger_held(nav);
+        return command;
+    }
+    if (oracles_home_button_action(nav, e, held, &action)) return oracles_home_act(nav, action);
+    return ORACLES_HOME_STAY;
+}
+
 static void suspended(void *opaque) { (*(int *)opaque)++; }
 
 /* What asked for the pause is the device its hints start from: Escape the keyboard, the controller's Escape the
@@ -438,8 +452,13 @@ static void menu_in_launcher(void)
     oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO, -1);
     e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 5000);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing);
+    int screen_held = 0;
     e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 30000);
-    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && !nav.controls.capturing && !strcmp(nav.controls.turbo_pad, "rightstick"));
+    CHECK(!screen_event(&nav, &e, &screen_held) && !nav.controls.capturing && nav.screen == ORACLES_SCREEN_CONTROLS && screen_held);
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32000);   /* the same press, further */
+    CHECK(!screen_event(&nav, &e, &screen_held) && nav.screen == ORACLES_SCREEN_CONTROLS && !strcmp(nav.controls.turbo_pad, "rightstick"));
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    CHECK(!screen_event(&nav, &e, &screen_held) && !screen_held);
     oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO, -1);
     e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 30000);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STORE && !nav.controls.capturing && !strcmp(nav.controls.turbo_pad, "lefttrigger"));
