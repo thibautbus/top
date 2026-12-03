@@ -370,12 +370,33 @@ void oracles_enhanced_view_small_entry_poses(const OraclesEnhancedView *v, unsig
 
 unsigned oracles_enhanced_view_small_entry_unjudged(const OraclesEnhancedView *v) { return v->small_entry_pose_unjudged; }
 
+/* The entries of a tag in two frames: the same sprites, each shifted alike, by (dy, dx) (zero allowed). */
+static int shifted_alike(const uint8_t *now, const uint8_t *then, unsigned count, int *dy, int *dx)
+{
+    *dy = (int)now[0] - (int)then[0];
+    *dx = (int)now[1] - (int)then[1];
+    for (unsigned n = 0; n < count; n++)
+        if ((int)now[n * 4u] - (int)then[n * 4u] != *dy || (int)now[n * 4u + 1u] - (int)then[n * 4u + 1u] != *dx
+            || now[n * 4u + 2u] != then[n * 4u + 2u] || now[n * 4u + 3u] != then[n * 4u + 3u]) return 0;
+    return 1;
+}
+
+/* The tag of an object's shadow, grass or puddle in a frame's tags, its entries inside the OAM. */
+static const OraclesSpriteTag *effect_tag(const OraclesSpriteTag *tags, unsigned count, uint8_t kind, uint8_t slot)
+{
+    for (unsigned j = 0; j < count; j++)
+        if (tags[j].terrain_effect && tags[j].kind == kind && tags[j].slot == slot && tags[j].count
+            && (unsigned)tags[j].first + tags[j].count <= OAM_ENTRIES) return &tags[j];
+    return NULL;
+}
+
 /* The two frames a capture keeps are shown in turn (ev_neighbour_oam) so that what the game draws one frame in two
  * flickers.  An object its code moves even while the ghost holds the room's objects still (one whose `enabled` has
  * bit 7, which updates whatever disables the others: Seasons' strange brothers hop in place) is drawn in both at two
  * places, the same sprites shifted: shown in turn it would shake.  Its motion is a change of place, not an animation
- * of its own, and a neighbour keeps it still where the frame kept draws it, as it keeps the enemies.  Returns the
- * objects shown so held. */
+ * of its own, and a neighbour keeps it still where the frame kept draws it, as it keeps the enemies, with its shadow,
+ * grass or puddle when both frames draw it: what the game draws one frame in two (a shadow in the air) still flickers.
+ * Returns the objects shown so held. */
 static unsigned steady_moved(entry *e)
 {
     unsigned held = 0;
@@ -387,14 +408,15 @@ static unsigned steady_moved(entry *e)
             || !on_screen(e->oam, tag) || !on_screen(e->oam_before, before)) continue;
         const uint8_t *now = e->oam + tag->first * 4u;
         uint8_t *then = e->oam_before + before->first * 4u;
-        const int dy = (int)now[0] - (int)then[0], dx = (int)now[1] - (int)then[1];
-        int shifted = dy != 0 || dx != 0;
-        for (unsigned n = 0; n < tag->count && shifted; n++)
-            shifted = (int)now[n * 4u] - (int)then[n * 4u] == dy && (int)now[n * 4u + 1u] - (int)then[n * 4u + 1u] == dx
-                      && now[n * 4u + 2u] == then[n * 4u + 2u] && now[n * 4u + 3u] == then[n * 4u + 3u];
-        if (!shifted) continue;
+        int dy, dx;
+        if (!shifted_alike(now, then, tag->count, &dy, &dx) || (dy == 0 && dx == 0)) continue;
         memcpy(then, now, tag->count * 4u);
         held++;
+        const OraclesSpriteTag *effect = effect_tag(e->tags, e->tag_count, r->kind, r->slot),
+                               *effect_before = effect_tag(e->tags_before, e->tag_count_before, r->kind, r->slot);
+        if (effect && effect_before && effect->count == effect_before->count
+            && shifted_alike(e->oam + effect->first * 4u, e->oam_before + effect_before->first * 4u, effect->count, &dy, &dx))
+            memcpy(e->oam_before + effect_before->first * 4u, e->oam + effect->first * 4u, effect->count * 4u);
     }
     return held;
 }

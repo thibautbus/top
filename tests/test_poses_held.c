@@ -1,7 +1,9 @@
 /* A neighbour's objects that moved between the two frames a capture keeps (ev_poses_deliver): an object shown whose
- * sprites are the same in both, shifted alike, is held where the frame kept draws it in both, its shadow left as the
- * game drew it (one frame in two, in the air); one whose pose changed, shifted unevenly, not moved, or not shown keeps
- * both frames as captured, and so does every object with the neighbours' objects off. */
+ * sprites are the same in both, shifted alike, is held where the frame kept draws it in both, and so is its shadow
+ * drawn in both (shifted by its own amount: the object's height may have changed), while a shadow drawn in one frame
+ * only (one frame in two, in the air) or otherwise in the other is left as the game drew it; one whose pose changed,
+ * shifted unevenly, not moved, or not shown keeps both frames as captured, and so does every object with the
+ * neighbours' objects off. */
 #include "view_internal.h"
 
 #include <stdio.h>
@@ -67,6 +69,27 @@ int main(void)
     CHECK(deliver(v, e) == 1);
     CHECK(memcmp(e->oam_before, e->oam, 8) == 0);
     CHECK(e->oam_before[8] == 70 && e->oam_before[9] == 49 && e->oam_before[10] == 0x20);
+
+    capture(e, 2, -1, 0, 0x12);
+    put(e->oam, 2, 72, 50, 0x20, 0x00);
+    tag(&e->tags[1], 2, 1, 1);
+    e->tag_count = 2;
+    put(e->oam_before, 2, 72, 49, 0x20, 0x00);
+    tag(&e->tags_before[1], 2, 1, 1);
+    e->tag_count_before = 2;
+    CHECK(deliver(v, e) == 1);
+    CHECK(memcmp(e->oam_before, e->oam, 12) == 0);
+
+    capture(e, 2, -1, 0, 0x12);
+    put(e->oam, 2, 72, 50, 0x20, 0x00);
+    tag(&e->tags[1], 2, 1, 1);
+    e->tag_count = 2;
+    put(e->oam_before, 2, 72, 49, 0x22, 0x00);
+    tag(&e->tags_before[1], 2, 1, 1);
+    e->tag_count_before = 2;
+    CHECK(deliver(v, e) == 1);
+    CHECK(memcmp(e->oam_before, e->oam, 8) == 0);
+    CHECK(e->oam_before[8] == 72 && e->oam_before[9] == 49 && e->oam_before[10] == 0x22);
 
     capture(e, 2, -1, 0, 0x14);
     memcpy(before, e->oam_before, sizeof before);
