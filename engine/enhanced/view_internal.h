@@ -646,9 +646,11 @@ struct OraclesEnhancedView {
     int screen_edge;                  /* the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_* (oracles_enhanced_view_set_screen_edge) */
     int edge_gliding;                 /* a scroll with the continuous transitions under way, the mark sliding (ev_screen_edge_place) */
     int32_t edge_glide;               /* its place along the scroll's axis */
+    int edge_horizontal;              /* that axis the band's columns */
     EvScrollClock edge_clock;         /* the scroll's frames still to come */
     int have_edge_mark;               /* the mark of the frame before, for its step */
     int32_t edge_mark_left, edge_mark_top;
+    int32_t edge_end_left, edge_end_top;  /* the game's window at the end of that scroll */
     unsigned edge_step_max;           /* the most the mark moved in one frame of a scroll between two small rooms */
     unsigned edge_link_out_frames;    /* the frames of such scrolls with Link not wholly inside it along their axis */
     unsigned dark_lit;                /* the rooms the last composition kept dark and showed in clear past their edge */
