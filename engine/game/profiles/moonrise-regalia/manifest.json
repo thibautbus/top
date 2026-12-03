@@ -675,10 +675,6 @@
       "address": "0xcc91"
     },
     "disable_warp_tiles": "ghost_fields.disable_warp_tiles",
-    "link_can_pass_npcs": {
-      "bank": 0,
-      "address": "0xcc8c"
-    },
     "link_force_state": {
       "bank": 0,
       "address": "0xcc4f"

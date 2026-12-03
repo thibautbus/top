@@ -276,8 +276,7 @@ int oracles_room_transition_standing_frame(const uint8_t *rom, size_t rom_size, 
  * room entered's interactions (WRAM bank 1, enabled 1 and drawn: created by its load) as checkObjectsCollided tests the
  * two for objectPreventLinkFromPassing, the NPCs' push once the scroll is over: on each axis his coordinate, rebased by
  * the room's size as finishScrollingTransition rebases it, less the object's, within the sum of their collision radii.
- * 0 where the objects are not given (a vblank) or not the room entered's yet (wScrollMode not 8), or where the game lets
- * Link pass them (wLinkCanPassNpcs). */
+ * 0 where the objects are not given (a vblank) or not the room entered's yet (wScrollMode not 8). */
 int oracles_room_transition_object_at(const OraclesGuestTransitionState *state, int x, int y);
 /* Whether the object of slot `link_index` (wLinkObjectIndex), standing at (`x`, `y`) of the room in play, meets one of
  * its interactions (WRAM bank 1 from $d000 in `objects`, enabled 1 and drawn) as checkObjectsCollided tests them. */

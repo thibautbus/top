@@ -485,10 +485,6 @@
    "bank": 0,
    "address": "0xccaa"
   },
-  "link_can_pass_npcs": {
-   "bank": 0,
-   "address": "0xcca6"
-  },
   "link_force_state": {
    "bank": 0,
    "address": "0xcc6a"

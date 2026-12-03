@@ -378,7 +378,7 @@ static void on_frame_end(void *opaque, uint32_t frame)
              * of the room's NPCs (objectPreventLinkFromPassing) is the next frame's, out of the box he stands in now. */
             const uint8_t *objects = oracles_guest_wram(bus, ORACLES_OBJECTS_BANK);
             const unsigned index = oracles_guest_read8(bus, t->link_object_index);
-            if (r->wall_measured && objects && !oracles_guest_read8(bus, t->link_can_pass_npcs) && !(r->guest && oracles_guest_simulated_input(r->guest)) && index >= ORACLES_OBJECTS_BASE >> 8 && index < (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS) {
+            if (r->wall_measured && objects && !(r->guest && oracles_guest_simulated_input(r->guest)) && index >= ORACLES_OBJECTS_BASE >> 8 && index < (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS) {
                 const uint8_t *who = objects + (index - (ORACLES_OBJECTS_BASE >> 8)) * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE;
                 if (oracles_room_interaction_meets(objects, (uint8_t)index, who[ORACLES_OBJ_XH], who[ORACLES_OBJ_YH])) r->object_arrivals++;
             }

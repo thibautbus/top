@@ -199,7 +199,6 @@ typedef struct OraclesGuestTransitionState {
     uint8_t game_frame;                                                       /* wFrameCounter: the game's frame, which a vblank of an unfinished one shares */
     uint8_t screen_transition_delay, disable_screen_transitions, hole_or_conveyor;   /* wScreenTransitionDelay, wDisableScreenTransitions, wcc92 */
     uint8_t menu_disabled, disabled_objects;                                  /* wMenuDisabled, wDisabledObjects */
-    uint8_t link_can_pass_npcs;                                               /* wLinkCanPassNpcs: the NPCs' push leaves Link alone */
     uint8_t use_simulated_input;                                              /* wUseSimulatedInput: the game's own keys driving Link (a scene), 2 the player's reversed */
     uint8_t boundary_x, boundary_y, active_room, active_tile_index;           /* wScreenTransitionBoundaryX/Y, wActiveRoom, wActiveTileIndex */
     /* The active group's map (OVERWORLD_WIDTH/HEIGHT, Subrosia's SUBROSIA_WIDTH/HEIGHT): its first column and row, and its

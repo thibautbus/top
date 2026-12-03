@@ -146,8 +146,6 @@ VARIABLES = [
     ("screen_transition_delay", "wScreenTransitionDelay"), ("active_tile_index", "wActiveTileIndex"),
     ("screen_transition_boundary_x", "wScreenTransitionBoundaryX"), ("screen_transition_boundary_y", "wScreenTransitionBoundaryY"),
     ("disable_screen_transitions", "wDisableScreenTransitions"), ("disable_warp_tiles", "wDisableWarpTiles"),
-    # Continuous transitions: the NPCs let Link through (objectPreventLinkFromPassing returns at once).
-    ("link_can_pass_npcs", "wLinkCanPassNpcs"),
     ("link_force_state", "wLinkForceState"),
     ("link_in_air", "wLinkInAir"), ("palette_thread_mode", "wPaletteThread_mode"), ("palette_thread_parameter", "wPaletteThread_parameter"), ("cutscene_trigger", "wCutsceneTrigger"),
     ("room_width", "wRoomWidth"), ("room_height", "wRoomHeight"), ("tileset_unique_gfx", "wTilesetUniqueGfx"),
