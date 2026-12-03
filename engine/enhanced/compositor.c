@@ -410,16 +410,30 @@ __attribute__((noinline)) static void edge_span(const OraclesEnhancedCompose *in
 /* The screen in play marked on the row of world line `wy` (ORACLES_ENHANCED_SCREEN_EDGE_*), its painted columns alone: band
  * column x stands on world column left + x.  Both are the band's own, without the line's ripple: the game's window is
  * laid so, its pixels never touched, while the ripple moves the world under it. */
+/* Dim's columns `from` to `to` of a row, toward() with the veil and the black held for the whole span: a loop the
+ * compiler runs several pixels at a time.  The columns no source painted are dimmed too, the black they take next
+ * covering them. */
+static void dim_span(uint32_t *row, int32_t from, int32_t to, uint32_t black)
+{
+    const uint32_t keep = 256u - ORACLES_ENHANCED_SCREEN_DIM;
+    const uint32_t rb = (black & 0xff00ffu) * ORACLES_ENHANCED_SCREEN_DIM, g = (black & 0x00ff00u) * ORACLES_ENHANCED_SCREEN_DIM;
+    for (int32_t x = from; x < to; x++) {
+        const uint32_t p = row[x];
+        row[x] = (p & 0xff000000u) | ((((p & 0xff00ffu) * keep + rb) >> 8) & 0xff00ffu) | ((((p & 0x00ff00u) * keep + g) >> 8) & 0x00ff00u);
+    }
+}
+
 static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t left, int32_t wy,
                         uint32_t black)
 {
     const int32_t l = in->screen_left, t = in->screen_top, r = l + (int32_t)in->screen_width, b = t + (int32_t)in->screen_height;
     const int within = wy >= t && wy < b;
-    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM) {
-        for (unsigned x = x0; x < x1; x++) {
-            const int32_t wx = left + (int32_t)x;
-            if (painted[x] && !(within && wx >= l && wx < r)) row[x] = toward(row[x], black, ORACLES_ENHANCED_SCREEN_DIM);
-        }
+    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM) {   /* the row whole, or the two spans beside the screen */
+        const int32_t from = (int32_t)x0, to = (int32_t)x1;
+        if (!within) { dim_span(row, from, to, black); return; }
+        const int32_t a = l - left < from ? from : l - left > to ? to : l - left, z = r - left < from ? from : r - left > to ? to : r - left;
+        dim_span(row, from, a, black);
+        dim_span(row, z, to, black);
         return;
     }
     if (in->screen_edge != ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE || wy < t - 1 || wy > b) return;
