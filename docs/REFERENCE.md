@@ -828,7 +828,7 @@ Display › Picture, the diagram kept beside it, says how the game's picture sho
 - color correction, the three in either profile;
 - Far size, Fitted or Fixed (`far=`, below), Far at a size made for the screen or at its usual size, a row only on a screen where they differ (1280x960, 1240x1080), its note giving both ("Here Fitted is 426x320 at 3x; Fixed is 480x360 at 2x.");
 - Menus & scenes, View or Large (`menus=`, below), the game's menus, map, cutscenes and file screen at the view's scale or alone at their own largest scale, easier to read on a small screen, Large chosen at the first opening on Android and View on the desktops;
-- Unvisited rooms, Shown, Visited, Dungeons or Hidden (`unvisited_rooms=`, below), every room around Link drawn, the rooms he has never entered kept dark everywhere, in a dungeon the room he is in alone, or that and elsewhere the rooms he has never entered kept dark, Dungeons by default, from the pause applying when the game resumes ("Applies when the game resumes."), dimmed for the run where `--unvisited-rooms` gave it.
+- Unvisited rooms, Shown, Dungeons, Visited or Hidden (`unvisited_rooms=`, below), every room around Link drawn, in a dungeon the room he is in alone, the rooms he has never entered kept dark everywhere, or in a dungeon the room he is in alone and elsewhere the rooms he has never entered kept dark, Dungeons by default, its choices above its explanation in 16:9 and, in 4:3, its help naming the value chosen ("Visited: rooms never entered stay dark, map or not."), from the pause applying when the game resumes ("Applies when the game resumes."), dimmed for the run where `--unvisited-rooms` gave it.
 
 The last three in Enhanced, grayed in Faithful, "Enhanced only.".
 

@@ -46,16 +46,23 @@ const char *const oracles_display_camera_choices[2] = { "Pixel", "Smooth" };
 const char *const oracles_display_quality_names[ORACLES_DISPLAY_QUALITIES + 1] = { "Low", "Medium", "High", "Max", "Custom" };
 const char *const oracles_display_menus_choices[2] = { "View", "Large" };
 const char *const oracles_display_far_size_choices[2] = { "Fitted", "Fixed" };
-const char *const oracles_display_unvisited_choices[ORACLES_DISPLAY_UNVISITED_CHOICES] = { "Shown", "Visited", "Dungeons", "Hidden" };
-/* The choices from the least hidden in a dungeon, where they differ most (every room, those visited, Link's alone twice,
- * Hidden adding outside what Visited keeps dark): settings.txt's values unvisited_rooms=shown (0), visited (3), dungeons
- * (2) and hidden (1). */
-static const int unvisited_values[ORACLES_DISPLAY_UNVISITED_CHOICES] = { 0, 3, 2, 1 };
+const char *const oracles_display_unvisited_choices[ORACLES_DISPLAY_UNVISITED_CHOICES] = { "Shown", "Dungeons", "Visited", "Hidden" };
+/* The two that show the world outside dungeons, then the two that keep its rooms never entered dark, the second of each
+ * pair showing Link's room alone in a dungeon: settings.txt's values unvisited_rooms=shown (0), dungeons (2), visited (3)
+ * and hidden (1). */
+static const int unvisited_values[ORACLES_DISPLAY_UNVISITED_CHOICES] = { 0, 2, 3, 1 };
 int oracles_display_unvisited_value(int choice)
 {
     return unvisited_values[(choice % ORACLES_DISPLAY_UNVISITED_CHOICES + ORACLES_DISPLAY_UNVISITED_CHOICES) % ORACLES_DISPLAY_UNVISITED_CHOICES];
 }
-int oracles_display_unvisited_choice(int value) { return value == 3 ? 1 : value == 2 ? 2 : value == 1 ? 3 : 0; }
+int oracles_display_unvisited_choice(int value) { return value == 2 ? 1 : value == 3 ? 2 : value == 1 ? 3 : 0; }
+const char *oracles_display_unvisited_help(int value)
+{
+    static const char *const helps[ORACLES_DISPLAY_UNVISITED_CHOICES] = { "Shown: every room around Link.", "Dungeons: in a dungeon, Link's room alone.",
+                                                                          "Visited: rooms never entered stay dark, map or not.",
+                                                                          "Hidden: Dungeons inside, Visited outside." };
+    return helps[oracles_display_unvisited_choice(value)];
+}
 int oracles_display_transitions_apply(const OraclesHomeNav *nav) { return nav->display.profile == ORACLES_PROFILE_ENHANCED; }
 int oracles_display_hud_applies(const OraclesHomeNav *nav)
 {
@@ -634,7 +641,9 @@ const char *oracles_display_explanation(unsigned row)
             return "Large: menus, map, cutscenes and the file screen alone, at their own largest scale, easier to read on a small screen. View: "
                    "at the view's scale.";
         case ORACLES_DISPLAY_FAR_SIZE: return "Fitted: Far takes a size made for this screen. Fixed: Far's usual size.";
-        case ORACLES_DISPLAY_UNVISITED: return "Visited: unentered rooms dark. Dungeons: Link's room. Hidden: both.";
+        case ORACLES_DISPLAY_UNVISITED:
+            return "Shown: every room. Dungeons: in a dungeon, Link's room alone. Visited: rooms never entered stay dark, even with the map. "
+                   "Hidden: Dungeons and Visited together.";
         case ORACLES_DISPLAY_FLASHES: return "Soft: sudden flashes become half-second fades, three a second at most.";
         case ORACLES_DISPLAY_SOUND: return "Clean: no pops between notes. Console: the Game Boy Color's own sound.";
         default: return "";   /* Quality's says what is in effect: oracles_display_quality_text */

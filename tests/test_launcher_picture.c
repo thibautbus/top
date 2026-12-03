@@ -6,7 +6,9 @@
  * Far size with its note on the help's note line (34f); from the pause, every row live (34g); in Faithful, Menus &
  * scenes dimmed, "Enhanced only." (34h); and Advanced's five rows, Camera highlighted (34i, 34i 4:3).  Turn 35's: the
  * page's last row, Unvisited rooms, Shown and Hidden (35a, 35b), in 4:3 (35c), at 640x480 on Android (35d), from the
- * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a). */
+ * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a).
+ * Turn 57's: Visited, Unvisited rooms' third choice, its choices above its explanation, in 16:9 (57e) and at 640x480 on
+ * Android, its help naming it (57f). */
 #include "layout_reference.h"
 #include "ui_page_layout.h"
 #include "ui_page_nav.h"
@@ -18,7 +20,7 @@
 
 static const char *const ids[5] = { "scaling", "margin", "color", "menus", "unvisited" };
 static const unsigned rows_of[5] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-static const char *const choice_ids[5][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" }, { "shown", "visited", "dungeons", "hidden" } };
+static const char *const choice_ids[5][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" }, { "shown", "dungeons", "visited", "hidden" } };
 
 /* Oracle of Ages with its original ROM; Display at a `width` x `height` screen's sizes, after a key (or a controller's
  * button, `gamepad`). */
@@ -319,27 +321,36 @@ static void layouts(void)
     nav.display.unvisited = 1;
     lay_out(&nav, &t, &l);
     rows("35b", &t, &l, 0);
-    /* From the least hidden in a dungeon (turn 48, Visited added): Shown, Visited (settings.txt's 3), Dungeons (2), Hidden
-     * (1), then round to Shown. */
+    /* Turn 57's order: Shown, Dungeons (settings.txt's 2), Visited (3), Hidden (1), then round to Shown; the stored values
+     * unchanged. */
     nav.display.unvisited = 0;
-    CHECK(!strcmp(oracles_display_unvisited_choices[1], "Visited") && !strcmp(oracles_display_unvisited_choices[2], "Dungeons")
+    CHECK(!strcmp(oracles_display_unvisited_choices[1], "Dungeons") && !strcmp(oracles_display_unvisited_choices[2], "Visited")
           && !strcmp(oracles_display_unvisited_choices[3], "Hidden"));
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 2);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 0);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 1) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 2) == ORACLES_HOME_STORE && nav.display.unvisited == 2);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 1) == ORACLES_HOME_STORE && nav.display.unvisited == 2);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 2) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 3) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
     for (int v = 0; v < 4; v++) CHECK(oracles_display_unvisited_value(oracles_display_unvisited_choice(v)) == v);
+    CHECK(!strcmp(oracles_display_unvisited_help(0), "Shown: every room around Link.")
+          && !strcmp(oracles_display_unvisited_help(2), "Dungeons: in a dungeon, Link's room alone.")
+          && !strcmp(oracles_display_unvisited_help(3), "Visited: rooms never entered stay dark, map or not.")
+          && !strcmp(oracles_display_unvisited_help(1), "Hidden: Dungeons inside, Visited outside."));
+    /* 57e: Visited, highlighted. */
+    nav.display.unvisited = 3;
+    lay_out(&nav, &t, &l);
+    rows("57e", &t, &l, 0);
+    hints("57e", &nav, 4);
     /* 35c: 4:3, its short help. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 1440, 1080, 0);
     picture(&nav, ORACLES_DISPLAY_UNVISITED);
     lay_out(&nav, &t, &l);
     rows("35c", &t, &l, 1);
     layout_line("35c", "help text", &l.help);
-    CHECK(!strcmp(t.help, "Visited: unentered dark. Dungeons: one room. Hidden: both.") && !t.help_note);
+    CHECK(!strcmp(t.help, "Dungeons: in a dungeon, Link's room alone.") && !t.help_note);   /* the value chosen */
     /* 35d: 640x480 on Android with a controller. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480, 1);
     nav.android = 1;
@@ -350,6 +361,13 @@ static void layouts(void)
     rows("35d", &t, &l, 1);
     layout_line("35d", "help text", &l.help);
     hints("35d", &nav, 4);
+    /* 57f: the same on Visited, its help naming it. */
+    nav.display.unvisited = 3;
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.help, "Visited: rooms never entered stay dark, map or not."));
+    rows("57f", &t, &l, 1);
+    layout_line("57f", "help text", &l.help);
+    hints("57f", &nav, 4);
     /* 35e: from the pause, live, when the game resumes. */
     ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
     nav.in_game = 1;

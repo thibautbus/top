@@ -149,6 +149,29 @@ static float filter_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, f
     return pl_max_f(LABEL_PAD_TOP + out->labels[r].h, out->rows[r].h);
 }
 
+/* A row of 16:9 whose choices stand above its explanation from the row's left, as Quality's do, too many to leave it
+ * room beside them (Screen margin, Unvisited rooms): the explanation under them on the row's width, two lines kept, its
+ * italic note under it if any.  Returns the row's height. */
+static float stacked_row_16_9(unsigned r, const char *const *names, unsigned count, const char *explanation, const char *note, float x, float y,
+                              float w, float label_x, OraclesUiOptionLayout *options, OraclesUiWrapped *explanation_out, OraclesUiLine *note_out,
+                              OraclesUiDisplayLayout *out)
+{
+    oracles_ui_wrap(&oracles_ui_row_label, oracles_display_labels[r], DISPLAY_LABEL_W, label_x, y + LABEL_PAD_TOP, &out->labels[r]);
+    const float inner_x = x + ROW_PAD_X, right = x + w - ROW_PAD_X, inner_y = y + MARGIN_ROW_PAD_Y;
+    pl_choices(names, NULL, count, right, inner_y, options);
+    const float from_left = inner_x - options[0].box.x;
+    for (unsigned c = 0; c < count; c++) pl_shift_option(&options[c], from_left, 0.0f);
+    oracles_ui_wrap(&oracles_ui_row_text, explanation, right - inner_x, inner_x, inner_y + options[0].box.h + MARGIN_ROW_GAP, explanation_out);
+    float text_h = pl_max_f(explanation_out->h, ADVANCED_EXPLANATION_H);
+    if (note && note[0]) {
+        *note_out = pl_line_at(&oracles_ui_row_note, note, inner_x, 0.0f, 0.0f);
+        pl_move_line(note_out, inner_x, explanation_out->lines[0].y + text_h + NOTE_GAP);
+        text_h += NOTE_GAP + note_out->h;
+    }
+    out->rows[r] = pl_box(x, y, w, options[0].box.h + MARGIN_ROW_GAP + text_h + 2.0f * MARGIN_ROW_PAD_Y);
+    return pl_max_f(LABEL_PAD_TOP + out->labels[r].h, out->rows[r].h);
+}
+
 /* Display › Picture's rows' room in 16:9, the panel above the hints' line: a page taller scrolls in it.  Only a test
  * changes it (oracles_ui_picture_room_for_tests). */
 #define PICTURE_ROOM_H_16_9 896.0f
@@ -229,20 +252,8 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
         y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[ORACLES_DISPLAY_FLASHES], left, t->flashes_explanation, ADVANCED_EXPLANATION_H,
                                     flashes_notes, t->flashes_note[0] ? 1 : 0, oracles_display_flashes_choices, NULL, 2, &out->labels[ORACLES_DISPLAY_FLASHES],
                                     &out->flashes_explanation, flashes_out, out->flashes, &out->rows[ORACLES_DISPLAY_FLASHES]) + DISPLAY_ROW_GAP;
-        /* Screen margin: its explanation too long beside four choices, they stand above it from the row's left, as
-         * Quality's do, the explanation under them on the row's width, two lines kept. */
-        oracles_ui_wrap(&oracles_ui_row_label, oracles_display_labels[ORACLES_DISPLAY_MARGIN], DISPLAY_LABEL_W, left, y + LABEL_PAD_TOP,
-                        &out->labels[ORACLES_DISPLAY_MARGIN]);
-        const float right = value_x + value_w - ROW_PAD_X, inner_y = y + MARGIN_ROW_PAD_Y;
-        pl_choices(oracles_display_margin_choices, NULL, ORACLES_DISPLAY_MARGINS, right, inner_y, out->margin);
-        const float from_left = inner_x - out->margin[0].box.x;
-        for (int m = 0; m < ORACLES_DISPLAY_MARGINS; m++) pl_shift_option(&out->margin[m], from_left, 0.0f);
-        oracles_ui_wrap(&oracles_ui_row_text, t->explanations[7], right - inner_x, inner_x, inner_y + out->margin[0].box.h + MARGIN_ROW_GAP,
-                        &out->explanations[7]);
-        const float explanation_h = out->explanations[7].h > ADVANCED_EXPLANATION_H ? out->explanations[7].h : ADVANCED_EXPLANATION_H;
-        out->rows[ORACLES_DISPLAY_MARGIN] = pl_box(value_x, y, value_w, out->margin[0].box.h + MARGIN_ROW_GAP + explanation_h + 2.0f * MARGIN_ROW_PAD_Y);
-        const float label_h = LABEL_PAD_TOP + out->labels[ORACLES_DISPLAY_MARGIN].h;
-        y += (label_h > out->rows[ORACLES_DISPLAY_MARGIN].h ? label_h : out->rows[ORACLES_DISPLAY_MARGIN].h) + DISPLAY_ROW_GAP;
+        y += stacked_row_16_9(ORACLES_DISPLAY_MARGIN, oracles_display_margin_choices, ORACLES_DISPLAY_MARGINS, t->explanations[7], NULL, value_x, y,
+                              value_w, left, out->margin, &out->explanations[7], NULL, out) + DISPLAY_ROW_GAP;
         y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[ORACLES_DISPLAY_COLOUR], left, t->explanations[0], ADVANCED_EXPLANATION_H,
                          NULL, 0, oracles_display_colour_choices, NULL, 2, &out->labels[ORACLES_DISPLAY_COLOUR], &out->explanations[0], NULL, out->colour,
                          &out->rows[ORACLES_DISPLAY_COLOUR]);
@@ -254,10 +265,13 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
             const char *const notes[1] = { t->size_notes[n] };
             OraclesUiLine *const notes_out[1] = { &out->size_notes[n] };
             y += DISPLAY_ROW_GAP;
-            y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[row], left, t->size_explanations[n], ADVANCED_EXPLANATION_H, notes,
-                                        t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL, row == ORACLES_DISPLAY_UNVISITED ? ORACLES_DISPLAY_UNVISITED_CHOICES : 2, &out->labels[row],
-                                        &out->size_explanations[n], notes_out,
-                                        size_options[i], &out->rows[row]);
+            if (row == ORACLES_DISPLAY_UNVISITED)
+                y += stacked_row_16_9(row, size_choices[i], ORACLES_DISPLAY_UNVISITED_CHOICES, t->size_explanations[n], t->size_notes[n], value_x, y,
+                                      value_w, left, size_options[i], &out->size_explanations[n], &out->size_notes[n], out);
+            else
+                y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[row], left, t->size_explanations[n], ADVANCED_EXPLANATION_H,
+                                            notes, t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL, 2, &out->labels[row], &out->size_explanations[n],
+                                            notes_out, size_options[i], &out->rows[row]);
         }
         /* A page taller than its room scrolls in it, the panel kept above the hints' line. */
         const float top = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y, full = y - top;
@@ -689,7 +703,7 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
         "Accurate: the reference. Fast: lighter.", "Rooms scroll into one another, swimming too.", VSYNC_SHORT, "Two fill the view faster, on one more core.",
         "Sharp: exact pixels. Fill: the whole screen.", "Smooth: diagonal walks glide.", "Keeps the picture clear of hidden screen edges.", NULL, NULL,
         NULL, NULL, "Scaling, filter, margin, colors, menus and scenes.", "Large: menus and scenes at their largest scale.",
-        "Fitted: a Far made for this screen.", "Visited: unentered dark. Dungeons: one room. Hidden: both.", NULL,
+        "Fitted: a Far made for this screen.", NULL, NULL,
         "Color, layout, opacity, size and corner.", NULL, NULL, NULL, NULL, NULL, "Soft: flashes fade in, three a second at most.",
         "Clean: no pops between notes. Console: the real sound.",
     };
@@ -749,6 +763,7 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
         case ORACLES_DISPLAY_FAR_SIZE:
         case ORACLES_DISPLAY_UNVISITED: {
             /* The row's note: why it is dimmed, or Far size's sizes on this screen. */
+            if (row == ORACLES_DISPLAY_UNVISITED) t->help = oracles_display_unvisited_help(nav->display.unvisited);   /* the value chosen, as Filter's */
             const char *note = t->size_notes[row - ORACLES_DISPLAY_MENUS];
             if (note[0]) t->help_note = note;
             break;
