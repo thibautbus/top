@@ -250,7 +250,7 @@ Dungeons and Hidden change only the picture, never the game or its savestates. F
 | Hotkeys | Slot 1 to Slot 4 | A, S, Q, W | X, Y, LB, RB | Each key acts on the item in its slot ([Item hotkeys](#item-hotkeys)). |
 | Hotkeys | Bind to B, Bind to A | Left Shift, Left Ctrl | | Held with a slot's key, puts the item of B or of A in that slot. |
 | In game | Menu | Esc | L3 | Opens the pause menu, as the controller's Guide button does. The controller's button may be any button the game leaves free, or a trigger. |
-| In game | Turbo | Tab | R3 | Plays the game at twice or four times its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. |
+| In game | Turbo | Tab | R3 | Plays the game at twice or four times its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. The controller's button may be any button the game leaves free, or a trigger. |
 | In game | F2, F3, F5, F7, F11 | | | Color correction, wide world or frame, save state, load state, fullscreen. These keys do not change. |
 
 | Row | Choices | Default | What it does | Plays in | From the pause |
@@ -264,7 +264,7 @@ Dungeons and Hidden change only the picture, never the game or its savestates. F
 
 The keys and buttons hold for every game; **Item hotkeys** and the items in the slots belong to the game shown. Each change is written at once. Choose a cell and press the key or the button to bind; Escape cancels, as do the menu's button and Guide on a controller. A key already bound elsewhere on the same device moves to the new cell, and the other cell stays empty. From the pause, keys and buttons change at once.
 
-The menu's controller button is L3, the left stick's click, by default. Its cell takes only a button that the game's buttons, the item hotkeys and Turbo leave free, or a trigger: with the default buttons, LT, RT or L3. The other cells never take the menu's button: to give it to another action, change Menu first. Turbo's cells take only a key or a button left free in the same way, Menu's button included, so that Menu and Turbo never share one; a cell that takes Turbo's key or button leaves Turbo without one ("—"). On a handheld without sticks, a trigger is often the only free input.
+The menu's controller button is L3, the left stick's click, by default. Its cell takes only a button that the game's buttons, the item hotkeys and Turbo leave free, or a trigger: with the default buttons, LT, RT or L3. The other cells never take the menu's button: to give it to another action, change Menu first. Turbo's cells take only a key or a button left free in the same way, Menu's button included, so that Menu and Turbo never share one; a cell that takes Turbo's key or button leaves Turbo without one ("—"). Turbo's button cell takes a trigger too, LT or RT, unless it is Menu's. On a handheld without sticks, a trigger is often the only free input, for Menu as for Turbo.
 
 The fixed keys, Escape and F2 to F11, show once you have pressed a key, and on a computer until you use a controller; Turbo's key shows with them. On a computer in 16:9, F2 to F11 stand beside the title and In game, Menu and Turbo on one line, under the hotkeys; in the 4:3 layout's In game tab, Turbo's line comes after Menu's and the F keys stand in two columns. On Android, F11 never shows, Back stands beside Menu ("Menu · also Back" in the 4:3 layout), and Turbo has its button only, on the In game line beside the title in 16:9.
 

@@ -206,6 +206,7 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
         fprintf(stderr, "oracles: game controllers: %s\n", pads);
     }
     backend->menu_trigger_held = oracles_sdl_trigger_held(backend->menu_trigger);   /* a trigger held from the home screen asks nothing */
+    backend->turbo_trigger_held = oracles_sdl_trigger_held(backend->turbo_trigger);   /* nor starts the turbo */
     oracles_cursor_idle_play(&backend->cursor, SDL_GetTicksNS());
     return audio_enabled ? sb_audio_open(backend, sample_rate_hz) : 1;
 }
@@ -635,6 +636,7 @@ void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held)
     if (!held) oracles_sdl_pads_open(&state->pads);
     /* Nor the trigger's moves: one that closed the pause is still held, one let go there is released. */
     if (!held) state->menu_trigger_held = oracles_sdl_trigger_held(state->menu_trigger);
+    if (!held) state->turbo_trigger_held = oracles_sdl_trigger_held(state->turbo_trigger);   /* the turbo's too, stopped by the pause */
     /* Nor the safe area's and the display's changes, which the pause's loop took: the margin's band is read again. */
     if (!held && state->window) {
         const OraclesTouchEdges before = state->touch.edges;

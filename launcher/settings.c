@@ -1056,8 +1056,8 @@ int oracles_settings_store(const oracles_settings *s)
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "key_hotkey%u=%s\n", i + 1u, s->hotkey_key_names[i]);
     put(&w, "key_hotkey_bind_b=%s\nkey_hotkey_bind_a=%s\n", s->hotkey_bind_b, s->hotkey_bind_a);
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "pad_hotkey%u=%s\n", i + 1u, s->hotkey_pad_names[i]);
-    put(&w, "# The turbo, the game at twice or four times its speed, in every game: its key and its controller's button (empty:\n"
-               "# none), hold (while held) or toggle (one press on, one off), and its speed, 2 or 4.\n");
+    put(&w, "# The turbo, the game at twice or four times its speed, in every game: its key and its controller's button, or\n"
+               "# lefttrigger or righttrigger (empty: none), hold (while held) or toggle (one press on, one off), and its speed, 2 or 4.\n");
     put(&w, "key_turbo=%s\npad_turbo=%s\nturbo=%s\nturbo_speed=%u\n", s->turbo_key, s->turbo_pad, s->turbo_toggle ? "toggle" : "hold",
         s->turbo_speed == 4u ? 4u : 2u);
     for (unsigned game = 0; game < ORACLES_HOTKEY_GAMES; game++)

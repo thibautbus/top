@@ -11,7 +11,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 - **Oracles Combined 1.6.** Put the 1.6 patch where the 1.5 one was, under the same name: your save carries over. The 1.5 patch still plays.
 - **Brazilian Portuguese.** Kl3b1nh0's fan translation (E4T), from a ROM, the `.ips` patch or E4T's zip.
 - **Chinese and Korean.** Simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean, Herrero and team's. Languages come from **Cartridge › Editions**, which now names each by its language.
-- **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
+- **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**. Turbo's controller button can be a trigger (thanks gabe565).
 - **Display › Panels.** Color, layout, opacity, size and corner of the Floating panels.
 - **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible (thanks gabe565).
 - **Saves folder.** **Settings › Saves folder** keeps all saves and savestates in one folder; older copies go to `Backups`.

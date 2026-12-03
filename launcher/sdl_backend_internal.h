@@ -40,6 +40,8 @@ typedef struct sdl_backend {
     int menu_trigger_held;
     SDL_Keycode turbo_key;          /* SDLK_UNKNOWN: none */
     SDL_GamepadButton turbo_pad;    /* SDL_GAMEPAD_BUTTON_INVALID: none */
+    SDL_GamepadAxis turbo_trigger;  /* or a trigger's (SDL_GAMEPAD_AXIS_INVALID: none), read as the menu's */
+    int turbo_trigger_held;
     OraclesTurbo turbo;
     SDL_Window *window;
     SDL_Renderer *renderer;

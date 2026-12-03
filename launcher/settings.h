@@ -112,7 +112,7 @@ typedef struct oracles_settings {
     char hotkey_bind_b[ORACLES_SETTINGS_NAME_LENGTH], hotkey_bind_a[ORACLES_SETTINGS_NAME_LENGTH];
     OraclesHotkeySlot hotkeys[ORACLES_HOTKEY_GAMES][ORACLES_HOTKEY_SLOTS];
     /* The turbo, the game at twice or four times its speed in every game, whatever the item hotkeys: key_turbo= (Tab by
-     * default), pad_turbo= (rightstick, the right stick's click), empty for none; turbo=hold|toggle, the key held (the
+     * default), pad_turbo= (rightstick, the right stick's click; a trigger, lefttrigger or righttrigger, too), empty for none; turbo=hold|toggle, the key held (the
      * default) or pressed once to start and once to stop; turbo_speed=2|4, x2 (the default) or x4. */
     char turbo_key[ORACLES_SETTINGS_NAME_LENGTH], turbo_pad[ORACLES_SETTINGS_NAME_LENGTH];
     int turbo_toggle;

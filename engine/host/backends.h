@@ -41,8 +41,9 @@ typedef struct oracles_sdl_options {
      * does nothing without one (--rom): NULL keeps the default (oracles_sdl_default_menu_pad_name), an
      * empty name leaves Guide alone.  A button the game's buttons, the d-pad or a hotkey slot already have stays theirs. */
     const char *menu_pad_name;
-    /* The turbo's key and controller button (NULL or empty: none; a key or a button the game or the item hotkeys have
-     * stays theirs), and Toggle (1) or Hold (0): oracles_sdl_backend_turbo. */
+    /* The turbo's key and controller button or trigger (NULL or empty: none; a key or a button the game or the item
+     * hotkeys have stays theirs; a trigger is read as the menu's, and the menu's never is the turbo's), and Toggle (1)
+     * or Hold (0): oracles_sdl_backend_turbo. */
     const char *turbo_key_name, *turbo_pad_name;
     int turbo_toggle;
     /* Escape asks for the pause menu (ORACLES_HOST_EVENT_PAUSE) instead of ending the session: a game the home
