@@ -1057,9 +1057,9 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         ev_overlay_edge_sprites(v, camera_x, camera_y);
         ev_check_large_exit(v, camera_x, camera_y);
         if (v->sprite_hidden_pixels != hidden) v->sprite_hidden_frames++;
-        ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_fade_appearing(v, camera_x, camera_y);
-        oracles_enhanced_mark_dim(&in, v->surface);   /* the sprites drawn over the band dimmed with it */
+        oracles_enhanced_mark_dim(&in, v->surface);   /* the sprites drawn over the band dimmed with it, the area blurb not */
+        ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_overlay_warp_curtain(v, camera_x, camera_y);
         ev_overlay_text_box(v, camera_x, camera_y);
         ev_black_outside_shown(v);
