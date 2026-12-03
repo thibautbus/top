@@ -434,6 +434,22 @@ int main(void)
         play(&r, &x, &y);
         oracles_room_transition_stats(tr, &after);
         CHECK((x >> 8) == 73 - 13 && (y >> 8) - 128 == 15 && after.object_held_frames > before.object_held_frames);
+        /* The transitions alone, as the routes recorded with them were played: straight on into the NPC at (40, 30). */
+        npc[0x0b] = 30; npc[0x0d] = 40;
+        oracles_room_transition_stop(tr);
+        tr = oracles_room_transition_start((OraclesGuest *)rom, rom, rom_size, 0);
+        CHECK(tr != NULL);
+        if (!tr) return 1;
+        policy_under_test = tr;
+        r.angle = 16u;
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((y >> 8) - 128 > 30 - 12 && after.object_held_frames == 0);
+        oracles_room_transition_stop(tr);
+        tr = oracles_room_transition_start((OraclesGuest *)rom, rom, rom_size, 1);
+        CHECK(tr != NULL && oracles_room_transition_set_diagonal(tr, 1));
+        if (!tr) return 1;
+        policy_under_test = tr;
         room_objects = NULL;
     }
     /* Carried down and right, a hole in row 1 under the carried path's tile (y+5) beyond the game's distance and not

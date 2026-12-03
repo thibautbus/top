@@ -1975,8 +1975,9 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
     const int past = legacy ? extra > 0 && travelled + extra > native_total : extra > 0 && beyond;
     /* Nor where the scroll would leave him in one of the room entered's interactions, an NPC whose push would take him
      * out of its box once the scroll is over, across if he went into it deeper along than across.  At the line his step
-     * is held so pixel by pixel instead, the machine's own undone (line_wall_hold). */
-    const int object_ahead = past && !(keyed && tr->line) && oracles_room_transition_object_at(s, (reach_x & 0xffff) >> 8, (reach_y & 0xffff) >> 8);
+     * is held so pixel by pixel instead, the machine's own undone (line_wall_hold).  Not with the transitions alone, whose
+     * routes replay with the cap they were played with. */
+    const int object_ahead = !legacy && past && !(keyed && tr->line) && oracles_room_transition_object_at(s, (reach_x & 0xffff) >> 8, (reach_y & 0xffff) >> 8);
     if (legacy ? past && !legacy_walkable(s, extra)
         : past
         && (!entered->room_collisions
