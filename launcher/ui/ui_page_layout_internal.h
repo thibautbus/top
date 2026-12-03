@@ -1,4 +1,5 @@
-/* The pages' layouts' shared measures and helpers (ui_page_layout.c, ui_page_display_layout.c), in scene pixels. */
+/* The pages' layouts' shared measures and helpers (ui_page_layout.c, ui_page_display_layout.c, ui_page_display_rows.c),
+ * in scene pixels. */
 #ifndef ORACLES_UI_PAGE_LAYOUT_INTERNAL_H
 #define ORACLES_UI_PAGE_LAYOUT_INTERNAL_H
 
@@ -267,5 +268,14 @@ OraclesUiBox pl_row_4_3(float y, float bottom);
 void pl_button(const char *label, float right, float top, float height, OraclesUiLine *text, OraclesUiLine *dot);
 void pl_wrap_lines(const OraclesUiTextStyle *style, const char *text, float width, float x, float y, float line_height, OraclesUiWrapped *out);
 void pl_page_head_4_3(const char *section, const char *over, const char *title, const char *state, OraclesUiPageHead *out);
+
+/* Display › Picture in 16:9 (ui_page_display_rows.c): Filter's row, its explanation beside the value, and a row whose
+ * choices stand above its explanation (Screen margin, Unvisited rooms), each returning the row's height; Filter's value
+ * framed from (x, y) in 4:3. */
+float pl_filter_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out);
+float pl_stacked_row_16_9(unsigned r, const char *const *names, unsigned count, const char *explanation, const char *note, float x, float y,
+                          float w, float label_x, OraclesUiOptionLayout *options, OraclesUiWrapped *explanation_out, OraclesUiLine *note_out,
+                          OraclesUiDisplayLayout *out);
+void pl_filter_step_4_3(const char *name, float x, float y, OraclesUiDisplayLayout *out);
 
 #endif
