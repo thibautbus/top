@@ -423,6 +423,17 @@ int main(void)
         r.angle = 12u;
         play(&r, &x, &y);
         CHECK((y >> 8) - 128 < 30 - 12 && (x >> 8) > 40 + 12);   /* above its box, carried on across: (62, 15) */
+        /* The same carry beside an NPC at (73, 22), 33 px across from where he starts: its straight path stays clear of
+         * its box all the way, but the carry would take him into it, where it ends with no NPC there (62, 15): the carry stops
+         * on the last pixel clear of it, his step along going on. */
+        npc[0x1a] = 0;
+        play(&r, &x, &y);
+        CHECK((x >> 8) == 62 && (y >> 8) - 128 == 15);
+        npc[0x1a] = 0x80; npc[0x0b] = 22; npc[0x0d] = 73;
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((x >> 8) == 73 - 13 && (y >> 8) - 128 == 15 && after.object_held_frames > before.object_held_frames);
         room_objects = NULL;
     }
     /* Carried down and right, a hole in row 1 under the carried path's tile (y+5) beyond the game's distance and not
