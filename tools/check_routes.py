@@ -176,7 +176,7 @@ def prediction_rules(values: dict) -> list:
 # On every row whose transitions are continuous, but for the cap of the transitions alone (the harness measures it
 # otherwise): no scroll, the policy's or one it leaves to the game, leaves Link on foot on land in a wall of the room entered, where the game's
 # walk never stands him, his eight wall points as calculateAdjacentWallsBitset tests them, for the frames of normal play
-# after it (transitions.wall_arrivals); nor, the transitions alone included, in the box of one of the room entered's interactions,
+# after it (transitions.wall_arrivals); nor, on foot or in the water, in the box of one of the room entered's interactions,
 # drawn, at the frame that ends the scroll, whose push would take him out of it at the next (transitions.object_arrivals).
 # A row that gives a key its own rule (`transitions.wall_arrivals<=1`, or `mgba:transitions.wall_arrivals<=1` for one
 # core) holds that instead on the cores it names, the reason in a comment above it.
