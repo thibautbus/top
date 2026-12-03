@@ -276,7 +276,7 @@ void oracles_display_picture_summary(const OraclesHomeNav *nav, char *out, size_
     if (enhanced && !nav->display.menus != !nav->android) extras[count++] = nav->display.menus ? "Large menus" : "View menus";
     if (enhanced && nav->display.unvisited != 2)
         extras[count++] = nav->display.unvisited == 3 ? "Rooms visited" : nav->display.unvisited ? "Rooms hidden" : "Rooms shown";
-    if (enhanced && nav->display.screen_edge) extras[count++] = nav->display.screen_edge == 1 ? "Screen dimmed" : "Screen outlined";
+    if (enhanced && nav->display.screen_edge) extras[count++] = nav->display.screen_edge == 1 ? "Edge dimmed" : "Edge outlined";
     if (nav->display.flashes) extras[count++] = "Soft flashes";   /* in either profile, Original being the default */
     for (unsigned i = 0; i < count; i++) length += (unsigned)strlen(extras[i]) + (i ? 3u : 0u);   /* " · " is three characters */
     /* A filter other than Off after the scaling, which takes its room from the extras: in 16:9 they are then neither named

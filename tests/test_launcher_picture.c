@@ -8,9 +8,8 @@
  * page's last row, Unvisited rooms, Shown and Hidden (35a, 35b), in 4:3 (35c), at 640x480 on Android (35d), from the
  * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a).
  * Turn 57's: Visited, Unvisited rooms' third choice, its choices above its explanation, in 16:9 (57e) and at 640x480 on
- * Android, its help naming it (57f).
- * Turn 49's: the page's new last row, Screen edge, on Dim (49a), in 4:3 (49b), at 640x480 on Android (49c), from the
- * pause (49d), in Faithful (49e) and held by --screen-edge (49f). */
+ * Android, its help naming it (57f); and the page's new last row, Screen edge, on Dim (57a), in 4:3 (57a 4:3), at 640x480
+ * on Android (57b), from the pause, the page scrolled to it (57c), in Faithful (57d). */
 #include "layout_reference.h"
 #include "ui_page_layout.h"
 #include "ui_page_nav.h"
@@ -103,7 +102,8 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
         }
     }
     layout_near(frame, "rows", "y", l->rows[ORACLES_DISPLAY_SCALING].y);
-    layout_near(frame, "rows", "h", l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y);
+    const float full = l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y;
+    layout_near(frame, "rows", "h", !four_three && l->scroll_max > 0.0f ? l->rows_room.h : full);   /* 16:9: its room, where it scrolls */
     CHECK(!strcmp(t->section, "Display \xe2\x80\xba Picture") && t->picture && !t->advanced);
     /* No link on the page, nor Display's own rows, nor the Advanced rows. */
     CHECK(l->link == ORACLES_DISPLAY_ROWS && l->rows[ORACLES_DISPLAY_ADVANCED].w == 0.0f && l->rows[ORACLES_DISPLAY_CORE].w == 0.0f
@@ -129,14 +129,14 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
     layout_near(frame, "edge explanation", "lines", (float)l->size_explanations[3].count);
 }
 
-/* Turn 49: Screen edge, Picture's last row since, Off by default; Dim, then in 4:3, at 640x480 on Android, from the
+/* Turn 57: Screen edge, Picture's last row since, Off by default; Dim, then in 4:3, at 640x480 on Android, from the
  * pause, in Faithful and held by --screen-edge; its choices in screen_edge='s order; Picture's summary naming it. */
 static void screen_edge_layouts(void)
 {
     OraclesHomeNav nav;
     OraclesUiDisplayTexts t;
     OraclesUiDisplayLayout l;
-    /* 49a: 16:9, Dim, live, no note. */
+    /* 57a: 16:9, Dim, live, no note; the rows fit. */
     ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
     CHECK(nav.display.screen_edge == 0 && !nav.display.screen_edge_fixed);   /* Off, the default */
     CHECK(!strcmp(oracles_display_screen_edge_choices[0], "Off") && !strcmp(oracles_display_screen_edge_choices[1], "Dim")
@@ -144,9 +144,9 @@ static void screen_edge_layouts(void)
     nav.display.screen_edge = 1;
     picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     lay_out(&nav, &t, &l);
-    CHECK(!t.size_notes[3][0] && oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE) && l.size_explanations[3].count <= 2);
-    rows("49a", &t, &l, 0);
-    layout_box("49a", "panel", &l.panel);
+    CHECK(!t.size_notes[3][0] && oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE) && l.scroll_max == 0.0f);
+    rows("57a", &t, &l, 0);
+    hints("57a", &nav, 4);
     /* Off, Dim, Outline, then round to Off; a click its choice. */
     nav.display.screen_edge = 0;
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.screen_edge == 1);
@@ -155,43 +155,53 @@ static void screen_edge_layouts(void)
     CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.screen_edge == 2);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 1) == ORACLES_HOME_STORE && nav.display.screen_edge == 1);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 1) == ORACLES_HOME_STAY && nav.display.screen_edge == 1);
-    /* 49b: 4:3, its short help; the rows still fit without scrolling. */
+    /* 57a 4:3: its short help. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 1440, 1080, 0);
+    nav.display.screen_edge = 1;
     picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     lay_out(&nav, &t, &l);
-    rows("49b", &t, &l, 1);
-    layout_line("49b", "help text", &l.help);
-    CHECK(l.scroll_max == 0.0f && !strcmp(t.help, "Marks the game's screen: rooms around dimmed, or a line.") && !t.help_note);
-    /* 49c: 640x480 on Android with a controller. */
+    rows("57a 4:3", &t, &l, 1);
+    layout_line("57a 4:3", "help text", &l.help);
+    CHECK(!strcmp(t.help, "Marks the game's screen: rooms around dimmed, or a line.") && !t.help_note);
+    /* 57b: 640x480 on Android with a controller. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480, 1);
     nav.android = 1;
     nav.display.fullscreen_only = 1;
     nav.display.menus = 1;
+    nav.display.screen_edge = 1;
     picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     lay_out(&nav, &t, &l);
-    rows("49c", &t, &l, 1);
-    layout_line("49c", "help text", &l.help);
-    /* 49d: from the pause, live, when the game resumes. */
-    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    rows("57b", &t, &l, 1);
+    layout_line("57b", "help text", &l.help);
+    hints("57b", &nav, 4);
+    /* 57c: from the pause, live, when the game resumes; the page taller than its room, scrolled as little as brings the
+     * row in sight, its bottom then the room's. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 1);
     nav.in_game = 1;
     nav.playing = ORACLES_PROFILE_ENHANCED;
     nav.display.screen_edge = 2;
     picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     lay_out(&nav, &t, &l);
     CHECK(!strcmp(t.size_notes[3], "Applies when the game resumes.") && oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
-    rows("49d", &t, &l, 0);
-    layout_text("49d", "edge note", &l.size_notes[3]);
-    layout_box("49d", "panel", &l.panel);
-    /* 49e: Faithful, dimmed, "Enhanced only.", and not changed. */
+    rows("57c", &t, &l, 0);
+    layout_text("57c", "edge note", &l.size_notes[3]);
+    CHECK(l.scroll_max > 0.0f && oracles_ui_display_follow(&nav) == l.scroll_max);
+    CHECK(l.rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l.rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l.scroll_max == l.rows_room.y + l.rows_room.h);
+    /* Up from it to Scaling, back to the page's top. */
+    nav.display_scroll = oracles_ui_display_follow(&nav);
+    for (int i = 0; i < 9 && nav.row != ORACLES_DISPLAY_SCALING; i++) CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY);
+    CHECK(nav.row == ORACLES_DISPLAY_SCALING && nav.display_scroll == 0.0f);
+    /* 57d: Faithful, dimmed, "Enhanced only.", and not changed; the page scrolls there too. */
     ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
     nav.display.profile = ORACLES_PROFILE_FAITHFUL;
     picture(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     lay_out(&nav, &t, &l);
     CHECK(!strcmp(t.size_notes[3], "Enhanced only.") && !oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCREEN_EDGE, 2) == ORACLES_HOME_STAY && nav.display.screen_edge == 0);
-    rows("49e", &t, &l, 0);
-    layout_text("49e", "edge note", &l.size_notes[3]);
-    /* 49f: held by --screen-edge, dimmed and inert, no note, on the home screen as from the pause. */
+    rows("57d", &t, &l, 0);
+    layout_text("57d", "edge note", &l.size_notes[3]);
+    CHECK(l.scroll_max > 0.0f);
+    /* Held by --screen-edge: dimmed and inert, no note, on the home screen as from the pause. */
     ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
     nav.display.screen_edge = 2;
     nav.display.screen_edge_fixed = 1;
@@ -199,9 +209,8 @@ static void screen_edge_layouts(void)
     lay_out(&nav, &t, &l);
     CHECK(!t.size_notes[3][0] && !oracles_display_size_row_live(&nav, ORACLES_DISPLAY_SCREEN_EDGE) && oracles_display_row_fixed(&nav, ORACLES_DISPLAY_SCREEN_EDGE));
     CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.display.screen_edge == 2);
-    rows("49f", &t, &l, 0);
-    /* Picture's summary: Off, the default, no extra; Dim and Outline named in 4:3, counted past 16:9's twelve characters,
-     * not named in Faithful. */
+    /* Picture's summary: Off, the default, no extra; Dim and Outline named, counted with another extra in 16:9, not named
+     * in Faithful. */
     char summary[96];
     nav.display.screen_edge_fixed = 0;
     nav.display.screen_edge = 0;
@@ -209,13 +218,17 @@ static void screen_edge_layouts(void)
     CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off"));
     nav.display.screen_edge = 1;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
-    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 1 more"));
-    nav.layout = ORACLES_UI_LAYOUT_4_3;
-    oracles_display_picture_summary(&nav, summary, sizeof summary);
-    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Screen dimmed"));
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Edge dimmed"));
     nav.display.screen_edge = 2;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
-    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Screen outlined"));
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Edge outlined"));
+    nav.display.unvisited = 1;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 2 more"));
+    nav.display.unvisited = 2;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Edge outlined"));
     nav.display.unvisited = 1;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
     CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 2 more"));

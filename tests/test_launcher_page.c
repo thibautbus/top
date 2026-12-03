@@ -4287,7 +4287,8 @@ static void margin_probes(const char *frame, const OraclesUiDisplayLayout *l, in
     else { layout_text(frame, "margin Small text", &l->margin[2].name); layout_text(frame, "margin Large text", &l->margin[3].name); }
     layout_box(frame, "scaling row", &l->rows[ORACLES_DISPLAY_SCALING]);
     layout_near(frame, "rows", "y", l->rows[ORACLES_DISPLAY_SCALING].y);
-    layout_near(frame, "rows", "h", l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y);
+    const float full = l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y;
+    layout_near(frame, "rows", "h", !wide && l->scroll_max > 0.0f ? l->rows_room.h : full);   /* 16:9: its room, where it scrolls */
 }
 
 /* Screen margin (turn 20), Display › Picture's second row since turn 34: in 16:9 its choices above its explanation, on two lines (margin), from

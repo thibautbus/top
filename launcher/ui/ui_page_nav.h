@@ -558,8 +558,8 @@ const char *oracles_display_colour_explanation(const OraclesHomeNav *nav, int fo
  * line (4:3): those reasons, else Far size's sizes on this screen, "Here Fitted is 426x320 at 3x; Fixed is 480x360 at
  * 2x."; empty for none.  Picture's summary: the scaling, the margin and the colors, "Sharp · No margin · Color off", then
  * the extras that apply and differ from the platform's default, " · Far fixed", " · Large menus" (" · View menus" on
- * Android) and " · Rooms shown", " · Rooms visited" or " · Rooms hidden", and " · Screen dimmed" or " · Screen outlined", named while they hold on the line (thirteen characters in the 16:9 layout, 23 in 4:3's),
- * else counted, " · 2 more". */
+ * Android), " · Rooms shown", " · Rooms visited" or " · Rooms hidden", and " · Edge dimmed" or " · Edge outlined", named
+ * while they hold on the line (thirteen characters in the 16:9 layout, 23 in 4:3's), else counted, " · 2 more". */
 int oracles_display_far_size_shown(const OraclesHomeNav *nav);
 void oracles_display_picture_summary(const OraclesHomeNav *nav, char *out, size_t capacity);
 extern const char *const oracles_display_menus_choices[2];
