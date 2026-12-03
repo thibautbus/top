@@ -238,6 +238,11 @@ if(BUILD_TESTING)
     oracles_set_warnings(oracles-test-half-switch)
     add_test(NAME oracles-half-switch COMMAND oracles-test-half-switch)
 
+    add_executable(oracles-test-poses-held test_poses_held.c)
+    target_link_libraries(oracles-test-poses-held PRIVATE oracles_enhanced)
+    oracles_set_warnings(oracles-test-poses-held)
+    add_test(NAME oracles-poses-held COMMAND oracles-test-poses-held)
+
     add_executable(oracles-test-ghost-busy test_ghost_busy.c)
     target_link_libraries(oracles-test-ghost-busy PRIVATE oracles_enhanced)
     oracles_set_warnings(oracles-test-ghost-busy)
