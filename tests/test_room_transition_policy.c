@@ -449,6 +449,16 @@ int main(void)
         play(&r, &x, &y);
         oracles_room_transition_stats(tr, &after);
         CHECK((x >> 8) == 73 - 13 && (y >> 8) - 128 == 15 && after.object_held_frames > before.object_held_frames);
+        /* Gliding down and right on Ages' sea floor toward it, no direction held: the carry too stops on the last pixel
+         * short of its box (x=60), not the frame's whole carry short of it. */
+        {
+            run sea = r;
+            sea.sea_floor = 1; sea.angle = 0x80; sea.move_angle = 12u; sea.speed = 0x28;
+            oracles_room_transition_stats(tr, &before);
+            play(&sea, &x, &y);
+            oracles_room_transition_stats(tr, &after);
+            CHECK(x == (60 << 8) + 0xff && after.object_held_frames > before.object_held_frames);
+        }
         /* The transitions alone, as the routes recorded with them were played: straight on into the NPC at (40, 30). */
         npc[0x0b] = 30; npc[0x0d] = 40;
         oracles_room_transition_stop(tr);

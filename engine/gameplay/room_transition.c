@@ -1835,6 +1835,21 @@ static void swim_line_move(OraclesRoomTransition *tr, const OraclesGuestTransiti
 
 /* --continuous-line: where the game would have started the scroll (8.8, the room left's coordinates, unwrapped), its edge
  * or the line's start where that comes first, and the scroll's start, the line's, as `start`. */
+/* Of a move by `amount` (8.8, not below 0) from `from` along x (`on_x`) or y, `other` the other coordinate and `ahead`
+ * counted beyond it, what keeps him short of the box of one of the room entered's interactions: as far as the last
+ * pixel clear of it, never back. */
+static int clear_of_objects(const OraclesGuestTransitionState *s, int on_x, int from, int other, int sign, int amount, int ahead)
+{
+    int kept = amount;
+    while (kept > 0) {
+        const int at = from + sign * (kept + ahead);
+        if (!oracles_room_transition_object_at(s, ((on_x ? at : other) & 0xffff) >> 8, ((on_x ? other : at) & 0xffff) >> 8)) break;
+        const int back = sign > 0 ? (at & ~0xff) - 1 : (at | 0xff) + 1;
+        kept = sign * (back - from) - ahead;
+    }
+    return kept > 0 ? kept : 0;
+}
+
 static int line_anchor(const OraclesRoomTransition *tr, const OraclesGuestTransitionState *s, int *start)
 {
     const unsigned dir = s->transition_direction;
@@ -1998,16 +2013,8 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
         tr->along_owed = 0;
         tr->stats.capped_frames++;
     } else if (object_ahead) {
-        /* As far as the last pixel short of its box, the machine's steps to come counted, never moved back. */
-        const int sign = forward ? 1 : -1, pos = horizontal ? s->link_x : s->link_y, cross = horizontal ? s->link_y : s->link_x;
-        int kept = extra;
-        while (kept > 0) {
-            const int at = pos + sign * (kept + machine_rest);
-            if (!oracles_room_transition_object_at(s, ((horizontal ? at : cross) & 0xffff) >> 8, ((horizontal ? cross : at) & 0xffff) >> 8)) break;
-            const int back = forward ? (at & ~0xff) - 1 : (at | 0xff) + 1;
-            kept = sign * (back - pos) - machine_rest;
-        }
-        extra = kept > 0 ? kept : 0;
+        /* As far as the last pixel short of its box, the machine's steps to come counted. */
+        extra = clear_of_objects(s, horizontal, pos, horizontal ? s->link_y : s->link_x, forward ? 1 : -1, extra, machine_rest);
         tr->along_owed = 0;
         tr->stats.object_held_frames++;
     }
@@ -2180,16 +2187,18 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
         }
     }
     /* Nor a carry into one of the room entered's interactions, where the scroll would leave him (the machine's steps to
-     * come included but at the line, where his step undoes them) and his straight path would not. */
+     * come included but at the line, where his step undoes them) and his straight path would not: as far as the last
+     * pixel short of its box. */
     if (carried) {
-        const int sign = forward ? 1 : -1, cross_sign = across == 1 || across == 2 ? 1 : -1;
-        const int along = sign * (extra + (keyed && tr->line ? 0 : machine_rest));
+        const int along = (forward ? 1 : -1) * (extra + (keyed && tr->line ? 0 : machine_rest));
         const int x = s->link_x + (horizontal ? along : 0), y = s->link_y + (horizontal ? 0 : along);
-        const int cx = x + (horizontal ? 0 : cross_sign * carried), cy = y + (horizontal ? cross_sign * carried : 0);
-        if (oracles_room_transition_object_at(s, (cx & 0xffff) >> 8, (cy & 0xffff) >> 8) && !oracles_room_transition_object_at(s, (x & 0xffff) >> 8, (y & 0xffff) >> 8)) {
-            carried = 0;
-            tr->owed = 0;
-            tr->stats.object_held_frames++;
+        if (!oracles_room_transition_object_at(s, (x & 0xffff) >> 8, (y & 0xffff) >> 8)) {
+            const int kept = clear_of_objects(s, !horizontal, horizontal ? y : x, horizontal ? x : y, across == 1 || across == 2 ? 1 : -1, carried, 0);
+            if (kept != carried) {
+                carried = kept;
+                tr->owed = 0;
+                tr->stats.object_held_frames++;
+            }
         }
     }
     if (carried && beside && edge_room(s, across, 1) < carried) tr->stats.beside_past_frames++;
