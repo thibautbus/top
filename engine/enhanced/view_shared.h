@@ -197,6 +197,9 @@ unsigned ev_scroll_clock_begin(EvScrollClock *c, int horizontal, int continuous)
  * to plan the streams over again.  Returns the frames still
  * to come before the one that lands (0: this one). */
 unsigned ev_scroll_clock_frame(EvScrollClock *c, int scrolling, unsigned counter, uint8_t delta, int *replan, unsigned *plan);
+/* The screen in play `in` marks (oracles_enhanced_screen_in_play), slid with the continuous transitions through a
+ * scroll between two small rooms (oracles_enhanced_screen_glide) over the frames the view's own clock gives it. */
+void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in);
 /* The tiles of a scroll, each marked as bank * 384 + tile in masks of
  * 2 * 384 bits, the tile data as two banks of TILE_DATA_BYTES (`live0`,
  * `live1`; `begin` and `images` one after the other).  The tiles the game

@@ -362,6 +362,25 @@ static void screen_in_play(void)
     ob.large_grid = 0;
     oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
     CHECK(l == 480 && t == 1232 && w == 240 && h == 176);
+    /* With the continuous transitions, a scroll left out of the room at 1440 (continuous-transitions.route, Seasons 0:e9
+     * to 0:e8): Link walks a pixel a frame from 1445, the game's window holds 11 frames, then jumps 8 a frame to 1280.
+     * The mark slides from the first frame, under the window's 8 a frame, Link's 16 pixels inside it, and lands with it;
+     * planned on a scroll 5 frames shorter, it never goes back nor past the room entered. */
+    for (unsigned shorter = 0; shorter <= 5u; shorter += 5u) {
+        int32_t at = 1440, largest = 0;
+        unsigned link_out = 0, behind = 0;
+        for (unsigned k = 0; k <= 30u; k++) {
+            const int32_t window = k < 11u ? 1440 : 1440 - 8 * (int32_t)(k - 10u), link = 1445 - (int32_t)k;
+            const unsigned remaining = k == 30u ? 0u : 30u - k > shorter + 1u ? 30u - k - shorter : 1u;   /* the view's clock: 1 until it lands */
+            const int32_t next = oracles_enhanced_screen_glide(at, 1280, window, remaining);
+            if (at - next > largest) largest = at - next;
+            if (next > at || next < 1280) behind++;
+            if (next > window) behind++;
+            at = next;
+            if (link - 8 < at || link + 8 > at + 160) link_out++;
+        }
+        CHECK(largest < 8 && link_out == 0 && behind == 0 && at == 1280);
+    }
 }
 
 int main(void)

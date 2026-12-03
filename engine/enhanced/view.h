@@ -572,6 +572,9 @@ void oracles_enhanced_view_set_unvisited_hidden(OraclesEnhancedView *view, int m
  * or an outline just outside it; the screen is the game's window, or a large room whole.  Off by default. */
 void oracles_enhanced_view_set_screen_edge(OraclesEnhancedView *view, int mode);
 int oracles_enhanced_view_screen_edge(const OraclesEnhancedView *view);
+/* The mark through the scrolls between two small rooms, as composed: the most it moved in one frame, and the frames
+ * with Link not wholly inside it along the scroll's axis (his 16 pixels). */
+void oracles_enhanced_view_edge_counts(const OraclesEnhancedView *view, unsigned *step_max, unsigned *link_out_frames);
 int oracles_enhanced_view_unvisited_hidden(const OraclesEnhancedView *view);
 /* The room in play shown alone where Link is now. */
 int oracles_enhanced_view_room_only(const OraclesEnhancedView *view);

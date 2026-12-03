@@ -203,6 +203,12 @@ void oracles_enhanced_observation_rebound(const OraclesEnhancedObserver *observe
  * which `world.origin` names until the scroll ends, to the room entered, as the band's camera does: the game's window's
  * travel since the scroll began, its 160 px across stretched to the rooms' 240, its 128 lines to their 176. */
 void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32_t *left, int32_t *top, unsigned *width, unsigned *height);
+/* Pure: with the continuous transitions, the screen in play's place along a scroll's axis one frame on, from `at`
+ * toward the room entered's (`target`): an even share of the way left over the frames still to come (`remaining`, 0
+ * on the frame the scroll lands), never behind the game's own window (`window`), so that the two land together.  The
+ * game holds its window through the load and then jumps it eight pixels a frame while Link walks on; the mark slides
+ * from the scroll's first frame, Link inside it. */
+int32_t oracles_enhanced_screen_glide(int32_t at, int32_t target, int32_t window, unsigned remaining);
 
 typedef struct OraclesEnhancedCamera OraclesEnhancedCamera;
 

@@ -434,6 +434,14 @@ void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32
     else *top += (ob->window_top - ob->scroll_start_top) * LARGE_ROOM_H / NARROW_BAND_H;
 }
 
+int32_t oracles_enhanced_screen_glide(int32_t at, int32_t target, int32_t window, unsigned remaining)
+{
+    const int32_t left = target - at, frames = (int32_t)remaining + 1;
+    const int32_t step = left > 0 ? (left + frames - 1) / frames : -((-left + frames - 1) / frames);
+    const int32_t next = at + step, behind = target - window;
+    return (target - next > 0 ? target - next : next - target) > (behind > 0 ? behind : -behind) ? window : next;
+}
+
 void oracles_enhanced_observation_rebound(const OraclesEnhancedObserver *o, OraclesEnhancedObservation *out)
 {
     const int lx = out->world.link_x - out->world.origin_x, ly = out->world.link_y - out->world.origin_y;
