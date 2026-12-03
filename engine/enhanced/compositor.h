@@ -240,6 +240,7 @@ typedef struct OraclesEnhancedCompose {
     int screen_edge;                                             /* world mode: the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_*; 0 none */
     int32_t screen_left, screen_top;                             /* its world rectangle: the game's window, or a large room whole */
     unsigned screen_width, screen_height;                        /* 0: none marked */
+    unsigned *screen_edge_window;                                /* not NULL: set to the pixels of the game's window, where the band lays it, that the mark changed */
 } OraclesEnhancedCompose;
 
 /* The game's status bar as it keeps it: its map (two rows of 32 cells, tiles and attributes), the LCDC of its lines

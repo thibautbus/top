@@ -423,17 +423,29 @@ static void dim_span(uint32_t *row, int32_t from, int32_t to, uint32_t black)
     }
 }
 
+static unsigned overlap(int32_t from, int32_t to, int32_t window_from, int32_t window_to)
+{
+    const int32_t a = from > window_from ? from : window_from, z = to < window_to ? to : window_to;
+    return z > a ? (unsigned)(z - a) : 0u;
+}
+
+/* The window's columns on the row are window_from to window_to (none: equal); *in_window gets the ones changed. */
 static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t left, int32_t wy,
-                        uint32_t black)
+                        uint32_t black, int32_t window_from, int32_t window_to, unsigned *in_window)
 {
     const int32_t l = in->screen_left, t = in->screen_top, r = l + (int32_t)in->screen_width, b = t + (int32_t)in->screen_height;
     const int within = wy >= t && wy < b;
     if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM) {   /* the row whole, or the two spans beside the screen */
         const int32_t from = (int32_t)x0, to = (int32_t)x1;
-        if (!within) { dim_span(row, from, to, black); return; }
+        if (!within) {
+            dim_span(row, from, to, black);
+            *in_window += overlap(from, to, window_from, window_to);
+            return;
+        }
         const int32_t a = l - left < from ? from : l - left > to ? to : l - left, z = r - left < from ? from : r - left > to ? to : r - left;
         dim_span(row, from, a, black);
         dim_span(row, z, to, black);
+        *in_window += overlap(from, a, window_from, window_to) + overlap(z, to, window_from, window_to);
         return;
     }
     if (in->screen_edge != ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE || wy < t - 1 || wy > b) return;
@@ -442,7 +454,10 @@ static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const u
     for (int32_t wx = l - 1; wx <= r; wx++) {
         if (!across && wx != l - 1 && wx != r) continue;
         const int32_t x = wx - left;
-        if (x >= (int32_t)x0 && x < (int32_t)x1 && painted[x]) row[x] = toward(row[x], 0xffffffffu, ORACLES_ENHANCED_SCREEN_OUTLINE);
+        if (x >= (int32_t)x0 && x < (int32_t)x1 && painted[x]) {
+            row[x] = toward(row[x], 0xffffffffu, ORACLES_ENHANCED_SCREEN_OUTLINE);
+            *in_window += x >= window_from && x < window_to;
+        }
     }
 }
 
@@ -456,7 +471,7 @@ static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const u
  * with the room, and the window, drawn with that scroll, stays in place.
  * `row` holds the band's columns x0 to x1. */
 static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *edges, const uint32_t *core, uint32_t *row, unsigned x0, unsigned x1,
-                            int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides)
+                            int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides, unsigned *in_window)
 {
     uint8_t painted[ORACLES_ENHANCED_MAX_WIDTH];
     memset(painted + x0, 0, x1 - x0);
@@ -485,6 +500,7 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
     }
     /* The window: the game area starts after the status bar; the scroll moves it with the world. */
     const int32_t line = world_y - in->window_world_top;
+    int32_t window_from = 0, window_to = 0;
     if (line >= 0 && line < (int32_t)AREA_H) {
         int32_t from = in->window_world_left - in->world_left, to = from + (int32_t)CORE_W;
         const uint32_t *src = core + (HUD + (unsigned)line) * CORE_W;
@@ -494,9 +510,12 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
         if (from < to) {
             memcpy(row + from, src + from + offset, (size_t)(to - from) * sizeof *row);
             memset(painted + from, 1, (size_t)(to - from));
+            window_from = from;
+            window_to = to;
         }
     }
-    if (in->screen_edge && in->screen_width && in->screen_height) mark_screen(in, row, painted, x0, x1, in->world_left, world_y, black);
+    if (in->screen_edge && in->screen_width && in->screen_height)
+        mark_screen(in, row, painted, x0, x1, in->world_left, world_y, black, window_from, window_to, in_window);
     unsigned uncovered = 0;
     const int counted_row = !in->counted_width || (wy >= in->counted_top && wy < in->counted_top + (int32_t)in->counted_height);
     for (unsigned x = x0; x < x1; x++) {
@@ -566,7 +585,7 @@ static unsigned compose_world(const uint32_t *core, const OraclesEnhancedCompose
     const unsigned shown_w = in->shown_width ? in->shown_width : W, shown_h = in->shown_height ? in->shown_height : band_h;
     const unsigned x0 = (W - shown_w) / 2u, y0 = (band_h - shown_h) / 2u;
     const uint32_t black = gutter_pixel(in, 0xff000000u);
-    unsigned sides = 0;
+    unsigned sides = 0, in_window = 0;
     edge_set edges;
     int edged = 0;
     for (unsigned n = 0; n < in->neighbour_count && in->soft_edges && !edged; n++) edged = in->neighbours[n].veil != 0u;
@@ -579,13 +598,15 @@ static unsigned compose_world(const uint32_t *core, const OraclesEnhancedCompose
         for (unsigned x = 0; x < x0; x++) row[x] = black;
         for (unsigned x = x0 + shown_w; x < W; x++) row[x] = black;
         unsigned row_sides = 0;
-        const unsigned row_uncovered = compose_row(in, edged ? &edges : NULL, core, row, x0, x0 + shown_w, world_y, shift_x, shift_y, black, &row_sides);
+        const unsigned row_uncovered = compose_row(in, edged ? &edges : NULL, core, row, x0, x0 + shown_w, world_y, shift_x, shift_y, black, &row_sides,
+                                                   &in_window);
         uncovered += row_uncovered;
         sides |= row_sides;
         if (row_uncovered && y == y0) sides |= 4u;
         if (row_uncovered && y == y0 + shown_h - 1u) sides |= 8u;
     }
     if (in->uncovered_edges) *in->uncovered_edges = sides;
+    if (in->screen_edge_window) *in->screen_edge_window = in_window;
     return uncovered;
 }
 

@@ -257,10 +257,13 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
     v->edge_mark_top = in->screen_top;
 }
 
-void oracles_enhanced_view_edge_counts(const OraclesEnhancedView *v, unsigned *step_max, unsigned *link_out_frames)
+void oracles_enhanced_view_edge_counts(const OraclesEnhancedView *v, unsigned *step_max, unsigned *link_out_frames, unsigned *window_pixels,
+                                       unsigned *glide_window_pixels)
 {
     *step_max = v->edge_step_max;
     *link_out_frames = v->edge_link_out_frames;
+    *window_pixels = v->edge_window_pixels;
+    *glide_window_pixels = v->edge_glide_window_pixels;
 }
 
 void ev_scroll_animation(OraclesEnhancedView *v)
