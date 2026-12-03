@@ -6,8 +6,9 @@
  * exit 77, without any), Ages and Seasons, and Oracles Combined made of the two European ROMs and a patch of its 1.6
  * there, booted on both cores: $fe in hGameboyType with the option on, written once; $01 with it off, or armed then
  * turned off before the power on, nothing written; a fan game's profile refuses it.  In Ages and Seasons, the room's
- * own code that opens the shop's door, called in bank 4 from a few instructions written in WRAM (`di / ld a,4 /
- * ld ($2000),a / call <routine> / jr $`), writes the door with $fe and leaves the layout as it was with $01. */
+ * own code that opens the shop's door, found by its bytes (the one such routine of bank 4) and called from a few
+ * instructions written in WRAM (`di / ld a,4 / ld ($2000),a / call <routine> / jr $`), the door's tile cleared first:
+ * it writes the door's tile with $fe and leaves it as it was with $01. */
 #include "bps.h"
 #include "core.h"
 #include "guest.h"
