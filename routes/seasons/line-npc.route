@@ -2,7 +2,7 @@ oracles-route 16
 game seasons
 rom_sha1 ba1268290fb2b1b70505d2d7b5825fc8a4816a4b
 sram_sha1 51260936e76a09488bb325defedec1ae035f6438
-options continuous-transitions,continuous-swim,continuous-diagonal,continuous-steps,continuous-line,text-compact,text-box-wide,text-instant
+options continuous-transitions,continuous-swim,continuous-diagonal,continuous-steps,continuous-line,text-instant
 core joypad-bouncing-off
 inputs
 0 keys 00
