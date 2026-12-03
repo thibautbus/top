@@ -199,8 +199,9 @@ int main(void)
         CHECK(!oracles_compat_text_third_base(all[i], &split, &third));
     }
     /* The transitions alone (no swim, diagonal or steps) are the cap old routes were recorded with, which the policy
-     * keeps for them only: every profile that offers the transitions offers the diagonal and the steps too, so that a
-     * player never gets that mode (every revision, those to come too). */
+     * keeps for them only: every profile that offers the transitions offers the diagonal and the steps too, so that the
+     * launcher's settings never give that mode (every revision, those to come too); only --continuous-transitions alone,
+     * on the command line, asks for it. */
     for (int revision = ORACLES_ROM_REVISION_UNKNOWN + 1; revision < 256; revision++)
         for (int game = ORACLES_GAME_AGES; game <= ORACLES_GAME_SEASONS; game++) {
             const OraclesRomInfo info = { .game = (OraclesGame)game, .revision = (OraclesRomRevision)revision, .known = 1 };
