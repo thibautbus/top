@@ -269,6 +269,17 @@ static void carried_creator(void)
     oracles_objects_latch(o);
     count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
     CHECK(count == 1 && in_slot(kept, count, 3) && in_slot(kept, count, 3)->number == 1);
+
+    /* An interaction of another slot running (the allocator called with D left on the carried one): the room's,
+     * numbered. */
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    running(hram, 0x40u, 0xd5u);
+    created_by(o, 0xd3u, 0xd2u);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
+    CHECK(count == 1 && in_slot(kept, count, 3) && in_slot(kept, count, 3)->number == 1);
     running(hram, 0x40u, 0xd2u);
 
     /* The same creations by an object the room did not create but that does not persist across screens (its two low
