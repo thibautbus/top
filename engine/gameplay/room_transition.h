@@ -190,6 +190,10 @@ int oracles_room_transition_load_state(OraclesRoomTransition *transition, const 
  * vertical transition, y for a horizontal one; Link's own less this, what the diagonal carried him off it) and its
  * direction; 0 when none was seen since the start or a savestate's load. */
 int oracles_room_transition_straight_cross(const OraclesRoomTransition *transition, unsigned *direction, uint16_t *cross);
+/* For the transition in progress, or the last one, if the policy took it over and Link did not swim it at the line
+ * (where his swim is the game's): its direction, and the place the game's own scroll leaves him along its axis (its 15
+ * or 16 pixels from where the game starts it), whole pixels in the room entered's coordinates; 0 otherwise. */
+int oracles_room_transition_game_place(const OraclesRoomTransition *transition, unsigned *direction, int *place);
 /* The first reason a state is not eligible (the index of refused_by), -1 when eligible; `swim` as at the start. */
 int oracles_room_transition_refusal(const OraclesGuestTransitionState *state, int swim);
 /* Whether the game drives Link with its own keys (wUseSimulatedInput), a scene's walk: its transitions are left to it. */

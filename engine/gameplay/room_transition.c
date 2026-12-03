@@ -72,6 +72,8 @@ struct OraclesRoomTransition {
     int continued;                      /* a savestate loaded with it: the next frame follows the one it was saved after */
     int diagonal;                       /* --continuous-diagonal: a diagonal held carries Link across the axis too */
     int straight_known;                 /* start_cross and direction are the transition in progress's, or the last one's */
+    int place_known;                    /* the transition in progress, or the last one, was taken over, not swum at the line: */
+    int place;                          /* the game's own place along its axis, whole pixels in the room entered's coordinates */
     unsigned direction;
     int owed_along;                     /* 8.8: what Link went along the axis, a carry asked, while the room entered's collisions were unknown */
     int owed;                           /* 8.8: the carry across that distance, at his own ratio, still to catch up */
@@ -1459,6 +1461,7 @@ static void policy_frame(OraclesRoomTransition *tr, const OraclesGuestTransition
         tr->start_pos = horizontal ? s->link_x : s->link_y;
         tr->start_cross = horizontal ? s->link_y : s->link_x;
         tr->straight_known = 1;
+        tr->place_known = 0;
         tr->direction = s->transition_direction;
         tr->doubled = 0;
         tr->owed_along = tr->owed = 0;
@@ -1576,6 +1579,13 @@ static void policy_frame(OraclesRoomTransition *tr, const OraclesGuestTransition
         tr->doubled = 1;
         tr->stats.transitions++;
         if (oracles_room_transition_in_water(s)) tr->stats.swim_transitions++;
+        tr->place_known = !(tr->line && tr->data && oracles_room_transition_in_water(s) && !tr->current);
+        if (tr->place_known) {
+            const int sign = s->transition_direction == 1u || s->transition_direction == 2u ? 1 : -1;
+            const int size = horizontal ? (s->room_is_large ? LARGE_ROOM_W : SMALL_ROOM_W) : (s->room_is_large ? LARGE_ROOM_H : SMALL_ROOM_H);
+            int start = 0;
+            tr->place = ((line_anchor(tr, s, &start) + sign * (horizontal ? NATIVE_TOTAL_X : NATIVE_TOTAL_Y)) >> 8) - sign * size;
+        }
     }
     tr->first = tr->starting && tr->steps;
     move_link(tr, s, m, camera_moved && in_scroll_substate(s));
@@ -2263,6 +2273,7 @@ static void reset(void *opaque)
 {
     OraclesRoomTransition *tr = opaque;
     tr->have_last = 0;
+    tr->place_known = 0;
     tr->armed = 0;
     tr->in_transition = 0;
     tr->doubled = 0;
@@ -2502,6 +2513,14 @@ int oracles_room_transition_straight_cross(const OraclesRoomTransition *tr, unsi
     if (!tr || !tr->straight_known) return 0;
     if (direction) *direction = tr->direction;
     if (cross) *cross = (uint16_t)tr->start_cross;
+    return 1;
+}
+
+int oracles_room_transition_game_place(const OraclesRoomTransition *tr, unsigned *direction, int *place)
+{
+    if (!tr || !tr->place_known) return 0;
+    if (direction) *direction = tr->direction;
+    if (place) *place = tr->place;
     return 1;
 }
 
