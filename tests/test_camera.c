@@ -1216,6 +1216,7 @@ int main(void)
         for (int edge = ORACLES_ENHANCED_SCREEN_EDGE_DIM; edge <= ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE; edge++) {
             rc.screen_edge = edge;
             CHECK(oracles_enhanced_compose(img, &rc, band) == 0);
+            oracles_enhanced_mark_dim(&rc, band);
             unsigned window_touched = 0, outside_kept = 0, ring = 0;
             for (unsigned y = 0; y < NORMAL_BAND_H; y++) {
                 const int32_t wy = world_top + (int32_t)y;

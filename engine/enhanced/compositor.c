@@ -147,15 +147,7 @@ static uint32_t gutter_pixel(const OraclesEnhancedCompose *in, uint32_t border)
     return in->fade ? faded(in, 0, in->fade) : border;
 }
 
-/* A pixel `veil` 256ths of the way to `black`, channel by channel: red and blue together, then green, none of the
- * sums reaching the next channel. */
-static uint32_t toward(uint32_t pixel, uint32_t black, unsigned veil)
-{
-    const uint32_t keep = 256u - veil;
-    const uint32_t rb = (((pixel & 0xff00ffu) * keep + (black & 0xff00ffu) * veil) >> 8) & 0xff00ffu;
-    const uint32_t g = (((pixel & 0x00ff00u) * keep + (black & 0x00ff00u) * veil) >> 8) & 0x00ff00u;
-    return (pixel & 0xff000000u) | rb | g;
-}
+static uint32_t toward(uint32_t pixel, uint32_t black, unsigned veil) { return oracles_enhanced_toward(pixel, black, veil); }
 
 /* ---- the edge of a room kept dark ---------------------------------------------------------- */
 
@@ -407,60 +399,6 @@ __attribute__((noinline)) static void edge_span(const OraclesEnhancedCompose *in
     edge_blend(in, nb, src, row, x, to, offset, veil, black);
 }
 
-/* The screen in play marked on the row of world line `wy` (ORACLES_ENHANCED_SCREEN_EDGE_*), its painted columns alone: band
- * column x stands on world column left + x.  Both are the band's own, without the line's ripple: the game's window is
- * laid so, its pixels never touched, while the ripple moves the world under it. */
-/* Dim's columns `from` to `to` of a row, toward() with the veil and the black held for the whole span: a loop the
- * compiler runs several pixels at a time.  The columns no source painted are dimmed too, the black they take next
- * covering them. */
-static void dim_span(uint32_t *row, int32_t from, int32_t to, uint32_t black)
-{
-    const uint32_t keep = 256u - ORACLES_ENHANCED_SCREEN_DIM;
-    const uint32_t rb = (black & 0xff00ffu) * ORACLES_ENHANCED_SCREEN_DIM, g = (black & 0x00ff00u) * ORACLES_ENHANCED_SCREEN_DIM;
-    for (int32_t x = from; x < to; x++) {
-        const uint32_t p = row[x];
-        row[x] = (p & 0xff000000u) | ((((p & 0xff00ffu) * keep + rb) >> 8) & 0xff00ffu) | ((((p & 0x00ff00u) * keep + g) >> 8) & 0x00ff00u);
-    }
-}
-
-static unsigned overlap(int32_t from, int32_t to, int32_t window_from, int32_t window_to)
-{
-    const int32_t a = from > window_from ? from : window_from, z = to < window_to ? to : window_to;
-    return z > a ? (unsigned)(z - a) : 0u;
-}
-
-/* The window's columns on the row are window_from to window_to (none: equal); *in_window gets the ones changed. */
-static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t left, int32_t wy,
-                        uint32_t black, int32_t window_from, int32_t window_to, unsigned *in_window)
-{
-    const int32_t l = in->screen_left, t = in->screen_top, r = l + (int32_t)in->screen_width, b = t + (int32_t)in->screen_height;
-    const int within = wy >= t && wy < b;
-    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM) {   /* the row whole, or the two spans beside the screen */
-        const int32_t from = (int32_t)x0, to = (int32_t)x1;
-        if (!within) {
-            dim_span(row, from, to, black);
-            *in_window += overlap(from, to, window_from, window_to);
-            return;
-        }
-        const int32_t a = l - left < from ? from : l - left > to ? to : l - left, z = r - left < from ? from : r - left > to ? to : r - left;
-        dim_span(row, from, a, black);
-        dim_span(row, z, to, black);
-        *in_window += overlap(from, a, window_from, window_to) + overlap(z, to, window_from, window_to);
-        return;
-    }
-    if (in->screen_edge != ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE || wy < t - 1 || wy > b) return;
-    /* The ring just outside: the lines above and below across the corners, the two columns beside between them. */
-    const int across = wy == t - 1 || wy == b;
-    for (int32_t wx = l - 1; wx <= r; wx++) {
-        if (!across && wx != l - 1 && wx != r) continue;
-        const int32_t x = wx - left;
-        if (x >= (int32_t)x0 && x < (int32_t)x1 && painted[x]) {
-            row[x] = toward(row[x], 0xffffffffu, ORACLES_ENHANCED_SCREEN_OUTLINE);
-            *in_window += x >= window_from && x < window_to;
-        }
-    }
-}
-
 /* One row of the world band, the sources painted as rectangles, span by
  * span: the neighbours from the last to the first, then the core's window, so
  * that the window wins, then the first neighbour whose area covers a pixel (a
@@ -514,8 +452,8 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
             window_to = to;
         }
     }
-    if (in->screen_edge && in->screen_width && in->screen_height)
-        mark_screen(in, row, painted, x0, x1, in->world_left, world_y, black, window_from, window_to, in_window);
+    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE && in->screen_width && in->screen_height)
+        *in_window += oracles_enhanced_mark_outline(in, row, painted, x0, x1, world_y, window_from, window_to);
     unsigned uncovered = 0;
     const int counted_row = !in->counted_width || (wy >= in->counted_top && wy < in->counted_top + (int32_t)in->counted_height);
     for (unsigned x = x0; x < x1; x++) {

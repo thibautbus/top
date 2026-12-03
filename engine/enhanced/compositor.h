@@ -328,6 +328,24 @@ static inline OraclesEnhancedHudPlace oracles_enhanced_hud_place(unsigned width,
  * bar, its bottom 128 the game area of the active room.  Returns the number
  * of world-band pixels no source covered (black), 0 in framed mode. */
 unsigned oracles_enhanced_compose(const uint32_t *core, const OraclesEnhancedCompose *in, uint32_t *out);
+/* The screen in play marked (compositor_mark.c).  Outline, within the composition: the ring on the row of world line
+ * `wy`, band column x standing on world column world_left + x, over the columns a source painted alone; the count of
+ * the window's columns window_from to window_to it changed.  Dim, after the view's overlays, so that the sprites
+ * drawn over the band are dimmed with it: every band pixel outside the screen, the count of the window's pixels it
+ * changed added to *in->screen_edge_window.  Both on the band's own columns and lines, without a line's ripple: the
+ * game's window is laid so, its pixels never touched, while the ripple moves the world under it. */
+unsigned oracles_enhanced_mark_outline(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t wy,
+                                       int32_t window_from, int32_t window_to);
+void oracles_enhanced_mark_dim(const OraclesEnhancedCompose *in, uint32_t *out);
+/* A pixel `veil` 256ths of the way to `black`, channel by channel: red and blue together, then green, none of the
+ * sums reaching the next channel. */
+static inline uint32_t oracles_enhanced_toward(uint32_t pixel, uint32_t black, unsigned veil)
+{
+    const uint32_t keep = 256u - veil;
+    const uint32_t rb = (((pixel & 0xff00ffu) * keep + (black & 0xff00ffu) * veil) >> 8) & 0xff00ffu;
+    const uint32_t g = (((pixel & 0x00ff00u) * keep + (black & 0x00ff00u) * veil) >> 8) & 0x00ff00u;
+    return (pixel & 0xff000000u) | rb | g;
+}
 /* The sources `in` keeps dark (veil 256) that `out`, the surface it composed, shows in anything but the band's black at
  * ORACLES_ENHANCED_EDGE_DEPTH pixels or more from each of their sides, where neither a source before them nor the core's
  * window covers them: a room drawn in clear past its edge.  Read on the line at that depth inside each side and on the

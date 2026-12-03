@@ -1017,8 +1017,6 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
     v->edge_window_now = 0;
     in.screen_edge_window = &v->edge_window_now;
     v->uncovered = oracles_enhanced_compose(in.mode == ORACLES_ENHANCED_WORLD && v->wave_held ? ev_sway_window(v, ev_scroll_window(v)) : ev_scroll_window(v), &in, v->surface);
-    if (v->edge_slide.sliding) v->edge_glide_window_pixels += v->edge_window_now;
-    else v->edge_window_pixels += v->edge_window_now;
     const int dark_read = v->dark_check && v->hidden_count && in.mode == ORACLES_ENHANCED_WORLD && !load_band;
     v->dark_lit = dark_read ? oracles_enhanced_dark_lit(&in, v->surface) : 0u;
     v->dark_stray = dark_read ? oracles_enhanced_dark_stray(&in, v->surface) : 0u;
@@ -1061,6 +1059,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         if (v->sprite_hidden_pixels != hidden) v->sprite_hidden_frames++;
         ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_fade_appearing(v, camera_x, camera_y);
+        oracles_enhanced_mark_dim(&in, v->surface);   /* the sprites drawn over the band dimmed with it */
         ev_overlay_warp_curtain(v, camera_x, camera_y);
         ev_overlay_text_box(v, camera_x, camera_y);
         ev_black_outside_shown(v);
@@ -1074,6 +1073,8 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
      * surface too, beside the status bar wherever the image stands (centred
      * in the drawn-back surface). */
     v->hud_top = in.mode == ORACLES_ENHANCED_FRAMED && !load_band ? (v->size.height - ORACLES_PPU_HEIGHT) / 2u : 0u;
+    if (v->edge_slide.sliding) v->edge_glide_window_pixels += v->edge_window_now;
+    else v->edge_window_pixels += v->edge_window_now;
     ev_draw_hotbar(v);
     fill_void(v);
     ev_draw_turbo(v, in.mode == ORACLES_ENHANCED_WORLD);
