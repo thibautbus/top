@@ -417,6 +417,21 @@ int main(void)
         npc[0x0d] = 40; npc[0x1a] = 0;
         play(&r, &x, &y);
         CHECK(y - (121 << 8) == (12 + 2 + 16 + 2) << 8);
+        /* Gliding down on Ages' sea floor at two and three pixels a frame, no direction held: in the water too he stops on
+         * the last pixel short of its box (y=17), not the frame's whole glide short of it. */
+        {
+            run sea = r;
+            sea.sea_floor = 1; sea.angle = 0x80; sea.move_angle = 16u;
+            npc[0x1a] = 0x80;
+            for (int speed = 0x50; speed <= 0x78; speed += 0x28) {
+                sea.speed = (uint8_t)speed;
+                oracles_room_transition_stats(tr, &before);
+                play(&sea, &x, &y);
+                oracles_room_transition_stats(tr, &after);
+                CHECK(y - (128 << 8) == (17 << 8) + 0xff && after.object_held_frames > before.object_held_frames);
+            }
+            npc[0x1a] = 0;
+        }
         /* Carried down and right toward it (the NPC at (60, 30)): his step along held where the carried path would
          * meet its box, the carry going on above it. */
         npc[0x1a] = 0x80; npc[0x0d] = 60;

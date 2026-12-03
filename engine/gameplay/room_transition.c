@@ -1988,7 +1988,16 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
         tr->along_owed = 0;
         tr->stats.capped_frames++;
     } else if (object_ahead) {
-        extra = 0;
+        /* As far as the last pixel short of its box, the machine's steps to come counted, never moved back. */
+        const int sign = forward ? 1 : -1, pos = horizontal ? s->link_x : s->link_y, cross = horizontal ? s->link_y : s->link_x;
+        int kept = extra;
+        while (kept > 0) {
+            const int at = pos + sign * (kept + machine_rest);
+            if (!oracles_room_transition_object_at(s, ((horizontal ? at : cross) & 0xffff) >> 8, ((horizontal ? cross : at) & 0xffff) >> 8)) break;
+            const int back = forward ? (at & ~0xff) - 1 : (at | 0xff) + 1;
+            kept = sign * (back - pos) - machine_rest;
+        }
+        extra = kept > 0 ? kept : 0;
         tr->along_owed = 0;
         tr->stats.object_held_frames++;
     }
