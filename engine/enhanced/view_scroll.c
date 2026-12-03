@@ -223,16 +223,17 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
         else in->screen_top = at;
     }
     /* The harness's measure of the slide: its largest step, the scroll's end included (the game's window where the scroll
-     * was going), and Link wholly inside it along the scroll's axis. */
+     * was going), and Link wholly inside it along the slide's axis, through the scroll and the slide finishing after it. */
     const int ended = !small_scroll && in->screen_edge && ob->window_left == v->edge_end_left && ob->window_top == v->edge_end_top;
     if (v->have_edge_mark && (small_scroll || ended || slide->sliding)) {
         const int32_t dx = in->screen_left - v->edge_mark_left, dy = in->screen_top - v->edge_mark_top;
         const unsigned step = (unsigned)(dx < 0 ? -dx : dx) + (unsigned)(dy < 0 ? -dy : dy);
         if (step > v->edge_step_max) v->edge_step_max = step;
     }
-    if (small_scroll && v->have_edge_mark) {
+    if ((small_scroll || slide->sliding) && v->have_edge_mark) {
         const int32_t half = LINK_HALF;
-        const int inside = ob->scroll_direction & 1u
+        const int horizontal = small_scroll ? (ob->scroll_direction & 1u) != 0 : slide->horizontal;
+        const int inside = horizontal
             ? ob->world.link_x - half >= in->screen_left && ob->world.link_x + half <= in->screen_left + (int32_t)in->screen_width
             : ob->world.link_y - half >= in->screen_top && ob->world.link_y + half <= in->screen_top + (int32_t)in->screen_height;
         if (!inside) v->edge_link_out_frames++;
