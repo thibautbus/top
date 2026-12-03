@@ -376,20 +376,14 @@ static void on_frame_end(void *opaque, uint32_t frame)
             r->in_transition = 0;
             /* At the frame that ends a scroll the interactions have run before the transition's own code: the first push
              * of the room's NPCs (objectPreventLinkFromPassing) is the next frame's, out of the box he stands in now.  An
-             * arrival the policy made: past the game's own place along the axis, in a box that place is clear of. */
+             * arrival the policy made: in a box that the game's own place, on the straight path, is clear of. */
             const uint8_t *objects = oracles_guest_wram(bus, ORACLES_OBJECTS_BANK);
-            const unsigned index = oracles_guest_read8(bus, t->link_object_index);
             unsigned place_direction = 0;
             int place = 0;
-            if (r->wall_measured && objects && !(r->guest && oracles_guest_simulated_input(r->guest)) && index >= ORACLES_OBJECTS_BASE >> 8
-                && index < (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS && oracles_room_transition_game_place(r->transition, &place_direction, &place)) {
-                const uint8_t *who = objects + (index - (ORACLES_OBJECTS_BASE >> 8)) * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE;
-                const int horizontal = place_direction & 1u, sign = place_direction == 1u || place_direction == 2u ? 1 : -1;
-                const int along = horizontal ? who[ORACLES_OBJ_XH] : who[ORACLES_OBJ_YH], across = horizontal ? who[ORACLES_OBJ_YH] : who[ORACLES_OBJ_XH];
-                const uint8_t px = (uint8_t)(horizontal ? place : across), py = (uint8_t)(horizontal ? across : place);
-                if (sign * (along - place) > 0 && oracles_room_interaction_meets(objects, (uint8_t)index, who[ORACLES_OBJ_XH], who[ORACLES_OBJ_YH])
-                    && !oracles_room_interaction_meets(objects, (uint8_t)index, px, py)) r->object_arrivals++;
-            }
+            uint16_t place_cross = 0;
+            if (r->wall_measured && objects && !(r->guest && oracles_guest_simulated_input(r->guest))
+                && oracles_room_transition_game_place(r->transition, &place_direction, &place) && oracles_room_transition_straight_cross(r->transition, NULL, &place_cross)
+                && oracles_room_arrival_made(objects, oracles_guest_read8(bus, t->link_object_index), place_direction, place, place_cross >> 8)) r->object_arrivals++;
             r->landing = r->swam_into && link && oracles_room_transition_straight_cross(r->transition, &direction, &straight);
             r->carried_off = (int16_t)(uint16_t)(((direction & 1u) ? y : x) - straight);
             r->landing_direction = direction;

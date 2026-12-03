@@ -285,6 +285,10 @@ int oracles_room_transition_object_at(const OraclesGuestTransitionState *state, 
 /* Whether the object of slot `link_index` (wLinkObjectIndex), standing at (`x`, `y`) of the room in play, meets one of
  * its interactions (WRAM bank 1 from $d000 in `objects`, enabled 1 and drawn) as checkObjectsCollided tests them. */
 int oracles_room_interaction_meets(const uint8_t *objects, uint8_t link_index, uint8_t x, uint8_t y);
+/* At the frame that ends a scroll in `direction`: whether the object of slot `link_index` meets one of the room's
+ * interactions where the game's own place, `place` along the axis and `cross` across it (whole pixels, the straight
+ * path's), meets none. */
+int oracles_room_arrival_made(const uint8_t *objects, uint8_t link_index, unsigned direction, int place, int cross);
 /* Whether Link, moved by `extra` (8.8) along the transition's axis, stands on
  * collision-free tiles of the room being entered (or still in the room he
  * leaves): the tile the game takes as his own (y+5) and the one his leading

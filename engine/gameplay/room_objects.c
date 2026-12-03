@@ -33,6 +33,15 @@ int oracles_room_interaction_meets(const uint8_t *objects, uint8_t link_index, u
     return 0;
 }
 
+int oracles_room_arrival_made(const uint8_t *objects, uint8_t link_index, unsigned direction, int place, int cross)
+{
+    if (!objects || direction > 3u || link_index < ORACLES_OBJECTS_BASE >> 8 || link_index >= (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS) return 0;
+    const uint8_t *link = objects + (unsigned)(link_index - (ORACLES_OBJECTS_BASE >> 8)) * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE;
+    const int horizontal = direction & 1u;
+    return oracles_room_interaction_meets(objects, link_index, link[ORACLES_OBJ_XH], link[ORACLES_OBJ_YH])
+        && !oracles_room_interaction_meets(objects, link_index, (uint8_t)(horizontal ? place : cross), (uint8_t)(horizontal ? cross : place));
+}
+
 int oracles_room_transition_object_at(const OraclesGuestTransitionState *s, int x, int y)
 {
     if (!s || !s->load.objects || s->scroll_mode != SCROLL_MODE_LOADED || s->transition_direction > 3u) return 0;

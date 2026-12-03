@@ -676,15 +676,36 @@ int main(void)
         r = (run){ 2u, 12u, 40 << 8, (121 << 8) + 0x80, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0xb5, -0x4b, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 9 && end_respawn_x == 40 && (y >> 8) - 128 == 16 && (x >> 8) == 63);   /* he stands at 16, 63 */
+        /* The same place, as the harness reads it of the policy (oracles_room_transition_game_place), in each direction. */
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 2u && place == 9);
+        }
         r = (run){ 0u, 0u, 60 << 8, (6 << 8) + 0x40, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 118 && end_respawn_x == 60);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 0u && place == 118);
+        }
         r = (run){ 3u, 24u, 6 << 8, 60 << 8, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 60 && end_respawn_x == 151);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 3u && place == 151);
+        }
         r = (run){ 1u, 8u, (154 << 8) + 0x20, 60 << 8, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 60 && end_respawn_x == 9);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 1u && place == 9);
+        }
         /* On the sea floor, the game having put him back on the edge 0.875 px further than the bus's bound in the water
          * leaves room to make up at the frame that starts the transition: the rest follows within it over the next
          * frames, so that he swims on from where his own step would have taken him. */
@@ -753,6 +774,12 @@ int main(void)
         play(&r, &x, &y);
         oracles_room_transition_stats(tr, &after);
         CHECK(y - (127 << 8) == 3 << 8 && !end_moved && animated == 3 && largest_along <= 0x100);
+        {
+            /* At the line, begun past the game's start (yh 121): its place counted from there, not from the line. */
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 2u && place == 9);
+        }
         CHECK(after.standing_frames == before.standing_frames && last_pose == 0);   /* no animation data: the step as frozen */
         /* With the ROM's tables (specialObjectAnimationTable, Link's list, the walk's entry: 2 frames of pose $54), he
          * stands in that pose from the frame it is let go, as the game stands him with nothing held. */
@@ -1407,6 +1434,7 @@ int main(void)
             play(&r, &x, &y);
             oracles_room_transition_stats(tr, &after);
             CHECK(after.swim_line_frames > before.swim_line_frames && y > 128 << 8);
+            CHECK(!oracles_room_transition_game_place(tr, NULL, NULL));   /* swum at the line: the game's own swim, no place */
             CHECK(beside_land[c].crosses ? x >= 100 << 8 : x >= 90 << 8 && x < 96 << 8 && after.swim_held_frames > before.swim_held_frames);
         }
         swim_var2f = -1;

@@ -77,7 +77,7 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
             fprintf(stderr, "continuous transitions: on foot on land, scrolls that left Link in a wall of the room entered, where the game's walk never stands him: %u (%d px deep at most); "
                             "frames of a scroll he was so in one, its collisions loaded, the game's own move through it included: %u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
             if (summary) fprintf(summary, "transitions.wall_arrivals=%u\ntransitions.wall_arrival_depth=%d\ntransitions.wall_scroll_frames=%u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
-            fprintf(stderr, "continuous transitions: scrolls taken over that left Link past the game's own place, in the box of one of the room entered's interactions, drawn, that place clear of it, whose push then takes him out of it: %u\n", r->object_arrivals);
+            fprintf(stderr, "continuous transitions: scrolls taken over that left Link in the box of one of the room entered's interactions, drawn, that the game's own place on the straight path is clear of, whose push then takes him out of it: %u\n", r->object_arrivals);
             if (summary) fprintf(summary, "transitions.object_arrivals=%u\n", r->object_arrivals);
         }
         fprintf(stderr, "continuous transitions: glides in the water, keys let go until his motion stops, against the game's swim of that motion alone: in a room %u (%u otherwise: a wall), "

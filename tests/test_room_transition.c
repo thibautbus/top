@@ -479,6 +479,16 @@ int main(void)
         o.transition_direction = 3;                                 /* left: 160 to the left, below zero */
         CHECK(oracles_room_transition_object_at(&o, (80 - 160) & 0xff, 20) && !oracles_room_transition_object_at(&o, (92 - 160) & 0xff, 20));
         CHECK(!oracles_room_transition_object_at(&o, 80, 20));
+        /* An arrival the policy made: Link in its box where the game's own place on the straight path is clear of it. */
+        objects[0x0b] = 9; objects[0x0d] = 75;                     /* Link at (75, 9): carried across, at the game's place along */
+        CHECK(oracles_room_arrival_made(objects, 0xd0, 2u, 9, 60));                /* the straight path at x 60: clear */
+        CHECK(!oracles_room_arrival_made(objects, 0xd0, 2u, 9, 75));               /* the game's place in it too: its own */
+        objects[0x0b] = 20; objects[0x0d] = 55;                     /* (55, 20), short of the box across */
+        CHECK(!oracles_room_arrival_made(objects, 0xd0, 2u, 9, 40));
+        objects[0x0b] = 25; objects[0x0d] = 80;                     /* right: the place along x, the straight path at y 0 */
+        CHECK(oracles_room_arrival_made(objects, 0xd0, 1u, 80, 0) && !oracles_room_arrival_made(objects, 0xd0, 1u, 80, 25));
+        CHECK(!oracles_room_arrival_made(objects, 0xd0, 4u, 9, 60) && !oracles_room_arrival_made(NULL, 0xd0, 2u, 9, 60));
+        objects[0x0b] = objects[0x0d] = 0;
         /* Its radii count: 2 across, 10 along, the box 8 by 16 more than Link's. */
         o.transition_direction = 2;
         npc[0x26] = 10; npc[0x27] = 2;
