@@ -91,6 +91,7 @@ const OraclesGuestTables oracles_guest_tables_moonrise = {
     .screen_transition_boundary_y = { 0x00, 0xcd0d },
     .disable_screen_transitions = { 0x00, 0xcc91 },
     .disable_warp_tiles = { 0x00, 0xcc90 },
+    .link_can_pass_npcs = { 0x00, 0xcc8c },
     .link_force_state = { 0x00, 0xcc4f },
     .link_in_air = { 0x00, 0xcc5c },
     .palette_thread_mode = { 0x00, 0xc4ab },

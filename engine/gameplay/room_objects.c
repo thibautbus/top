@@ -37,7 +37,7 @@ int oracles_room_interaction_meets(const uint8_t *objects, uint8_t link_index, u
 
 int oracles_room_transition_object_at(const OraclesGuestTransitionState *s, int x, int y)
 {
-    if (!s || !s->load.objects || s->scroll_mode != SCROLL_MODE_LOADED || s->transition_direction > 3u) return 0;
+    if (!s || !s->load.objects || s->scroll_mode != SCROLL_MODE_LOADED || s->transition_direction > 3u || s->link_can_pass_npcs) return 0;
     /* Link's coordinates are the room left's through the scroll; finishScrollingTransition rebases them by the room's size
      * along the axis, a byte, as the room entered's objects stand. */
     const int w = s->room_is_large ? LARGE_ROOM_W : SMALL_ROOM_W, h = s->room_is_large ? LARGE_ROOM_H : SMALL_ROOM_H;

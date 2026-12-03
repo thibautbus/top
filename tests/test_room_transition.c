@@ -490,6 +490,9 @@ int main(void)
         npc[0x1a] = 0x82; npc[0x00] = 2; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
         npc[0x00] = 3; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
         npc[0x00] = 0x81; CHECK(oracles_room_transition_object_at(&o, 80, 128 + 20));   /* bit 7, updated whatever freezes the others */
+        /* wLinkCanPassNpcs set: objectPreventLinkFromPassing returns at once, none of them pushes. */
+        o.link_can_pass_npcs = 1; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
+        o.link_can_pass_npcs = 0; CHECK(oracles_room_transition_object_at(&o, 80, 128 + 20));
         /* The objects not given (a vblank), or not the room entered's yet (the decision, wScrollMode 4): nothing. */
         o.scroll_mode = 4; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));
         o.scroll_mode = 8; o.load.objects = NULL; CHECK(!oracles_room_transition_object_at(&o, 80, 128 + 20));

@@ -121,6 +121,7 @@ const OraclesGuestTables oracles_guest_tables_seasons = {
     .screen_transition_boundary_y = { 0x00, 0xcd0d },
     .disable_screen_transitions = { 0x00, 0xccab },
     .disable_warp_tiles = { 0x00, 0xccaa },
+    .link_can_pass_npcs = { 0x00, 0xcca6 },
     .link_force_state = { 0x00, 0xcc6a },
     .link_in_air = { 0x00, 0xcc77 },
     .palette_thread_mode = { 0x00, 0xc4ab },

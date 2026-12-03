@@ -64,7 +64,7 @@ typedef struct OraclesGuestTables {
         tile_types_table,   /* ROM: the tile types of each collision list (--continuous-swim: water ahead of Link swimming) */
         screen_transition_delay, active_tile_index,   /* --continuous-swim: the transition a swim's momentum takes to the edge */
         screen_transition_boundary_x, screen_transition_boundary_y,
-        disable_screen_transitions, disable_warp_tiles, link_force_state, link_in_air, palette_thread_mode, palette_thread_parameter, cutscene_trigger,
+        disable_screen_transitions, disable_warp_tiles, link_can_pass_npcs, link_force_state, link_in_air, palette_thread_mode, palette_thread_parameter, cutscene_trigger,
         room_width, room_height, tileset_unique_gfx, active_collisions, dungeon_floor, dungeon_map_position, dungeon_layout,
         warp_transition, warp_dest_pos, warp_dest_group, warp_dest_room, warp_transition2, active_tile_pos, lost_woods_transition_counter1, lost_woods_transition_counter2, link_time_warp_tile, is_linked_game, switch_state, rom_bank, jabu_water_level, gameboy_type,
         twinrova_tile_replacement_mode, seed_tree_refilled_bitset, ricky_state, essences_obtained, animal_companion, num_placed_slates,
