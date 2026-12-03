@@ -195,11 +195,12 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
     oracles_enhanced_screen_in_play(ob, &in->screen_left, &in->screen_top, &in->screen_width, &in->screen_height);
     const int small_scroll = in->screen_edge && ob->in_scroll && !ob->large;
     if (!small_scroll || !oracles_guest_has_transition_policy(v->guest)) {
-        /* Past the scroll, the mark kept on Link's side of the frontier goes on to the game's window at the slide's pace. */
+        /* Past the scroll, the mark kept on Link's side of the frontier, or behind a scroll quicker than planned, goes on
+         * to the game's window at the slide's pace: within a room of it, and not across, else a warp. */
         int32_t *at = v->edge_horizontal ? &in->screen_left : &in->screen_top;
-        const int32_t gap = *at - v->edge_glide;
+        const int32_t gap = *at - v->edge_glide, room = v->edge_horizontal ? (int32_t)ORACLES_ENHANCED_CORE_WIDTH : (int32_t)ORACLES_ENHANCED_AREA_HEIGHT;
         const int across = v->edge_horizontal ? in->screen_top == v->edge_mark_top : in->screen_left == v->edge_mark_left;
-        if (v->edge_gliding && in->screen_edge && !ob->in_scroll && !ob->large && across && gap != 0 && gap <= 2 * LINK_HALF && gap >= -2 * LINK_HALF
+        if (v->edge_gliding && in->screen_edge && !ob->in_scroll && !ob->large && across && gap != 0 && gap < room && gap > -room
             && oracles_guest_has_transition_policy(v->guest)) {
             v->edge_glide += gap > EDGE_SETTLE ? EDGE_SETTLE : gap < -EDGE_SETTLE ? -EDGE_SETTLE : gap;
             *at = v->edge_glide;
