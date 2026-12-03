@@ -237,10 +237,12 @@ typedef struct OraclesEnhancedCompose {
     int soft_edges;                                              /* world mode: a source kept dark or fading in takes the edge toward the sources drawn in clear beside it; 0: its veil alone */
     uint32_t edge_seed;                                          /* the world its waves are drawn in (the rooms' group) */
     unsigned *uncovered_edges;                                   /* world mode, not NULL: set to the sides of the part shown whose edge column or line has uncovered pixels counted, bits 0 to 3 left, right, top, bottom */
-    int screen_edge;                                             /* world mode: the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_*; 0 none */
+    int screen_edge;                                             /* world mode: the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_*; 0 none; compose draws Outline alone,
+                                                                  * oracles_enhanced_mark_dim Dim */
     int32_t screen_left, screen_top;                             /* its world rectangle: the game's window, or a large room whole */
     unsigned screen_width, screen_height;                        /* 0: none marked */
-    unsigned *screen_edge_window;                                /* not NULL: set to the pixels of the game's window, where the band lays it, that the mark changed */
+    unsigned *screen_edge_window;                                /* not NULL: compose sets it to the pixels of the game's window, where the band lays it, that
+                                                                  * Outline changed; oracles_enhanced_mark_dim adds those Dim changed */
 } OraclesEnhancedCompose;
 
 /* The game's status bar as it keeps it: its map (two rows of 32 cells, tiles and attributes), the LCDC of its lines
