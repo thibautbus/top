@@ -20,23 +20,28 @@ static int boxes_meet(uint8_t link, uint8_t object, uint8_t link_radius, uint8_t
     return (unsigned)(uint8_t)(link - object + sum) < ((sum << 1) & 0xffu);
 }
 
+int oracles_room_interaction_meets(const uint8_t *objects, uint8_t link_index, uint8_t x, uint8_t y)
+{
+    if (!objects || link_index < ORACLES_OBJECTS_BASE >> 8 || link_index >= (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS) return 0;
+    const uint8_t *link = objects + (unsigned)(link_index - (ORACLES_OBJECTS_BASE >> 8)) * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE;
+    for (unsigned slot = 0; slot < ORACLES_OBJECT_SLOTS; slot++) {
+        const uint8_t *o = objects + slot * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE + INTERACTION_OFFSET;
+        /* Created by the room's load (setObjectsEnabledTo2 moved the room left's to mode 2 first), drawn: which of them
+         * call objectPreventLinkFromPassing is their code's to say, so any such one counts. */
+        if ((o[ORACLES_OBJ_ENABLED] & 3u) != OBJECT_MODE_ROOM || !(o[ORACLES_OBJ_VISIBLE] & VISIBLE_DRAWN)) continue;
+        if (boxes_meet(y, o[ORACLES_OBJ_YH], link[ORACLES_OBJ_COLLISION_RADIUS_Y], o[ORACLES_OBJ_COLLISION_RADIUS_Y])
+            && boxes_meet(x, o[ORACLES_OBJ_XH], link[ORACLES_OBJ_COLLISION_RADIUS_X], o[ORACLES_OBJ_COLLISION_RADIUS_X])) return 1;
+    }
+    return 0;
+}
+
 int oracles_room_transition_object_at(const OraclesGuestTransitionState *s, int x, int y)
 {
     if (!s || !s->load.objects || s->scroll_mode != SCROLL_MODE_LOADED || s->transition_direction > 3u) return 0;
-    if (s->link_object_index < ORACLES_OBJECTS_BASE >> 8 || s->link_object_index >= (ORACLES_OBJECTS_BASE >> 8) + ORACLES_OBJECT_SLOTS) return 0;
-    const uint8_t *link = s->load.objects + (unsigned)(s->link_object_index - (ORACLES_OBJECTS_BASE >> 8)) * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE;
     /* Link's coordinates are the room left's through the scroll; finishScrollingTransition rebases them by the room's size
      * along the axis, a byte, as the room entered's objects stand. */
     const int w = s->room_is_large ? LARGE_ROOM_W : SMALL_ROOM_W, h = s->room_is_large ? LARGE_ROOM_H : SMALL_ROOM_H;
     const unsigned dir = s->transition_direction;
     const uint8_t ex = (uint8_t)(dir == 1u ? x - w : dir == 3u ? x + w : x), ey = (uint8_t)(dir == 2u ? y - h : dir == 0u ? y + h : y);
-    for (unsigned slot = 0; slot < ORACLES_OBJECT_SLOTS; slot++) {
-        const uint8_t *o = s->load.objects + slot * ORACLES_OBJECTS_PER_SLOT * ORACLES_OBJECT_SIZE + INTERACTION_OFFSET;
-        /* Created by the room entered's load (setObjectsEnabledTo2 moved the room left's to mode 2 first), drawn: which of
-         * them call objectPreventLinkFromPassing is their code's to say, so any such one counts. */
-        if ((o[ORACLES_OBJ_ENABLED] & 3u) != OBJECT_MODE_ROOM || !(o[ORACLES_OBJ_VISIBLE] & VISIBLE_DRAWN)) continue;
-        if (boxes_meet(ey, o[ORACLES_OBJ_YH], link[ORACLES_OBJ_COLLISION_RADIUS_Y], o[ORACLES_OBJ_COLLISION_RADIUS_Y])
-            && boxes_meet(ex, o[ORACLES_OBJ_XH], link[ORACLES_OBJ_COLLISION_RADIUS_X], o[ORACLES_OBJ_COLLISION_RADIUS_X])) return 1;
-    }
-    return 0;
+    return oracles_room_interaction_meets(s->load.objects, s->link_object_index, ex, ey);
 }

@@ -26,6 +26,12 @@ class WallRules(unittest.TestCase):
         self.assertEqual(wall_rules(self.MEASURED, ["mgba:transitions.wall_arrivals<=1"], "mgba"), [])
         self.assertEqual(wall_rules(self.MEASURED, ["mgba:transitions.wall_arrivals<=1"], "sameboy"), ["transitions.wall_arrivals=0"])
 
+    def test_an_arrival_in_an_interaction_s_box_is_held_beside_it(self):
+        measured = {"transitions.wall_arrivals": "0", "transitions.object_arrivals": "0"}
+        self.assertEqual(wall_rules(measured, [], "sameboy"), ["transitions.wall_arrivals=0", "transitions.object_arrivals=0"])
+        self.assertEqual(wall_rules(measured, ["sameboy:transitions.object_arrivals<=1"], "sameboy"), ["transitions.wall_arrivals=0"])
+        self.assertEqual(wall_rules({"transitions.object_arrivals": "0"}, [], "mgba"), ["transitions.object_arrivals=0"])
+
 
 class MovedRules(unittest.TestCase):
     MEASURED = {"enhanced.large_entry_beyond_moved": "0"}

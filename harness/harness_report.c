@@ -63,6 +63,8 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
                 stats.refused_by[3], stats.refused_by[4], stats.refused_by[8], stats.refused_by[9], stats.refused_by[5], stats.refused_by[6], stats.refused_by[7], stats.refused_by[10],
                 stats.unanimated_frames);
         if (summary) fprintf(summary, "transitions.object_held_frames=%u\n", stats.object_held_frames);
+        fprintf(stderr, "continuous transitions: scrolls that left Link in the box of one of the room entered's interactions, drawn, whose push then takes him out of it: %u\n", r->object_arrivals);
+        if (summary) fprintf(summary, "transitions.object_arrivals=%u\n", r->object_arrivals);
         fprintf(stderr, "continuous transitions: palettes refreshed after a palette transition on %u\n", stats.palette_refreshes);
         fprintf(stderr, "continuous transitions: swimming (--continuous-swim): %u taken over, Link moved on %u frames; %u started by his momentum at an edge, the direction not held\n", stats.swim_transitions, stats.swum_frames, stats.forced_transitions);
         unsigned by_state[8];
