@@ -1017,7 +1017,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
     v->edge_window_now = 0;
     in.screen_edge_window = &v->edge_window_now;
     v->uncovered = oracles_enhanced_compose(in.mode == ORACLES_ENHANCED_WORLD && v->wave_held ? ev_sway_window(v, ev_scroll_window(v)) : ev_scroll_window(v), &in, v->surface);
-    if (v->edge_gliding) v->edge_glide_window_pixels += v->edge_window_now;
+    if (v->edge_slide.sliding) v->edge_glide_window_pixels += v->edge_window_now;
     else v->edge_window_pixels += v->edge_window_now;
     const int dark_read = v->dark_check && v->hidden_count && in.mode == ORACLES_ENHANCED_WORLD && !load_band;
     v->dark_lit = dark_read ? oracles_enhanced_dark_lit(&in, v->surface) : 0u;

@@ -24,7 +24,6 @@
 #define SCROLL_LOAD_FRAMES 5u         /* the frames before the scroll moves (states 3 and 4), until a shorter one is measured */
 #define TRANSITION_SCROLLING 5u       /* wScreenTransitionState: the scroll itself */
 #define LINK_HALF 8                   /* half of Link's 16 pixels, about his place */
-#define EDGE_SETTLE 6                 /* the most the screen's mark moves in a frame once its scroll is over */
 
 const uint8_t *ev_shown_vram(OraclesEnhancedView *v, unsigned bank)
 {
@@ -184,7 +183,7 @@ void ev_scroll_reset(OraclesEnhancedView *v)
     v->scroll_decided = 0;
     v->have_play_tileset = 0;
     memset(&v->scroll_clock, 0, sizeof v->scroll_clock);
-    v->edge_gliding = 0;
+    memset(&v->edge_slide, 0, sizeof v->edge_slide);
     v->have_edge_mark = 0;
     memset(&v->edge_clock, 0, sizeof v->edge_clock);
 }
@@ -194,17 +193,16 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
     const OraclesEnhancedObservation *ob = &v->observation;
     oracles_enhanced_screen_in_play(ob, &in->screen_left, &in->screen_top, &in->screen_width, &in->screen_height);
     const int small_scroll = in->screen_edge && ob->in_scroll && !ob->large;
+    OraclesEnhancedEdgeSlide *slide = &v->edge_slide;
     if (!small_scroll || !oracles_guest_has_transition_policy(v->guest)) {
         /* Past the scroll, the mark kept on Link's side of the frontier, or behind a scroll quicker than planned, goes on
-         * to the game's window at the slide's pace: within a room of it, and not across, else a warp. */
-        int32_t *at = v->edge_horizontal ? &in->screen_left : &in->screen_top;
-        const int32_t gap = *at - v->edge_glide, room = v->edge_horizontal ? (int32_t)ORACLES_ENHANCED_CORE_WIDTH : (int32_t)ORACLES_ENHANCED_AREA_HEIGHT;
-        const int across = v->edge_horizontal ? in->screen_top == v->edge_mark_top : in->screen_left == v->edge_mark_left;
-        if (v->edge_gliding && in->screen_edge && !ob->in_scroll && !ob->large && across && gap != 0 && gap < room && gap > -room
-            && oracles_guest_has_transition_policy(v->guest)) {
-            v->edge_glide += gap > EDGE_SETTLE ? EDGE_SETTLE : gap < -EDGE_SETTLE ? -EDGE_SETTLE : gap;
-            *at = v->edge_glide;
-        } else v->edge_gliding = 0;
+         * to the game's window at the slide's pace. */
+        int32_t *at = slide->horizontal ? &in->screen_left : &in->screen_top;
+        const int32_t room = slide->horizontal ? (int32_t)ORACLES_ENHANCED_CORE_WIDTH : (int32_t)ORACLES_ENHANCED_AREA_HEIGHT;
+        const int same_line = slide->horizontal ? in->screen_top == v->edge_mark_top : in->screen_left == v->edge_mark_left;
+        const int open = in->screen_edge && !ob->in_scroll && !ob->large && oracles_guest_has_transition_policy(v->guest);
+        if (oracles_enhanced_edge_slide_settle(slide, *at, room, open && same_line, slide->horizontal ? ob->world.link_x : ob->world.link_y))
+            *at = slide->at;
     } else {
         const OraclesGuestTables *t = oracles_guest_tables(v->guest);
         const unsigned direction = ob->scroll_direction & 3u;
@@ -212,30 +210,22 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
         const int32_t start = horizontal ? ob->scroll_start_left : ob->scroll_start_top;
         const int32_t length = horizontal ? (int32_t)ORACLES_ENHANCED_CORE_WIDTH : (int32_t)ORACLES_ENHANCED_AREA_HEIGHT;
         const int32_t target = start + (direction == 1u || direction == 2u ? length : -length);
-        if (!v->edge_gliding || v->edge_horizontal != horizontal) {
-            v->edge_gliding = 1;
-            v->edge_horizontal = horizontal;
-            v->edge_glide = start;
-            ev_scroll_clock_begin(&v->edge_clock, horizontal, 1);
-        }
+        if (oracles_enhanced_edge_slide_begins(slide, horizontal, start)) ev_scroll_clock_begin(&v->edge_clock, horizontal, 1);
         const int scrolling = oracles_guest_read8(v->guest, t->screen_transition_state) == TRANSITION_SCROLLING
             && oracles_guest_read8(v->guest, t->screen_transition_substate) != 0;
         int replan;
         unsigned plan;
         const unsigned remaining = ev_scroll_clock_frame(&v->edge_clock, scrolling, oracles_guest_read8(v->guest, t->screen_scroll_counter),
                                                          oracles_guest_read8(v->guest, t->screen_scroll_delta), &replan, &plan);
-        v->edge_glide = oracles_enhanced_screen_glide(v->edge_glide, target, horizontal ? ob->window_left : ob->window_top, remaining);
-        /* Link inside it, whatever the game's window does: across the frontier, he stands in neither room whole. */
-        const int32_t link = horizontal ? ob->world.link_x : ob->world.link_y;
-        if (v->edge_glide > link - LINK_HALF) v->edge_glide = link - LINK_HALF;
-        if (v->edge_glide < link + LINK_HALF - length) v->edge_glide = link + LINK_HALF - length;
-        if (horizontal) in->screen_left = v->edge_glide;
-        else in->screen_top = v->edge_glide;
+        const int32_t at = oracles_enhanced_edge_slide_scroll(slide, target, horizontal ? ob->window_left : ob->window_top, remaining,
+                                                              horizontal ? ob->world.link_x : ob->world.link_y, length);
+        if (horizontal) in->screen_left = at;
+        else in->screen_top = at;
     }
     /* The harness's measure of the slide: its largest step, the scroll's end included (the game's window where the scroll
      * was going), and Link wholly inside it along the scroll's axis. */
     const int ended = !small_scroll && in->screen_edge && ob->window_left == v->edge_end_left && ob->window_top == v->edge_end_top;
-    if (v->have_edge_mark && (small_scroll || ended || v->edge_gliding)) {
+    if (v->have_edge_mark && (small_scroll || ended || slide->sliding)) {
         const int32_t dx = in->screen_left - v->edge_mark_left, dy = in->screen_top - v->edge_mark_top;
         const unsigned step = (unsigned)(dx < 0 ? -dx : dx) + (unsigned)(dy < 0 ? -dy : dy);
         if (step > v->edge_step_max) v->edge_step_max = step;
@@ -247,7 +237,7 @@ void ev_screen_edge_place(OraclesEnhancedView *v, OraclesEnhancedCompose *in)
             : ob->world.link_y - half >= in->screen_top && ob->world.link_y + half <= in->screen_top + (int32_t)in->screen_height;
         if (!inside) v->edge_link_out_frames++;
     }
-    v->have_edge_mark = small_scroll || v->edge_gliding;
+    v->have_edge_mark = small_scroll || slide->sliding;
     if (small_scroll) {
         const unsigned direction = ob->scroll_direction & 3u;
         v->edge_end_left = ob->scroll_start_left + (direction == 1u ? (int32_t)ORACLES_ENHANCED_CORE_WIDTH : direction == 3u ? -(int32_t)ORACLES_ENHANCED_CORE_WIDTH : 0);

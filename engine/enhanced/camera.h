@@ -209,6 +209,24 @@ void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32
  * game holds its window through the load and then jumps it eight pixels a frame while Link walks on; the mark slides
  * from the scroll's first frame, Link inside it. */
 int32_t oracles_enhanced_screen_glide(int32_t at, int32_t target, int32_t window, unsigned remaining);
+/* The mark's slide through the scrolls between two small rooms with the continuous transitions. */
+typedef struct {
+    int sliding;      /* the mark off the game's window: a scroll under way, or its slide finishing after it */
+    int scrolling;    /* the frame before was a scroll's */
+    int horizontal;   /* the slide's axis the band's columns */
+    int32_t at;       /* the mark's place along it */
+} OraclesEnhancedEdgeSlide;
+/* Pure: a scroll's frame begins: whether its clock starts again, at a new scroll, one begun while the slide of the last
+ * still finishes on the same axis too (the mark going on from where it is, else from `start`). */
+int oracles_enhanced_edge_slide_begins(OraclesEnhancedEdgeSlide *slide, int horizontal, int32_t start);
+/* Pure: the mark's place on a scroll's frame: oracles_enhanced_screen_glide toward `target`, then kept with Link's 16
+ * pixels inside it (`link`, the room `length` long on the axis): across the frontier he stands in neither room whole. */
+int32_t oracles_enhanced_edge_slide_scroll(OraclesEnhancedEdgeSlide *slide, int32_t target, int32_t window, unsigned remaining, int32_t link,
+                                           int32_t length);
+/* Pure: a frame past the scroll: the slide goes on to the game's window `window` at 6 pixels a frame at most, Link
+ * inside it as through the scroll, within a room of it (`length`) on its line (`same_line`), else stops (there
+ * already, or a warp); whether it still slides. */
+int oracles_enhanced_edge_slide_settle(OraclesEnhancedEdgeSlide *slide, int32_t window, int32_t length, int same_line, int32_t link);
 
 typedef struct OraclesEnhancedCamera OraclesEnhancedCamera;
 

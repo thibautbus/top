@@ -381,6 +381,32 @@ static void screen_in_play(void)
         }
         CHECK(largest < 8 && link_out == 0 && behind == 0 && at == 1280);
     }
+    /* There and back at a frontier: right out of the room at 1440, Link stopping at 1594 on the frontier, the window held
+     * 10 frames then 8 a frame to 1600; the mark kept short of it, finishing its slide after the scroll; two frames on,
+     * Link turns back left while it still slides.  The new scroll's clock starts again: the mark slides back, 6 pixels a
+     * frame at most, Link inside it, where the clock left landed would take it to the room entered at once. */
+    OraclesEnhancedEdgeSlide slide = { 0, 0, 0, 0 };
+    int32_t mark = 1440, largest = 0;
+    unsigned remaining = 0, link_out = 0;
+    for (unsigned k = 0; k < 62u; k++) {
+        const int there = k < 30u, between = k >= 30u && k < 32u, j = there ? (int)k : (int)k - 32;
+        int32_t window, link, at;
+        if (between) {
+            window = 1600;
+            CHECK(oracles_enhanced_edge_slide_settle(&slide, window, 160, 1, 1594));
+            at = slide.at;
+        } else {
+            window = there ? (j < 10 ? 1440 : 1440 + 8 * (j - 9)) : (j < 10 ? 1600 : 1600 - 8 * (j - 9));
+            link = there ? 1590 + (j < 4 ? j : 4) : 1594 - j;
+            if (oracles_enhanced_edge_slide_begins(&slide, 1, there ? 1440 : 1600)) remaining = 30u;
+            remaining = remaining ? remaining - 1u : 0u;
+            at = oracles_enhanced_edge_slide_scroll(&slide, there ? 1600 : 1440, window, remaining, link, 160);
+            if (link - 8 < at || link + 8 > at + 160) link_out++;
+        }
+        if (k && (at - mark > largest || mark - at > largest)) largest = at > mark ? at - mark : mark - at;
+        mark = at;
+    }
+    CHECK(largest <= 6 && link_out == 0 && mark == 1440);
 }
 
 int main(void)

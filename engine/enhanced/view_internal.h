@@ -644,9 +644,7 @@ struct OraclesEnhancedView {
     int unvisited_hard;               /* their edge toward the rooms drawn in clear cut hard (the Low quality) */
     int dark_check;                   /* the harness's check of the rooms kept dark past their edge, and of the rooms dropped in view */
     int screen_edge;                  /* the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_* (oracles_enhanced_view_set_screen_edge) */
-    int edge_gliding;                 /* a scroll with the continuous transitions under way, the mark sliding (ev_screen_edge_place) */
-    int32_t edge_glide;               /* its place along the scroll's axis */
-    int edge_horizontal;              /* that axis the band's columns */
+    OraclesEnhancedEdgeSlide edge_slide;   /* the mark sliding through a scroll with the continuous transitions (ev_screen_edge_place) */
     EvScrollClock edge_clock;         /* the scroll's frames still to come */
     int have_edge_mark;               /* the mark of the frame before, for its step */
     int32_t edge_mark_left, edge_mark_top;
