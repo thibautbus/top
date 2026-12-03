@@ -407,17 +407,9 @@ __attribute__((noinline)) static void edge_span(const OraclesEnhancedCompose *in
     edge_blend(in, nb, src, row, x, to, offset, veil, black);
 }
 
-/* One row of the world band, the sources painted as rectangles, span by
- * span: the neighbours from the last to the first, then the core's window, so
- * that the window wins, then the first neighbour whose area covers a pixel (a
- * neighbour of another row does not hide the one behind it); what no source
- * painted is black, counted as uncovered inside the counted rectangle.  The
- * line's own scroll (a ripple under water) moves the world under the row:
- * every source is read at the same shifted place, so the whole band ripples
- * with the room, and the window, drawn with that scroll, stays in place.
- * `row` holds the band's columns x0 to x1. */
 /* The screen in play marked on the row of world line `wy` (ORACLES_ENHANCED_SCREEN_EDGE_*), its painted columns alone: band
- * column x shows world column left + x. */
+ * column x stands on world column left + x.  Both are the band's own, without the line's ripple: the game's window is
+ * laid so, its pixels never touched, while the ripple moves the world under it. */
 static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t left, int32_t wy,
                         uint32_t black)
 {
@@ -440,6 +432,15 @@ static void mark_screen(const OraclesEnhancedCompose *in, uint32_t *row, const u
     }
 }
 
+/* One row of the world band, the sources painted as rectangles, span by
+ * span: the neighbours from the last to the first, then the core's window, so
+ * that the window wins, then the first neighbour whose area covers a pixel (a
+ * neighbour of another row does not hide the one behind it); what no source
+ * painted is black, counted as uncovered inside the counted rectangle.  The
+ * line's own scroll (a ripple under water) moves the world under the row:
+ * every source is read at the same shifted place, so the whole band ripples
+ * with the room, and the window, drawn with that scroll, stays in place.
+ * `row` holds the band's columns x0 to x1. */
 static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *edges, const uint32_t *core, uint32_t *row, unsigned x0, unsigned x1,
                             int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides)
 {
@@ -481,7 +482,7 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
             memset(painted + from, 1, (size_t)(to - from));
         }
     }
-    if (in->screen_edge && in->screen_width && in->screen_height) mark_screen(in, row, painted, x0, x1, left, wy, black);
+    if (in->screen_edge && in->screen_width && in->screen_height) mark_screen(in, row, painted, x0, x1, in->world_left, world_y, black);
     unsigned uncovered = 0;
     const int counted_row = !in->counted_width || (wy >= in->counted_top && wy < in->counted_top + (int32_t)in->counted_height);
     for (unsigned x = x0; x < x1; x++) {

@@ -1162,6 +1162,33 @@ int main(void)
             }
         }
         CHECK(wrong == 0);
+        /* The screen in play marked, the game's window: under the ripple its pixels stay the core's, every other one
+         * dimmed, and the outline's ring stands just outside it, the window untouched. */
+        uint32_t *plain = malloc(NORMAL_PIXELS * sizeof *plain);
+        memcpy(plain, band, NORMAL_PIXELS * sizeof *plain);
+        rc.screen_left = window_left; rc.screen_top = window_top;
+        rc.screen_width = 160u; rc.screen_height = NORMAL_BAND_H;
+        for (int edge = ORACLES_ENHANCED_SCREEN_EDGE_DIM; edge <= ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE; edge++) {
+            rc.screen_edge = edge;
+            CHECK(oracles_enhanced_compose(img, &rc, band) == 0);
+            unsigned window_touched = 0, outside_kept = 0, ring = 0;
+            for (unsigned y = 0; y < NORMAL_BAND_H; y++) {
+                const int32_t wy = world_top + (int32_t)y;
+                for (unsigned x = 0; x < NORMAL_W; x++) {
+                    const int32_t wx = world_left + (int32_t)x;
+                    const size_t at = (ORACLES_ENHANCED_HUD_HEIGHT + y) * NORMAL_W + x;
+                    const int inside = wx >= window_left && wx < window_left + 160 && wy >= window_top && wy < window_top + (int32_t)NORMAL_BAND_H;
+                    const int on_ring = !inside && wx >= window_left - 1 && wx <= window_left + 160 && wy >= window_top - 1 && wy <= window_top + (int32_t)NORMAL_BAND_H;
+                    if (inside && band[at] != plain[at]) window_touched++;
+                    if (!inside && edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM && band[at] == plain[at]) outside_kept++;
+                    if (on_ring && edge == ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE && band[at] != plain[at]) ring++;
+                }
+            }
+            CHECK(window_touched == 0);
+            CHECK(outside_kept == 0);
+            CHECK(edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM || ring == 162u + 2u * (NORMAL_BAND_H - 24u));   /* the line below and the two columns beside */
+        }
+        free(plain);
         free(band); free(area); free(img);
         #undef WORLD_PIXEL
     }
