@@ -193,8 +193,9 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
                                          value_w, left, size_options[i], &out->size_explanations[n], &out->size_notes[n], out);
             else
                 y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[row], left, t->size_explanations[n], ADVANCED_EXPLANATION_H,
-                                            notes, t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL, row == ORACLES_DISPLAY_SCREEN_EDGE ? ORACLES_DISPLAY_SCREEN_EDGES : 2, &out->labels[row], &out->size_explanations[n],
-                                            notes_out, size_options[i], &out->rows[row]);
+                                            notes, t->size_notes[n][0] ? 1 : 0, size_choices[i], NULL,
+                                            row == ORACLES_DISPLAY_SCREEN_EDGE ? ORACLES_DISPLAY_SCREEN_EDGES : 2, &out->labels[row],
+                                            &out->size_explanations[n], notes_out, size_options[i], &out->rows[row]);
         }
         /* A page taller than its room scrolls in it, the panel kept above the hints' line. */
         const float top = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y, full = y - top;
