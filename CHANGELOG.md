@@ -31,6 +31,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 
 - People of a large room now show as Link walks in, and no longer vanish as he walks out (Enhanced).
 - Rooms beside a dungeon room no longer turn black at once as Link leaves it, in the wider views (Enhanced).
+- A busy room no longer drops the picture to the framed view for a frame while the camera moves (Enhanced, thanks gabe565).
 - Clicks in the sound after a stall.
 - macOS: the microphone question no longer freezes the start (the game never records).
 - Windows: a failed write can no longer lose `settings.txt`.

@@ -601,7 +601,8 @@ static void check_pixels_and_row(OraclesEnhancedCheck *c, const OraclesEnhancedO
     const int rippled = waves != c->last_wave_frames;
     c->last_wave_frames = waves;
     ec_check_window_place(c, ob, mode, rippled, scx, scy, frame);
-    c->last_offset_x = off_x; c->last_offset_y = off_y; c->have_last_offset = 1;
+    /* A window held for a late logic: the next frame shows the registers of the frame before again, its offsets too. */
+    if (!ob->window_held) { c->last_offset_x = off_x; c->last_offset_y = off_y; c->have_last_offset = 1; }
     ec_write_frame_row(c, frame, hash, mode, camera_x, camera_y, shown[3], room[3], shown[1], room[1], uncovered, scx, scy, off_x, off_y);
 }
 

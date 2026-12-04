@@ -1424,6 +1424,33 @@ static void small_room_loop(void)
     rig_stop(&r);
 }
 
+/* A frame of play whose logic runs past the vblank (wVBlankChecker not $ff, a heavy room: the magnetic gloves moving
+ * a magnetic block among a dozen enemies): vblankInterrupt keeps the game area's registers, so the frame after it shows the window
+ * before again, not the camera the unfinished logic wrote; the next finished frame shows its own. */
+static void late_logic_window(void)
+{
+    rig r;
+    memset(&r, 0, sizeof r);
+    CHECK(rig_start_game(&r, ORACLES_GAME_SEASONS));
+    if (!r.guest) { rig_stop(&r); return; }
+    const OraclesGuestTables *t = oracles_guest_tables(r.guest);
+    uint8_t *w0 = oracles_guest_wram_writable(r.guest, 0);
+    OraclesEnhancedObserver observer;
+    memset(&observer, 0, sizeof observer);
+    observer.map_width = 16;
+    const int drawn[7] = { 10, 10, 11, 12, 12, 14, 15 };   /* frame 3's logic late: frame 4 shows frame 3's window */
+    for (int f = 0; f < 7; f++) {
+        loop_frame(r.guest, 0x40, 0, 10 + f, 80, 64, 0);
+        w0[t->vblank_checker.addr - 0xc000u] = f == 3 ? 0x00u : 0xffu;
+        OraclesEnhancedObservation ob;
+        oracles_enhanced_observe(r.guest, &observer, &ob);
+        CHECK(ob.drawn_camera_y == drawn[f]);
+        CHECK(observer.drawn_camera_still_y == (f == 4));
+        CHECK(ob.window_held == (f == 3));
+    }
+    rig_stop(&r);
+}
+
 /* A walk at the game's sub-pixel speeds: whole pixels on the frames the
  * sub-pixel carries over.  The frame on screen draws Link where the previous
  * observation had him (link_step), and the camera steps with him there: once
@@ -2707,6 +2734,7 @@ int main(void)
     dungeon_diagonal_band_4_3();
     state_across_viewports();
     small_room_loop();
+    late_logic_window();
     diagonal_walk();
     stairs_walk();
     pixel_stop_turn();
