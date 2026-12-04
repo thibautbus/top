@@ -196,6 +196,7 @@ typedef struct entry {
     uint32_t pose_lag_since;
     int16_t camera_x, camera_y;      /* the game's camera when the ghost settled: the registers' origin in the room */
     int large;                       /* a 240x176 room */
+    uint8_t beyond_drawn[ORACLES_OBJECT_RECORDS];   /* a large room's: by record, whether its render drew sprites of it past the ghost's window */
     /* A room whose transitions the game routes itself: the entry
      * holds the room the ghost loaded leaving `routed_from` in `routed_dir`,
      * which is not the grid's neighbour and changes with the live state.
@@ -345,6 +346,7 @@ struct OraclesEnhancedView {
     uint32_t appear_end_frame;
     uint8_t appear_group, appear_room;
     unsigned fade_frames, faded_objects;   /* frames that drew a fade, objects that started one */
+    unsigned faded_entry_drawn;      /* with the harness's check: of them, those a large room's entry drew past the ghost's window */
     unsigned objects_outdated;       /* cached rooms whose objects were dropped: an enemy of theirs killed, or back, since the capture */
     unsigned objects_story_refreshes;   /* cached rooms run again for their objects: a byte of the key they read changed in the live game */
     unsigned objects_story_dropped;     /* of those, the rooms whose objects were dropped after two failed runs, their terrain kept */
@@ -831,6 +833,19 @@ struct OraclesEnhancedView {
     int large_after_scroll;          /* a scroll into the large room in play ended, and no drawing kept has matched the OAM on screen since */
     unsigned large_scroll_people_frames;   /* with the harness's check: frames of it with objects beyond the window in the drawing the game just made */
     unsigned large_scroll_people_missing;  /* of them, frames with one not found at its place in the band */
+    unsigned large_entry_beyond_people;    /* with the harness's check: people beyond the game's window at a scroll's end, standing as the entry captured them */
+    unsigned large_entry_beyond_missing;   /* of them, those the entry's render, shown through the scroll, lacks */
+    unsigned large_entry_beyond_moved;     /* and those the entry drew past the window that the game draws elsewhere or in another pose, not judged */
+    uint8_t entry_extra_keys[ORACLES_OBJECT_RECORDS];   /* with the harness's check: the objects (kind << 4 | slot) the entry shown at a scroll's end drew past the ghost's window */
+    uint8_t entry_extra_seen[ORACLES_OBJECT_RECORDS];   /* and whether a drawing of the game has had them since */
+    unsigned entry_extra_count;
+    uint32_t entry_extra_since;
+    uint8_t entry_extra_group, entry_extra_room;
+    unsigned large_entry_extra;      /* of those, the objects no drawing of the game had in the frames after: drawn by the entry, absent from the game */
+    unsigned entry_extra_drawings;   /* the game's drawings of that room kept since */
+    uint8_t entry_keys[ORACLES_OBJECT_RECORDS];   /* ev_entry_live_key: the live object paired with each of an entry's, for one frame */
+    const void *entry_keys_of;
+    uint32_t entry_keys_at;
     unsigned large_entry_edge_sprites;     /* with the harness's check: sprites of a large room's entry across the ghost's window's edge, at its renders */
     unsigned large_entry_edge_object_pixels;   /* the pixels of objects past that edge, the ghost's OAM rendered again by the PPU shifted onto them */
     unsigned large_entry_edge_object_wrong;    /* of them, those the entry's render does not show */
@@ -847,6 +862,7 @@ struct OraclesEnhancedView {
     uint32_t blurb_cover[BLURB_COVER_H];    /* its pixels drawn, a bit a column of the box */
     uint32_t blurb_colour[BLURB_COVER_H][BLURB_COVER_W];   /* and their colours */
     int large_was_in_scroll;         /* the last composition, a world one, was inside a large room's scroll */
+    int large_room_bare;             /* this composition draws nothing of the large room past the game's window (its scroll's end without its entry) */
     uint64_t large_scroll_epoch;     /* its epoch */
     int32_t large_prev_left, large_prev_top;
     uint64_t large_prev_epoch;

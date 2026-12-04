@@ -399,6 +399,9 @@ int oracles_enhanced_view_faded(const OraclesEnhancedView *view);
 void oracles_enhanced_view_scene_tint_counts(const OraclesEnhancedView *view, unsigned *frames, uint32_t *first, uint32_t *last);
 /* Frames that drew the fade of objects appearing on entry, and objects that started one. */
 void oracles_enhanced_view_fade_counts(const OraclesEnhancedView *view, unsigned *frames, unsigned *objects);
+/* With oracles_enhanced_view_pose_verify: the objects that faded in on entering a large room though its entry had
+ * drawn them through the scroll, past the ghost's window (a person gone then back). */
+unsigned oracles_enhanced_view_faded_entry_drawn(const OraclesEnhancedView *view);
 /* Frames that drew the fade of objects an image of a room left showed, once replaced, and objects that started one. */
 void oracles_enhanced_view_fade_out_counts(const OraclesEnhancedView *view, unsigned *frames, unsigned *objects);
 /* The hand-off of the objects a capture showed, on the data: objects followed,
@@ -776,6 +779,16 @@ void oracles_enhanced_view_large_entry_people(const OraclesEnhancedView *view, u
  * is shown, beyond the ghost's window too), and those of them where one of their sprites was not found at its place in
  * the band (at fewer than half of the pixels the background leaves). */
 void oracles_enhanced_view_large_scroll_people(const OraclesEnhancedView *view, unsigned *frames, unsigned *missing);
+/* With oracles_enhanced_view_pose_verify, on the frame a large room's entry is shown at the end of the scroll into it:
+ * the people of the drawing the game has just made with sprites it did not put on the LCD (beyond its window, or at x
+ * or y 0) that stand where and as the entry's capture has them, and of them those its render, which the band showed
+ * through the scroll, lacks (found at fewer than half of their pixels the entry's background leaves there: a person
+ * absent while Link scrolls in, to appear at once at the scroll's end); and the objects the entry drew past the
+ * ghost's window that no drawing of the game had in the 60 frames after the scroll's end (drawn by the entry, absent
+ * from the game); and the people the entry drew past the ghost's window that the game draws elsewhere or in another
+ * pose than the entry captured them (an enemy that moved or turned before the capture, which changes at once at the
+ * scroll's end), not judged. */
+void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *view, unsigned *people, unsigned *missing, unsigned *extra, unsigned *moved);
 /* With oracles_enhanced_view_pose_verify, at each render of a large room's entry: its sprites that cross the edge of the
  * ghost's window (its sides, the status bar, its bottom) into the room; and the ghost's OAM rendered again by the PPU
  * with the sprites and the background shifted by 8 pixels or 16 lines, so that what lay past each edge falls on the

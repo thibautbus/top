@@ -118,9 +118,11 @@ ALWAYS = {
                  # spread the loops over (a jump at the landing is a landing off that frame)
                  "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                  # the people of a large room drawn from its entry, as Link walks into it, where the live game has them, whole
-                 # across the edge of the ghost's window as the PPU draws them shifted onto the LCD, and those beyond the window
-                 # on the frames after the scroll
+                 # across the edge of the ghost's window as the PPU draws them shifted onto the LCD, those beyond that window
+                 # drawn through the scroll as the game draws them at its end, and those beyond the window on the frames after
+                 # the scroll
                  "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
+                 "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0",
                  # the rooms a dungeon's room opens onto, those of its own floor, a fall's or a staircase's fade included
                  "enhanced.dungeon_neighbours_off_floor=0",
                  # the curtain of a warp over the band in the colour the game's window shows in the columns it has not drawn,
@@ -133,7 +135,7 @@ ALWAYS = {
                           "enhanced.transitions_other_room=0",   # never a room drawn that way other than the one entered
                           "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                           "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
-                          "enhanced.dungeon_neighbours_off_floor=0",
+                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.dungeon_neighbours_off_floor=0",
                           "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
 }
 # The band must fill at least once: the black is counted from its first full frame, and a route whose band never fills
@@ -168,6 +170,18 @@ def wall_rules(values: dict, expect: list, core: str) -> list:
     if "transitions.wall_arrivals" not in values or any(rule.startswith("transitions.wall_arrivals") for rule in own):
         return []
     return ["transitions.wall_arrivals=0"]
+
+
+# On every Enhanced row (its counter in the summary): no person past the game's window that a large room's entry drew
+# through the scroll as its capture had it, which the game draws elsewhere or in another pose at the scroll's end
+# (enhanced.large_entry_beyond_moved: an enemy that moved or turned before the capture, which changes at once); a row that gives the key
+# its own rule (`enhanced.large_entry_beyond_moved<=2`, or `sameboy:...` for one core) holds that instead on the cores it
+# names, the reason in a comment above it.
+def moved_rules(values: dict, expect: list, core: str) -> list:
+    own = [rule.split(":", 1)[1] for rule in expect if rule.split(":", 1)[0] == core] + [rule for rule in expect if rule.split(":", 1)[0] not in CORES]
+    if "enhanced.large_entry_beyond_moved" not in values or any(rule.startswith("enhanced.large_entry_beyond_moved") for rule in own):
+        return []
+    return ["enhanced.large_entry_beyond_moved=0"]
 
 
 # On every row with a text size (its counters in the summary): the box drawn again at the other sizes and back, as the
@@ -553,7 +567,7 @@ def run_row(row: dict, harness: Path, core: str, routes: Path, roms: dict, rom_d
     if not values:
         violations.append(f"no summary written (harness exit {returncode}{retried}; see {w / 'harness.log'})")
     sized = sized_rules(row["mode"], row["options"], row["expect"], core)
-    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + redraw_rules(values) + row["expect"]:
+    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + moved_rules(values, row["expect"], core) + redraw_rules(values) + row["expect"]:
         on, colon, rest = rule.partition(":")
         if colon and on in CORES:
             if on != core:

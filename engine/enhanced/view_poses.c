@@ -24,6 +24,8 @@ static int shown(const OraclesObjectRecord *r)
     return !(r->kind == ORACLES_OBJECT_KIND_INTERACTION && r->id == INTERAC_ERA_OR_SEASON_INFO);
 }
 
+int ev_record_shown(const OraclesObjectRecord *r) { return shown(r); }
+
 static const OraclesObjectRecord *record_of(const entry *e, const OraclesSpriteTag *tag)
 {
     for (unsigned k = 0; k < e->object_count; k++)
@@ -31,11 +33,29 @@ static const OraclesObjectRecord *record_of(const entry *e, const OraclesSpriteT
     return NULL;
 }
 
-int ev_entry_shows_objects(const entry *e)
+int ev_entry_unwritten_either(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX])
+{
+    const int n = ev_entry_unwritten_sprites(v, e, 0, r, out);
+    return n > 0 || !e->tag_count_before ? n : ev_entry_unwritten_sprites(v, e, 1, r, out);
+}
+
+int ev_entry_shows_objects(const OraclesEnhancedView *v, const entry *e)
 {
     for (unsigned i = 0; i < e->tag_count; i++)
         if (e->tags[i].kind && e->tags[i].count && shown(record_of(e, &e->tags[i]))) return 1;
+    for (unsigned k = 0; k < e->object_count && e->large; k++) {
+        OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+        if (ev_entry_unwritten_either(v, e, &e->objects[k], s) > 0) return 1;
+    }
     return 0;
+}
+
+int ev_entry_draws(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r)
+{
+    for (unsigned j = 0; j < e->tag_count; j++)
+        if (!e->tags[j].terrain_effect && e->tags[j].kind == r->kind && e->tags[j].slot == r->slot) return 1;
+    OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+    return e->large && ev_entry_unwritten_either(v, e, r, s) > 0;
 }
 
 /* The tag of an object's own drawing (its grass or puddle, then its sprites) in a frame's tags. */
@@ -107,8 +127,46 @@ static int placed(const OraclesEnhancedView *v, const entry *e, const OraclesObj
     return -1;
 }
 
+int ev_entry_unwritten_sprites(const OraclesEnhancedView *v, const entry *e, int before, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX])
+{
+    if (!v->rom || !shown(record) || record->kind < ORACLES_OBJECT_KIND_INTERACTION || record->kind > ORACLES_OBJECT_KIND_PART) return 0;
+    const OraclesObjectRecord d = oracles_objects_as_drawn(record);
+    if (!(d.visible & 0x80u)) return 0;
+    const uint8_t *oam = before ? e->oam_before : e->oam;
+    const OraclesSpriteTag *tag = before ? own_tag(e->tags_before, e->tag_count_before, d.kind, d.slot) : own_tag(e->tags, e->tag_count, d.kind, d.slot);
+    for (unsigned lower = 0; lower < 2u; lower++) {
+        const OraclesObjectPlace place = { d.yh, d.xh, (uint8_t)(d.zh + lower), (uint8_t)e->camera_y, (uint8_t)e->camera_x, d.oam_flags, d.oam_tile_base };
+        OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+        const int n = oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, d.oam_data_address, built, ORACLES_OBJECT_SPRITES_MAX);
+        if (n <= 0) return 0;
+        /* Partly in the window: drawn past it only where the entries the frame wrote are those its record builds (a
+         * puddle a pixel lower), so that its two parts meet; wholly beyond it, where its record stands. */
+        unsigned written = 0;
+        for (int i = 0; i < n; i++) written += built[i].in_window;
+        if (!written && lower) return 0;
+        if (written) {
+            if (!tag || written > tag->count || (unsigned)tag->first + tag->count > OAM_ENTRIES) continue;
+            const unsigned first = (unsigned)tag->first + tag->count - written;
+            unsigned k = 0;
+            int same = 1;
+            for (int i = 0; i < n && same; i++) {
+                if (!built[i].in_window) continue;
+                uint8_t expected[4];
+                write_sprite(expected, &built[i]);
+                same = memcmp(oam + (first + k++) * 4u, expected, 4u) == 0;
+            }
+            if (!same) continue;
+        }
+        int count = 0;
+        for (int i = 0; i < n; i++) if (!built[i].in_window || !built[i].oam_y) out[count++] = built[i];
+        return count;
+    }
+    return 0;
+}
+
 void ev_poses_deliver(OraclesEnhancedView *v, entry *e)
 {
+    memset(e->beyond_drawn, 0, sizeof e->beyond_drawn);
     e->pose_count = 0;
     e->poses_reset = 0;
     e->pose_lag_since = 0;
@@ -262,7 +320,7 @@ int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], ui
 {
     memset(captured, 0, 160);
     memset(posed, 0, 160);
-    if (!v->neighbour_objects || !e->tag_count) return 0;
+    if (!v->neighbour_objects || (!e->tag_count && !e->large)) return 0;
     /* A full fade hides the rooms with their objects: the game shows only the
      * sprites it keeps (Link, while the Maku Tree speaks from afar). */
     if (v->fade_effective <= -32 || v->fade_effective >= 31) return 0;
@@ -285,6 +343,11 @@ int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], ui
             memcpy(captured + index * 4u, oam + index * 4u, 4u);
             any = 1;
         }
+    }
+    /* A large room's people may all stand past the ghost's window, its OAM empty: the entry draws them all the same. */
+    for (unsigned k = 0; k < e->object_count && !any && e->large; k++) {
+        OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+        any = ev_entry_unwritten_either(v, e, &e->objects[k], s) > 0;
     }
     memcpy(posed, captured, 160);
     unsigned moved = 0;

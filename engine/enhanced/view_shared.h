@@ -18,7 +18,12 @@ uint16_t ev_room_flags_address(const OraclesEnhancedView *v, uint8_t group, uint
 void ev_invalidate_by_reads(OraclesEnhancedView *v);
 int ev_beside_ref(const OraclesEnhancedView *v, uint8_t group, uint8_t room);   /* the room is beside the room in play, in its group */
 int ev_entered_by_other_side(const OraclesEnhancedView *v, const entry *e);   /* beside the room in play, its objects run for another side than the game's */
-int ev_entry_shows_objects(const entry *e);   /* its capture draws objects a neighbour shows (numbered, not placed at random) */
+int ev_entry_shows_objects(const OraclesEnhancedView *v, const entry *e);   /* its capture draws objects a neighbour shows, a large room's past its window included */
+int ev_record_shown(const OraclesObjectRecord *r);   /* an object a neighbour shows: numbered, not placed at random, not the area's blurb */
+int ev_entry_draws(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r);   /* the entry draws that object of its capture: in its OAM, or past a large room's window */
+/* view_objects.c: the live object (kind << 4 | slot) paired with that object of a room's capture, 0xff for none: the
+ * ghost may have created it in another slot than the game did. */
+uint8_t ev_entry_live_key(OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r);
 void ev_lift_parent_marks(OraclesEnhancedView *v);
 int ev_room_in_view(const OraclesEnhancedView *v, uint8_t room, int32_t reach);   /* the band of the last composition shows part of the room, or `reach` px wider would */
 void ev_record_object_reads(OraclesEnhancedView *v, entry *e, const OraclesGhostResult *r);
@@ -112,6 +117,15 @@ void ev_poses_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_poses_advance(OraclesEnhancedView *v);
 void ev_poses_reset(OraclesEnhancedView *v, entry *entered);
 int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], uint8_t posed[160]);
+/* A large room's entry: the own sprites of one of its objects that its ghost's game did not put on the LCD (beyond
+ * its window, or written at y 0) and that the entry draws all the same, built from the object's record where the
+ * captured frame drew it, the object shown, visible then, and its sprites written in that frame those its record
+ * builds (`before`: in the frame kept before it, which odd frames show); returns how many, 0 for an object the entry
+ * draws nothing of past its window. */
+int ev_entry_unwritten_sprites(const OraclesEnhancedView *v, const entry *e, int before, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX]);
+/* The same in the frame kept, or else in the frame before it, which odd frames show: an object the entry draws on one
+ * of the two. */
+int ev_entry_unwritten_either(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX]);
 void ev_poses_drawn(OraclesEnhancedView *v, entry *e, const uint8_t posed[160], int moved);
 void ev_poses_shown(OraclesEnhancedView *v, entry *e, int drawing);
 void ev_poses_check_lines(OraclesEnhancedView *v, entry *e, const OraclesPpuInput *in, unsigned width);
@@ -167,6 +181,9 @@ const uint32_t *ev_neighbour_pixels(OraclesEnhancedView *v, entry *e);
 void ev_lane_serve(OraclesEnhancedView *v, unsigned lane);
 void ev_entry_used_tiles(entry *e);
 void ev_render_large_room(OraclesEnhancedView *v);
+/* Whether a large room's entry, its terrain drawn from `maps` (the room in two passes of the game's window, as the
+ * entry is rendered), hides at its pixel (rx, ry) a sprite's pixel of attribute `attr`. */
+int ev_large_entry_hides(const entry *e, const OraclesPpuMaps *maps, uint8_t lcdc, uint8_t terrain_lcdc, unsigned rx, unsigned ry, uint8_t attr);
 void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
 void ev_large_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_overlay_large_objects(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);

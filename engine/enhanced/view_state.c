@@ -236,6 +236,7 @@ static void forget_frames(OraclesEnhancedView *v)
 {
     v->have_last_ref = 0; v->have_came_from = 0; v->have_last_scroll_dir = 0;
     v->source_valid = 0; v->large_capture_valid = 0; v->large_prev_valid = 0; v->large_was_in_scroll = 0;
+    v->entry_keys_of = NULL; v->entry_extra_count = 0;
     v->have_ref_collisions = 0; v->ref_maku = 0; v->ref_maku_arrival = 0; v->maku_pending = 0; v->maku_pending_run = 0; v->load_area_held = 0;
     v->blind_mask = 0; v->blind_epoch = 0;
     v->have_live_tiles_prev = 0; v->have_wave = 0; v->shake_history = 0; v->blurb_shown = 0; v->blurb_mask = 0;

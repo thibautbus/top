@@ -547,42 +547,77 @@ static int large_entry_window(const entry *e)
         && e->camera_y + (int)ORACLES_ENHANCED_AREA_HEIGHT <= (int)LARGE_ROOM_H;
 }
 
+int ev_large_entry_hides(const entry *e, const OraclesPpuMaps *maps, uint8_t lcdc, uint8_t terrain_lcdc, unsigned rx, unsigned ry, uint8_t attr)
+{
+    const unsigned pass = ry / ORACLES_ENHANCED_AREA_HEIGHT;
+    const OraclesPpuRegs r = { terrain_lcdc, (uint8_t)(e->regs3[1] - e->camera_y + pass * ORACLES_ENHANCED_AREA_HEIGHT), (uint8_t)(e->regs3[2] - e->camera_x), e->regs3[3], e->regs3[4] };
+    return oracles_ppu_hides_object(lcdc, oracles_ppu_background_at(maps, &r, rx, ORACLES_ENHANCED_HUD_HEIGHT + ry - pass * ORACLES_ENHANCED_AREA_HEIGHT), attr);
+}
+
+/* A sprite a large room's entry draws past the ghost's window: its top left on the ghost's screen, the status bar's
+ * lines included, unwrapped. */
+typedef struct margin_sprite { int top, left; uint8_t tile, attr; } margin_sprite;
+
 /* The pixels of a large room's objects past the ghost's window, which the LCD
  * cut: a sprite at the window's left or right edge (an entry at x 0 stands 8
  * pixels left of it), under the status bar or past the window's bottom, drawn
- * into the room's render at its place in the room, the lowest entry first on a
- * pixel, a background with priority hiding it as in the window. */
-static void large_entry_margin(entry *e, const OraclesPpuInput *in, uint8_t lcdc, uint8_t terrain_lcdc)
+ * into the room's render at its place in the room, the first sprite of the
+ * list first on a pixel, a background with priority hiding it as in the window. */
+static void large_entry_margin(entry *e, const OraclesPpuInput *in, uint8_t lcdc, uint8_t terrain_lcdc, const margin_sprite *sprites, unsigned count)
 {
     const unsigned height = (lcdc & 0x04u) ? 16u : 8u;
     const OraclesPpuMaps maps = { { in->vram, in->vram + 0x2000u }, in->vram + MAP_OFFSET, in->vram + 0x2000u + MAP_OFFSET };
     uint8_t claimed[LARGE_ROOM_W * LARGE_ROOM_H / 8u];
     memset(claimed, 0, sizeof claimed);
-    for (unsigned i = 0; i < 40u; i++) {
-        const uint8_t *o = in->oam + i * 4u, attr = o[3];
-        if (!o[0] || o[0] >= 0xa0u || o[1] >= 0xa8u) continue;
+    for (unsigned i = 0; i < count; i++) {
+        const margin_sprite *o = &sprites[i];
+        const uint8_t attr = o->attr;
         const uint8_t *tiles = in->vram + ((attr & 0x08u) ? 0x2000u : 0u);
         for (unsigned row = 0; row < height; row++) {
-            const int ly = (int)o[0] - 16 + (int)row, ry = e->camera_y + ly - (int)ORACLES_ENHANCED_HUD_HEIGHT;
+            const int ly = o->top + (int)row, ry = e->camera_y + ly - (int)ORACLES_ENHANCED_HUD_HEIGHT;
             if (ry < 0 || ry >= (int)LARGE_ROOM_H) continue;
             const int inside_y = ly >= (int)ORACLES_ENHANCED_HUD_HEIGHT && ly < (int)(ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT);
-            const unsigned line = (attr & 0x40u) ? height - 1u - row : row, tile = height == 16u ? (o[2] & 0xfeu) + (line >> 3) : o[2];
+            const unsigned line = (attr & 0x40u) ? height - 1u - row : row, tile = height == 16u ? (o->tile & 0xfeu) + (line >> 3) : o->tile;
             const uint8_t lo = tiles[tile * 16u + (line & 7u) * 2u], hi = tiles[tile * 16u + (line & 7u) * 2u + 1u];
             for (unsigned col = 0; col < 8u; col++) {
-                const int x = (int)o[1] - 8 + (int)col, rx = e->camera_x + x;
+                const int x = o->left + (int)col, rx = e->camera_x + x;
                 if ((inside_y && x >= 0 && x < (int)ORACLES_ENHANCED_CORE_WIDTH) || rx < 0 || rx >= (int)LARGE_ROOM_W) continue;
                 const unsigned bit = (attr & 0x20u) ? col : 7u - col, colour = ((lo >> bit) & 1u) | (((hi >> bit) & 1u) << 1);
                 const unsigned at = (unsigned)ry * LARGE_ROOM_W + (unsigned)rx;
                 if (!colour || (claimed[at >> 3] & (1u << (at & 7u)))) continue;
                 claimed[at >> 3] |= (uint8_t)(1u << (at & 7u));
-                const unsigned pass = (unsigned)ry / ORACLES_ENHANCED_AREA_HEIGHT;
-                const OraclesPpuRegs r = { terrain_lcdc, (uint8_t)(e->regs3[1] - e->camera_y + pass * ORACLES_ENHANCED_AREA_HEIGHT), (uint8_t)(e->regs3[2] - e->camera_x), e->regs3[3], e->regs3[4] };
-                if (oracles_ppu_hides_object(lcdc, oracles_ppu_background_at(&maps, &r, (unsigned)rx, ORACLES_ENHANCED_HUD_HEIGHT + (unsigned)ry - pass * ORACLES_ENHANCED_AREA_HEIGHT), attr)) continue;
+                if (ev_large_entry_hides(e, &maps, lcdc, terrain_lcdc, (unsigned)rx, (unsigned)ry, attr)) continue;
                 const unsigned c = (attr & 7u) * 8u + colour * 2u;
                 e->live_area[at] = in->colours[(in->obj_palettes[c] | (in->obj_palettes[c + 1u] << 8)) & 0x7fffu];
             }
         }
     }
+}
+
+/* What the entry draws past the ghost's window: the OAM's entries the LCD cut, in their order, then the sprites of
+ * its objects the ghost's game did not write (ev_entry_unwritten_sprites: a person standing past the window's bottom,
+ * which the game draws once Link has entered), by the objects' drawing priority, as the game orders them; `drawn`,
+ * when given, keeps by record whether the render drew some of its sprites.  Returns how many. */
+static unsigned large_entry_margin_sprites(const OraclesEnhancedView *v, const entry *e, const uint8_t *oam, margin_sprite *out, unsigned max, uint8_t *drawn)
+{
+    for (unsigned k = 0; drawn && k < e->object_count; k++) drawn[k] = 0;
+    unsigned count = 0;
+    for (unsigned i = 0; i < 40u && count < max; i++) {
+        const uint8_t *o = oam + i * 4u;
+        if (!o[0] || o[0] >= 0xa0u || o[1] >= 0xa8u) continue;
+        out[count++] = (margin_sprite){ (int)o[0] - 16, (int)o[1] - 8, o[2], o[3] };
+    }
+    for (unsigned priority = 0; priority < 4u; priority++)
+        for (unsigned k = 0; k < e->object_count; k++) {
+            if ((e->objects[k].drawn.visible & 0x03u) != priority) continue;
+            OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+            /* Whichever of the two frames kept vouches for it: the render, kept across the two while their OAM is
+             * the same, draws it alike on both. */
+            const int n = ev_entry_unwritten_either(v, e, &e->objects[k], s);
+            for (int i = 0; i < n && count < max; i++) out[count++] = (margin_sprite){ s[i].y, s[i].x, s[i].tile, s[i].attr };
+            if (drawn && n > 0) drawn[k] = 1;
+        }
+    return count;
 }
 
 /* Whether an OAM entry before `upto`, which the PPU draws over the later ones, has a pixel of its own at (x, ly) on the
@@ -604,7 +639,8 @@ static int earlier_sprite_at(const OraclesPpuInput *in, unsigned upto, unsigned 
 
 /* With the harness's check, a large room's entry just rendered with its
  * objects: what lay past each edge of the ghost's window brought onto the LCD
- * by the PPU itself, the ghost's OAM and its scroll registers shifted by 8
+ * by the PPU itself, the entry's sprites (the ghost's OAM, then those of its
+ * objects the game did not write) and its scroll registers shifted by 8
  * pixels (the sides) or 16 lines (the status bar, the bottom), rendered with
  * the objects and without, and the band past that edge compared with the
  * room's render there: an object's pixel (where the two differ) it does not
@@ -625,15 +661,29 @@ static void check_large_entry_edges(OraclesEnhancedView *v, const entry *e, cons
         const int out = o[1] < 8u || o[1] > 160u || o[0] < 32u || (int)o[0] - 16 + (int)height > (int)(ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT);
         if (out && left + 8 > 0 && left < (int)LARGE_ROOM_W && top + (int)height > 0 && top < (int)LARGE_ROOM_H) v->large_entry_edge_sprites++;
     }
+    /* The sprites the entry draws past the window, in its order: the OAM's, then its objects' the game did not write. */
+    margin_sprite sprites[LARGE_OBJECT_SPRITES];
+    const unsigned count = large_entry_margin_sprites(v, e, in0->oam, sprites, LARGE_OBJECT_SPRITES, NULL);
     for (unsigned k = 0; k < 4u; k++) {
         const int dx = shifts[k][0], dy = shifts[k][1];
-        for (unsigned i = 0; i < 40u; i++) {
-            const uint8_t *o = in0->oam + i * 4u;
-            const int shown = o[0] && o[0] < 0xa0u && o[1] < 0xa8u;
-            oam[i * 4u] = shown ? (uint8_t)(o[0] + dy) : 0u;
-            oam[i * 4u + 1u] = (uint8_t)(o[1] + dx);
-            oam[i * 4u + 2u] = o[2];
-            oam[i * 4u + 3u] = o[3];
+        /* The strip of the LCD the shift brings past the edge onto it, and the sprites that meet it, forty at most in
+         * their order; a line that more than ten of them cross is not judged, the PPU drawing only ten a line. */
+        const int strip_left = dx > 0 ? 0 : dx < 0 ? (int)ORACLES_ENHANCED_CORE_WIDTH + dx : 0, strip_right = dx > 0 ? dx : (int)ORACLES_ENHANCED_CORE_WIDTH;
+        const int strip_top = dy > 0 ? (int)ORACLES_ENHANCED_HUD_HEIGHT : dy < 0 ? (int)(ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT) + dy : (int)ORACLES_ENHANCED_HUD_HEIGHT;
+        const int strip_bottom = dy > 0 ? (int)ORACLES_ENHANCED_HUD_HEIGHT + dy : (int)(ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT);
+        uint8_t crossing[ORACLES_PPU_HEIGHT];
+        memset(crossing, 0, sizeof crossing);
+        memset(oam, 0, sizeof oam);
+        unsigned used = 0;
+        for (unsigned i = 0; i < count && used < 40u; i++) {
+            const int y = sprites[i].top + dy, x = sprites[i].left + dx;   /* its top left on the LCD shifted so */
+            if (x + 8 <= strip_left || x >= strip_right || y + (int)height <= strip_top || y >= strip_bottom) continue;
+            oam[used * 4u] = (uint8_t)(y + 16);
+            oam[used * 4u + 1u] = (uint8_t)(x + 8);
+            oam[used * 4u + 2u] = sprites[i].tile;
+            oam[used * 4u + 3u] = sprites[i].attr;
+            used++;
+            for (int ly = y; ly < y + (int)height; ly++) if (ly >= 0 && ly < (int)ORACLES_PPU_HEIGHT && crossing[ly] < 0xffu) crossing[ly]++;
         }
         for (unsigned pass = 0; pass < 2u; pass++) {
             const OraclesPpuRegs r = { pass ? terrain_lcdc : lcdc, (uint8_t)(e->regs3[1] - dy), (uint8_t)(e->regs3[2] - dx), e->regs3[3], e->regs3[4] };
@@ -641,7 +691,7 @@ static void check_large_entry_edges(OraclesEnhancedView *v, const entry *e, cons
             oracles_ppu_render_wide_lines(&in, pass ? without : with, ORACLES_PPU_WIDTH, ORACLES_ENHANCED_HUD_HEIGHT, ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT);
         }
         for (unsigned ly = ORACLES_ENHANCED_HUD_HEIGHT; ly < ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT; ly++)
-            for (unsigned x = 0; x < ORACLES_PPU_WIDTH; x++) {
+            for (unsigned x = 0; x < ORACLES_PPU_WIDTH && crossing[ly] <= 10u; x++) {
                 const int sx = (int)x - dx, sy = (int)ly - dy;   /* where it lay on the ghost's screen */
                 if (sx >= 0 && sx < (int)ORACLES_ENHANCED_CORE_WIDTH && sy >= (int)ORACLES_ENHANCED_HUD_HEIGHT && sy < (int)(ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT)) continue;
                 const int rx = e->camera_x + sx, ry = e->camera_y + sy - (int)ORACLES_ENHANCED_HUD_HEIGHT;
@@ -668,7 +718,8 @@ static void large_entry_objects(OraclesEnhancedView *v, entry *e, OraclesPpuInpu
     for (unsigned y = 0; y < ORACLES_ENHANCED_AREA_HEIGHT; y++)
         memcpy(e->live_area + ((unsigned)e->camera_y + y) * LARGE_ROOM_W + (unsigned)e->camera_x, v->strip + (ORACLES_ENHANCED_HUD_HEIGHT + y) * ORACLES_ENHANCED_CORE_WIDTH,
                ORACLES_ENHANCED_CORE_WIDTH * sizeof *v->strip);
-    large_entry_margin(e, in, lcdc, terrain_lcdc);
+    margin_sprite sprites[LARGE_OBJECT_SPRITES];
+    large_entry_margin(e, in, lcdc, terrain_lcdc, sprites, large_entry_margin_sprites(v, e, in->oam, sprites, LARGE_OBJECT_SPRITES, e->beyond_drawn));
 }
 
 /* With the harness's check, a large room's entry just rendered with its

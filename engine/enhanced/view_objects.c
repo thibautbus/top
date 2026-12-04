@@ -40,11 +40,10 @@ void ev_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event)
     }
 }
 
-/* Whether a live object is one the capture of its room showed: paired by its
- * key as the room created it and its rank among the numbered objects of that
- * key (docs/ARCHITECTURE.md, pairing),
- * numbered, not placed at random, and drawn in the capture. */
-static const OraclesObjectRecord *paired_shown(const entry *e, const OraclesObjectRecord *live, const OraclesObjectRecord *all, unsigned all_count)
+/* The object of a room's capture a live object is paired with: by its key as
+ * the room created it and its rank among the numbered objects of that key
+ * (docs/ARCHITECTURE.md, pairing), numbered, not placed at random. */
+static const OraclesObjectRecord *paired_record(const entry *e, const OraclesObjectRecord *live, const OraclesObjectRecord *all, unsigned all_count)
 {
     if (!e || !live->number || live->randomly_placed) return NULL;
     unsigned rank = 0;
@@ -57,27 +56,61 @@ static const OraclesObjectRecord *paired_shown(const entry *e, const OraclesObje
         if (!c->number || c->kind != live->kind || c->created_id != live->created_id || c->created_subid != live->created_subid
             || c->created_var03 != live->created_var03) continue;
         if (seen++ != rank) continue;
-        if (c->randomly_placed) return NULL;
-        for (unsigned j = 0; j < e->tag_count; j++)
-            if (!e->tags[j].terrain_effect && e->tags[j].kind == c->kind && e->tags[j].slot == c->slot) return c;
-        return NULL;
+        return c->randomly_placed ? NULL : c;
     }
     return NULL;
 }
 
-static int shown_by_capture(const entry *e, const OraclesObjectRecord *live, const OraclesObjectRecord *all, unsigned all_count)
+uint8_t ev_entry_live_key(OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r)
 {
-    return paired_shown(e, live, all, all_count) != NULL;
+    /* Paired once a frame for the entry asked about: the render path asks for each sprite past the window. */
+    if (v->entry_keys_of != e || v->entry_keys_at != v->frame) {
+        memset(v->entry_keys, 0xff, sizeof v->entry_keys);
+        v->entry_keys_of = e;
+        v->entry_keys_at = v->frame;
+        OraclesObjectRecord live[ORACLES_OBJECT_RECORDS];
+        const unsigned count = v->live_objects ? oracles_objects_snapshot(v->live_objects, live, ORACLES_OBJECT_RECORDS) : 0;
+        for (unsigned k = 0; k < count; k++) {
+            const OraclesObjectRecord *c = (live[k].enabled & 3u) == 1u ? paired_record(e, &live[k], live, count) : NULL;
+            if (c) v->entry_keys[c - e->objects] = (uint8_t)(live[k].kind << 4 | (live[k].slot & 0x0fu));
+        }
+    }
+    const ptrdiff_t at = r - e->objects;
+    return at >= 0 && at < (ptrdiff_t)e->object_count ? v->entry_keys[at] : 0xffu;
+}
+
+/* Whether a live object is one the capture of its room showed: paired, and
+ * drawn by the capture (ev_entry_draws: in its OAM, or past a large room's
+ * window, built from its record). */
+static const OraclesObjectRecord *paired_shown(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *live, const OraclesObjectRecord *all, unsigned all_count)
+{
+    const OraclesObjectRecord *c = paired_record(e, live, all, all_count);
+    return c && ev_entry_draws(v, e, c) ? c : NULL;
+}
+
+static int shown_by_capture(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *live, const OraclesObjectRecord *all, unsigned all_count)
+{
+    return paired_shown(v, e, live, all, all_count) != NULL;
 }
 
 /* The box of an object's sprites in the capture, in room pixels: the ghost's
  * camera is at 0 in a small room, so an OAM entry at (y, x) covers the room's
  * pixels from (y - 16, x - 8).  Read from the ghost's own OAM and tags, an
  * entry off the screen left out: the capture does not show it there (Ages'
- * time portal flickers, and its hidden frame's entry is below the screen). */
-static int capture_box(const entry *e, const OraclesObjectRecord *c, int32_t *left, int32_t *top, int32_t *right, int32_t *bottom)
+ * time portal flickers, and its hidden frame's entry is below the screen).  A
+ * large room's entry adds the sprites it draws past its window, placed alike. */
+static int capture_box(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *c, int32_t *left, int32_t *top, int32_t *right, int32_t *bottom)
 {
     int any = 0;
+    OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+    const int built = e->large ? ev_entry_unwritten_either(v, e, c, s) : 0;
+    for (int i = 0; i < built; i++) {
+        if (!any || s[i].x < *left) *left = s[i].x;
+        if (!any || s[i].y < *top) *top = s[i].y;
+        if (!any || s[i].x + 8 > *right) *right = s[i].x + 8;
+        if (!any || s[i].y + 16 > *bottom) *bottom = s[i].y + 16;
+        any = 1;
+    }
     for (unsigned j = 0; j < e->tag_count; j++) {
         const OraclesSpriteTag *tag = &e->tags[j];
         if (tag->kind != c->kind || tag->slot != c->slot) continue;
@@ -107,10 +140,10 @@ static void measure_handoff(OraclesEnhancedView *v, const entry *captured, const
         v->handoff_armed = 0;
         for (unsigned k = 0; k < live_count && v->handoff_count < 48u; k++) {
             if ((live[k].enabled & 3u) != 1u) continue;
-            const OraclesObjectRecord *c = paired_shown(captured, &live[k], live, live_count);
+            const OraclesObjectRecord *c = paired_shown(v, captured, &live[k], live, live_count);
             if (!c) continue;
             int32_t l = 0, tp = 0, r = 0, b = 0;
-            if (!capture_box(captured, c, &l, &tp, &r, &b)) continue;
+            if (!capture_box(v, captured, c, &l, &tp, &r, &b)) continue;
             const int32_t origin_x = (int32_t)(v->appear_room & 0x0fu) * SMALL_ROOM_W, origin_y = (int32_t)(v->appear_room >> 4u) * (int32_t)ORACLES_GHOST_AREA_HEIGHT;
             v->handoff[v->handoff_count].kind = live[k].kind;
             v->handoff[v->handoff_count].slot = live[k].slot;
@@ -157,14 +190,13 @@ static void count_orphans(OraclesEnhancedView *v)
     const unsigned live_count = oracles_objects_snapshot(v->live_objects, live, ORACLES_OBJECT_RECORDS);
     uint8_t twin[ORACLES_OBJECT_RECORDS] = { 0 };
     for (unsigned k = 0; k < live_count; k++) {
-        const OraclesObjectRecord *c = (live[k].enabled & 3u) == 1u ? paired_shown(captured, &live[k], live, live_count) : NULL;
+        const OraclesObjectRecord *c = (live[k].enabled & 3u) == 1u ? paired_shown(v, captured, &live[k], live, live_count) : NULL;
         if (c) twin[c - captured->objects] = 1;
     }
     for (unsigned k = 0; k < captured->object_count; k++) {
         const OraclesObjectRecord *c = &captured->objects[k];
         if (twin[k] || !c->number || c->randomly_placed) continue;
-        for (unsigned j = 0; j < captured->tag_count; j++)
-            if (!captured->tags[j].terrain_effect && captured->tags[j].kind == c->kind && captured->tags[j].slot == c->slot) { v->handoff_orphans++; break; }
+        if (ev_entry_draws(v, captured, c)) v->handoff_orphans++;
     }
 }
 
@@ -204,9 +236,15 @@ void ev_fade_appearing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_
         /* Mode 1 only: mode 2 is the room left, cleared at the end of the scroll
          * and shown by its image; mode 3 persists across rooms. */
         if (!record || (record->enabled & 3u) != 1u) continue;
-        if (shown_by_capture(captured, record, live, live_count)) continue;
+        if (shown_by_capture(v, captured, record, live, live_count)) continue;
         uint32_t *first = &v->appear_first[tag->kind][tag->slot];
-        if (!v->appear_seen[tag->kind][tag->slot]) { v->appear_seen[tag->kind][tag->slot] = 1; *first = v->frame; v->faded_objects++; }
+        if (!v->appear_seen[tag->kind][tag->slot]) {
+            v->appear_seen[tag->kind][tag->slot] = 1; *first = v->frame; v->faded_objects++;
+            /* With the harness's check: the render of a large room's entry drew it past the ghost's window (whatever
+             * says the capture shows it), and it fades in all the same, gone then back. */
+            const OraclesObjectRecord *c = v->pose_verify && captured && captured->large ? paired_record(captured, record, live, live_count) : NULL;
+            if (c && captured->beyond_drawn[c - captured->objects]) v->faded_entry_drawn++;
+        }
         const uint32_t age = v->frame - *first + 1u;
         if (age >= FADE_FRAMES) continue;
         for (unsigned n = 0; n < tag->count && tag->first + n < 40u && count < 40u; n++) {
@@ -281,7 +319,7 @@ static void start_vanish(OraclesEnhancedView *v, int32_t camera_x, int32_t camer
         for (unsigned k = 0; k < v->left_object_count; k++)
             if (v->left_objects[k].kind == tag->kind && v->left_objects[k].slot == tag->slot) { record = &v->left_objects[k]; break; }
         if (!record || (record->kind == ORACLES_OBJECT_KIND_INTERACTION && record->id == INTERAC_ERA_OR_SEASON_INFO)) continue;
-        const OraclesObjectRecord *c = paired_shown(captured, record, v->left_objects, v->left_object_count);
+        const OraclesObjectRecord *c = paired_shown(v, captured, record, v->left_objects, v->left_object_count);
         if (c && c->drawn_yh == record->yh && c->drawn_xh == record->xh) continue;   /* the capture shows it there */
         int32_t l = 0, t = 0, r = 0, b = 0;
         int any = 0;
@@ -403,6 +441,8 @@ void oracles_enhanced_view_fade_counts(const OraclesEnhancedView *v, unsigned *f
     if (objects) *objects = v->faded_objects;
 }
 
+unsigned oracles_enhanced_view_faded_entry_drawn(const OraclesEnhancedView *v) { return v->faded_entry_drawn; }
+
 void oracles_enhanced_view_handoff_counts(const OraclesEnhancedView *v, unsigned *shown, unsigned *jumps, unsigned *hole_frames, unsigned *unseen)
 {
     if (shown) *shown = v->handoff_shown;
@@ -421,18 +461,17 @@ int oracles_enhanced_view_beside_orphans(const OraclesEnhancedView *v, unsigned 
     uint8_t twin[ORACLES_OBJECT_RECORDS] = { 0 };
     for (unsigned k = 0; k < witness->object_count; k++) {
         const OraclesObjectRecord *w = &witness->objects[k];
-        int drawn = 0;
+        int drawn = e->large;   /* a large room's people past the window, which the witness's OAM does not hold either */
         for (unsigned j = 0; j < witness->tag_count && !drawn; j++)
             drawn = !witness->tags[j].terrain_effect && witness->tags[j].kind == w->kind && witness->tags[j].slot == w->slot;
-        const OraclesObjectRecord *c = drawn ? paired_shown(e, w, witness->objects, witness->object_count) : NULL;
+        const OraclesObjectRecord *c = drawn ? paired_shown(v, e, w, witness->objects, witness->object_count) : NULL;
         if (c) twin[c - e->objects] = 1;
     }
     int orphans = 0;
     for (unsigned k = 0; k < e->object_count; k++) {
         const OraclesObjectRecord *c = &e->objects[k];
         if (twin[k] || !c->number || c->randomly_placed) continue;
-        for (unsigned j = 0; j < e->tag_count; j++)
-            if (!e->tags[j].terrain_effect && e->tags[j].kind == c->kind && e->tags[j].slot == c->slot) { orphans++; break; }
+        orphans += ev_entry_draws(v, e, c);
     }
     return orphans;
 }

@@ -493,7 +493,7 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
          * the room in play stays out of date for the side it would be entered
          * by from there, until its run again comes. */
         const int left_room = v->left_valid && !e->routed && e->group == v->left_group && e->room == v->left_room;
-        const int shows_objects = e->entry_side_read && ev_entry_shows_objects(e);
+        const int shows_objects = e->entry_side_read && ev_entry_shows_objects(v, e);
         const int other_side = shows_objects && ev_entered_by_other_side(v, e);
         if (left_room && oracles_enhanced_left_entry_yields(shows_objects, e->entered_side, (int)v->left_entered_side - 1, v->observation.in_transition, other_side)) {
             left_entry_held = 1;
@@ -637,6 +637,7 @@ static int dungeon_room_waiting(OraclesEnhancedView *v, int32_t camera_x, int32_
 static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbour *nbs, unsigned count)
 {
     const OraclesEnhancedObservation *ob = &v->observation;
+    v->large_room_bare = 0;
     if (ob->grid || !ob->large) return count;
     const int capture_is_this_room = v->large_capture_valid && v->large_capture_group == v->observer.ref_group && v->large_capture_room == v->observer.ref_room;
     if (v->large_capture_valid && !capture_is_this_room) {
@@ -651,7 +652,8 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
     if (ob->in_scroll && v->large_capture_valid && v->large_capture_epoch == ob->epoch && v->large_capture_pipeline == v->colours_pipeline) {
         add_source(&nbs[count++], v->large_capture_left, v->large_capture_top, v->large_capture, LARGE_ROOM_W, LARGE_ROOM_H, 0);
     } else if (!ob->in_scroll) {
-        entry *entered = v->large_was_in_scroll && v->large_scroll_epoch == ob->epoch ? ev_find_entry(v, ob->group, ob->room) : NULL;
+        const int scroll_ended = v->large_was_in_scroll && v->large_scroll_epoch == ob->epoch;
+        entry *entered = scroll_ended ? ev_find_entry(v, ob->group, ob->room) : NULL;
         const int from_ghost = entered && entered->valid && entered->large;
         if (from_ghost) {
             v->large_after_scroll = 1;
@@ -661,7 +663,9 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
             const uint32_t *pixels = ev_neighbour_pixels(v, entered);
             note_entry_background(v, count, entered, pixels);
             add_source(&nbs[count++], ob->world.origin_x, ob->world.origin_y, pixels, LARGE_ROOM_W, LARGE_ROOM_H, 1);
-        } else ev_render_large_room(v);
+        } else if (scroll_ended) v->strip_valid = 0;   /* the game's map past its window still holds the room left's rows: none of it */
+        else ev_render_large_room(v);
+        v->large_room_bare = scroll_ended && !from_ghost;
         if (!from_ghost && v->strip_valid) {
             const OraclesGuestTables *t = oracles_guest_tables(v->guest);
             const uint8_t *regs = oracles_guest_ptr(v->guest, t->gfx_regs3, 6), *vram0 = oracles_guest_vram(v->guest, 0), *vram1 = oracles_guest_vram(v->guest, 1);
@@ -1101,6 +1105,11 @@ void oracles_enhanced_view_large_entry_people(const OraclesEnhancedView *v, unsi
 void oracles_enhanced_view_large_scroll_people(const OraclesEnhancedView *v, unsigned *frames, unsigned *missing)
 {
     *frames = v->large_scroll_people_frames; *missing = v->large_scroll_people_missing;
+}
+
+void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *v, unsigned *people, unsigned *missing, unsigned *extra, unsigned *moved)
+{
+    *people = v->large_entry_beyond_people; *missing = v->large_entry_beyond_missing; *extra = v->large_entry_extra; *moved = v->large_entry_beyond_moved;
 }
 
 void oracles_enhanced_view_large_entry_edges(const OraclesEnhancedView *v, unsigned *sprites, unsigned *object_pixels, unsigned *object_wrong, unsigned *background_wrong)

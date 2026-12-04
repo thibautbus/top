@@ -40,7 +40,7 @@ static void summary_of_the_band(OraclesEnhancedCheck *c, FILE *out)
     {
         unsigned fade_frames = 0, faded = 0;
         oracles_enhanced_view_fade_counts(c->view, &fade_frames, &faded);
-        fprintf(out, "enhanced.fade_frames=%u\nenhanced.faded_objects=%u\n", fade_frames, faded);
+        fprintf(out, "enhanced.fade_frames=%u\nenhanced.faded_objects=%u\nenhanced.faded_entry_drawn=%u\n", fade_frames, faded, oracles_enhanced_view_faded_entry_drawn(c->view));
         oracles_enhanced_view_fade_out_counts(c->view, &fade_frames, &faded);
         fprintf(out, "enhanced.fade_out_frames=%u\nenhanced.faded_out_objects=%u\n", fade_frames, faded);
         unsigned tint_frames = 0;
@@ -200,6 +200,10 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.large_scroll_people_frames=%u\nenhanced.large_scroll_people_missing=%u\nenhanced.large_entry_edge_sprites=%u\n"
                 "enhanced.large_entry_edge_object_pixels=%u\nenhanced.large_entry_edge_object_wrong=%u\nenhanced.large_entry_edge_background_wrong=%u\n",
                 scroll_frames, scroll_missing, edge_sprites, edge_pixels, edge_wrong, edge_background_wrong);
+        unsigned beyond = 0, beyond_missing = 0, beyond_extra = 0, beyond_moved = 0;
+        oracles_enhanced_view_large_entry_beyond(c->view, &beyond, &beyond_missing, &beyond_extra, &beyond_moved);
+        fprintf(out, "enhanced.large_entry_beyond_people=%u\nenhanced.large_entry_beyond_missing=%u\nenhanced.large_entry_beyond_extra=%u\nenhanced.large_entry_beyond_moved=%u\n",
+                beyond, beyond_missing, beyond_extra, beyond_moved);
         fprintf(out, "enhanced.neighbour_objects_outdated=%u\nenhanced.refresh_given_up=%u\nenhanced.parents_run_for_kills=%u\n", oracles_enhanced_view_objects_outdated(c->view), oracles_enhanced_view_refresh_given_up(c->view), oracles_enhanced_view_parents_run_for_kills(c->view));
         fprintf(out, "enhanced.objects_story_refreshes=%u\nenhanced.objects_story_dropped=%u\nenhanced.objects_stale_frames=%u\nenhanced.objects_stale_any_frames=%u\n",
                 oracles_enhanced_view_objects_story_refreshes(c->view), oracles_enhanced_view_objects_story_dropped(c->view), oracles_enhanced_view_objects_stale_frames(c->view),
