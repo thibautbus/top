@@ -198,7 +198,7 @@ static int pause_settings_changed(void *opaque)
 void oracles_session_turbo_unmark(session *s)
 {
     if (!s->turbo_mark) return;
-    s->turbo = s->turbo_mark = 0;
+    s->turbo_mark = 0;
     if (!s->view) {
         oracles_sdl_backend_turbo_margin(&s->backend, 0u);   /* nor in the margin over the pause */
         if (s->turbo_unmarked) oracles_sdl_backend_pause_pixels(&s->backend, s->turbo_unmarked);
@@ -317,6 +317,7 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
     int width, height;
     oracles_sdl_backend_pause_view(&s->backend, &window, &renderer, &frame, &width, &height);
     oracles_sdl_backend_hold(&s->backend, 1);
+    oracles_turbo_log_stopped(&s->turbo, stderr);   /* the hold stopped it: said as the key's stop is */
     oracles_session_turbo_unmark(s);
     /* The world alone behind the menu: the floating panels taken off the pause's picture, and left out of it while the
      * pause lasts, whatever it composes again (Display's settings, a load). */

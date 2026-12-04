@@ -25,6 +25,21 @@ void oracles_turbo_stop(OraclesTurbo *t)
 
 int oracles_turbo_running(const OraclesTurbo *t) { return t->toggle ? t->on : t->held != 0; }
 
+static void say(OraclesTurboLog *log, int on, uint32_t frame, FILE *out)
+{
+    if ((log->on != 0) == (on != 0)) return;
+    log->on = on != 0;
+    fprintf(out, "oracles: turbo %s at frame %u\n", on ? "on" : "off", frame);
+}
+
+void oracles_turbo_log_presentation(OraclesTurboLog *log, int running, uint32_t frame, unsigned frames, FILE *out)
+{
+    say(log, running, frame, out);
+    log->next_frame = frame + frames;
+}
+
+void oracles_turbo_log_stopped(OraclesTurboLog *log, FILE *out) { say(log, 0, log->next_frame, out); }
+
 /* To the nearest whole number, halves up. */
 static int nearest(float v)
 {

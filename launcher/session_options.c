@@ -8,6 +8,7 @@
 #include "room_predict.h"
 #include "room_transition.h"
 #include "safe_area.h"
+#include "path_separator.h"
 #include "text_box.h"
 #include "ui_layout.h"
 
@@ -199,15 +200,13 @@ unsigned oracles_session_windows_refused(const unsigned scales[3], int surface_w
 
 void oracles_session_saves_path(const char *folder, const char *file, char *out, size_t capacity)
 {
-    /* NAME of NAME.ext, whichever separator the path uses. */
-    const char *slash = strrchr(file, '/'), *backslash = strrchr(file, '\\');
-    if (backslash && (!slash || backslash > slash)) slash = backslash;
-    const char *name = slash ? slash + 1 : file, *dot = strrchr(name, '.');
+    const char *name = oracles_path_name(file), *dot = strrchr(name, '.');
     const size_t stem = dot ? (size_t)(dot - file) : strlen(file);
     if (!folder || !folder[0]) { snprintf(out, capacity, "%.*s.sav", (int)stem, file); return; }
     const size_t length = strlen(folder);
     const int separated = folder[length - 1] == '/' || folder[length - 1] == '\\';
-    snprintf(out, capacity, "%s%s%.*s.sav", folder, separated ? "" : "/", (int)(stem - (size_t)(name - file)), name);
+    const char separator[2] = { separated ? '\0' : oracles_path_separator(folder), '\0' };
+    snprintf(out, capacity, "%s%s%.*s.sav", folder, separator, (int)(stem - (size_t)(name - file)), name);
 }
 
 void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity) { oracles_session_saves_path(NULL, rom_path, out, capacity); }
@@ -230,7 +229,7 @@ unsigned oracles_session_home_mods(OraclesSessionOptions *o, const oracles_setti
     for (size_t i = 0; i < count; i++) {
         struct stat info;
         char *dir = dirs[o->mods_count];
-        if (snprintf(dir, ORACLES_SETTINGS_PATH_LENGTH, "%s/%s", folder, names[i]) >= ORACLES_SETTINGS_PATH_LENGTH) continue;
+        if (snprintf(dir, ORACLES_SETTINGS_PATH_LENGTH, "%s%c%s", folder, oracles_path_separator(folder), names[i]) >= ORACLES_SETTINGS_PATH_LENGTH) continue;
         if (stat(dir, &info) != 0 || !S_ISDIR(info.st_mode)) { fprintf(stderr, "oracles: mod %s is no longer in %s: it plays without it\n", names[i], folder); continue; }
         o->mods_dirs[o->mods_count++] = dir;
     }

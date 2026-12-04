@@ -6,7 +6,7 @@
  * mods), the same date with other bytes keeping both; a pair given twice copied once; the same place copying nothing;
  * two games whose saves would take one name, the case not counted, refused before any copy; a copy that fails while
  * writing, after sending files to Backups or after naming copies, undoing all it did, no Backups folder left; a change
- * undone after it went through. */
+ * undone after it went through; a backup's name, with the folder's own separator. */
 #include "saves_folder.h"
 
 #include <SDL3/SDL.h>
@@ -105,6 +105,15 @@ static void paths(void)
     CHECK(!oracles_saves_same_path("D:\\Games\\AGES.sav", "d:\\games\\ages.SAV") && oracles_saves_same_name("D:\\Games\\AGES.sav", "d:/games/ages.SAV"));
     CHECK(!oracles_saves_same_name("/media/sam/AGES.sav", "/media/sam/Seasons.sav"));
     CHECK(!strcmp(oracles_saves_extensions[0], ".sav") && !strcmp(oracles_saves_extensions[1], ".state") && !strcmp(oracles_saves_extensions[4], ".mods.store"));
+    /* A backup's name in Backups, joined with that folder's own separator: Windows' '\\', else '/'. */
+    char backup[256];
+    CHECK(oracles_saves_backup_name("D:\\Games\\saves\\Backups", "Ages.mods.sav", " 2026-11-27 10-05", 1, backup, sizeof backup)
+          && !strcmp(backup, "D:\\Games\\saves\\Backups\\Ages.mods 2026-11-27 10-05.sav"));
+    CHECK(oracles_saves_backup_name("D:\\Games\\saves\\Backups", "Ages.sav", " 2026-11-27 10-05", 2, backup, sizeof backup)
+          && !strcmp(backup, "D:\\Games\\saves\\Backups\\Ages 2026-11-27 10-05 (2).sav"));
+    CHECK(oracles_saves_backup_name("/media/sam/saves/Backups", "Ages.state", " 2026-11-27 10-05", 1, backup, sizeof backup)
+          && !strcmp(backup, "/media/sam/saves/Backups/Ages 2026-11-27 10-05.state"));
+    CHECK(!oracles_saves_backup_name("/media/sam/saves/Backups", "Ages.state", " 2026-11-27 10-05", 1, backup, 20));
 }
 
 static void copies(const char *root)

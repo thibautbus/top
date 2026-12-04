@@ -5,6 +5,9 @@
 #ifndef ORACLES_TURBO_H
 #define ORACLES_TURBO_H
 
+#include <stdint.h>
+#include <stdio.h>
+
 #define ORACLES_TURBO_KEYBOARD 1u
 #define ORACLES_TURBO_PAD 2u
 
@@ -24,6 +27,18 @@ void oracles_turbo_unfocused(OraclesTurbo *turbo);
 void oracles_turbo_stop(OraclesTurbo *turbo);
 /* Whether the game runs at twice its speed. */
 int oracles_turbo_running(const OraclesTurbo *turbo);
+
+/* The turbo as the log tells it, "oracles: turbo on|off at frame N", one line at each change however it came: the key,
+ * the focus lost, the pause, the session's end. */
+typedef struct OraclesTurboLog {
+    int on;              /* as the last line said */
+    uint32_t next_frame; /* the frame after the last presentation */
+} OraclesTurboLog;
+/* A presentation from `frame` of `frames` frames, the turbo `running` or not. */
+void oracles_turbo_log_presentation(OraclesTurboLog *log, int running, uint32_t frame, unsigned frames, FILE *out);
+/* The turbo stopped between two presentations (the pause, the session's end): off at the frame the next would begin
+ * with, nothing when it was off already. */
+void oracles_turbo_log_stopped(OraclesTurboLog *log, FILE *out);
 
 /* Faithful's picture framed in a black margin: the mark in the margin above it, where that is at least
  * ORACLES_TURBO_MARGIN_MIN screen pixels high, rather than in the picture under its status bar.  For a picture whose

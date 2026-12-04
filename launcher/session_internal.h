@@ -19,6 +19,7 @@
 #include "state.h"
 #include "mod_session.h"
 #include "language_session.h"
+#include "turbo.h"
 
 #include <stdio.h>
 
@@ -75,7 +76,8 @@ typedef struct session {
     int windowed;   /* the SDL backend's, not the null one (--no-window) */
     /* The turbo (oracles_host_run_config's turbo_frames): whether it runs, and without the Enhanced view the frame source
      * it draws its mark over, and the frame with the mark. */
-    int turbo, turbo_mark;   /* it runs; its mark shows (not under the menu's reminder) */
+    OraclesTurboLog turbo;   /* whether it runs, as the log said it */
+    int turbo_mark;          /* its mark shows (not under the menu's reminder) */
     unsigned turbo_speed;    /* settings.txt's turbo_speed=: 2 or 4, the frames it runs a presentation */
     const uint32_t *(*turbo_source)(void *opaque);
     void *turbo_source_opaque;

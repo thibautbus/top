@@ -11,6 +11,7 @@
 #include "home_choices.h"
 #include "home_fixture.h"
 #include "profile.h"
+#include "path_separator.h"
 #include "session.h"
 #include "settings.h"
 #include "state_display.h"
@@ -1262,9 +1263,28 @@ static void saves_folder(const char *path)
     oracles_session_saves_path("", "/home/sam/roms.v2/Seasons", save, sizeof save);
     CHECK(!strcmp(save, "/home/sam/roms.v2/Seasons.sav"));
     oracles_session_saves_path("D:\\Games\\saves", "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
-    CHECK(!strcmp(save, "D:\\Games\\saves/Oracle of Ages (USA).sav"));
+    CHECK(!strcmp(save, "D:\\Games\\saves\\Oracle of Ages (USA).sav"));
     oracles_session_saves_path("/home/sam/saves/", "/home/sam/roms/Moonrise Regalia 1.0.6.bps", save, sizeof save);
     CHECK(!strcmp(save, "/home/sam/saves/Moonrise Regalia 1.0.6.sav"));
+    /* The folder's own separator: '\\' for a folder written with it alone, as Windows' dialog gives it; '/' otherwise. */
+    oracles_session_saves_path("D:\\Games\\sam\\saves", "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\sam\\saves\\Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("D:\\Games\\sam/saves", "/roms/Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\sam/saves/Seasons.sav"));
+    oracles_session_saves_path("C:/Users/sam/saves", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "C:/Users/sam/saves/Seasons.sav"));
+    oracles_session_saves_path("D:", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:/Seasons.sav"));
+    oracles_session_saves_path("E:\\", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "E:\\Seasons.sav"));
+    oracles_session_saves_path("/home/sam/we\\ird", "/home/sam/roms/Ages.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/we\\ird/Ages.sav"));
+    /* A path's name, after its last separator of either kind (the saves folder's clash message names it so). */
+    CHECK(!strcmp(oracles_path_name("D:\\Games\\sam\\saves\\Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("D:\\Games/sam\\saves\\Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("D:\\Games\\sam/saves/Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("/home/sam/saves/Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("Ages.sav"), "Ages.sav"));
     oracles_session_default_save_path("/home/sam/roms/Ages.gbc", save, sizeof save);
     CHECK(!strcmp(save, "/home/sam/roms/Ages.sav"));
     OraclesSessionOptions o;

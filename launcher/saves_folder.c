@@ -1,5 +1,7 @@
 #include "saves_folder.h"
 
+#include "path_separator.h"
+
 #include <SDL3/SDL.h>
 
 #include <ctype.h>
@@ -39,12 +41,7 @@ static void beside(const char *save, const char *extension, char *out, size_t ca
     snprintf(out, capacity, "%.*s%s", (int)stem, save, extension);
 }
 
-static const char *name_of(const char *path)
-{
-    const char *slash = strrchr(path, '/'), *backslash = strrchr(path, '\\');
-    if (backslash && (!slash || backslash > slash)) slash = backslash;
-    return slash ? slash + 1 : path;
-}
+static const char *name_of(const char *path) { return oracles_path_name(path); }
 
 #define PATH 4300
 
@@ -119,20 +116,25 @@ static int write_part(const char *from, const char *to, SDL_Time when, char *err
     return 1;
 }
 
+int oracles_saves_backup_name(const char *folder, const char *name, const char *stamp, int n, char *out, size_t capacity)
+{
+    const char *dot = strrchr(name, '.');
+    if (!dot || dot == name) dot = name + strlen(name);
+    char number[16] = "";
+    if (n > 1) snprintf(number, sizeof number, " (%d)", n);
+    const int written = snprintf(out, capacity, "%s%c%.*s%s%s%s", folder, oracles_path_separator(folder), (int)(dot - name), name, stamp, number, dot);
+    return written > 0 && (size_t)written < capacity;
+}
+
 /* The first free name in `folder` for a backup of `name` at the local time `now`: "NAME YYYY-MM-DD HH-MM.ext", then
  * " (2)"... before the extension.  0 when none is found free, or a name cannot be looked up. */
 static int backup_path(const char *folder, const char *name, time_t now, char *out, size_t capacity)
 {
-    const char *dot = strrchr(name, '.');
-    if (!dot || dot == name) dot = name + strlen(name);
     const struct tm *local = localtime(&now);
     char stamp[32] = "";
     if (local) strftime(stamp, sizeof stamp, " %Y-%m-%d %H-%M", local);
     for (int n = 1; n < 1000; n++) {
-        char number[16] = "";
-        if (n > 1) snprintf(number, sizeof number, " (%d)", n);
-        const int written = snprintf(out, capacity, "%s/%.*s%s%s%s", folder, (int)(dot - name), name, stamp, number, dot);
-        if (written <= 0 || (size_t)written >= capacity) return 0;
+        if (!oracles_saves_backup_name(folder, name, stamp, n, out, capacity)) return 0;
         struct stat info;
         if (stat(out, &info) == 0) continue;
         return errno == ENOENT;

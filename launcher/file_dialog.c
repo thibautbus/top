@@ -1,5 +1,7 @@
 #include "file_dialog.h"
 
+#include "path_separator.h"
+
 #include <SDL3/SDL.h>
 
 #include <ctype.h>
@@ -331,13 +333,15 @@ void oracles_dialog_describe(const char *path, char *name, size_t name_capacity,
     snprintf(folder, folder_capacity, "%.*s", slash ? (int)(slash - path) : 0, path);
 }
 
-/* folder/name, or with " (2)"... before the extension: the first that is free or holds these very bytes. */
+/* folder/name (with the folder's own separator), or with " (2)"... before the extension: the first that is free or holds
+ * these very bytes. */
 static void numbered(const char *folder, const char *name, int n, char *out, size_t capacity)
 {
-    if (n == 1) { snprintf(out, capacity, "%s/%s", folder, name); return; }
+    const char separator = oracles_path_separator(folder);
+    if (n == 1) { snprintf(out, capacity, "%s%c%s", folder, separator, name); return; }
     const char *dot = strrchr(name, '.');
     if (!dot || dot == name) dot = name + strlen(name);
-    snprintf(out, capacity, "%s/%.*s (%d)%s", folder, (int)(dot - name), name, n, dot);
+    snprintf(out, capacity, "%s%c%.*s (%d)%s", folder, separator, (int)(dot - name), name, n, dot);
 }
 
 static int holds(const char *path, const void *data, size_t size)

@@ -10,6 +10,7 @@
 #include "ips.h"
 #include "language.h"
 #include "mod_folder.h"
+#include "path_separator.h"
 #include "pause.h"
 #include "profile.h"
 #include "rom.h"
@@ -1135,7 +1136,7 @@ static void saves_adopt(OraclesHomeGames *games, int game)
     const int clash = saves_clash(games, game);
     if (clash >= 0) {
         snprintf(games->saves_note, sizeof games->saves_note, "Its save would be %.80s in the saves folder, %s's: nothing copied. Rename one of their files.",
-                 strrchr(to, '/') ? strrchr(to, '/') + 1 : to, game_title(clash));
+                 oracles_path_name(to), game_title(clash));
         fprintf(stderr, "oracles: %s\n", games->saves_note);
         return;
     }

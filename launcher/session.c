@@ -823,11 +823,10 @@ static unsigned turbo_frames(void *opaque, uint32_t frame)
 {
     session *s = opaque;
     const int on = oracles_sdl_backend_turbo(&s->backend);
-    if (on != s->turbo) fprintf(stderr, "oracles: turbo %s at frame %u\n", on ? "on" : "off", frame);
-    s->turbo = on;
     s->turbo_mark = on && !oracles_pause_reminder_showing(s->pause);   /* the reminder under the bar: the mark gives way */
     const unsigned frames = s->turbo_speed == 4u ? ORACLES_HOST_TURBO_FRAMES_FAST : ORACLES_HOST_TURBO_FRAMES;
     if (s->view) oracles_enhanced_view_set_turbo_mark(s->view, s->turbo_mark ? frames : 0u);
+    oracles_turbo_log_presentation(&s->turbo, on, frame, on ? frames : 1u, stderr);
     return on ? frames : 1u;
 }
 
@@ -1007,6 +1006,8 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
         s->present_rewaited_frame = report.present_rewaited_frame;
         s->present_waits_end = report.present_waits_end;
         if (status != ORACLES_HOST_OK) ok = failed(result, "%s", error);
+        s->turbo.next_frame = report.frames_presented;   /* the window closed with it on: its off line before the reports */
+        oracles_turbo_log_stopped(&s->turbo, stderr);
         oracles_session_report_frames(s, &report);
         result->enhanced = s->enhanced;
         result->frames_played = report.frames_presented;

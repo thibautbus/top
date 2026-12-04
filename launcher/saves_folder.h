@@ -64,4 +64,8 @@ int oracles_saves_copy(const char *const *from, const char *const *to, unsigned 
 void oracles_saves_undo(OraclesSavesCopy *result);
 void oracles_saves_release(OraclesSavesCopy *result);
 
+/* A backup's path in the Backups folder `folder`: `name` with `stamp` (" YYYY-MM-DD HH-MM") and, from `n` 2 on, " (n)"
+ * before its extension, joined with the folder's own separator.  0 when it does not fit. */
+int oracles_saves_backup_name(const char *folder, const char *name, const char *stamp, int n, char *out, size_t capacity);
+
 #endif

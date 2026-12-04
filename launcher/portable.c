@@ -1,6 +1,8 @@
 /* The folder of the player's data and the portable mode (portable.h). */
 #include "portable.h"
 
+#include "path_separator.h"
+
 #include <SDL3/SDL.h>
 
 #include <errno.h>
@@ -23,12 +25,12 @@ static OraclesUserDirKind chosen = ORACLES_USER_DIR_SYSTEM;
 
 static int separator(char c) { return c == '/' || c == '\\'; }
 
-/* `dir` and `name` into `out`, a separator between them when `dir` ends without one (the one `dir` uses, '/' if
- * none); 0 when it does not fit. */
+/* `dir` and `name` into `out`, a separator between them when `dir` ends without one (oracles_path_separator); 0 when
+ * it does not fit. */
 static int join(const char *dir, const char *name, char *out, size_t capacity)
 {
     const size_t length = strlen(dir);
-    const char sep = strchr(dir, '\\') && !strchr(dir, '/') ? '\\' : '/';
+    const char sep = oracles_path_separator(dir);
     const int written = length && !separator(dir[length - 1]) ? snprintf(out, capacity, "%s%c%s", dir, sep, name) : snprintf(out, capacity, "%s%s", dir, name);
     return written >= 0 && (size_t)written < capacity;
 }
