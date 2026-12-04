@@ -2,11 +2,14 @@
  * controllers): the left stick's click, Guide, or the button or trigger menu_pad= names ask for the pause menu, never
  * the game, and are Back on the home screen and in the pause, where they give up a capture; the device an event comes
  * from, which the key hints follow, kept from the home screen to the pause and back; the toast over the first game
- * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause. */
+ * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause;
+ * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen. */
 #include "backends.h"
+#include "cursor_idle.h"
 #include "filter_preview.h"
 #include "home_input.h"
 #include "pause.h"
+#include "sdl_backend_internal.h"
 #include "sdl_filter.h"
 #include "ui_draw.h"
 #include "ui_page_layout.h"
@@ -656,6 +659,100 @@ static bool SDLCALL lost_present(SDL_Renderer *renderer)
     return SDL_SetError("vkGetPhysicalDeviceSurfaceCapabilitiesKHR VK_ERROR_SURFACE_LOST_KHR");
 }
 
+/* The cursor's wait alone: hidden once the mouse stayed still two seconds in play, shown again by its move, in the
+ * pause menu and at the end, the wait counted again from the resume; where a finger points (Android), counted only
+ * once a mouse moved, a pen showing it again then as a mouse does, and never making it hide before. */
+static void cursor_idle_wait(void)
+{
+    const uint64_t s = ORACLES_CURSOR_IDLE_NS;
+    OraclesCursorIdle c = { 0, 1, 0 };
+    CHECK(!oracles_cursor_idle_play(&c, 1000));
+    CHECK(!oracles_cursor_idle_due(&c, 1000 + s - 1));
+    CHECK(oracles_cursor_idle_due(&c, 1000 + s) && c.hidden);
+    CHECK(!oracles_cursor_idle_counting(&c) && !oracles_cursor_idle_due(&c, 3 * s));
+    CHECK(oracles_cursor_idle_moved(&c, 3 * s) && !c.hidden);
+    CHECK(!oracles_cursor_idle_moved(&c, 3 * s + 10));
+    CHECK(!oracles_cursor_idle_due(&c, 4 * s + 9) && oracles_cursor_idle_due(&c, 4 * s + 10));
+    CHECK(oracles_cursor_idle_pen(&c, 4 * s + 20) && !c.hidden);
+    CHECK(!oracles_cursor_idle_due(&c, 5 * s + 19) && oracles_cursor_idle_due(&c, 5 * s + 20));
+    CHECK(oracles_cursor_idle_shown(&c) && !c.hidden && !oracles_cursor_idle_shown(&c));
+    CHECK(!oracles_cursor_idle_play(&c, 10 * s));
+    CHECK(!oracles_cursor_idle_due(&c, 11 * s - 1) && oracles_cursor_idle_due(&c, 11 * s));
+    CHECK(oracles_cursor_idle_play(&c, 12 * s) && !c.hidden);
+    CHECK(!oracles_cursor_idle_due(&c, 12 * s - 1));
+    OraclesCursorIdle touch = { 0, 0, 0 };
+    CHECK(!oracles_cursor_idle_play(&touch, 0));
+    CHECK(!oracles_cursor_idle_counting(&touch) && !oracles_cursor_idle_due(&touch, 5 * s) && !touch.hidden);
+    CHECK(!oracles_cursor_idle_pen(&touch, 5 * s) && !touch.armed && !oracles_cursor_idle_due(&touch, 8 * s));
+    CHECK(!oracles_cursor_idle_moved(&touch, 9 * s) && touch.armed);
+    CHECK(!oracles_cursor_idle_due(&touch, 10 * s - 1) && oracles_cursor_idle_due(&touch, 10 * s));
+    CHECK(oracles_cursor_idle_pen(&touch, 11 * s) && !touch.hidden);
+}
+
+/* A mouse event of the session's window from `which` (SDL_TOUCH_MOUSEID: made by SDL of a finger, SDL_PEN_MOUSEID: of
+ * a pen), its own time `at_ns` (0: now). */
+static void push_mouse(SDL_EventType type, SDL_MouseID which, uint64_t at_ns)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = type;
+    e.common.timestamp = at_ns;
+    if (type == SDL_EVENT_MOUSE_MOTION) { e.motion.which = which; e.motion.x = 40.0f; e.motion.y = 30.0f; e.motion.xrel = 1.0f; }
+    else if (type == SDL_EVENT_MOUSE_WHEEL) { e.wheel.which = which; e.wheel.y = 1.0f; }
+    else { e.button.which = which; e.button.button = SDL_BUTTON_LEFT; e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN; }
+    SDL_PushEvent(&e);
+}
+
+/* The session's mouse still for the whole wait (its last move put that far back), then polled: 1 when the cursor hid. */
+static int still(oracles_host_backend *backend)
+{
+    sdl_backend *state = backend->opaque;
+    state->cursor.since_ns = SDL_GetTicksNS() - ORACLES_CURSOR_IDLE_NS;
+    return nothing(polled(backend)) && !SDL_CursorVisible();
+}
+
+/* The event `type` of `which` pushed and polled: 1 when the cursor is shown after it and the game had nothing of it. */
+static int shown_by(oracles_host_backend *backend, SDL_EventType type, SDL_MouseID which, uint64_t at_ns)
+{
+    push_mouse(type, which, at_ns);
+    return nothing(polled(backend)) && SDL_CursorVisible();
+}
+
+/* The cursor in a session: a mouse still for the wait hides it; a finger's mouse events leave it hidden; a mouse's
+ * move, a button's press and its release, its wheel, and on a desktop a pen, show it, whatever their own time
+ * says; the pause menu shows it and the resume keeps it shown, the end gives it back to the home screen shown; none of
+ * it reaches the game. */
+static void cursor_in_play(SDL_Window *window, SDL_Renderer *renderer)
+{
+    while (SDL_GetTicksNS() < ORACLES_CURSOR_IDLE_NS) SDL_Delay(20);
+    oracles_host_backend backend;
+    if (!menu_session(&backend, window, renderer, 1, NULL, NULL)) { CHECK(0); return; }
+    CHECK(SDL_CursorVisible());
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend));
+    push_mouse(SDL_EVENT_MOUSE_MOTION, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_BUTTON_UP, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_WHEEL, SDL_TOUCH_MOUSEID, 0);
+    CHECK(nothing(polled(&backend)) && !SDL_CursorVisible());
+    CHECK(shown_by(&backend, SDL_EVENT_MOUSE_MOTION, 1, 1));
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_BUTTON_DOWN, 1, 0));
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_BUTTON_UP, 1, 0));
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_WHEEL, 1, 0));
+#ifndef __ANDROID__
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_MOTION, SDL_PEN_MOUSEID, 0));
+#endif
+    CHECK(still(&backend));
+    oracles_sdl_backend_hold(&backend, 1);
+    CHECK(SDL_CursorVisible());
+    oracles_sdl_backend_hold(&backend, 0);
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend));
+    menu_end(&backend);
+    CHECK(SDL_CursorVisible());
+}
+
 /* A present that leaves the window's Vulkan surface lost (the error SDL leaves when it makes the swapchain again on the
  * surface Android took away) makes the GPU renderer again, its users told, with its filter and vsync; after three made
  * again in a row that lose it still, the usual renderer, the shader filters off for the run.  SDL's offscreen video with
@@ -915,6 +1012,8 @@ int main(void)
     pages_over_the_image(renderer);
     filter_from_pause(0);
     filter_from_pause(1);
+    cursor_idle_wait();
+    cursor_in_play(window, renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();

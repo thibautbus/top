@@ -227,7 +227,7 @@ void oracles_sdl_backend_unlock_sound(const oracles_host_backend *backend);
 /* The pause menu holds the session from a call with 1 to a call with 0, at its resume: that time is no
  * presentation's, and the rate of oracles_sdl_backend_present_report leaves it out; a suspension seen during it (Android's
  * background) brings no second pause; the screen margin's band is read again at the resume, for a safe area or a display
- * that changed meanwhile. */
+ * that changed meanwhile; the mouse cursor, hidden while the mouse stays still in play, is shown during it. */
 void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held);
 /* The keys and the buttons of `options` from now on (Controls changed them during the pause). */
 void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracles_sdl_options *options);

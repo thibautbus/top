@@ -491,6 +491,8 @@ In Ages, Seasons and Oracles Combined with the item hotkeys off, a discreet line
 
 [Controls](#controls) changes them, but for the F keys and Escape. Every controller plugged in plays, several at once too, such as a handheld's own controls and a Bluetooth pad. On a Nintendo controller, A is the button labeled A. On Android, Back opens the pause menu ([Android](#android)).
 
+In a game, the mouse cursor goes away once the mouse stays still a moment, and comes back as soon as it moves or clicks; the pause menu and the home screen keep it.
+
 ### Savestates
 
 **F5** saves the game's state, and **F7** loads it; so do **Save state** and **Load state** in the pause menu. The savestate is a file beside the save, `<save>.state`: one for each save.

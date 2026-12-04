@@ -244,9 +244,35 @@ static int touch_event(sdl_backend *backend, const SDL_Event *e)
     return finger;
 }
 
+/* The mouse whose move, button or wheel `e` is (SDL_TOUCH_MOUSEID: made by SDL of a finger, SDL_PEN_MOUSEID: of a
+ * pen); 0 when it is no mouse's event. */
+static int mouse_event(const SDL_Event *e, SDL_MouseID *which)
+{
+    switch (e->type) {
+        case SDL_EVENT_MOUSE_MOTION: *which = e->motion.which; return 1;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN:
+        case SDL_EVENT_MOUSE_BUTTON_UP: *which = e->button.which; return 1;
+        case SDL_EVENT_MOUSE_WHEEL: *which = e->wheel.which; return 1;
+        default: return 0;
+    }
+}
+
+/* The cursor shown again by a mouse, or by a pen where the cursor hides at all (on a desktop, or once a mouse was used);
+ * a touch screen shows none and leaves it as it is.
+ * Stamped as it is polled: an event's own time may run on another clock (Wayland's), and a move made while the game
+ * stalled shows the cursor all the same. */
+static void cursor_event(sdl_backend *backend, const SDL_Event *e)
+{
+    SDL_MouseID which;
+    if (!mouse_event(e, &which) || which == SDL_TOUCH_MOUSEID) return;
+    const uint64_t now = SDL_GetTicksNS();
+    if (which == SDL_PEN_MOUSEID ? oracles_cursor_idle_pen(&backend->cursor, now) : oracles_cursor_idle_moved(&backend->cursor, now)) SDL_ShowCursor();
+}
+
 static void handle_event(sdl_backend *backend, const SDL_Event *e)
 {
     unsigned button;
+    cursor_event(backend, e);
     if (touch_event(backend, e)) { backend->last_input = ORACLES_SDL_MENU_FROM_TOUCH; return; }
     if (e->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN || (e->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && (e->gaxis.value > AXIS_THRESHOLD || e->gaxis.value < -AXIS_THRESHOLD)))
         backend->last_input = ORACLES_SDL_MENU_FROM_PAD;
@@ -311,6 +337,8 @@ int sb_sdl_poll_event(void *opaque, oracles_host_event *event, int *has_event)
     /* The pause a suspension brings was asked by no device: its hints keep the one used last. */
     if (backend->suspended) { backend->suspended = 0; backend->menu_source = ORACLES_SDL_MENU_FROM_NONE; sb_push_event(backend, ORACLES_HOST_EVENT_SUSPEND); }
     while (backend->pending_count == 0 && SDL_PollEvent(&e)) handle_event(backend, &e);
+    /* The mouse still a while in play: the cursor leaves the game; the clock is read only while it is shown. */
+    if (oracles_cursor_idle_counting(&backend->cursor) && oracles_cursor_idle_due(&backend->cursor, SDL_GetTicksNS())) SDL_HideCursor();
     if (backend->pending_count == 0) return 1;
     *event = backend->pending[0];
     memmove(backend->pending, backend->pending + 1, (backend->pending_count - 1) * sizeof backend->pending[0]);

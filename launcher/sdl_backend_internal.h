@@ -5,6 +5,7 @@
 #include "audio_fade.h"
 #include "backends.h"
 #include "compositor.h"
+#include "cursor_idle.h"
 #include "safe_area.h"
 #include "text_box_enlarge.h"
 #include "touch_sdl.h"
@@ -139,6 +140,7 @@ typedef struct sdl_backend {
     unsigned axis_buttons;  /* ORACLES_KEY_* currently held through the left stick */
     oracles_sdl_menu_source menu_source;   /* what asked for the pause menu last */
     oracles_sdl_menu_source last_input;    /* the device of the last input in the game (oracles_sdl_backend_last_input) */
+    OraclesCursorIdle cursor;              /* the mouse cursor, hidden while the mouse stays still in play */
     oracles_host_event pending[PENDING_EVENTS];
     unsigned pending_count;
     const oracles_host_video_frame *presenting;   /* the frame being presented, for the box drawn over it */

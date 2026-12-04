@@ -187,6 +187,7 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
         fprintf(stderr, "oracles: game controllers: %s\n", pads);
     }
     backend->menu_trigger_held = oracles_sdl_trigger_held(backend->menu_trigger);   /* a trigger held from the home screen asks nothing */
+    oracles_cursor_idle_play(&backend->cursor, SDL_GetTicksNS());
     return audio_enabled ? sb_audio_open(backend, sample_rate_hz) : 1;
 }
 
@@ -358,6 +359,7 @@ static void sdl_watch_suspend(void *opaque, void (*callback)(void *), void *call
 static void sdl_stop(void *opaque)
 {
     sdl_backend *backend = opaque;
+    if (oracles_cursor_idle_shown(&backend->cursor)) SDL_ShowCursor();   /* the home screen's, or the desktop's */
     sb_audio_close(backend);
     oracles_sdl_pads_close(&backend->pads);
     oracles_sdl_renderer_unlisten(backend);
@@ -417,6 +419,9 @@ int oracles_sdl_backend_init(oracles_host_backend *backend, const oracles_sdl_op
     state->touch_enabled = options && options->touch_controls;
 #endif
     state->touch_vibration = options && options->touch_vibration;
+#ifndef __ANDROID__
+    state->cursor.armed = 1;   /* a finger is Android's pointer: there the cursor hides once a mouse moved, clicked or turned its wheel */
+#endif
     sb_resolve_bindings(state, options);
     sb_resolve_hotkeys(state, options);
     sb_resolve_menu(state, options);
@@ -591,6 +596,8 @@ void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held)
     if (!held) state->hold_started_ns = 0;
     if (!held) state->suspended = 0;   /* a suspension during the pause: the player comes back to the game, not to a pause */
     if (held) { oracles_touch_release(&state->touch.touch); state->touch_buttons = 0; }   /* the pause's menu takes the fingers */
+    /* And the mouse: the cursor shown while the menu is open, hidden again a while after the resume if the mouse stays still. */
+    if (held ? oracles_cursor_idle_shown(&state->cursor) : oracles_cursor_idle_play(&state->cursor, SDL_GetTicksNS())) SDL_ShowCursor();
     /* The pause's menu had the plugs and unplugs, and left none in the queue: those unplugged are let go, those plugged in are taken. */
     if (!held) oracles_sdl_pads_open(&state->pads);
     /* Nor the trigger's moves: one that closed the pause is still held, one let go there is released. */
