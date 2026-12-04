@@ -363,6 +363,9 @@ void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *view, unsigned sp
 /* The mark the last composition drew taken off its surface, or its panels' layer, the pixels under it as they were: the
  * pause's picture and the last one kept without it.  1 when there was one. */
 int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *view);
+/* The rectangle of the surface (x, y, w, h) the last composition drew the mark in, on the surface itself: 1; 0 for none
+ * there (none drawn, or in the panels' layer). */
+int oracles_enhanced_view_turbo_rect(const OraclesEnhancedView *view, int32_t rect[4]);
 /* The floating panels left out of the compositions while `hidden` (the pause's picture: the world alone behind its
  * menu): set, those the last composition drew are taken off at once, its surface as it was under them and their layer
  * emptied, 1 when there were some; cleared, the next composition draws them again. */

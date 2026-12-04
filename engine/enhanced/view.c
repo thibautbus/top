@@ -283,6 +283,17 @@ int oracles_enhanced_view_half_passage(const OraclesEnhancedView *v) { return v 
 unsigned oracles_enhanced_view_half_ghosts(const OraclesEnhancedView *v, unsigned *made) { if (made) *made = v ? v->half_ghosts_made : 0; return v ? v->half_ghosts_moved : 0; }
 unsigned oracles_enhanced_view_half_cache_kept(const OraclesEnhancedView *v) { return v ? v->half_cache_kept : 0; }
 
+/* The game's image one colour (a blank between two rooms, the LCD off, a flash): the whole surface takes it, the view's
+ * mode, camera and load going on unchanged under it.  F3's framed core keeps the game's picture as Faithful shows it.
+ * Link's layer apart under the Smooth camera goes with the rest; the floating panels do already, the bar one colour. */
+static void fill_void(OraclesEnhancedView *v)
+{
+    v->void_shown = !v->framed_only && oracles_enhanced_compose_void(oracles_core_pixels(v->core), v->size, v->surface, NULL);
+    if (!v->void_shown) return;
+    v->hotbar_drawn = 0;
+    if (v->sub_layer_w && v->sub_layer_h) { v->sub_layer_w = v->sub_layer_h = 0; v->sub_layer_frames--; }
+}
+
 /* The game between two halves after a state was loaded: the core's image, framed, as F3 shows it, the frame held being of
  * the moment before the load. */
 static const uint32_t *compose_core_framed(OraclesEnhancedView *v, OraclesEnhancedMode *mode_out)
@@ -299,6 +310,7 @@ static const uint32_t *compose_core_framed(OraclesEnhancedView *v, OraclesEnhanc
     v->sub_x = v->sub_y = 0;
     v->sub_layer_w = v->sub_layer_h = 0;
     v->sub_fixed_count = 0;
+    fill_void(v);
     v->uncovered = v->uncovered_edges = 0;
     v->wide_shown = v->scaled_shown = v->enlarged_noted = 0;
     if (mode_out) *mode_out = ORACLES_ENHANCED_FRAMED;
@@ -971,6 +983,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
      * in the drawn-back surface). */
     v->hud_top = in.mode == ORACLES_ENHANCED_FRAMED && !load_band ? (v->size.height - ORACLES_PPU_HEIGHT) / 2u : 0u;
     ev_draw_hotbar(v);
+    fill_void(v);
     ev_draw_turbo(v, in.mode == ORACLES_ENHANCED_WORLD);
     ev_measure_black(v, in.mode, camera_x, camera_y);
     /* A menu opens and closes through a fade to white (fastFadeoutToWhite): not a scene's end, the world comes back

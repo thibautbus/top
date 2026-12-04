@@ -662,6 +662,37 @@ static void check_dungeon_neighbours(OraclesEnhancedCheck *c)
     }
 }
 
+/* The game's image one colour, judged from the core and not from the view: the whole surface as the presenter shows it,
+ * its panels on a layer of their own and Link's layer apart included, in that colour (enhanced.void_whole_frames), never
+ * a pixel of another (enhanced.void_partial_frames), the turbo's mark aside, which stays over it; F3's framed core, the
+ * game's picture as Faithful shows it, aside, and with the large menus a void they show alone at their scale
+ * (enhanced.void_enlarged_frames). */
+static void measure_void(OraclesEnhancedCheck *c, const uint32_t *surface, int panels, uint32_t frame)
+{
+    const uint32_t *core = oracles_core_pixels(c->core);
+    if (!surface || !core || oracles_enhanced_view_framed_only(c->view)) return;
+    for (size_t i = 1; i < (size_t)ORACLES_ENHANCED_CORE_WIDTH * (ORACLES_ENHANCED_HUD_HEIGHT + ORACLES_ENHANCED_AREA_HEIGHT); i++) if (core[i] != core[0]) return;
+    uint32_t crop[4];
+    if (c->large_menus && oracles_enhanced_view_framed_crop(c->view, crop)) { c->void_enlarged_frames++; return; }
+    int32_t mark[4] = { 0, 0, 0, 0 };
+    oracles_enhanced_view_turbo_rect(c->view, mark);
+    const uint32_t *layer = NULL;
+    int32_t sx, sy, lx, ly, fx, fy;
+    uint32_t bt, bh, lw, lh;
+    oracles_enhanced_view_subpixel(c->view, &sx, &sy, &bt, &bh, &layer, &lx, &ly, &lw, &lh, &fx, &fy);
+    unsigned other = (panels == 1) + (layer != NULL);
+    const uint32_t W = c->width, H = oracles_enhanced_view_height(c->view);
+    for (uint32_t y = 0; y < H; y++)
+        for (uint32_t x = 0; x < W; x++) {
+            if ((int32_t)x >= mark[0] && (int32_t)x < mark[0] + mark[2] && (int32_t)y >= mark[1] && (int32_t)y < mark[1] + mark[3]) continue;
+            other += surface[(size_t)y * W + x] != core[0];
+        }
+    if (!other) { c->void_whole_frames++; return; }
+    c->void_partial_frames++;
+    const size_t used = strlen(c->void_list);
+    if (used + 24 < sizeof c->void_list) snprintf(c->void_list + used, sizeof c->void_list - used, "%s%u:%u", used ? " " : "", frame, other);
+}
+
 void oracles_enhanced_check_frame_end(OraclesEnhancedCheck *c, uint32_t frame)
 {
     OraclesEnhancedMode mode;
@@ -692,6 +723,7 @@ void oracles_enhanced_check_frame_end(OraclesEnhancedCheck *c, uint32_t frame)
         surface = presented_surface(c, surface, &panels);
         c->floating_half_frames += (unsigned)(panels == 1);
         c->floating_layer_frames += (unsigned)(panels == 2);
+        measure_void(c, surface, panels, frame);
     }
     c->band_top = oracles_enhanced_view_band_top(c->view);   /* the status bar floating or not, as the composition took it */
     c->panel_count = oracles_enhanced_view_floating_quarters(c->view) == 4u ? oracles_enhanced_view_floating_panels(c->view, c->panels) : 0u;   /* else none in the surface */

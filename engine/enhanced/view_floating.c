@@ -647,6 +647,13 @@ void ev_draw_turbo(OraclesEnhancedView *v, int world)
     if (world && top >= (int32_t)v->band_top) ev_subpixel_fixed(v, x, top - (int32_t)v->band_top, w, h);
 }
 
+int oracles_enhanced_view_turbo_rect(const OraclesEnhancedView *v, int32_t rect[4])
+{
+    if (v->turbo_drawn != 1) return 0;
+    memcpy(rect, v->turbo_rect, sizeof v->turbo_rect);
+    return 1;
+}
+
 int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *v)
 {
     if (!v->turbo_drawn) return 0;

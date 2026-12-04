@@ -131,7 +131,9 @@ ALWAYS = {
                  # the curtain of a warp over the band in the colour the game's window shows in the columns it has not drawn,
                  # closed before its first column; while the window is still the game's white, the load's blank framed where the
                  # load frames it, never composed as the world nor the white across the band
-                 "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
+                 "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0",
+                 # the game's image one colour (a blank, the LCD off, a flash): the whole surface that colour
+                 "enhanced.void_partial_frames=0"] + POSES + UNVISITED,
     "enhanced-threaded": ["result=ok", "enhanced.camera_jumps=0", "enhanced.window_misplaced=0", "enhanced.terrains_different=0",
                           "enhanced.live_diff_max=0", "enhanced.plain_shown_frames=0", "enhanced.text_box_frames_at_origin=0",
                           "enhanced.blurb_frames_in_window=0",
@@ -140,7 +142,8 @@ ALWAYS = {
                           "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
                           "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.large_exit_missing=0",
                           "enhanced.dungeon_neighbours_off_floor=0",
-                          "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
+                          "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0",
+                          "enhanced.void_partial_frames=0"] + POSES + UNVISITED,
 }
 # The band must fill at least once: the black is counted from its first full frame, and a route whose band never fills
 # would count none and pass any ceiling.

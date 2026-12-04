@@ -1744,6 +1744,25 @@ static const uint8_t rig_lcdc_code[] = {
     0x18, 0xf0,         /* jr $0150 */
 };
 
+/* rig_lcdc_code, each turn first writing the background's colour 1 of palette 0 black (BCPS, BCPD), so that a tile
+ * written with that colour shows on the white. */
+static const uint8_t rig_palette_code[] = {
+    0x3e, 0x82,         /* ld a,$82 */
+    0xe0, 0x68,         /* ldh (BCPS),a */
+    0xaf,               /* xor a */
+    0xe0, 0x69,         /* ldh (BCPD),a */
+    0xe0, 0x69,         /* ldh (BCPD),a */
+    0xfa, 0xfe, 0xc0,   /* ld a,(RIG_LCDC) */
+    0xee, 0x91,         /* xor $91 */
+    0x47,               /* ld b,a */
+    0xf0, 0x40,         /* ldh a,(LCDC) */
+    0xb8,               /* cp b */
+    0x28, 0xec,         /* jr z,$0150 */
+    0x78,               /* ld a,b */
+    0xe0, 0x40,         /* ldh (LCDC),a */
+    0x18, 0xe7,         /* jr $0150 */
+};
+
 static unsigned scene_world_frames(rig *r, OraclesEnhancedView *view, const OraclesGuestTables *t, uint8_t cutscene, uint8_t lyc, int cleared, int lcd_on, unsigned *enlarged)
 {
     uint8_t *w0 = oracles_guest_wram_writable(r->guest, 0);
@@ -2571,6 +2590,103 @@ static void tint_memories(void)
     CHECK(oracles_enhanced_tint_reference(m, 0, 0x44, 0x10, 410, NULL, night) != NULL);
 }
 
+/* The game's image one colour (a blank between two rooms, the LCD off, a flash): the whole surface takes that colour at
+ * every size, world, gutters, frame and HUD band, the HUD floating or not, the LCD on or off, the view in the world all
+ * the same, no hotbar nor Link's layer apart over it, the turbo's mark alone left; an image with a pixel of another
+ * colour, none, or F3's framed core keeps what was composed. */
+static void void_whole_surface(void)
+{
+    static uint32_t core[ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT], out[W * 360u];
+    const OraclesEnhancedSize far = oracles_enhanced_view_size(ORACLES_ENHANCED_FAR, ORACLES_ENHANCED_4_3);
+    for (size_t i = 0; i < sizeof core / sizeof *core; i++) core[i] = 0xfff8f8f8u;
+    for (size_t i = 0; i < sizeof out / sizeof *out; i++) out[i] = 0xff000000u;
+    uint32_t colour = 0;
+    CHECK(oracles_enhanced_compose_void(core, far, out, &colour) == 1 && colour == 0xfff8f8f8u);
+    size_t other = 0;
+    for (size_t i = 0; i < (size_t)far.width * far.height; i++) other += out[i] != 0xfff8f8f8u;
+    CHECK(other == 0);
+    core[ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT - 1u] = 0xff000000u;
+    out[0] = 0xff102030u;
+    CHECK(oracles_enhanced_compose_void(core, far, out, &colour) == 0 && out[0] == 0xff102030u);
+    CHECK(oracles_enhanced_compose_void(NULL, far, out, NULL) == 0);
+
+    static const OraclesEnhancedHud huds[] = { ORACLES_ENHANCED_HUD_ORIGINAL, ORACLES_ENHANCED_HUD_FLOATING };
+    const OraclesCompatProfile *profile = original_profile(ORACLES_GAME_AGES);
+    const OraclesGuestTables *t = oracles_compat_guest_tables(profile);
+    for (unsigned h = 0; h < sizeof huds / sizeof *huds; h++)
+        for (unsigned level = 0; level < ORACLES_ENHANCED_LEVELS; level++)
+            for (unsigned aspect = 0; aspect < ORACLES_ENHANCED_ASPECTS; aspect++) {
+                rig r;
+                memset(&r, 0, sizeof r);
+                CHECK(rig_start_code(&r, profile, rig_palette_code, sizeof rig_palette_code));
+                OraclesEnhancedView *view = r.guest ? oracles_enhanced_view_start(r.core, r.guest, NULL, 0) : NULL;
+                CHECK(view != NULL);
+                if (!view) { rig_stop(&r); return; }
+                const OraclesEnhancedSize size = oracles_enhanced_view_size((OraclesEnhancedLevel)level, (OraclesEnhancedAspect)aspect);
+                oracles_enhanced_view_set_size(view, size);
+                oracles_enhanced_view_set_hud(view, (int)huds[h]);
+                uint8_t *w0 = oracles_guest_wram_writable(r.guest, 0), *w1 = oracles_guest_wram_writable(r.guest, 1);
+                uint8_t *link = w1 + (ORACLES_OBJECTS_BASE - 0xd000u);
+                #define W0(sym) w0[(sym).addr - 0xc000u]
+                w0[RIG_LCDC - 0xc000u] = 0x80;
+                unsigned boot = 0;
+                while (boot < 600u && oracles_guest_io(r.guest)[0x40] != 0x11u) { oracles_core_run_frame(r.core); boot++; }
+                w0[RIG_LCDC - 0xc000u] = 0x00;
+                W0(t->game_state) = 2; W0(t->cutscene_index) = 1; W0(t->scroll_mode) = 1; W0(t->screen_transition_state) = 2;
+                W0(t->active_group) = 0; W0(t->active_room) = 0x86; W0(t->room_is_large) = 0;
+                w0[t->gfx_regs1.addr + 5u - 0xc000u] = 0x0f;
+                link[ORACLES_OBJ_ENABLED] = 1; link[ORACLES_OBJ_STATE] = 1; link[ORACLES_OBJ_XH] = 80; link[ORACLES_OBJ_YH] = 64;
+                OraclesEnhancedMode mode = ORACLES_ENHANCED_FRAMED;
+                int32_t cam = 0, cam_y = 0;
+                const uint32_t *surface = oracles_enhanced_view_surface(view);
+                oracles_enhanced_view_set_subpixel(view, (int)((level + aspect) & 1u));
+                for (int lcd_on = 1; lcd_on >= 0; lcd_on--) {
+                    w0[RIG_LCDC - 0xc000u] = lcd_on ? 0x00 : 0x80;
+                    frames(&r, view, 40, &mode, &cam, &cam_y);
+                    const uint32_t *image = oracles_core_pixels(r.core);
+                    CHECK(image && oracles_enhanced_compose_void(image, (OraclesEnhancedSize){ 0, 0 }, out, &colour) == 1);
+                    other = 0;
+                    for (size_t i = 0; i < (size_t)size.width * size.height; i++) other += surface[i] != colour;
+                    CHECK(mode == ORACLES_ENHANCED_WORLD && other == 0 && view->void_shown && !view->hotbar_drawn);
+                    const uint32_t *layer = NULL;
+                    int32_t sx, sy, lx, ly, fx, fy;
+                    uint32_t bt, bh, lw, lh;
+                    oracles_enhanced_view_subpixel(view, &sx, &sy, &bt, &bh, &layer, &lx, &ly, &lw, &lh, &fx, &fy);
+                    CHECK(layer == NULL);
+                }
+                oracles_enhanced_view_set_turbo_mark(view, 2u);
+                frames(&r, view, 1, &mode, &cam, &cam_y);
+                int32_t mark[4];
+                CHECK(oracles_enhanced_view_turbo_rect(view, mark) == 1 && mark[2] > 0 && mark[3] > 0);
+                size_t inside = 0;
+                other = 0;
+                for (uint32_t y = 0; y < size.height; y++)
+                    for (uint32_t x = 0; x < size.width; x++) {
+                        const int in_mark = (int32_t)x >= mark[0] && (int32_t)x < mark[0] + mark[2] && (int32_t)y >= mark[1] && (int32_t)y < mark[1] + mark[3];
+                        if (in_mark) inside += surface[(size_t)y * size.width + x] != colour;
+                        else other += surface[(size_t)y * size.width + x] != colour;
+                    }
+                CHECK(inside > 0 && other == 0);
+                oracles_enhanced_view_set_turbo_mark(view, 0u);
+                w0[RIG_LCDC - 0xc000u] = 0x00;
+                static const uint8_t stripe[2] = { 0xff, 0x00 }, blank[2] = { 0x00, 0x00 };
+                oracles_core_write_vram(r.core, 0, stripe, sizeof stripe);
+                frames(&r, view, 3, &mode, &cam, &cam_y);
+                other = 0;
+                for (size_t i = 1; i < (size_t)size.width * size.height; i++) other += surface[i] != surface[0];
+                CHECK(!view->void_shown && other > 0);
+                oracles_core_write_vram(r.core, 0, blank, sizeof blank);
+                frames(&r, view, 3, &mode, &cam, &cam_y);
+                CHECK(view->void_shown);
+                oracles_enhanced_view_toggle(view);
+                frames(&r, view, 1, &mode, &cam, &cam_y);
+                CHECK(mode == ORACLES_ENHANCED_FRAMED && !view->void_shown);
+                #undef W0
+                oracles_enhanced_view_stop(view);
+                rig_stop(&r);
+            }
+}
+
 int main(void)
 {
     world_math();
@@ -2586,6 +2702,7 @@ int main(void)
     maku_tree_wait_held();
     maku_tree_other_arrivals();
     load_band_centred();
+    void_whole_surface();
     dungeon_diagonal_band();
     dungeon_diagonal_band_4_3();
     state_across_viewports();

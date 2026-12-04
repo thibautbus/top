@@ -735,6 +735,7 @@ struct OraclesEnhancedView {
     unsigned hotbar_icons_checked, hotbar_icon_wrong, hotbar_outside_gutters;
     int hotbar_drawn;                /* the frame just composed drew it */
     int hotbar_framed;               /* this frame shows the core's image framed (a menu, a cutscene), a room's load apart */
+    int void_shown;                  /* this frame's game image one colour, the whole surface that colour (oracles_enhanced_compose_void) */
     unsigned hotbar_fade_checked;     /* frames of a fade or a flash its icons were checked against the bar's own */
     OraclesEnhancedBarLayout bar_shown_layout;   /* the status bar's layout last shown (ev_status_bar_shown) */
     /* The status bar drawn full width (hud=full, and laid out): the gutters' colours of the last composition, line by

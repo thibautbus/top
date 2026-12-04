@@ -34,6 +34,15 @@ uint32_t oracles_enhanced_faded_pixel(const uint32_t *colours, uint32_t rgb555, 
 
 static uint32_t faded(const OraclesEnhancedCompose *in, uint32_t rgb555, int fade) { return oracles_enhanced_faded_pixel(in->colours, rgb555, fade); }
 
+int oracles_enhanced_compose_void(const uint32_t *core, OraclesEnhancedSize size, uint32_t *out, uint32_t *colour)
+{
+    if (!core) return 0;
+    for (size_t i = 1; i < (size_t)ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT; i++) if (core[i] != core[0]) return 0;
+    for (size_t i = 0, n = (size_t)size.width * size.height; i < n; i++) out[i] = core[0];
+    if (colour) *colour = core[0];
+    return 1;
+}
+
 uint16_t oracles_enhanced_bar_tile_pixel(const OraclesEnhancedBar *bar, uint8_t tile_number, uint8_t attr, unsigned x, unsigned y, unsigned *index_out)
 {
     const unsigned tile = (bar->lcdc & 0x10u) ? tile_number : 256u + (uint8_t)(tile_number + 128u) - 128u;
