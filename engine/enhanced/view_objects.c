@@ -393,6 +393,29 @@ void ev_keep_left_image(OraclesEnhancedView *v, int32_t camera_x, int32_t camera
     if (ob->in_scroll && v->left_epoch == ob->epoch && v->left_left == ob->window_left && v->left_top == ob->window_top) start_vanish(v, camera_x, camera_y);
 }
 
+/* A pixel of an object kept from the room left, `colour` (RGB555) at world (wx, wy), over what the band shows there with
+ * an opacity of a/256: outside the game's window, where the core draws the live game, and behind the background's
+ * colours where its sprite's attribute `attr` says so and the band knows that background.  Returns whether it was
+ * drawn. */
+static int draw_kept_pixel(OraclesEnhancedView *v, int32_t wx, int32_t wy, uint32_t colour, unsigned a, uint8_t attr, int32_t camera_x, int32_t camera_y)
+{
+    const OraclesEnhancedObservation *ob = &v->observation;
+    const int32_t wl = ob->window_left, wt = ob->window_top;
+    if (wx >= wl && wx < wl + (int32_t)ORACLES_ENHANCED_CORE_WIDTH && wy >= wt && wy < wt + (int32_t)ORACLES_ENHANCED_AREA_HEIGHT) return 0;
+    const int32_t px = wx - camera_x, py = wy - camera_y;
+    if (px < 0 || px >= (int32_t)v->size.width || py < 0 || py >= (int32_t)v->band_height) return 0;
+    if ((attr & 0x80u) && ev_background_hides(v, wx, wy, attr)) return 0;
+    uint32_t *dst = ev_band_pixel(v, (unsigned)px, (unsigned)py);
+    const uint32_t shown = *dst, object = oracles_enhanced_faded_pixel(v->colours, colour, v->fade_effective);
+    uint32_t out = shown & 0xff000000u;
+    for (unsigned shift = 0; shift < 24u; shift += 8u) {
+        const unsigned s = (shown >> shift) & 0xffu, o = (object >> shift) & 0xffu;
+        out |= ((s * (256u - a) + o * a) >> 8) << shift;
+    }
+    *dst = out;
+    return 1;
+}
+
 /* The objects kept from the image of the room left, over whatever the band
  * draws at their room's place (its capture): whole until the scroll ends, then
  * with an opacity falling from one to zero over FADE_FRAMES frames; outside
@@ -406,27 +429,215 @@ void ev_fade_vanishing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_
     const uint32_t age = v->vanish_first ? v->frame - v->vanish_first + 1u : 0u;
     if (age >= FADE_FRAMES) { v->vanish_active = 0; return; }
     const unsigned a = (FADE_FRAMES - age) * 256u / FADE_FRAMES;
-    const int32_t wl = ob->window_left, wt = ob->window_top, wr = wl + (int32_t)ORACLES_ENHANCED_CORE_WIDTH, wb = wt + (int32_t)ORACLES_ENHANCED_AREA_HEIGHT;
     int drew = 0;
     for (unsigned y = 0; y < ORACLES_GHOST_AREA_HEIGHT; y++)
         for (unsigned x = 0; x < ORACLES_GHOST_AREA_WIDTH; x++) {
             const uint32_t colour = v->vanish_area[y * ORACLES_GHOST_AREA_WIDTH + x];
-            if (colour == VANISH_NONE) continue;
-            const int32_t wx = v->vanish_left + (int32_t)x, wy = v->vanish_top + (int32_t)y;
-            if (wx >= wl && wx < wr && wy >= wt && wy < wb) continue;
-            const int32_t px = wx - camera_x, py = wy - camera_y;
-            if (px < 0 || px >= (int32_t)v->size.width || py < 0 || py >= (int32_t)v->band_height) continue;
-            uint32_t *dst = ev_band_pixel(v, (unsigned)px, (unsigned)py);
-            const uint32_t shown = *dst, object = oracles_enhanced_faded_pixel(v->colours, colour, v->fade_effective);
-            uint32_t out = shown & 0xff000000u;
-            for (unsigned shift = 0; shift < 24u; shift += 8u) {
-                const unsigned s = (shown >> shift) & 0xffu, o = (object >> shift) & 0xffu;
-                out |= ((s * (256u - a) + o * a) >> 8) << shift;
-            }
-            *dst = out;
-            drew = 1;
+            if (colour != VANISH_NONE) drew |= draw_kept_pixel(v, v->vanish_left + (int32_t)x, v->vanish_top + (int32_t)y, colour, a, 0, camera_x, camera_y);
         }
     if (drew && age) v->fade_out_frames++;
+}
+
+/* ---- the objects of a large room a scroll leaves ---------------------------------------- */
+
+/* One sprite of the object `n` kept in layer `l`, at (x, y) in the room (the game's screen with its camera at the
+ * room's corner). */
+static void keep_exit_sprite(exit_layer *l, unsigned n, int x, int y, uint8_t tile, uint8_t attr)
+{
+    if (l->sprite_count >= LARGE_OBJECT_SPRITES) return;
+    l->sprites[l->sprite_count++] = (exit_sprite){ (int16_t)(x + (int)EXIT_MARGIN), (int16_t)(y - (int)ORACLES_ENHANCED_HUD_HEIGHT + (int)EXIT_MARGIN), tile, attr, (uint8_t)n };
+}
+
+/* The pixels of the sprites kept, the last kept on top, with the tiles and palettes the game has now: those it draws
+ * its own part of them with in its window through the scroll. */
+static void render_exit_layer(OraclesEnhancedView *v, exit_layer *l)
+{
+    const uint8_t *palettes = oracles_guest_obj_palettes(v->guest);
+    const uint8_t *banks[2] = { oracles_guest_vram(v->guest, 0), oracles_guest_vram(v->guest, 1) };
+    if (!palettes || !banks[0] || !banks[1]) return;
+    for (unsigned i = 0; i < EXIT_W * EXIT_H; i++) l->area[i] = VANISH_NONE;
+    for (unsigned i = 0; i < l->sprite_count; i++) {
+        const exit_sprite *s = &l->sprites[i];
+        const uint8_t *bank = banks[(s->attr >> 3) & 1u], *palette = palettes + (s->attr & 0x07u) * 8u;
+        for (unsigned row = 0; row < l->height; row++) {
+            const int ry = s->y + (int)row;
+            const unsigned line = (s->attr & 0x40u) ? l->height - 1u - row : row;
+            const unsigned t = l->height == 16u ? ((s->tile & 0xfeu) + (line >> 3)) : s->tile;
+            const uint8_t lo = bank[t * 16u + (line & 7u) * 2u], hi = bank[t * 16u + (line & 7u) * 2u + 1u];
+            for (unsigned col = 0; col < 8u; col++) {
+                const int rx = s->x + (int)col;
+                const unsigned bit = (s->attr & 0x20u) ? col : 7u - col;
+                const unsigned colour = ((lo >> bit) & 1u) | (((hi >> bit) & 1u) << 1);
+                if (!colour || rx < 0 || rx >= (int)EXIT_W || ry < 0 || ry >= (int)EXIT_H) continue;
+                l->area[(unsigned)ry * EXIT_W + (unsigned)rx] = (uint32_t)(palette[colour * 2u] | (palette[colour * 2u + 1u] << 8)) & 0x7fffu;
+                l->owner[(unsigned)ry * EXIT_W + (unsigned)rx] = (uint8_t)(s->object | (s->attr & 0x80u));
+            }
+        }
+    }
+}
+
+/* The sprites of the objects kept from the drawing `f` of a large room: its
+ * sprites as drawn, placed by the window, or with `frozen` each object's built
+ * again from its fields as the game draws it in a scroll (its place, pose and
+ * shadow, no grass nor puddle); in the drawing's order (the first on top). */
+static void keep_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const large_object_frame *f, int frozen)
+{
+    l->sprite_count = 0;
+    uint8_t posed[ORACLES_OBJECT_RECORDS] = { 0 };
+    const OraclesGuestTables *t = oracles_guest_tables(v->guest);
+    const int camera_x = oracles_guest_read8(v->guest, t->camera_x), camera_y = oracles_guest_read8(v->guest, t->camera_y);   /* the builder's */
+    /* The drawing on screen placed by the window, as the overlay drew it beyond the window in play: nothing moves as the
+     * scroll starts.  The game's own drawing of the scroll stands in the room's place, as the builder places it. */
+    const int window_x = (int)(v->observation.window_left - v->observation.world.origin_x), window_y = (int)(v->observation.window_top - v->observation.world.origin_y);
+    for (int i = (int)f->count - 1; i >= 0; i--) {
+        const uint8_t key = f->object_of[i];
+        const unsigned kind = key >> 4u;
+        if (key == 0xffu || kind < ORACLES_OBJECT_KIND_INTERACTION || kind > ORACLES_OBJECT_KIND_PART) continue;
+        const uint8_t *object = oracles_guest_object(v->guest, key & 0x0fu, kind);
+        if (!object || (object[ORACLES_OBJ_ENABLED] & 3u) != 2u) continue;
+        if (kind == ORACLES_OBJECT_KIND_INTERACTION && object[ORACLES_OBJ_ID] == INTERAC_ERA_OR_SEASON_INFO) continue;
+        unsigned n = 0;
+        while (n < l->count && l->keys[n] != key) n++;
+        if (n == l->count) {
+            l->keys[n] = key;
+            l->record_of[n] = 0xffu;
+            for (unsigned k = 0; k < l->record_count; k++)
+                if (l->records[k].kind == kind && l->records[k].slot == (key & 0x0fu)) l->record_of[n] = (uint8_t)k;
+            l->count++;
+        }
+        const OraclesObjectSprite *s = &f->sprites[i];
+        if (!frozen) { keep_exit_sprite(l, n, window_x + s->x, window_y + s->y, s->tile, s->attr); continue; }
+        if (posed[n]) continue;
+        posed[n] = 1;
+        /* Built where the camera stands, placed back by it.  The game hides those its screen has left: one hidden
+         * so, all of it past the game's screen, is built from its pose alone, without the shadow only the visible
+         * queue; one hidden otherwise (a flicker) is not kept, as the game shows it no more. */
+        OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+        int count = oracles_object_sprites_build(v->guest, object, v->rom, v->rom_size, built, ORACLES_OBJECT_SPRITES_MAX);
+        if (count == 0) {
+            const OraclesObjectPlace place = { object[ORACLES_OBJ_YH], object[ORACLES_OBJ_XH], object[ORACLES_OBJ_ZH], (uint8_t)camera_y, (uint8_t)camera_x,
+                                               object[ORACLES_OBJ_OAM_FLAGS], object[ORACLES_OBJ_OAM_TILE_INDEX_BASE] };
+            const uint16_t block = (uint16_t)(object[ORACLES_OBJ_OAM_DATA_ADDRESS] | object[ORACLES_OBJ_OAM_DATA_ADDRESS + 1] << 8);
+            count = oracles_object_sprites_pose(t, v->rom, v->rom_size, &place, block, built, ORACLES_OBJECT_SPRITES_MAX);
+            for (int k = 0; k < count; k++)
+                if (built[k].in_window) count = 0;
+        }
+        for (int k = count - 1; k >= 0; k--) keep_exit_sprite(l, n, camera_x + built[k].x, camera_y + built[k].y, built[k].tile, built[k].attr);
+    }
+}
+
+/* A large room has no image of its own (design, 6.2.2): its capture is the
+ * render of its terrain alone, drawn whole beyond the window through the
+ * scroll, and the objects beyond the window are drawn in play from the game's
+ * drawing (ev_overlay_large_objects), which the scroll stops.  Each object the
+ * scroll freezes (mode 2, Link, the companion, the items, the objects that
+ * persist and the area's blurb aside) is kept from the drawing on screen as it
+ * starts, beyond the window too.  The scroll's first frame updated the objects
+ * once more: once the game puts its own drawing of the scroll on screen, they
+ * are built again as it froze them.  Through the scroll their pixels follow
+ * the tiles and palettes the game draws them with in its window; then they
+ * hold.  The objects kept from the scroll before, still shown, fade out. */
+void ev_keep_large_exit(OraclesEnhancedView *v)
+{
+    const OraclesEnhancedObservation *ob = &v->observation;
+    exit_layer *l = &v->exits[0];
+    if (!ob->in_transition) {
+        v->exit_kept = 0;
+        /* Their records as play last had them: the room entered numbers its own once loaded. */
+        if (ob->large_grid && ob->playing && v->live_objects) {
+            v->large_record_count = oracles_objects_snapshot(v->live_objects, v->large_records, ORACLES_OBJECT_RECORDS);
+            v->large_record_group = v->observer.ref_group;
+            v->large_record_room = v->observer.ref_room;
+        }
+        return;
+    }
+    const uint8_t *io = oracles_guest_io(v->guest), *oam = oracles_guest_oam(v->guest);
+    if (!io || !oam || !v->rom || !ob->in_scroll || !ob->large_grid) return;
+    if (v->exit_kept) {
+        if (!l->active || ob->epoch != l->epoch) return;
+        if (!l->frozen && memcmp(oam, l->drawing.oam, sizeof l->drawing.oam) != 0) {
+            keep_exit_sprites(v, l, &l->drawing, 1);
+            l->frozen = 1;
+        }
+        render_exit_layer(v, l);
+        return;
+    }
+    v->exit_kept = 1;
+    if (l->active) {
+        if (!l->fade_from) l->fade_from = v->frame;
+        if (!l->first) l->first = v->frame;
+        v->exits[1] = *l;
+    }
+    l->active = 0;
+    const uint8_t group = v->observer.ref_group, room = v->observer.ref_room;
+    const large_object_frame *f = ev_large_drawing_shown(v, group, room);
+    if (!f) return;
+    l->drawing = *f;
+    l->height = (io[IO_LCDC] & 0x04u) ? 16u : 8u;
+    const int records = v->large_record_group == group && v->large_record_room == room;
+    l->record_count = records ? v->large_record_count : 0u;
+    memcpy(l->records, v->large_records, l->record_count * sizeof l->records[0]);
+    l->count = 0;
+    keep_exit_sprites(v, l, f, 0);
+    render_exit_layer(v, l);
+    l->active = l->count != 0;
+    l->frozen = 0;
+    l->first = 0;
+    l->fade_from = 0;
+    l->group = group;
+    l->room = room;
+    l->left = ob->world.origin_x - (int32_t)EXIT_MARGIN;
+    l->top = ob->world.origin_y - (int32_t)EXIT_MARGIN;
+    l->epoch = ob->epoch;
+}
+
+/* The objects kept from a large room a scroll left, at their place in the
+ * world beyond the game's window (the core draws them inside, as the game
+ * scrolls them): whole until the scroll ends, and then as long as the room is
+ * drawn from its terrain alone, as the image of a small room shows them.  From
+ * the first frame the room's entry stands there, those it shows where the game
+ * last drew them are left to it and the others fade out over FADE_FRAMES
+ * frames, as a small room's do; so do they all from the first frame nothing
+ * shows the room, or the next scroll's start.  Dropped with Link back in the
+ * room, as the room goes dark at the scroll's end (the rooms Link is not in
+ * kept dark), and past the scroll's end with the neighbours' objects off. */
+static void draw_exit_layer(OraclesEnhancedView *v, exit_layer *l, int32_t camera_x, int32_t camera_y)
+{
+    if (!l->active) return;
+    const OraclesEnhancedObservation *ob = &v->observation;
+    const int back = !ob->in_transition && v->observer.ref_group == l->group && v->observer.ref_room == l->room;
+    if (ob->epoch != l->epoch || v->observer.ref_group != l->group || back) { l->active = 0; return; }
+    if (!l->first && !ob->in_scroll) l->first = v->frame;
+    if (l->first && (!v->neighbour_objects || ev_room_hidden(v, l->group, l->room))) { l->active = 0; return; }
+    if (l->first && !l->fade_from && (l->entry_drawn || !l->terrain_drawn)) l->fade_from = v->frame;
+    unsigned alpha[ORACLES_OBJECT_RECORDS];
+    if (!l->fade_from) {
+        for (unsigned n = 0; n < l->count; n++) alpha[n] = 256u;
+    } else {
+        const uint32_t age = v->frame - l->fade_from + 1u;
+        if (age >= FADE_FRAMES) { l->active = 0; return; }
+        const entry *e = l->entry_drawn ? ev_find_entry(v, l->group, l->room) : NULL;
+        if (e && !ev_entry_drawable(v, e)) e = NULL;
+        for (unsigned n = 0; n < l->count; n++) {
+            const OraclesObjectRecord *r = l->record_of[n] != 0xffu ? &l->records[l->record_of[n]] : NULL;
+            const OraclesObjectRecord *c = r ? paired_shown(v, e, r, l->records, l->record_count) : NULL;
+            alpha[n] = c && c->drawn_yh == r->yh && c->drawn_xh == r->xh ? 0u : (FADE_FRAMES - age) * 256u / FADE_FRAMES;
+        }
+    }
+    for (unsigned y = 0; y < EXIT_H; y++)
+        for (unsigned x = 0; x < EXIT_W; x++) {
+            const uint32_t colour = l->area[y * EXIT_W + x];
+            if (colour == VANISH_NONE) continue;
+            const uint8_t owner = l->owner[y * EXIT_W + x];
+            if (alpha[owner & 0x7fu])
+                draw_kept_pixel(v, l->left + (int32_t)x, l->top + (int32_t)y, colour, alpha[owner & 0x7fu], owner & 0x80u, camera_x, camera_y);
+        }
+}
+
+void ev_draw_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y)
+{
+    draw_exit_layer(v, &v->exits[1], camera_x, camera_y);
+    draw_exit_layer(v, &v->exits[0], camera_x, camera_y);
 }
 
 void oracles_enhanced_view_fade_out_counts(const OraclesEnhancedView *v, unsigned *frames, unsigned *objects)

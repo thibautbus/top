@@ -104,10 +104,6 @@ static unsigned rebuild_link_column(OraclesEnhancedView *v, edge_sprite *entries
 
 enum { ROWS_BELOW_BAR, ROWS_ALL, ROWS_UNDER_BAR };
 
-/* Whether what the band shows at world pixel (x, y) hides a sprite's pixel of attribute `attr` there, as the LCD
- * would: the core's window from the live VRAM (window_background), elsewhere the source the composition drew on top,
- * from its own map (a bridge's edge, an arch at a room's border).  A source without a map (a room kept dark, a large
- * room's older capture) hides nothing. */
 /* Whether source `b`'s background at its pixel (bx, by) hides a sprite's pixel of attribute `attr`. */
 static int source_hides(const band_background *b, int32_t bx, int32_t by, uint8_t attr)
 {
@@ -120,7 +116,11 @@ static int source_hides(const band_background *b, int32_t bx, int32_t by, uint8_
     return oracles_ppu_hides_object(r.lcdc, oracles_ppu_background_at(&b->maps, &r, (unsigned)bx, ly), attr);
 }
 
-static int background_hides(const OraclesEnhancedView *v, int32_t x, int32_t y, uint8_t attr)
+/* Whether what the band shows at world pixel (x, y) hides a sprite's pixel of attribute `attr` there, as the LCD
+ * would: the core's window from the live VRAM (window_background), elsewhere the source the composition drew on top,
+ * from its own map (a bridge's edge, an arch at a room's border).  A source without a map (a room kept dark, a large
+ * room's older capture) hides nothing. */
+int ev_background_hides(const OraclesEnhancedView *v, int32_t x, int32_t y, uint8_t attr)
 {
     const band_background *w = &v->window_background;
     if (x >= w->left && x < w->left + (int32_t)w->width && y >= w->top && y < w->top + (int32_t)w->height) return source_hides(w, x - w->left, y - w->top, attr);
@@ -166,7 +166,7 @@ static void draw_sprite_outside(OraclesEnhancedView *v, int sx, int sy, uint8_t 
             const int32_t py = ob->window_top + gy - camera_y;
             const int32_t px = ob->window_left + gx - camera_x;
             if (px < 0 || px >= (int32_t)v->size.width || py < 0 || py >= (int32_t)v->band_height) continue;
-            if (background_hides(v, ob->window_left + gx, ob->window_top + gy, attr)) { v->sprite_hidden_pixels++; continue; }
+            if (ev_background_hides(v, ob->window_left + gx, ob->window_top + gy, attr)) { v->sprite_hidden_pixels++; continue; }
             const uint16_t rgb = (uint16_t)(palette[colour * 2u] | (palette[colour * 2u + 1u] << 8));
             uint32_t *pixel = ev_band_pixel(v, (unsigned)px, (unsigned)py);
             if (made) ev_subpixel_made(v, px, py, *pixel, v->colours[rgb & 0x7fffu]);   /* his, which the OAM does not hold */
@@ -658,8 +658,14 @@ void ev_large_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *eve
     for (unsigned i = 0; i < f->count; i++) if (f->sprites[i].written) f->entries |= 1ull << f->sprites[i].oam_index;
     const uint8_t group = oracles_guest_read8(v->guest, t->active_group), room = oracles_guest_read8(v->guest, t->active_room);
     memset(f->object_of, 0xff, sizeof f->object_of);
-    for (int k = 0; k < drawn; k++)
+    f->place_count = 0;
+    for (int k = 0; k < drawn; k++) {
         for (unsigned i = objects[k].first; i < (unsigned)objects[k].first + objects[k].count && i < f->count; i++) f->object_of[i] = (uint8_t)(objects[k].kind << 4 | (objects[k].slot & 0x0fu));
+        const uint8_t *object = oracles_guest_object(v->guest, objects[k].slot, objects[k].kind);
+        if (!object || f->place_count >= sizeof f->place_key) continue;
+        f->place_key[f->place_count] = (uint8_t)(objects[k].kind << 4 | (objects[k].slot & 0x0fu));
+        ev_object_place(object, f->place[f->place_count++]);
+    }
     f->group = group;
     f->room = room;
     /* The objects the entry drew past the ghost's window, met in the game's drawing of the room. */
@@ -671,6 +677,19 @@ void ev_large_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *eve
     f->camera_y = (int16_t)oracles_guest_read16(v->guest, t->camera_y);
     f->kept_at = v->frame;
     memcpy(f->oam, oam, sizeof f->oam);
+}
+
+/* The drawing kept of the room `group`:`room` whose wOam is the OAM on screen: NULL when none is.  A drawing of another
+ * room is not this one's, whatever its OAM. */
+const large_object_frame *ev_large_drawing_shown(OraclesEnhancedView *v, uint8_t group, uint8_t room)
+{
+    const uint8_t *oam = oracles_guest_oam(v->guest);
+    for (unsigned k = 0; k < LARGE_OBJECT_FRAMES && oam; k++) {
+        const unsigned at = (v->large_objects_head + LARGE_OBJECT_FRAMES - 1u - k) % LARGE_OBJECT_FRAMES;
+        const large_object_frame *g = &v->large_objects[at];
+        if (g->valid && g->group == group && g->room == room && memcmp(g->oam, oam, 160u) == 0) return g;
+    }
+    return NULL;
 }
 
 /* Where the entry shown on this frame drew sprite `i` of the game's drawing
@@ -823,7 +842,7 @@ static void check_scroll_people(OraclesEnhancedView *v, const large_object_frame
                 /* The entry draws inside its room alone: a person standing over the room's edge is cut there. */
                 const int32_t rx = ob->window_left + gx - ob->world.origin_x, ry = ob->window_top + gy - ob->world.origin_y;
                 if (by_entry && (rx < 0 || rx >= (int32_t)LARGE_ROOM_W || ry < 0 || ry >= (int32_t)LARGE_ROOM_H)) continue;
-                if (background_hides(v, ob->window_left + gx, ob->window_top + gy, s->attr)) continue;
+                if (ev_background_hides(v, ob->window_left + gx, ob->window_top + gy, s->attr)) continue;
                 if (by_entry) {   /* hidden as the entry's render hides it, by its own map */
                     const entry *e = v->large_entry_drawn;
                     const OraclesPpuMaps maps = { { e->tiles, e->tiles + ORACLES_GHOST_TILE_BYTES }, e->bg_map, e->bg_map + 0x800u };
@@ -961,13 +980,7 @@ void ev_overlay_large_objects(OraclesEnhancedView *v, int32_t camera_x, int32_t 
     }
     if (!ob->large || ob->in_scroll || !oam || !io || !(io[IO_LCDC] & 0x02u) || !v->rom || v->large_room_bare) return;   /* no floor to stand them on */
     const unsigned height = (io[IO_LCDC] & 0x04u) ? 16u : 8u;
-    const large_object_frame *f = NULL;
-    for (unsigned k = 0; k < LARGE_OBJECT_FRAMES && !f; k++) {
-        const unsigned at = (v->large_objects_head + LARGE_OBJECT_FRAMES - 1u - k) % LARGE_OBJECT_FRAMES;
-        const large_object_frame *g = &v->large_objects[at];
-        /* A drawing of another room is not this one's, whatever its OAM. */
-        if (g->valid && g->group == ob->group && g->room == ob->room && memcmp(g->oam, oam, 160u) == 0) f = g;
-    }
+    const large_object_frame *f = ev_large_drawing_shown(v, ob->group, ob->room);
     /* The entry shown at the scroll's end, against the game's drawing of the room: the one on screen, or the one it
      * has just made. */
     const large_object_frame *latest = &v->large_objects[(v->large_objects_head + LARGE_OBJECT_FRAMES - 1u) % LARGE_OBJECT_FRAMES];
@@ -1000,6 +1013,7 @@ void ev_overlay_large_objects(OraclesEnhancedView *v, int32_t camera_x, int32_t 
     }
     v->large_after_scroll = 0;
     v->large_objects_entries = f->entries;
+    if (v->pose_verify) ev_note_large_beyond(v, f, height);
     for (int i = (int)f->count - 1; i >= 0; i--) {
         const OraclesObjectSprite *s = &f->sprites[i];
         draw_sprite_outside(v, s->x, s->y - (int)ORACLES_ENHANCED_HUD_HEIGHT, s->tile, s->attr, height, ROWS_ALL, camera_x, camera_y, 0);

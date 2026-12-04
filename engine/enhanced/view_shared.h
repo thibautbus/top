@@ -95,6 +95,14 @@ void ev_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_fade_appearing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
 void ev_keep_left_image(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
 void ev_fade_vanishing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* The objects of a large room a scroll leaves: kept as it starts, drawn beyond the window, and the harness's check of them. */
+void ev_keep_large_exit(OraclesEnhancedView *v);
+void ev_draw_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+void ev_check_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* With the harness's check, at each drawing of the large room's people by the overlay in play: those it drew. */
+void ev_note_large_beyond(OraclesEnhancedView *v, const large_object_frame *f, unsigned height);
+/* The place and look of a live object (yh, xh, zh, its block's address, its flags), by which an object is the same. */
+void ev_object_place(const uint8_t *object, uint8_t place[6]);
 int ev_source_is_scroll_source(const OraclesEnhancedView *v);
 void ev_track_animated_tiles(OraclesEnhancedView *v);
 /* Every frame the game animates: each cached neighbour's own animation, one step. */
@@ -185,8 +193,11 @@ void ev_render_large_room(OraclesEnhancedView *v);
  * entry is rendered), hides at its pixel (rx, ry) a sprite's pixel of attribute `attr`. */
 int ev_large_entry_hides(const entry *e, const OraclesPpuMaps *maps, uint8_t lcdc, uint8_t terrain_lcdc, unsigned rx, unsigned ry, uint8_t attr);
 void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* Whether what the band shows at world pixel (x, y) hides a sprite's pixel of attribute `attr` there, as the LCD would. */
+int ev_background_hides(const OraclesEnhancedView *v, int32_t x, int32_t y, uint8_t attr);
 void ev_large_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_overlay_large_objects(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+const large_object_frame *ev_large_drawing_shown(OraclesEnhancedView *v, uint8_t group, uint8_t room);
 void ev_blurb_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_find_area_blurb(OraclesEnhancedView *v);
 void ev_overlay_area_blurb(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);

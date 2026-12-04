@@ -79,6 +79,9 @@
 #define TILE_DATA_BYTES 0x1800u      /* $8000-$97ff of a VRAM bank: the tiles */
 #define MAP_OFFSET 0x1800u           /* $9800-$9fff: the maps */
 #define ANIMATION_STEPS_MAX 4u      /* the game's animation steps taken at once by the neighbours: more is a load, not play */
+#define EXIT_MARGIN 16u              /* the pixels of a large room's objects kept past its edges, as the game draws a sprite across one */
+#define EXIT_W (LARGE_ROOM_W + 2u * EXIT_MARGIN)
+#define EXIT_H (LARGE_ROOM_H + 2u * EXIT_MARGIN)
 #define LARGE_OBJECT_FRAMES 3u      /* drawings kept: the OAM on screen lags wOam by a frame or two */
 #define LARGE_OBJECT_SPRITES 256u   /* sprites of the objects of one drawing: 64 objects queued at most, of a few sprites each */
 #define SCROLL_PACE_MAX 1000u       /* the paces a scroll's streams ran at, in percent of the game's, counted up to this */
@@ -260,9 +263,54 @@ typedef struct large_object_frame {
     uint8_t group, room;             /* the room it was drawn in */
     int16_t camera_x, camera_y;      /* the game's camera the objects were placed by */
     uint8_t object_of[LARGE_OBJECT_SPRITES];   /* each sprite's object, kind << 4 | slot, 0xff for a shadow (none named) */
+    uint8_t place_key[64], place[64][6];   /* each object drawn (kind << 4 | slot), and its yh, xh, zh, block's address and flags then */
+    unsigned place_count;
     uint32_t kept_at;                /* the view's frame count when kept: the composition after it shows its wOam next */
     int valid;
 } large_object_frame;
+
+/* An object of a large room a scroll leaves, as the game last drew it in its window: its sprites at their place in
+ * the world, with the tiles and the palette they were drawn with. */
+#define EXIT_SEEN_SPRITES 16u
+typedef struct exit_seen_sprite {
+    int32_t x, y;
+    uint8_t tile, attr, height;
+    uint8_t data[32];
+    uint8_t palette[8];
+} exit_seen_sprite;
+typedef struct exit_seen_object {
+    uint8_t key;                     /* kind << 4 | slot */
+    uint8_t judged, moved;
+    unsigned count;                  /* sprites, by their rank among the object's entries */
+    uint16_t valid;                  /* those seen on the LCD at least once */
+    uint8_t place[6];                /* for one seen past the window: yh, xh, zh, its block's address, its flags, then */
+    exit_seen_sprite sprites[EXIT_SEEN_SPRITES];
+} exit_seen_object;
+
+/* The objects of a large room a scroll left, kept: their sprites in the room
+ * (the game's screen with its camera at the room's corner, the margin added),
+ * drawn again each frame of the scroll with the tiles and palettes the game
+ * shows them with, then held. */
+typedef struct exit_sprite { int16_t x, y; uint8_t tile, attr, object; } exit_sprite;
+typedef struct exit_layer {
+    uint32_t area[EXIT_W * EXIT_H];  /* their pixels at the room's place, its margin around, RGB555, VANISH_NONE elsewhere */
+    uint8_t owner[EXIT_W * EXIT_H];  /* the object of each, an index into keys; bit 7: behind the background's colours */
+    exit_sprite sprites[LARGE_OBJECT_SPRITES];
+    unsigned sprite_count, height;
+    uint8_t keys[ORACLES_OBJECT_RECORDS];        /* kind << 4 | slot */
+    uint8_t record_of[ORACLES_OBJECT_RECORDS];   /* each one's record in records, 0xff when none */
+    OraclesObjectRecord records[ORACLES_OBJECT_RECORDS];   /* the room's objects at the last frame of play */
+    unsigned count, record_count;
+    int active;
+    int frozen;                      /* taken again as the scroll froze them, the game's drawing of it on screen */
+    int entry_drawn, terrain_drawn;  /* the composition under way drew the room's entry, its terrain alone */
+    large_object_frame drawing;      /* the drawing they were kept from */
+    uint32_t first;                  /* the view's frame of the first composition out of the scroll; 0: the scroll goes on */
+    uint32_t fade_from;              /* the frame their fade out started; 0: none */
+    uint8_t group, room;
+    int32_t left, top;               /* the world place of area's top left, the margin's */
+    uint64_t epoch;
+} exit_layer;
 
 /* A drawing of the game (the return of drawAllSprites, objects drawn): the
  * wOam it wrote, and the area blurb among its objects, its place and state
@@ -401,6 +449,30 @@ struct OraclesEnhancedView {
     int32_t vanish_left, vanish_top;
     uint64_t vanish_epoch;
     unsigned fade_out_frames, faded_out_objects;   /* frames that drew a fade out, objects that started one */
+    /* A large room has no image (its capture is its terrain): the objects a
+     * scroll out of it freezes are kept (view_objects.c); the room before it
+     * fading out while the next scroll's is kept. */
+    exit_layer exits[2];             /* the last scroll's, the one before */
+    int exit_kept;                   /* kept for the scroll under way */
+    OraclesObjectRecord large_records[ORACLES_OBJECT_RECORDS];   /* the live objects at the last frame of play in a large room */
+    unsigned large_record_count;
+    uint8_t large_record_group, large_record_room;
+    /* With the harness's check: the people of a large room a scroll leaves, as
+     * the game last drew them in its window, and as the band showed those past
+     * it at the last frame of play (ev_overlay_large_objects). */
+    exit_seen_object exit_seen[ORACLES_OBJECT_RECORDS];
+    unsigned exit_seen_count;
+    exit_seen_object exit_beyond[ORACLES_OBJECT_RECORDS], exit_beyond_next[ORACLES_OBJECT_RECORDS];
+    unsigned exit_beyond_count, exit_beyond_next_count;
+    uint32_t exit_beyond_next_at;    /* the frame the overlay drew those of exit_beyond_next */
+    uint8_t exit_beyond_next_oam[160], exit_beyond_oam[160];   /* the OAM of the drawing it drew them from */
+    int32_t exit_beyond_next_dx, exit_beyond_next_dy, exit_beyond_dx, exit_beyond_dy;   /* the room's place of them less the window's */
+    int exit_beyond_shifted;         /* the game's own drawing of the scroll on screen: they stand in the room's place */
+    int exit_seen_scroll;            /* the scroll they were seen in goes on; -1: a state loaded during it, not judged */
+    unsigned large_exit_people;      /* objects judged beyond the window in the band during such a scroll */
+    unsigned large_exit_beyond;      /* of them, those already beyond the window as it started */
+    unsigned large_exit_moved;       /* and of those, the ones the scroll's first frame moved, not judged */
+    unsigned large_exit_missing;     /* frames one of them lacked there (found at fewer than nine tenths of its pixels) */
     int was_in_transition;
     /* The room a scrolling transition started in, and the direction it
      * scrolled: what the arrival teaches about a room the game may route. */

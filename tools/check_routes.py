@@ -123,6 +123,9 @@ ALWAYS = {
                  # the scroll
                  "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
                  "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0",
+                 # and the people of a large room a scroll leaves, beyond the game's window to the scroll's end where the
+                 # game last drew them
+                 "enhanced.large_exit_missing=0",
                  # the rooms a dungeon's room opens onto, those of its own floor, a fall's or a staircase's fade included
                  "enhanced.dungeon_neighbours_off_floor=0",
                  # the curtain of a warp over the band in the colour the game's window shows in the columns it has not drawn,
@@ -135,7 +138,8 @@ ALWAYS = {
                           "enhanced.transitions_other_room=0",   # never a room drawn that way other than the one entered
                           "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                           "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
-                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.dungeon_neighbours_off_floor=0",
+                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.large_exit_missing=0",
+                          "enhanced.dungeon_neighbours_off_floor=0",
                           "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
 }
 # The band must fill at least once: the black is counted from its first full frame, and a route whose band never fills
@@ -785,7 +789,7 @@ def main() -> int:
         figures = " ".join(f"{k.split('.', 1)[1]}={v[k]}" for k in (
             "render.verdict", "ghost.equal", "ghost.different", "ghost.reads_outside_key", "enhanced.camera_jumps", "enhanced.camera_jumps_y", "enhanced.link_jumps",
             "enhanced.transitions", "enhanced.transitions_black", "enhanced.ghost_failed", "enhanced.uncovered_frames", "transitions.taken",
-            "cores.rooms_same", "cores.parted") if k in v)
+            "enhanced.large_exit_moved", "cores.rooms_same", "cores.parted") if k in v)
         if res["violations"]:
             failed += 1
             # A run hash that moved is told apart from a rule that broke: one hides the other otherwise.
