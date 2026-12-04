@@ -32,6 +32,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--screen-margin off\|auto\|small\|large` | the band of the screen the game, the touch controls and the launcher's pages keep to, for this run, never written: Display's Screen margin shows it, grayed, and does not change it; `screen_margin=` in the settings (below) |
 | `--flashes original\|soft` | the game's flashes as it draws them, or softened ([soft flashes](#soft-flashes)), in Faithful and Enhanced; `flashes=` in the settings |
 | `--core sameboy\|mgba` | the core the game runs on: SameBoy, Accurate, the reference, or mGBA, Fast, lighter, for small devices; `core=` in the settings; a savestate loads only on the core it was taken on |
+| `--sound clean\|console` | Accurate (SameBoy): the sound without the pops the console makes when a game turns a sound off and on between two notes (`clean`), or with them, as the Game Boy Color plays (`console`), for this run; `sound=` in the settings, `clean` without it. Fast (mGBA) has no such pops either way |
 | `--continuous-transitions` | Link keeps walking through the scrolling transitions (implies `--enhanced`) |
 | `--continuous-swim` | the same, and Link keeps swimming through them too (implies `--continuous-transitions`); the home screen's choice turns it on |
 | `--continuous-diagonal` | the same, and a diagonal held carries Link across the transitions' axis too (implies `--continuous-transitions`); the home screen's choice turns it on |
@@ -69,7 +70,7 @@ With `--cheats`, which holds for the run, the page shows the cheats it gives, gr
 
 ## settings.txt
 
-The player's settings are `settings.txt` in the user's settings directory (on Linux `~/.local/share/the-oracles-project/`, on macOS `~/Library/Application Support/the-oracles-project/`, on Windows `%APPDATA%\the-oracles-project\`; in the portable mode, `user-data` beside the executable, [Portable mode](#portable-mode); `ORACLES_SETTINGS_DIR` names another, before either), written with all its values at the first launch so that it can be edited, but for `core=`, `subpixel_camera=`, `quality_hint=`, `link_phase=` and `hud_panel=`, which appear once set ([Every key](#every-key)):
+The player's settings are `settings.txt` in the user's settings directory (on Linux `~/.local/share/the-oracles-project/`, on macOS `~/Library/Application Support/the-oracles-project/`, on Windows `%APPDATA%\the-oracles-project\`; in the portable mode, `user-data` beside the executable, [Portable mode](#portable-mode); `ORACLES_SETTINGS_DIR` names another, before either), written with all its values at the first launch so that it can be edited, but for `core=`, `sound=`, `subpixel_camera=`, `quality_hint=`, `link_phase=` and `hud_panel=`, which appear once set ([Every key](#every-key)):
 
 ```
 colour_correction=1
@@ -105,6 +106,7 @@ advance_shop_combined=off
 profile=enhanced
 view=far
 core=sameboy
+sound=console
 menus=view
 hud=full
 aspect=auto
@@ -282,6 +284,7 @@ A key's name and its value may have spaces around them and capitals, as in `upda
 - `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` (`off` or `on`) are each game's Advance Shop, its Cartridge's row ([below](#the-advance-shop)), Oracles Combined's its own; a value the launcher does not know is `off`.
 - `cheats_ages=`, `cheats_seasons=`, `cheats_kinomi=`, `cheats_moonrise=` and `cheats_temple=` are each game's Cheats page, the cheats it starts with from the home screen (below), a fan game's its own and not its Oracle's, a list of their names; a cheat the launcher does not know (a later version's) is dropped, with a line on the standard error, the others kept.
 - `core=sameboy` or `core=mgba` appears once the player chooses a core in Display's Advanced rows: without it, the application's default plays (Accurate on the desktops, Fast on Android), so that an update that changes the default reaches a player who never chose. A game's save (`.sav`, the cartridge's RAM) is the same file on both cores: a game saved on one opens on the other; a savestate does not.
+- `sound=` (`clean` or `console`) is the sound on Accurate (SameBoy), `--sound` overriding it for a run without changing it. `clean` mixes it without the pops the console makes when a game turns a sound off and on between two notes, such as the three notes at the end of a text: the square and noise channels mixed as on the Game Boy Advance, a square or noise channel stopped or turned off silent, the wave channel silent once its sound turned off has faded as the console's does, the wave channel otherwise as the console plays it. `console` keeps them, as the Game Boy Color plays. The game, its saves and its savestates are the same either way. Without the line, which no page of the launcher writes yet, `clean` plays, so that another default can reach a player who never chose: write it while the launcher is closed. Fast (mGBA) has no such pops, and the key changes nothing there.
 
 `update_check=` is the update check, `on` by default: when the home screen opens, the launcher asks GitHub once, in the background and never waiting for it, for the latest release of the port, and compares its version with its own.
 

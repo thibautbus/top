@@ -12,7 +12,7 @@ The Oracles Project is under the MIT license. The launcher builds in, or ships b
 
 | What | License | File |
 | --- | --- | --- |
-| [SameBoy](https://sameboy.github.io/), by Lior Halphon and the SameBoy contributors: the Accurate core, and the free boot ROMs both cores start from | Expat (MIT) | [`third_party/sameboy/LICENSE`](../third_party/sameboy/LICENSE) |
+| [SameBoy](https://sameboy.github.io/), by Lior Halphon and the SameBoy contributors: the Accurate core, with one change, [`clean-sound.patch`](../third_party/sameboy/clean-sound.patch), and the free boot ROMs both cores start from | Expat (MIT) | [`third_party/sameboy/LICENSE`](../third_party/sameboy/LICENSE) |
 | [mGBA](https://mgba.io/)'s Game Boy core, by Vicki Pfau and the mGBA contributors: the Fast core, with one change, [`boot-rom.patch`](../third_party/mgba/boot-rom.patch) | Mozilla Public License 2.0 | [`third_party/mgba/LICENSE`](../third_party/mgba/LICENSE), and the notice that says where its source is, [`third_party/mgba/NOTICE.txt`](../third_party/mgba/NOTICE.txt) |
 | [inih](https://github.com/benhoyt/inih), by Ben Hoyt, which mGBA uses | BSD 3-Clause | [`third_party/mgba/core/src/third-party/inih/LICENSE.txt`](../third_party/mgba/core/src/third-party/inih/LICENSE.txt) |
 

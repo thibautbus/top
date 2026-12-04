@@ -423,6 +423,7 @@ void oracles_settings_defaults(oracles_settings *s)
     /* No core chosen: the build's default plays, and is not written, so that a build with another default (an update
      * of the application, a build on the other core) plays its own. */
     s->core = -1;
+    s->sound_console = -1;   /* not chosen: clean plays, and is not written, so that another default can come */
     s->achievements_sound = 1;
     s->subpixel_camera = -1;   /* not chosen: the platform's default, not written, so that another default can come */
     for (unsigned g = 0; g < ORACLES_HOTKEY_GAMES; g++) s->item_hotkeys[g] = ORACLES_HOTKEYS_OFF;
@@ -496,6 +497,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "core")) {
         for (int c = 0; c < 2; c++) if (!strcmp(word, oracles_settings_core_names[c])) s->core = c;
+        return 1;
+    }
+    if (!strcmp(name, "sound")) {
+        if (!strcmp(word, "clean") || !strcmp(word, "console")) s->sound_console = !strcmp(word, "console");
         return 1;
     }
     if (!strcmp(name, "menus")) {
@@ -932,6 +937,10 @@ int oracles_settings_store(const oracles_settings *s)
                "# a savestate loads only on the core it was taken on.  Without a core= line, the application's default (%s).\n",
             oracles_settings_core_names[oracles_settings_core(s)]);
     if (s->core == ORACLES_CORE_SAMEBOY || s->core == ORACLES_CORE_MGBA) put(&w, "core=%s\n", oracles_settings_core_names[s->core]);
+    put(&w, "# The sound on sameboy: clean (without the pops the console makes when a game turns a sound off and on between\n"
+               "# two notes) or console (with them, as the Game Boy Color plays); mgba has no such pops either way.  Without a\n"
+               "# sound= line, clean.\n");
+    if (s->sound_console == 0 || s->sound_console == 1) put(&w, "sound=%s\n", s->sound_console ? "console" : "clean");
     put(&w, "# The game's menus, its map and its cutscenes in Enhanced: large (at their own largest whole scale, as Faithful\n"
                "# shows them) or view (framed at the view's scale).\n");
     put(&w, "menus=%s\n", s->menus_large ? "large" : "view");

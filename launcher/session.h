@@ -51,6 +51,7 @@ typedef struct OraclesSessionOptions {
     int aspect;                      /* --aspect: an OraclesAspect plus one, for the run, never stored; 0: the settings' */
     int ghosts;                      /* --ghosts: auto, 1 or 2 as 1, 2 or 3, for the run, never stored; 0: the settings' ghosts= */
     int core;                        /* --core: an OraclesCoreKind plus one, for the run, never stored; 0: the settings' core= */
+    int sound;                       /* --sound: 1 clean, 2 console, for the run, never stored; 0: the settings' sound= */
     int screen_margin;               /* --screen-margin: an OraclesScreenMargin plus one, for the run, never stored; 0: the settings' screen_margin= */
     int continuous_swim;             /* --continuous-swim: the transitions with Link swimming at the surface too (implies them) */
     int continuous_diagonal;         /* --continuous-diagonal: a diagonal held carries Link across the transitions' axis too (implies them) */

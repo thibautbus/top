@@ -187,7 +187,8 @@ static int usage(void)
                     "                           and flashes less often, in both profiles; the game itself unchanged)\n");
     fprintf(stderr, "                           [--zoom-out]   (Enhanced drawn back, 480x270 or 480x360 in 4:3, three rooms across outdoors; --fullscreen --scale 4 fills 1920x1080; --view far)\n"
                     "                           [--view near|medium|far]   (Enhanced: how much of the world it shows, in the screen's shape)\n"
-                    "                           [--core sameboy|mgba]   (the core: Accurate, the reference, or Fast, lighter)\n"
+                    "                           [--core sameboy|mgba]   (the core: Accurate, the reference, or Fast, lighter)\n");
+    fprintf(stderr, "                           [--sound clean|console]   (Accurate: the sound without the console's pops when a game turns a sound off and on, or with them)\n"
                     "                           [--aspect auto|16:9|4:3]   (the view's shape: the screen's, or the one named)\n"
                     "                           [--screen-margin off|auto|small|large]   (the band of the screen kept to, for this run: the whole screen,\n"
                     "                           clear of a cutout Android reports above or below, or 24 or 48 dp clear at the top and the bottom)\n"
@@ -320,6 +321,11 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
             o->core = 0;
             for (int c = 0; c < 2; c++) if (!strcmp(name, oracles_settings_core_names[c])) o->core = c + 1;
             if (!o->core) return 1;
+        }
+        else if (!strcmp(argv[i], "--sound") && more) {
+            const char *name = argv[++i];
+            o->sound = !strcmp(name, "clean") ? 1 : !strcmp(name, "console") ? 2 : 0;
+            if (!o->sound) return 1;
         }
         else if (!strcmp(argv[i], "--ghosts") && more) {
             const char *name = argv[++i];

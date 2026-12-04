@@ -123,6 +123,7 @@ static int fade_queue(sdl_backend *backend, size_t silence)
     const size_t frames = backend->sample_rate_hz * AUDIO_FADE_MS / 1000u;
     const size_t fade = backend->audio_started ? oracles_audio_fade_out(&backend->recent, queued, frames < AUDIO_FADE_MAX_FRAMES ? frames : AUDIO_FADE_MAX_FRAMES, faded) : 0;
     SDL_ClearAudioStream(backend->audio);
+    backend->ramp_from[0] = backend->ramp_from[1] = 0;   /* what is queued next follows silence */
     if (!backend->audio_started) { SDL_UnlockAudioStream(backend->audio); return 0; }
     if (fade) put_frames(backend, faded, fade);
     static const int16_t zeros[AUDIO_FADE_MAX_FRAMES * 2];
@@ -150,12 +151,14 @@ void sb_audio_silenced(sdl_backend *backend, size_t playing)
         SDL_Delay(1);
     SDL_PauseAudioStreamDevice(backend->audio);
     SDL_ClearAudioStream(backend->audio);
+    backend->ramp_from[0] = backend->ramp_from[1] = 0;
     backend->audio_started = 0;   /* sb_sdl_queue_audio starts it again once its prebuffer is queued */
     backend->audio_cut = 0;
 }
 
-/* The frames as they are queued: as given, or after an underrun a copy fading in over AUDIO_FADE_MS, against the click
- * of a device starting again at the sound's level (none without the memory for it). */
+/* The frames as they are queued: as given, or a copy fading in over AUDIO_FADE_MS from ramp_from, against a click:
+ * after an underrun from silence, the device starting again at the sound's level; after a dropped chunk from the last
+ * frame queued, the jump over what was dropped (none without the memory for it). */
 static const int16_t *ramp_in(sdl_backend *backend, const int16_t *samples, size_t frames)
 {
     const size_t length = backend->sample_rate_hz * AUDIO_FADE_MS / 1000u;
@@ -167,7 +170,7 @@ static const int16_t *ramp_in(sdl_backend *backend, const int16_t *samples, size
         backend->ramped_capacity = frames * 2;
     }
     memcpy(backend->ramped, samples, frames * 2 * sizeof *samples);
-    oracles_audio_fade_in(backend->ramped, frames, &backend->ramp_done, length);
+    oracles_audio_fade_in(backend->ramped, frames, backend->ramp_from, &backend->ramp_done, length);
     return backend->ramped;
 }
 
@@ -198,9 +201,16 @@ int sb_sdl_queue_audio(void *opaque, const oracles_host_audio_chunk *chunk)
         backend->audio_underruns++;
         SDL_PauseAudioStreamDevice(backend->audio);
         backend->audio_started = 0;
-        backend->ramp_done = 0;   /* the sound starts again from silence, faded in */
+        backend->ramp_from[0] = backend->ramp_from[1] = 0;   /* the sound starts again from silence, faded in */
+        backend->ramp_done = 0;
     }
-    if (queued > audio_bytes_for_ms(backend, AUDIO_QUEUE_LIMIT_MS)) { backend->audio_drops++; return 1; }
+    if (queued > audio_bytes_for_ms(backend, AUDIO_QUEUE_LIMIT_MS)) {
+        /* The chunk is lost, the next one queued faded in from the last frame the device has to play. */
+        backend->audio_drops++;
+        oracles_audio_recent_last(&backend->recent, backend->ramp_from);
+        backend->ramp_done = 0;
+        return 1;
+    }
     if (chunk->sample_count > INT_MAX / sizeof(int16_t)) return 0;
     const int16_t *samples = chunk->samples;
 #ifdef ORACLES_RETROACHIEVEMENTS

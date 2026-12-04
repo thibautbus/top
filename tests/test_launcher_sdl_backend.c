@@ -1403,11 +1403,37 @@ static void queue_tone(oracles_host_backend *backend, unsigned frames)
     for (unsigned i = 0; i < frames; i++) CHECK(backend->queue_audio(backend->opaque, &chunk));
 }
 
+/* A 330 Hz wave at 48 kHz, 5.5 periods in a frame's 800 frames: a chunk dropped turns it upside down. */
+static int16_t cosine_at(unsigned long frame)
+{
+    return (int16_t)(6000.0 * SDL_cos(2.0 * SDL_PI_D * 330.0 * (double)(frame % 4800u) / 48000.0));
+}
+
+/* Its largest step from one frame to the next. */
+static int cosine_step(void)
+{
+    int step = 0;
+    for (unsigned long i = 1; i <= 4800u; i++)
+        if (abs(cosine_at(i) - cosine_at(i - 1)) > step) step = abs(cosine_at(i) - cosine_at(i - 1));
+    return step;
+}
+
+/* The wave's next frame's frames queued, as the host queues them. */
+static void queue_cosine(oracles_host_backend *backend, unsigned long *at)
+{
+    static int16_t wave[800 * 2];
+    for (unsigned i = 0; i < 800; i++) wave[i * 2] = wave[i * 2 + 1] = cosine_at(*at + i);
+    const oracles_host_audio_chunk chunk = { wave, 1600, 48000 };
+    CHECK(backend->queue_audio(backend->opaque, &chunk));
+    *at += 800;
+}
+
 /* Android's background with the sound playing (SDL's dummy device pulls it in time): SDL stops the device as it is and
  * starts it again as the application comes back, so the backend leaves it paused, its stream empty, by the end of the
  * suspension's watch, the save stored there; the host's cut at the suspension finds it so, and the next frames start it
  * again from their prebuffer, without a gap counted.  The host's cut at the pause lets the device play a short fade.
- * After an underrun the sound starts again faded in. */
+ * After an underrun the sound starts again faded in, and after a chunk dropped past a second queued it fades in from the
+ * frame before; the pause's fade out holds with that second queued, and the sound after the pause fades in from silence. */
 static void background_audio(SDL_Window *window, SDL_Renderer *renderer)
 {
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
@@ -1467,6 +1493,64 @@ static void background_audio(SDL_Window *window, SDL_Renderer *renderer)
             const double t = i < 480 ? i / 480.0 : 1.0;
             CHECK(abs(v - (int)(((i / 50) % 2 ? 6000 : -6000) * t * t * t)) <= 1);
         }
+        /* A stalled device (its stream held): past a second queued the chunk is dropped, and the next one queued fades in
+         * from the last frame the device has to play, over the jump the drop leaves in the wave. */
+        unsigned long wave_at = 0;
+        for (unsigned i = 0; i < 10 && !oracles_sdl_backend_audio_plays(&backend); i++) queue_cosine(&backend, &wave_at);
+        SDL_LockAudioStream(stream);
+        for (unsigned i = 0; i < 100 && drops == 0; i++) {
+            queue_cosine(&backend, &wave_at);
+            oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        }
+        SDL_UnlockAudioStream(stream);
+        CHECK(drops == 1);
+        const uint64_t drained = SDL_GetTicksNS();
+        while (backend.audio_queued_frames(backend.opaque) > 48000 && SDL_GetTicksNS() - drained < SDL_MS_TO_NS(10000)) SDL_Delay(1);
+        /* Held again from the join on, so that the pause below finds the second the device has to play. */
+        SDL_LockAudioStream(stream);
+        CHECK(backend.audio_queued_frames(backend.opaque) <= 48000);
+        const unsigned long joined_at = wave_at;
+        queue_cosine(&backend, &wave_at);
+        oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        CHECK(drops == 1);
+        const int last = recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 801) % ORACLES_AUDIO_RECENT_FRAMES) * 2];
+        int previous = last, step = 0;
+        for (unsigned i = 0; i < 800; i++) {
+            const int16_t v = recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800 + i) % ORACLES_AUDIO_RECENT_FRAMES) * 2];
+            const double t = i < 480 ? i / 480.0 : 1.0;
+            const double gain = t * t * t;
+            CHECK(abs(v - (int)(cosine_at(joined_at + i) * gain + last * (1 - gain))) <= 1);
+            if (abs(v - previous) > step) step = abs(v - previous);
+            previous = v;
+        }
+        printf("a dropped chunk: the wave's own step at most %d, the join's %d without the fade; with it %d at the join, "
+               "at most %d\n", cosine_step(), abs(cosine_at(joined_at) - last),
+               abs(recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800) % ORACLES_AUDIO_RECENT_FRAMES) * 2] - last), step);
+        CHECK(step <= cosine_step() + 100);
+        /* The pause with nearly a second queued: what the device is about to play still fades out. */
+        const uint32_t stalled = backend.audio_queued_frames(backend.opaque);
+        backend.cut_audio(backend.opaque);
+        const uint32_t stalled_fade = backend.audio_queued_frames(backend.opaque);
+        SDL_UnlockAudioStream(stream);
+        CHECK(stalled > 40000 && stalled_fade > 0 && stalled_fade <= 480);
+        /* The pause right after a drop: the device starts again from silence, so the frames after it fade in from
+         * silence, not from the frame queued before the drop. */
+        queue_cosine(&backend, &wave_at);
+        for (unsigned i = 0; i < 10 && !oracles_sdl_backend_audio_plays(&backend); i++) queue_cosine(&backend, &wave_at);
+        SDL_LockAudioStream(stream);
+        for (unsigned i = 0; i < 100 && drops == 1; i++) {
+            queue_cosine(&backend, &wave_at);
+            oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        }
+        int16_t before_pause[2];
+        oracles_audio_recent_last(recent, before_pause);
+        backend.cut_audio(backend.opaque);
+        SDL_UnlockAudioStream(stream);
+        CHECK(drops == 2 && before_pause[0] != 0);
+        queue_tone(&backend, 1);
+        const size_t resumed = (recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800) % ORACLES_AUDIO_RECENT_FRAMES;
+        printf("a pause after a drop: the first frame after it %d (the frame before the drop %d)\n", recent->samples[resumed * 2], before_pause[0]);
+        CHECK(recent->samples[resumed * 2] == 0 && recent->samples[resumed * 2 + 1] == 0);
         backend.watch_suspend(backend.opaque, NULL, NULL);
     } else CHECK(0);
     backend.stop(backend.opaque);

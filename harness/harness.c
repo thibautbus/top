@@ -725,6 +725,7 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
     r->profile = oracles_compat_find(&info);
     r->game = info.game;
     if (!r->core) { fprintf(stderr, "harness: the core could not start\n"); free(rom); return 1; }
+    oracles_core_set_clean_sound(r->core, !o->console_sound);
     if (!r->profile && !o->hooks && o->out_path) {
         fprintf(stderr, "harness: --out fingerprints require an authenticated original ROM even with hooks off\n");
         oracles_core_destroy(r->core);

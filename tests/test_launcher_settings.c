@@ -1934,6 +1934,37 @@ int main(int argc, char **argv)
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);
     CHECK(read_back.core == -1 && oracles_settings_core(&read_back) == ORACLES_CORE_SAMEBOY);
+    /* The sound: none chosen at the first opening, clean playing and no sound= line written, so that another default
+     * can come; clean and console chosen are written and read back; an unknown value leaves none chosen. */
+    oracles_settings_defaults(&read_back);
+    CHECK(read_back.sound_console == -1);
+    oracles_settings_store(&read_back);
+    {
+        FILE *f = fopen(path, "r");
+        char line[512];
+        int sound_line = 0;
+        while (f && fgets(line, sizeof line, f)) if (!strncmp(line, "sound=", 6)) sound_line = 1;
+        if (f) fclose(f);
+        CHECK(!sound_line);
+    }
+    write_text(path, "sound=console\n");
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "sound=console\n"));
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 1);
+    read_back.sound_console = 0;
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "sound=clean\n"));
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 0);
+    write_text(path, "sound=loud\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == -1);
     /* zoom-out is not a profile, and the per-game keys are not the launcher's: the defaults stay, the profile is written
      * back as it plays, and the per-game keys, which a later version may have, are kept as they were, unread. */
     write_text(path, "profile=zoom-out\nprofile_ages=enhanced\ntransitions_ages=off\nprofile_seasons=enhanced\n");

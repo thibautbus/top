@@ -23,6 +23,7 @@
 typedef struct OraclesCoreOps {
     void (*destroy)(OraclesCore *core);
     int (*set_joypad_bouncing)(OraclesCore *core, int enabled);
+    int (*set_clean_sound)(OraclesCore *core, int enabled);
     void (*set_keys)(OraclesCore *core, unsigned key_mask);
     void (*set_colour_correction)(OraclesCore *core, int enabled);
     uint32_t (*convert_rgb555)(const OraclesCore *core, uint16_t colour);

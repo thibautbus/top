@@ -366,6 +366,8 @@ static int load_game(session *s, const OraclesSessionOptions *o, OraclesSessionR
     OraclesCoreOptions core_options = { o->mute || o->no_window ? 0u : SAMPLE_RATE_HZ, s->colour_applied, kind, 0 };
     s->core = oracles_core_create(s->rom, s->rom_size, &core_options);
     if (!s->core) return failed(result, "the core could not start");
+    /* The command line's --sound, else the settings' sound=: the clean sound unless console is asked, or none chosen. */
+    oracles_core_set_clean_sound(s->core, o->sound ? o->sound == 1 : s->settings->sound_console != 1);
     fprintf(stderr, "oracles: core %s\n", oracles_core_version(s->core));
     oracles_session_save_path(o, s->save.path, sizeof s->save.path);
     /* A modded game's own save starts as a copy of the vanilla one: the vanilla save never holds what a mod did (its

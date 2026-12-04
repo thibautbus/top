@@ -105,7 +105,8 @@ typedef struct sdl_backend {
     uint32_t sample_rate_hz;
     int audio_started;
     int audio_cut;   /* the host cut the sound (cut_audio): the device plays the fade, until the next chunk */
-    size_t ramp_done;                /* the frames faded in since the last underrun (sb_sdl_queue_audio) */
+    size_t ramp_done;                /* the frames faded in since the last underrun or dropped chunk (sb_sdl_queue_audio) */
+    int16_t ramp_from[2];            /* the frame they fade in from: silence after an underrun, the last queued after a drop */
     int16_t *ramped;                 /* the chunk as faded in */
     size_t ramped_capacity;          /* in samples */
     unsigned audio_underruns;

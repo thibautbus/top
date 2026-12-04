@@ -35,6 +35,11 @@ int oracles_core_set_joypad_bouncing(OraclesCore *core, int enabled)
     return core->ops->set_joypad_bouncing(core, enabled);
 }
 
+int oracles_core_set_clean_sound(OraclesCore *core, int enabled)
+{
+    return core->ops->set_clean_sound(core, enabled);
+}
+
 void oracles_core_set_keys(OraclesCore *core, unsigned key_mask) { core->ops->set_keys(core, key_mask & 0xffu); }
 
 void oracles_core_set_colour_correction(OraclesCore *core, int enabled)

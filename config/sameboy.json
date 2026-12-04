@@ -5,5 +5,7 @@
   "archive_url": "https://github.com/LIJI32/SameBoy/archive/refs/tags/v1.0.3.tar.gz",
   "archive_sha256": "7da338458e19396cb43dfe1a4df4555882ebea92540565dc993c1c706c981dc3",
   "license": "Expat",
-  "core_tree_sha256": "a9378cd0e18905eb6d29d066e9431f5a5440a8ea688626e71d353f0269c02fae"
+  "core_tree_sha256": "d183e24ea56da60dd23d0b188a681498962154c885f6c0928cfa448139a5c654",
+  "patch": "third_party/sameboy/clean-sound.patch",
+  "upstream_core_tree_sha256": "a9378cd0e18905eb6d29d066e9431f5a5440a8ea688626e71d353f0269c02fae"
 }

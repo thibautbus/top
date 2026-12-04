@@ -51,6 +51,8 @@ int oracles_core_sameboy_init(OraclesCore *core, const uint8_t *rom, size_t rom_
         GB_set_highpass_filter_mode(gb, GB_HIGHPASS_ACCURATE);
         GB_apu_set_sample_callback(gb, on_sample);
     }
+    /* The clean sound unless the host asks for the console's (oracles_core_set_clean_sound). */
+    GB_set_clean_dac_output(gb, true);
     /* SameBoy makes a key bounce for a few thousand cycles after each change, and draws the bounce from the APU's cycle
      * counter, which the audio sample rate empties sooner or later: with it the emulated state depends on the host's
      * audio, and a windowed session is not the game its replay is.  Off, unless a route recorded with it asks. */
@@ -68,6 +70,12 @@ static void destroy(OraclesCore *core)
 static int set_joypad_bouncing(OraclesCore *core, int enabled)
 {
     GB_set_emulate_joypad_bouncing(gb_of(core), enabled != 0);
+    return 0;
+}
+
+static int set_clean_sound(OraclesCore *core, int enabled)
+{
+    GB_set_clean_dac_output(gb_of(core), enabled != 0);
     return 0;
 }
 
@@ -197,7 +205,7 @@ static void hooks_changed(OraclesCore *core)
 }
 
 const OraclesCoreOps oracles_core_sameboy_ops = {
-    destroy, set_joypad_bouncing, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "sameboy-" ORACLES_SAMEBOY_VERSION,
 };

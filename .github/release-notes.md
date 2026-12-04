@@ -23,4 +23,4 @@ Install the new version as you installed the old one: unzip the Windows folder w
 
 ## Cores
 
-Two emulator cores run the game: [SameBoy](https://sameboy.github.io/), unmodified, the accurate reference, and [mGBA](https://mgba.io/)'s Game Boy core, lighter, with one patch (its boot ROM), for small devices. Fast (mGBA) plays by default on Android, Accurate (SameBoy) elsewhere; Display › Advanced › Core changes it.
+Two emulator cores run the game: [SameBoy](https://sameboy.github.io/), the accurate reference, with one patch (its sound output), and [mGBA](https://mgba.io/)'s Game Boy core, lighter, with one patch (its boot ROM), for small devices. Fast (mGBA) plays by default on Android, Accurate (SameBoy) elsewhere; Display › Advanced › Core changes it.

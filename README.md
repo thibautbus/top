@@ -138,7 +138,7 @@ This repository was developed with AI assistance. Every change, whoever writes i
 ## Credits
 
 - [oracles-disasm](https://github.com/Stewmath/oracles-disasm), the disassembly of both games by Stewmath and its contributors: the addresses and symbol names the host reads and hooks are generated from its symbol files.
-- [SameBoy](https://sameboy.github.io/) by Lior Halphon and its contributors: the emulator core the game runs in, unmodified, the accurate one.
+- [SameBoy](https://sameboy.github.io/) by Lior Halphon and its contributors: the emulator core the game runs in, the accurate one, with one patch to its sound output.
 - [mGBA](https://mgba.io/) by Vicki Pfau and its contributors: the lighter core the game can run in, for small devices.
 - The fan games the port recognizes, and their authors:
   - Gifts of Kinomi, by ZerotoKoops, Stewmath, Gamma and Ralfaro

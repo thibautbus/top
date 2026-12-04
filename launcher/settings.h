@@ -159,6 +159,10 @@ typedef struct oracles_settings {
     int view;                     /* view=near|medium|far, Display's View in Enhanced: an OraclesEnhancedLevel, far by default */
     int core;                     /* an OraclesCoreKind: core=sameboy|mgba, Display's Core; -1 until the player chooses one, the build's default
                                    * (ORACLES_DEFAULT_CORE) then playing, and the file holding no core= line */
+    int sound_console;            /* sound=clean|console: on Accurate (SameBoy), the sound mixed without the pops the console makes
+                                   * when a game turns a channel off and on between two notes (clean, 0), or with them (console, 1);
+                                   * -1 until the player chooses, clean then playing and the file holding no sound= line, so that
+                                   * another default can come; Fast (mGBA) has no such pops either way */
     int menus_large;              /* menus=large|view: the game's menus, its map and its cutscenes, which the Enhanced view shows
                                    * framed, at their own largest whole scale (large) or the view's (view); large on Android */
     int hud;                      /* hud=original|full|wide|floating, 0 to 3 as OraclesEnhancedHud: the status bar in Enhanced as the

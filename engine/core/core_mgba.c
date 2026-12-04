@@ -337,6 +337,12 @@ static int set_joypad_bouncing(OraclesCore *core, int enabled)
     return enabled ? -1 : 0;   /* mGBA has no such emulation */
 }
 
+static int set_clean_sound(OraclesCore *core, int enabled)
+{
+    (void)core; (void)enabled;
+    return -1;   /* its mix gives a silent channel zero already: no pop to take out */
+}
+
 static void set_keys(OraclesCore *core, unsigned key_mask)
 {
     /* Opposite directions held together, as SameBoy gives them to a game that reads the directions alone (joypad.c,
@@ -417,6 +423,7 @@ static int save_state(OraclesCore *core, uint8_t *buffer, size_t size)
     /* Between two instructions: mGBA would otherwise run the CPU to the next one, and saving would change the game. */
     if (cpu_of(core)->executionState != SM83_CORE_FETCH) return -1;
     struct mCore *m = mgba_of(core)->core;
+    memset(buffer, 0, size);   /* GBSerialize leaves its reserved fields as it finds them */
     if (!m->saveState(m, buffer)) return -1;
     const size_t sram = sram_size(core);
     if (save_sram(core, buffer + sizeof(struct GBSerializedState), sram) != 0) return -1;
@@ -500,7 +507,7 @@ static void set_registers(OraclesCore *core, const OraclesCoreRegisters *in)
 
 
 const OraclesCoreOps oracles_core_mgba_ops = {
-    destroy, set_joypad_bouncing, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "mgba-" ORACLES_MGBA_VERSION,
 };

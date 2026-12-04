@@ -1,10 +1,10 @@
 # Architecture
 
-How the port is built: the layers, the rules between them, and why the game runs in an emulator core, SameBoy unmodified or mGBA's with one patch. The facts of the game's engine that the host relies on are in [`GAME_HOOKS.md`](GAME_HOOKS.md), the formats of its data in [`ROM_DATA_FORMATS.md`](ROM_DATA_FORMATS.md).
+How the port is built: the layers, the rules between them, and why the game runs in an emulator core, SameBoy or mGBA's Game Boy core, each with one small patch. The facts of the game's engine that the host relies on are in [`GAME_HOOKS.md`](GAME_HOOKS.md), the formats of its data in [`ROM_DATA_FORMATS.md`](ROM_DATA_FORMATS.md).
 
 ## The SameBoy strategy
 
-The game runs unmodified in SameBoy, an emulator that aims at accuracy first. The Faithful profile on it is therefore exact by construction: it is the game, frame for frame, on the player's own ROM. The player may choose mGBA's Game Boy core instead (Display › Advanced › Core, Fast), several times lighter, for small devices: every layer below runs on both cores through the same interface, SameBoy staying the reference, and the routes hold on both. Everything the port adds, the widescreen view, the camera, the options, the mods, is a host around that core that **observes** the game's state and presents it, instead of reimplementing the game's logic.
+The game runs unmodified in SameBoy, an emulator that aims at accuracy first. Its one patch changes only how the sound channels are mixed into the output, never the game's state ([`third_party/sameboy/VERSION.md`](../third_party/sameboy/VERSION.md)). The Faithful profile on it is therefore exact by construction: it is the game, frame for frame, on the player's own ROM. The player may choose mGBA's Game Boy core instead (Display › Advanced › Core, Fast), several times lighter, for small devices: every layer below runs on both cores through the same interface, SameBoy staying the reference, and the routes hold on both. Everything the port adds, the widescreen view, the camera, the options, the mods, is a host around that core that **observes** the game's state and presents it, instead of reimplementing the game's logic.
 
 The project's first chain took the other road: a static recompilation of the ROM into C. Such a chain needs a generation step per ROM, and to be correct it must reproduce the machine's timing anyway. The game's vblank handler works to a budget of cycles and its LCD interrupts fire per line: moving an interrupt by a few cycles changes what the handler finishes, and an interrupt that lands inside a replaced routine pushes different bytes on the stack. The recompiled code ends up as an unrolled interpreter around a complete emulator, with the same observables as an emulator and more moving parts: generation, patches, private build identities. With an accuracy-first core those observables come for free, and replacing a routine by native code is neither needed nor, for whole subsystems, even possible cycle for cycle: what the port keeps equal is the observable state of each frame.
 
@@ -18,7 +18,7 @@ The ghost instance follows from the same choice. The Enhanced view shows the nei
 the player's ROM (+ a fan game's BPS patch, + the mods' houses composed in memory)
         |
         v
-SameBoy core, vendored, unmodified          <- runs the game; the only authority on gameplay
+SameBoy core, vendored, one output patch    <- runs the game; the only authority on gameplay
   (or mGBA's Game Boy core, one patch)       <- the same, lighter, when the player chooses Fast
         |            |               |
    framebuffer   direct access    callbacks (vblank, memory write, execution)

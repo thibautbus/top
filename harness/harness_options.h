@@ -80,6 +80,7 @@ typedef struct harness_options {
     int hooks, colour_correction, ghost_threaded, ghost_trace, ghost_trace_load, compare_session;
     int core_kind;                            /* --core: an OraclesCoreKind; without it, the route's (SameBoy, or mGBA for a route that says so) */
     int core_given;
+    int console_sound;                        /* --sound console: SameBoy's sound with the console's pops; clean without it (the state the same) */
     OraclesHotkeysLiveOptions hotkeys_live;   /* the live policy of the item hotkeys with scripted keys */
 } harness_options;
 

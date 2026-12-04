@@ -1,0 +1,83 @@
+diff --git a/Core/apu.c b/Core/apu.c
+index caa5451..0b3f1ea 100644
+--- a/Core/apu.c
++++ b/Core/apu.c
+@@ -256,7 +256,21 @@ static void update_sample(GB_gameboy_t *gb, GB_channel_t index, int8_t value, un
+         }
+         GB_sample_t output = {0, 0};
+         if (likely(!gb->apu_output.channel_muted[index])) {
+-            output = (GB_sample_t){(0xF - value * 2) * left_volume, (0xF - value * 2) * right_volume};
++            signed level = 0xF - value * 2;
++            if (gb->apu_output.clean_dac_output) {
++                if (!GB_apu_is_DAC_enabled(gb, index)) {
++                    if (index != GB_WAVE) {
++                        level = 0;
++                    }
++                }
++                else if (!gb->apu.is_active[index]) {
++                    level = 0;
++                }
++                else if (index != GB_WAVE) {
++                    level = -value * 2;
++                }
++            }
++            output = (GB_sample_t){level * (signed)left_volume, level * (signed)right_volume};
+         }
+         if (unlikely(gb->apu_output.max_cycles_per_sample == 1)) {
+             band_limited_update_unfiltered(&gb->apu_output.band_limited[index], &output, cycles_offset);
+@@ -326,12 +340,22 @@ static void render(GB_gameboy_t *gb)
+                 if (gb->apu_output.dac_discharge[i] < 0) {
+                     multiplier = 0;
+                     gb->apu_output.dac_discharge[i] = 0;
++                    if (gb->apu_output.clean_dac_output) {
++                        if (gb->apu_output.dac_off_samples[i] < gb->apu_output.sample_rate / 256) {
++                            gb->apu_output.dac_off_samples[i]++;
++                        }
++                        else {
++                            static const GB_sample_t silence = {0, 0};
++                            band_limited_update(&gb->apu_output.band_limited[i], &silence, 0);
++                        }
++                    }
+                 }
+                 else {
+                     multiplier *= smooth(gb->apu_output.dac_discharge[i]);
+                 }
+             }
+             else {
++                gb->apu_output.dac_off_samples[i] = 0;
+                 gb->apu_output.dac_discharge[i] += ((double) DAC_ATTACK_SPEED) / gb->apu_output.sample_rate;
+                 if (gb->apu_output.dac_discharge[i] > 1) {
+                     gb->apu_output.dac_discharge[i] = 1;
+@@ -2207,6 +2231,11 @@ void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback)
+     gb->apu_output.sample_callback = callback;
+ }
+ 
++void GB_set_clean_dac_output(GB_gameboy_t *gb, bool enabled)
++{
++    gb->apu_output.clean_dac_output = enabled;
++}
++
+ void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode)
+ {
+     gb->apu_output.highpass_mode = mode;
+diff --git a/Core/apu.h b/Core/apu.h
+index 604931e..a5f727d 100644
+--- a/Core/apu.h
++++ b/Core/apu.h
+@@ -197,6 +197,8 @@ typedef struct {
+     
+     GB_band_limited_t band_limited[GB_N_CHANNELS];
+     double dac_discharge[GB_N_CHANNELS];
++    bool clean_dac_output;
++    unsigned dac_off_samples[GB_N_CHANNELS];
+     bool channel_muted[GB_N_CHANNELS];
+     bool edge_triggered[GB_N_CHANNELS];
+ 
+@@ -223,6 +225,7 @@ void GB_set_sample_rate(GB_gameboy_t *gb, unsigned sample_rate);
+ unsigned GB_get_sample_rate(GB_gameboy_t *gb);
+ void GB_set_sample_rate_by_clocks(GB_gameboy_t *gb, double cycles_per_sample); /* Cycles are in 8MHz units */
+ void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode);
++void GB_set_clean_dac_output(GB_gameboy_t *gb, bool enabled);
+ void GB_set_interference_volume(GB_gameboy_t *gb, double volume);
+ void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback);
+ int GB_start_audio_recording(GB_gameboy_t *gb, const char *path, GB_audio_format_t format);
