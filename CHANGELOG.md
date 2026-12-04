@@ -2,6 +2,45 @@
 
 What changed in each version of The Oracles Project, the newest first. The release page of each version on GitHub carries the same text, under the installation notes.
 
+## 1.6.0 (unreleased)
+
+Much of this release comes from players' requests after 1.5.0. Thank you for every report and log.
+
+### New
+
+- **Oracles Combined 1.6.** Fan games › Oracles Combined now takes the 1.6 patch. Put it where the 1.5 one was, under the same name, and your save carries over; a 1.5 patch plays in Faithful only.
+- **Brazilian Portuguese.** Ages and Seasons in Kl3b1nh0's fan translation (E4T), chosen in **Cartridge › Editions**, from a ROM, the `.ips` patch or E4T's zip.
+- **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
+- **Display › Panels.** Color, layout (ABXY or BAYX), opacity, size and corner of the Floating panels, with a preview.
+- **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible.
+- **Saves folder.** **Settings › Saves folder** keeps every game's saves and savestates in one folder of your choice. Nothing is ever deleted: older copies go to `Backups`.
+- **Pause when unfocused.** On desktop, the game pauses when its window loses focus. Turn it off in **Settings**.
+- **Softer flashes.** **Display › Picture › Flashes › Soft** turns sudden white flashes into quick fades, for players sensitive to flashing light.
+- **Log file.** Windows and macOS now write `the-oracles-project.log` beside `settings.txt`: please send it with a report. No more console window on Windows.
+
+### Improved
+
+- **Cleaner sound.** The small pops between notes with Accurate (SameBoy) are gone. **Display › Advanced › Sound › Console** keeps the console's own sound.
+- **Blank screens fill the whole view** in Enhanced, instead of a white rectangle in the middle of the world.
+- **Floating panels** stay readable under Scanlines, CRT and LCD, and B and A keep one width.
+- **Why a game will not start.** A "!" on the home screen and in the fan games list points to a refused file, and names the version expected.
+- **The mouse cursor hides** in play once the mouse stays still.
+- **Settings and Cartridge scroll** on 4:3 screens.
+
+### Fixed
+
+- People of a large room now show as Link walks in, and no longer vanish as he walks out (Enhanced).
+- Filter lines on the Floating panels with **Scaling › Fill**.
+- Clicks in the sound after a stall.
+- macOS: the microphone question no longer freezes the start. The game never records.
+- Windows: a failed write can no longer lose `settings.txt`.
+
+### Notes
+
+- **Defaults:** Pause when unfocused On, Sound Clean, turbo on Tab and R3 (Hold, twice as fast); Advance Shop Off, Flashes Original, saves beside each ROM.
+- If Tab or R3 already does something for you, it keeps doing it: give the turbo another key. Android's touch controls have no turbo button.
+- Installed over 1.5.0, your saves and settings stay. Savestates made with 1.5.0 load, except Oracles Combined 1.5's.
+
 ## 1.5.0 (2026-11-15)
 
 ### New
