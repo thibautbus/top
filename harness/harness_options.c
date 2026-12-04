@@ -44,6 +44,8 @@ int harness_usage(void)
                     "                       [--text-speed classic|instant]   (each line of the text box whole, as a press of A at its start shows it, Oracles, fan games, Faithful and Enhanced; on by itself for a route recorded with it)\n"
                     "                       [--advance-shop]   (the shop of the Game Boy Advance opened from power on, the Color's palettes kept: Ages, Seasons, Oracles Combined; on by itself for a route recorded with it)\n");
     fprintf(stderr,
+                    "                       [--flashes original|soft]   (the luminance of the picture the launcher shows, as it is or through the soft flashes: flash.* in the summary,\n"
+                    "                                                 its steps, transitions and seconds of more than three flashes; nothing shown changes)\n"
                     "                       [--reminder-check]   (the frames whose status bar is in play for the launcher's reminder, and those it is drawn in a menu or a\n"
                     "                                             dialogue, which are not; the frame the reminder would start at)\n"
                     "                       [--text-box-check]   (with --enhanced-check, where the text box's routines are bound: the text box drawn by the host each frame, at the game's width, against the core's image; nothing shown changes;\n"
@@ -252,6 +254,11 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
             const char *v = argv[++i];
             if (strcmp(v, "classic") != 0 && strcmp(v, "instant") != 0) { fprintf(stderr, "harness: --text-speed is classic or instant, not %s\n", v); return -1; }
             o->text_instant = !strcmp(v, "instant");
+        }
+        else if (!strcmp(argv[i], "--flashes") && i + 1 < argc) {
+            const char *v = argv[++i];
+            if (strcmp(v, "original") != 0 && strcmp(v, "soft") != 0) { fprintf(stderr, "harness: --flashes is original or soft, not %s\n", v); return -1; }
+            o->flashes = !strcmp(v, "soft") ? 2 : 1;
         }
         else if (!strcmp(argv[i], "--text-box-check")) o->text_box_check = 1;
         else if (!strcmp(argv[i], "--reminder-check")) o->reminder_check = 1;

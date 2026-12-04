@@ -265,6 +265,17 @@ static void half_switched(void *opaque)
     fprintf(stderr, "harness: frame %u: the game goes to %s\n", oracles_guest_frame(r->guest), oracles_compat_name(r->profile));
 }
 
+/* --flashes: the picture the launcher would show, the Enhanced view's surface, else the core's image. */
+static void flash_frame(run *r, uint32_t frame)
+{
+    if (r->enhanced) {
+        OraclesEnhancedView *view = oracles_enhanced_check_view(r->enhanced);
+        const uint32_t w = oracles_enhanced_view_width(view), h = oracles_enhanced_view_height(view);
+        oracles_flash_check_frame(r->flash, frame, oracles_enhanced_view_surface(view), w, h, (size_t)w * sizeof(uint32_t));
+    }
+    else oracles_flash_check_frame(r->flash, frame, oracles_core_pixels(r->core), 160u, 144u, 160u * sizeof(uint32_t));
+}
+
 static void on_frame_end(void *opaque, uint32_t frame)
 {
     run *r = opaque;
@@ -400,6 +411,7 @@ static void on_frame_end(void *opaque, uint32_t frame)
     if (r->ghost) oracles_ghost_check_frame_end(r->ghost, frame);
     if (r->chain) oracles_ghost_chain_frame_end(r->chain, frame);
     if (r->enhanced) oracles_enhanced_check_frame_end(r->enhanced, frame);   /* reads the frame's journal: before it is cleared */
+    if (r->flash) flash_frame(r, frame);
     if (r->animation && r->enhanced && oracles_enhanced_check_reloaded_at(r->enhanced, frame)) oracles_animation_check_reset(r->animation);
     if (r->animation) oracles_animation_check_frame(r->animation, frame);
     if (r->object_sprites && r->enhanced && oracles_enhanced_check_reloaded_at(r->enhanced, frame)) oracles_object_sprites_check_reset(r->object_sprites);
@@ -1001,6 +1013,9 @@ int main(int argc, char **argv)
     size_t rom_size = 0;
     if (open_the_run(&r, &o, &rom, &rom_size) != 0) return 1;
     if (arm_the_run(&r, &o, &rom, rom_size) != 0) return 1;
+    OraclesFlashCheck flash = { 0 };
+    flash.soft = o.flashes == 2;
+    if (o.flashes) r.flash = &flash;
 
     oracles_host_backend backend;
     oracles_null_backend_init(&backend);

@@ -433,6 +433,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->filter = 0;   /* off */
     s->screen_margin = ORACLES_SCREEN_MARGIN_OFF;
     s->touch_vibration = 1;
+    s->flashes = 0;   /* original */
     s->quality_hint = -1;
     s->menu_tip = s->hotkeys_tip = 0;
     s->update_check = 1;
@@ -441,7 +442,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `flashes=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -550,6 +551,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "touch_vibration")) {
         if (!strcmp(word, "on") || !strcmp(word, "off")) s->touch_vibration = !strcmp(word, "on");
+        return 1;
+    }
+    if (!strcmp(name, "flashes")) {
+        if (!strcmp(word, "original") || !strcmp(word, "soft")) s->flashes = !strcmp(word, "soft");
         return 1;
     }
     if (!strcmp(name, "ghosts")) {
@@ -987,6 +992,9 @@ int oracles_settings_store(const oracles_settings *s)
                "# curved edge Android reports above or below), small or large (24 or 48 dp clear at the top and at the bottom,\n"
                "# for a screen whose edges hide part of the picture, auto's too where it is larger).\n");
     put(&w, "screen_margin=%s\n", oracles_screen_margin_names[s->screen_margin >= 0 && s->screen_margin < ORACLES_SCREEN_MARGINS ? s->screen_margin : 0]);
+    put(&w, "# The game's flashes: original (as the game draws them) or soft (the picture brightens and darkens more slowly,\n"
+               "# and flashes less often, as the screen shows it; the game itself is unchanged), in both profiles; at the next Play.\n");
+    put(&w, "flashes=%s\n", s->flashes ? "soft" : "original");
     put(&w, "# The touch controls on Android: on (a short vibration as a finger presses a button or adds a direction on the\n"
                "# d-pad, when the system's touch feedback is on) or off (none).\n");
     put(&w, "touch_vibration=%s\n", s->touch_vibration ? "on" : "off");

@@ -60,6 +60,7 @@ typedef struct session {
     OraclesHotkeysMode hotkeys_next;
     int window_setting, window_line;
     int swim_route;                           /* a replayed route's `set swim-hold` lines: the hold's tests armed from the start */
+    int flashes_setting;                      /* settings.txt's flashes= as the session last took it: a change from the pause wins over --flashes */
     int text_speed_setting, text_speed_next, text_speed_pending;   /* the pause's Text speed, as the swim's hold's (-1: none) */
     int text_speed_route;                     /* a replayed route's `set text-speed` lines: the instant text's points armed from the start */
     int view_level;                              /* the Enhanced view's level (OraclesEnhancedLevel), its size the options' (oracles_session_view_size) */   /* the options, as a replayed route or the profile may change them */

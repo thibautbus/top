@@ -171,6 +171,11 @@ void harness_report_checks(run *r, const harness_options *o, FILE *summary, uint
         if (summary) fprintf(summary, "advance_shop.writes=%u\nadvance_shop.door_frames=%u\nadvance_shop.door_open=%u\nadvance_shop.door_closed=%u\n", writes,
                              r->shop_door_frames, r->shop_door_open, r->shop_door_closed);
     }
+    if (r->flash) {
+        oracles_flash_check_end(r->flash);
+        oracles_flash_check_report(r->flash, stderr);
+        if (summary) oracles_flash_check_summary(r->flash, summary);
+    }
     if (o->text_instant || r->text_speed_changed) {
         oracles_text_speed_check_report(&r->text_speed, r->guest, stderr);
         if (summary) oracles_text_speed_check_summary(&r->text_speed, r->guest, summary);

@@ -68,6 +68,8 @@ typedef struct OraclesSessionOptions {
                                       * the Game Boy Advance opened from power on (Ages, Seasons, Oracles Combined) */
     int text_instant;                /* --text-speed: 1 classic, 2 instant (each line of the text box whole, in either profile); 0 for a game
                                       * the home screen starts: settings.txt's text_speed= */
+    int flashes;                     /* --flashes: 1 original, 2 soft (the picture's flashes softened, in either profile), for the run
+                                      * until the pause changes flashes=; 0: settings.txt's flashes= */
     int unvisited_hidden;            /* --unvisited-rooms: 1 shown, 2 hidden (the rooms never entered kept dark, in Enhanced), 3 dungeons (kept
                                       * dark in a dungeon alone), for the run; 0: settings.txt's unvisited_rooms= */
     int text_box_wide;               /* --text-box: 1 standard, 2 wide (the host's box, 192 pixels of text, in Enhanced alone); 0 for a game

@@ -109,6 +109,7 @@ static void renderer_heard(void *opaque, SDL_Renderer *renderer)
     const int another = !renderer || renderer != backend->renderer || backend->renderer_lost;   /* the same address may come back */
     backend->renderer_lost = !renderer;
     if (another) {
+        sb_soft_release(backend);
         if (backend->texture) SDL_DestroyTexture(backend->texture);
         if (backend->layer) SDL_DestroyTexture(backend->layer);
         if (backend->panels) SDL_DestroyTexture(backend->panels);
@@ -137,6 +138,14 @@ static void renderer_heard(void *opaque, SDL_Renderer *renderer)
         again.panels = backend->last_panels;
         sb_upload_panels(backend, &again);
     }
+}
+
+/* Direct3D lost its render targets or its device: the picture the soft flashes keep is gone, the next frame shown as
+ * it is.  An event watch, which the pause's own loop of events does not skip. */
+static bool SDLCALL render_reset(void *opaque, SDL_Event *e)
+{
+    if (e->type == SDL_EVENT_RENDER_TARGETS_RESET || e->type == SDL_EVENT_RENDER_DEVICE_RESET) sb_soft_forget(opaque);
+    return true;
 }
 
 static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sample_rate_hz, int audio_enabled)
@@ -182,6 +191,7 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
     if (!backend->texture) return 0;
     backend->filter = oracles_sdl_filter_open(backend->renderer);
     oracles_sdl_renderer_listen(renderer_heard, backend);
+    SDL_AddEventWatch(render_reset, backend);
     backend->frame_width = (int)width;
     backend->frame_height = (int)height;
     oracles_safe_area_edges(backend->window, backend->touch.edges.margin, &backend->touch.edges);
@@ -371,10 +381,13 @@ static void sdl_stop(void *opaque)
     sb_audio_close(backend);
     oracles_sdl_pads_close(&backend->pads);
     oracles_sdl_renderer_unlisten(backend);
+    SDL_RemoveEventWatch(render_reset, backend);
     oracles_sdl_filter_close(backend->filter);
     backend->filter = NULL;
     backend->last_pixels = NULL;
     backend->last_layer = backend->last_patch = backend->last_panels = NULL;
+    if (backend->soft_blended) fprintf(stderr, "oracles: soft flashes: %u frames blended\n", backend->soft_blended);
+    sb_soft_release(backend);
     if (backend->texture) SDL_DestroyTexture(backend->texture);
     backend->texture = NULL;
     if (backend->layer) SDL_DestroyTexture(backend->layer);
@@ -428,6 +441,7 @@ int oracles_sdl_backend_init(oracles_host_backend *backend, const oracles_sdl_op
     state->touch_enabled = options && options->touch_controls;
 #endif
     state->touch_vibration = options && options->touch_vibration;
+    state->flashes = options && options->flashes;
 #ifndef __ANDROID__
     state->cursor.armed = 1;   /* a finger is Android's pointer: there the cursor hides once a mouse moved, clicked or turned its wheel */
 #endif
@@ -487,19 +501,23 @@ void oracles_sdl_backend_pause_size(const oracles_host_backend *backend, int *wi
     *height = state->shown_cropped ? (int)state->shown_part.h : state->frame_height;
 }
 
+/* The pause draws the frame again otherwise from here: the picture shown is no longer what it shows. */
 void oracles_sdl_backend_pause_crop(const oracles_host_backend *backend, const uint32_t rect[4])
 {
+    sb_soft_forget(backend->opaque);
     sb_show_crop(backend->opaque, rect);
 }
 
 void oracles_sdl_backend_pause_box(const oracles_host_backend *backend, const uint32_t rect[4], int bottom, uint32_t reserve_w, unsigned size)
 {
+    sb_soft_forget(backend->opaque);
     sb_show_box(backend->opaque, rect, bottom, reserve_w, size);
 }
 
 void oracles_sdl_backend_pause_fixed(const oracles_host_backend *backend, const uint32_t (*rects)[4], unsigned count)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (!state->shown_subpixel) return;
     if (count > ORACLES_HOST_SUBPIXEL_FIXED) count = ORACLES_HOST_SUBPIXEL_FIXED;
     if (count) memcpy(state->shown.fixed, rects, count * sizeof state->shown.fixed[0]);
@@ -509,6 +527,7 @@ void oracles_sdl_backend_pause_fixed(const oracles_host_backend *backend, const 
 void oracles_sdl_backend_pause_pixels(const oracles_host_backend *backend, const uint32_t *pixels)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (state->texture) SDL_UpdateTexture(state->texture, NULL, pixels, state->frame_width * (int)sizeof *pixels);
     state->last_pixels = pixels;
     state->last_pitch = (size_t)state->frame_width * sizeof *pixels;
@@ -520,6 +539,7 @@ void oracles_sdl_backend_pause_pixels(const oracles_host_backend *backend, const
 void oracles_sdl_backend_pause_subpixel(const oracles_host_backend *backend, const oracles_host_video_subpixel *subpixel)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (state->shown_cropped) return;
     if (!subpixel) { state->shown_subpixel = state->shown_layered = state->panels_shown = 0; return; }
     if (!state->renderer) {   /* a renderer lost: the layer written again when the next one comes, at the new place */
@@ -544,7 +564,7 @@ void oracles_sdl_backend_pause_subpixel(const oracles_host_backend *backend, con
 
 int oracles_sdl_backend_pause_image(const oracles_host_backend *backend, const struct SDL_FRect *image)
 {
-    return oracles_sdl_backend_pause_image_as(backend, image, 1);
+    return sb_soft_pause_image(backend->opaque, image) || oracles_sdl_backend_pause_image_as(backend, image, 1);
 }
 
 int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, const struct SDL_FRect *image, int filtered)
@@ -631,6 +651,11 @@ void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracl
     sb_resolve_menu(state, options);
     state->axis_buttons = 0;
     state->touch_vibration = options && options->touch_vibration;
+    if (state->flashes != (options && options->flashes && !state->soft_failed)) {
+        state->flashes = options && options->flashes && !state->soft_failed;
+        sb_soft_release(state);
+        fprintf(stderr, "oracles: flashes %s\n", state->flashes ? "soft" : "original");
+    }
 }
 
 int oracles_sdl_backend_turbo(const oracles_host_backend *backend)

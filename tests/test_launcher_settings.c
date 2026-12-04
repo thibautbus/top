@@ -368,6 +368,24 @@ static void spaces_and_case(const char *path)
     controls.touch_vibration = 1;
     oracles_home_store_controls(&controls, &s);
     CHECK(s.touch_vibration == 1);
+    /* flashes=: original by default, written so; soft read and written back; another value leaves the default. */
+    oracles_settings_defaults(&s);
+    CHECK(s.flashes == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "\n");
+    oracles_settings_load(&s);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "flashes=original\n"));
+    write_text(path, "Flashes = Soft\n");
+    oracles_settings_load(&s);
+    CHECK(s.flashes == 1 && s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "flashes=soft\n"));
+    write_text(path, "flashes=gentle\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.flashes == 0);
 }
 
 /* menu_pad= `name` with pad_select= `select` and pad_hotkey1= `hotkey`, read as every screen takes it: the menu's

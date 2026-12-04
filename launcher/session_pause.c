@@ -181,6 +181,10 @@ static int pause_settings_changed(void *opaque)
         oracles_session_hotkey_keys(s, s->hotkeys_next != ORACLES_HOTKEYS_OFF);   /* off: the slots' keys do nothing from now on */
     }
     s->sdl.touch_vibration = s->settings->touch_vibration;   /* Controls' Touch vibration, from the pause too */
+    if (s->settings->flashes != s->flashes_setting) {          /* and the flashes, at once, over --flashes */
+        s->flashes_setting = s->settings->flashes;
+        s->sdl.flashes = s->flashes_setting;
+    }
     s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle */
     oracles_sdl_backend_rebind(&s->backend, &s->sdl);   /* s->sdl's names are the settings' own */
     return s->sdl.screen_margin;

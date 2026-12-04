@@ -13,9 +13,12 @@ if(NOT WIN32)
 endif()
 oracles_set_warnings(oracles_core)
 
-add_library(oracles_host STATIC host/host.c)
+add_library(oracles_host STATIC host/host.c host/flashes.c)
 target_include_directories(oracles_host PUBLIC host)
 target_link_libraries(oracles_host PUBLIC oracles_core)
+if(NOT WIN32)
+    target_link_libraries(oracles_host PRIVATE m)   # flashes.c
+endif()
 oracles_set_warnings(oracles_host)
 
 # Guest bus, hooks and register journal; the tables are generated per game.

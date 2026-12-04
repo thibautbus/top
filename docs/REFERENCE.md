@@ -4,7 +4,7 @@ The command line, every key of `settings.txt`, and the options in detail, with w
 
 - [Command line](#command-line)
 - [settings.txt](#settingstxt)
-- [Options in detail](#options-in-detail): [the Enhanced view](#the-enhanced-view), [the view's sizes](#the-views-sizes), [the camera](#the-camera), [color correction and vsync](#color-correction-and-vsync), [continuous transitions](#continuous-transitions), [the swim's hold](#the-swims-hold), [cheats](#cheats), [the compact text](#the-compact-text), [the wide text box](#the-wide-text-box), [text size](#text-size), [text speed](#text-speed), [unvisited rooms](#unvisited-rooms), [item hotkeys](#item-hotkeys)
+- [Options in detail](#options-in-detail): [the Enhanced view](#the-enhanced-view), [the view's sizes](#the-views-sizes), [the camera](#the-camera), [color correction and vsync](#color-correction-and-vsync), [soft flashes](#soft-flashes), [continuous transitions](#continuous-transitions), [the swim's hold](#the-swims-hold), [cheats](#cheats), [the compact text](#the-compact-text), [the wide text box](#the-wide-text-box), [text size](#text-size), [text speed](#text-speed), [unvisited rooms](#unvisited-rooms), [item hotkeys](#item-hotkeys)
 - [Files, saves and savestates](#files-saves-and-savestates)
 - [The launcher in detail](#the-launcher-in-detail): [the home screen](#the-home-screen), [Display](#display), [Controls](#controls), [the pause menu](#the-pause-menu), [Android](#android), [Settings](#settings)
 - [Log lines](#log-lines)
@@ -30,6 +30,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--aspect auto\|16:9\|4:3` | the view's shape: the screen's (`auto`), or the one named whatever the screen; `aspect=` in the settings, which Display does not show |
 | `--ghosts auto\|1\|2` | Enhanced: the ghosts preparing the rooms around at once, each on its own processor core, for this run; `ghosts=` in the settings, `auto` (the default) two on a device of four processor threads or more, one otherwise. Two fill the view faster after a warp or a load (the time travels of Ages); the log says the count at the game's start. Display's Neighbor workers, in its Advanced rows, set `ghosts=` |
 | `--screen-margin off\|auto\|small\|large` | the band of the screen the game, the touch controls and the launcher's pages keep to, for this run, never written: Display's Screen margin shows it, grayed, and does not change it; `screen_margin=` in the settings (below) |
+| `--flashes original\|soft` | the game's flashes as it draws them, or softened ([soft flashes](#soft-flashes)), in Faithful and Enhanced; `flashes=` in the settings |
 | `--core sameboy\|mgba` | the core the game runs on: SameBoy, Accurate, the reference, or mGBA, Fast, lighter, for small devices; `core=` in the settings; a savestate loads only on the core it was taken on |
 | `--continuous-transitions` | Link keeps walking through the scrolling transitions (implies `--enhanced`) |
 | `--continuous-swim` | the same, and Link keeps swimming through them too (implies `--continuous-transitions`); the home screen's choice turns it on |
@@ -55,7 +56,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit, at the view's size, twice it where the Floating panels stand at half the game's scale and four times at three quarters, each of their pixels whole |
 | `--pretend-slow` | each game in Enhanced counts as one that ran slowly: back on the home screen, the suggestion of a lighter quality, to try it |
 
-- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
+- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--flashes`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
 - `--save`, `--frames`, `--no-window`, `--screenshot` and `--play` belong to the game `--rom` starts and are refused without it.
 - `--record ROUTE` without `--rom` records the first session the home screen starts.
 - `--vsync`, `--colour-correction`, `--camera`, `--aspect` and `--core` hold for the run they are given in and never change the settings file.
@@ -121,6 +122,7 @@ text_speed=classic
 window_scale=full
 scaling=sharp
 screen_margin=off
+flashes=original
 touch_vibration=on
 update_check=on
 pause_unfocused=on
@@ -205,6 +207,7 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `text_speed` | `classic`, `instant` | `classic` | Display › Text › Text speed | at the next Play; from the pause when the game resumes |
 | `scaling` | `sharp`, `fill` | `sharp` | Display › Picture › Scaling | at once, from the pause too |
 | `screen_margin` | `off`, `auto`, `small`, `large` | `off` | Display › Picture › Screen margin | at once, from the pause too |
+| `flashes` | `original`, `soft` | `original` | none yet: the game's flashes as it draws them, or softened ([soft flashes](#soft-flashes)), in Faithful and Enhanced | at the next Play |
 | `colour_correction` | `0`, `1` | `1` | Display › Picture › Color correction (F2 in game) | at once, from the pause too |
 | `far` | `screen`, `fixed` | `screen` | Display › Picture › Far size (Fitted, Fixed) | at the next Play |
 | `menus` | `view`, `large` | `large` on Android, `view` elsewhere | Display › Picture › Menus & scenes | at once, from the pause too |
@@ -401,6 +404,17 @@ Under vsync each frame is presented at a refresh of the display, whole instead o
   - a frame that took more than two frames' time always counts.
 
 With `off` the host paces at 59.7275 Hz and shows each frame as soon as it is ready. Vsync changed from the pause applies when the game resumes: on a display of 59 to 61 Hz, turned on, the host checks the display again from there; turned off, it paces.
+
+### Soft flashes
+
+`flashes=soft` (`--flashes soft`, `original` by default) softens the picture's flashes as the screen shows them, in Faithful and Enhanced, for the Oracles, the fan games and the mods alike: the game runs as it always does, and its saves, savestates, routes and achievements know nothing of it. Display has no row for it yet: `settings.txt` and the command line set it, for the games that start afterwards.
+
+The window shown is kept, and each new window is blended over it, every pixel and channel by the same weight, a multiple of 1/255 (the status bar's floating panels, Link's layer under the Smooth camera, the larger text box and the touch controls with it, the reminder and the toasts over it, unblended). The weight is the largest that keeps two rules on the luminance of the window as the screen then shows it: the mean relative luminance (sRGB made linear, Rec. 709 weights) of the window's pixels at the middle of its blocks of 4 x 4, or of wider blocks in a window of more than about 260 000 pixels (about 16 000 samples at most), each the frame's pixel drawn there (the part shown alone, with the menus large) or the black around the frame, the samples blended as the window's pixels are.
+
+- the slope: taken in a gamma 2.2 space, the luminance shown moves by 0.04 a frame at most; a frame closer than that to the picture shown is shown as it is, so that play and the game's slow fades (a door's moves by about 0.032 a frame) stay pixel for pixel what Original shows, while a cut from black to white becomes a ramp of about 25 frames and the game's fast fades, to and from white or black, take about twice as long;
+- the budget: a swing of the luminance shown becomes a transition only while fewer than six transitions have ended within the last 60 frames; otherwise the picture moves only as far as it can without making one, until the oldest of them is older than that. Between two fresh starts (below: a window of another size, a renderer made again, the pause's own picture of the game), no 60 frames ever show more than six transitions: at most three flashes a second, where the game flashes or its palette pulses faster, as in the intros of Ages and Seasons. A transition is a swing of 0.1 or more between two turning points, the darker under 0.8, a turning point confirmed once the luminance comes back by 0.05, and it ends at its second turning point (WCAG 2.3.1's general flash, a flash being two transitions).
+
+A frame blended over the picture shown leaves a faint trail of what moves. A frame placed otherwise in the window (the world or the game's screen shown alone, Scaling, the screen margin) is blended over the window shown as any other, its black around it included: the window brightens or darkens at the slope, through a cross-fade, even when the frame itself is as bright as before. After a change of the window's size, a renderer made again (a filter that needs another, a lost graphics device), or after the pause has drawn its image of the game again (the HUD, the text size, the menus), the next frame is shown as it is. The pause opened while a flash is being softened shows the picture as it was shown (the frame, with the touch controls shown), and the game resumes from it. The renderer draws the frame into a texture of the window's size, blends it over the one shown and draws the window from that: one more copy of the window a frame, two on a frame blended. The log says `flashes soft` at the start of a game that has them, and at the end the frames blended (`soft flashes: 54 frames blended`); where the renderer cannot draw into a texture or blend, the frames are shown as they are for the rest of the game, which the log says once.
 
 ### Continuous transitions
 

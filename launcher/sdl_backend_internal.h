@@ -6,6 +6,7 @@
 #include "backends.h"
 #include "compositor.h"
 #include "cursor_idle.h"
+#include "flashes.h"
 #include "safe_area.h"
 #include "text_box_enlarge.h"
 #include "touch_sdl.h"
@@ -153,6 +154,18 @@ typedef struct sdl_backend {
     SDL_FRect presenting_part;
     int presenting_cropped;
     unsigned boxes_enlarged;   /* frames whose text box was shown again larger (Text size Large) */
+    /* Soft flashes (flashes=soft, sdl_soft.c): the picture last shown kept in `soft_shown`, the window's size, a new one
+     * composed in `soft_new` and blended over it by `soft_weight` (`soft_blend`), or composed in `soft_shown` at once when
+     * shown as it is; `soft_ready` while it holds the last picture shown, the frame at `soft_picture` in it, where the
+     * limiter read it at `soft_read` (the same place);
+     * `soft_failed` once the renderer could not draw them, for the rest of the session. */
+    int flashes, soft_failed;
+    OraclesFlashes soft;
+    SDL_Texture *soft_shown, *soft_new;
+    int soft_w, soft_h, soft_ready, soft_blend;
+    float soft_weight;
+    SDL_FRect soft_picture, soft_read;
+    unsigned soft_blended;   /* frames blended over the picture shown */
 } sdl_backend;
 
 /* sdl_backend.c: an event for the host, a button, a command, the quit; a suspension the watch saw; the logical
@@ -215,5 +228,16 @@ void sb_show_crop(sdl_backend *backend, const uint32_t rect[4]);
 /* The pause's image of the last frame with Text size's box at `rect` (x, y, w, h in the frame) from now on, or none (NULL). */
 void sb_show_box(sdl_backend *backend, const uint32_t rect[4], int bottom, uint32_t reserve_w, unsigned size);
 int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame);
+/* sdl_soft.c: before the frame's drawing, its weight over the picture shown worked out and the drawing taken into the
+ * texture it is composed in (0: drawn to the window as usual, the soft flashes off or without their textures); after it
+ * (`drawn`), blended over the picture shown and the window drawn from that, the window the target again: 0 when that
+ * failed.  The picture shown forgotten (the next frame shown as it is: the pause redrew the frame, the view changed),
+ * or the textures released (a renderer gone, the session's end, the soft flashes off).  The pause's image of the game
+ * drawn at `image` from the picture shown while that is not the frame (a flash being softened): 0 when it is. */
+int sb_soft_begin(sdl_backend *backend, const oracles_host_video_frame *frame, const SDL_FRect *part);
+int sb_soft_end(sdl_backend *backend, int drawn);
+void sb_soft_forget(sdl_backend *backend);
+void sb_soft_release(sdl_backend *backend);
+int sb_soft_pause_image(sdl_backend *backend, const SDL_FRect *image);
 
 #endif

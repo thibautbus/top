@@ -67,6 +67,7 @@ typedef struct harness_options {
     int compact_text;                      /* --text compact: the text box's lines in the font's own widths */
     int text_box_check;                    /* --text-box-check: the text box drawn by the host, against the core's image */
     int reminder_check;                    /* --reminder-check: the frames the launcher's reminder over a game counts as in play */
+    int flashes;                           /* --flashes: 1 original, 2 soft, the luminance shown counted (flash_check.h); 0 none */
     int text_box_wide;                     /* --text-box wide: the host's wide box, 192 pixels of text, classic or compact */
     int text_size;                         /* --text-size: 0 normal, 1 large (three halves, the presenter's), 2 xlarge (twice, in the band) */
     int menus_large;                       /* --menus-large: the framed core shown alone, its box the presenter's at every Text size */

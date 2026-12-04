@@ -11,7 +11,7 @@
  * file dialog through zenity (a fake one on the PATH) answers on the queue: the
  * path chosen, a cancel, and a zenity that cannot open, which is no dialog, not
  * a cancel; it opens in the ROM's folder.  Android's background leaves the sound's device paused and empty, SDL
- * starting it again as the application comes back. */
+ * starting it again as the application comes back.  The soft flashes blend a cut to white over the picture shown. */
 #include "backends.h"
 #include "file_dialog.h"
 #include "floating.h"
@@ -764,6 +764,163 @@ static void pause_image(SDL_Window *window, SDL_Renderer *renderer)
     SDL_SyncWindow(window);
 }
 
+/* Soft flashes (flashes=soft): a frame like the one before is shown pixel for pixel as with Original, the band moved
+ * by the sub-pixel camera, Link's layer and the box enlarged included; a cut from dark to white is blended over the
+ * picture shown, brighter a frame at a time, white after about a third of a second; the pause shows the picture blended while it is not the frame,
+ * and the frame again once the pause redrew it; the game's screen shown alone blends over the world shown; a window of
+ * another size, or the soft flashes turned off, shows the next frame as it is.  The window's presentation is left as without them. */
+static void soft_flashes(SDL_Window *window, SDL_Renderer *renderer)
+{
+    static uint32_t pixels[480 * 270], dark[480 * 270], white[480 * 270], layer[64 * 64], patch[64 * 64];
+    for (unsigned y = 0; y < 270; y++)
+        for (unsigned x = 0; x < 480; x++) pixels[y * 480 + x] = y < 16 ? 0xffff0000u : 0xff000000u | (x * 7u % 256u) << 8 | (y * 13u % 256u);
+    for (unsigned i = 0; i < 480 * 270; i++) { dark[i] = 0xff202020u; white[i] = 0xffffffffu; }
+    for (unsigned y = 0; y < 2; y++) for (unsigned x = 0; x < 2; x++) { layer[y * 64 + x] = 0xff00ff00u; patch[y * 64 + x] = 0xff000000u; }
+    const oracles_host_video_subpixel sub = { 128, 192, 16, 254, layer, 20, 40, 2, 2, 64, 64, -32, patch, 1, { { 100, 200, 40, 20 } }, NULL, 0, { { 0, 0, 0, 0 } }, 0, { 0 } };
+    const oracles_host_video_frame image = { pixels, 480, 270, 480 * sizeof(uint32_t), 0, 0, 0, 0, &sub, 160, 200, 160, 48, 1, 0, ORACLES_TEXT_BOX_ENLARGE_LARGE };
+    oracles_host_video_frame flat = { dark, 480, 270, 480 * sizeof(uint32_t), 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
+    SDL_SetWindowSize(window, 1920, 1080);
+    SDL_SyncWindow(window);
+    SDL_Surface *original[2] = { NULL, NULL };
+    for (int soft = 0; soft < 2; soft++) {
+        oracles_sdl_options options = { 0 };
+        options.scale = 4;
+        options.window = window;
+        options.renderer = renderer;
+        options.pause_menu = 1;
+        options.flashes = soft;
+        oracles_host_backend backend;
+        if (!oracles_sdl_backend_init(&backend, &options)) { CHECK(0); return; }
+        if (!backend.start(backend.opaque, 480, 270, 48000, 0)) { CHECK(0); oracles_sdl_backend_release(&backend); return; }
+        /* The same picture twice, as in play. */
+        for (int i = 0; i < 2; i++) CHECK(backend.present_frame(backend.opaque, &image));
+        SDL_Surface *played = picture(renderer);
+        flat.subpixel = NULL;
+        flat.pixels = pixels;
+        CHECK(backend.present_frame(backend.opaque, &flat));
+        SDL_Surface *played_flat = picture(renderer);
+        if (!soft) { original[0] = played; original[1] = played_flat; }
+        else {
+            CHECK(differing(original[0], played) == 0);
+            CHECK(differing(original[1], played_flat) == 0);
+            SDL_DestroySurface(played);
+            SDL_DestroySurface(played_flat);
+        }
+        int logical_w = 0, logical_h = 0;
+        SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+        CHECK(SDL_GetRenderLogicalPresentation(renderer, &logical_w, &logical_h, &mode) && logical_w == 480 && mode == SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+        CHECK(SDL_GetRenderTarget(renderer) == NULL);
+        /* Dark, then white: 0x20 a channel taken up by 0.04 of the gamma 2.2 space, to 0x2a, with the soft flashes. */
+        flat.pixels = dark;
+        for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+        flat.pixels = white;
+        CHECK(backend.present_frame(backend.opaque, &flat));
+        const Uint32 cut = pixel_at(renderer, 960, 540);
+        if (!soft) CHECK(cut == 0xffffffffu);
+        else CHECK((cut & 0xffu) >= 0x28u && (cut & 0xffu) <= 0x2cu && cut >> 24 == 0xffu);
+        if (soft) {
+            /* The pause's image: the gray shown, at the frame's place. */
+            SDL_Surface *shown = picture(renderer);
+            SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+            const SDL_FRect at = { 0.0f, 0.0f, 1920.0f, 1080.0f };
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+            SDL_RenderClear(renderer);
+            CHECK(oracles_sdl_backend_pause_image(&backend, &at));
+            SDL_Surface *paused = picture(renderer);
+            CHECK(differing(shown, paused) == 0);
+            SDL_DestroySurface(shown);
+            SDL_DestroySurface(paused);
+            /* Redrawn by the pause: the frame. */
+            oracles_sdl_backend_pause_pixels(&backend, white);
+            SDL_RenderClear(renderer);
+            CHECK(oracles_sdl_backend_pause_image(&backend, &at));
+            CHECK(pixel_at(renderer, 960, 540) == 0xffffffffu);
+            SDL_SetRenderLogicalPresentation(renderer, logical_w, logical_h, mode);
+            /* Up to white in (1 - 0.146) / 0.04 frames, about 21. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            flat.pixels = white;
+            Uint32 last = 0;
+            int frames = 0;
+            for (; frames < 40 && last != 0xffffffffu; frames++) {
+                CHECK(backend.present_frame(backend.opaque, &flat));
+                const Uint32 now = pixel_at(renderer, 960, 540);
+                CHECK((now & 0xffu) >= (last & 0xffu));
+                last = now;
+            }
+            CHECK(last == 0xffffffffu && frames >= 19 && frames <= 23);
+            /* Another window size: the next frame as it is. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            SDL_SetWindowSize(window, 960, 540);
+            SDL_SyncWindow(window);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK(pixel_at(renderer, 480, 270) == 0xffffffffu);
+            /* The game's screen shown alone (the menus large): blended over the world shown, a cross-fade. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            flat.pixels = white;
+            flat.crop_x = 160; flat.crop_y = 63; flat.crop_w = 160; flat.crop_h = 144;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK((pixel_at(renderer, 480, 270) & 0xffu) < 0x40u);
+            flat.crop_x = flat.crop_y = flat.crop_w = flat.crop_h = 0;
+            /* In 640 x 480, the world at 1x, then the game's screen alone at 3x, as bright: the window, its black
+             * borders narrower, brightens at the slope. */
+            SDL_SetWindowSize(window, 640, 480);
+            SDL_SyncWindow(window);
+            static uint32_t light[480 * 270];
+            for (unsigned i = 0; i < 480 * 270; i++) light[i] = 0xffb0b0b0u;
+            flat.pixels = light;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            float shown_before = -1.0f, most = 0.0f, first = 0.0f;
+            flat.crop_x = 160; flat.crop_y = 63; flat.crop_w = 160; flat.crop_h = 144;
+            for (int i = 0; i < 30; i++) {
+                if (i) CHECK(backend.present_frame(backend.opaque, &flat));
+                int kept_w = 0, kept_h = 0;
+                SDL_RendererLogicalPresentation kept = SDL_LOGICAL_PRESENTATION_DISABLED;
+                SDL_GetRenderLogicalPresentation(renderer, &kept_w, &kept_h, &kept);
+                SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+                SDL_Surface *whole = picture(renderer);
+                SDL_SetRenderLogicalPresentation(renderer, kept_w, kept_h, kept);
+                const float now = whole ? powf(oracles_flashes_luminance(whole->pixels, (uint32_t)whole->w, (uint32_t)whole->h, (size_t)whole->pitch), 1.0f / 2.2f) : 0.0f;
+                SDL_DestroySurface(whole);
+                if (shown_before >= 0.0f && fabsf(now - shown_before) > most) most = fabsf(now - shown_before);
+                if (!i) first = now;
+                shown_before = now;
+            }
+            CHECK(shown_before - first > 2.0f * ORACLES_FLASHES_SLOPE);
+            CHECK(most <= ORACLES_FLASHES_SLOPE + 0.01f);
+            flat.crop_x = flat.crop_y = flat.crop_w = flat.crop_h = 0;
+            /* The limiter reads the frame where the drawing puts it: through the logical presentation, and in the
+             * screen margin's band, which the touch controls' drawing places. */
+            CHECK(memcmp(&((sdl_backend *)backend.opaque)->soft_read, &((sdl_backend *)backend.opaque)->soft_picture, sizeof(SDL_FRect)) == 0);
+            oracles_sdl_backend_set_screen_margin(&backend, ORACLES_SCREEN_MARGIN_SMALL);
+            for (int i = 0; i < 2; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            const sdl_backend *soft_state = backend.opaque;
+            CHECK(soft_state->touch.direct && soft_state->soft_read.h < 432.0f);
+            CHECK(memcmp(&soft_state->soft_read, &soft_state->soft_picture, sizeof(SDL_FRect)) == 0);
+            oracles_sdl_backend_set_screen_margin(&backend, ORACLES_SCREEN_MARGIN_OFF);
+            /* Turned off from the pause: at once. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            options.flashes = 0;
+            oracles_sdl_backend_rebind(&backend, &options);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK(pixel_at(renderer, 480, 270) == 0xffffffffu);
+            SDL_SetWindowSize(window, 1920, 1080);
+            SDL_SyncWindow(window);
+        }
+        backend.stop(backend.opaque);
+        oracles_sdl_backend_release(&backend);
+    }
+    SDL_DestroySurface(original[0]);
+    SDL_DestroySurface(original[1]);
+    SDL_SetWindowSize(window, 1280, 720);
+    SDL_SyncWindow(window);
+}
+
 /* The pause switching the status bar to or from floating composes the frame again: the band another height, the
  * camera another fraction, Link another place, the panels laid over it.  Handed that whole move, the pause's image is
  * the picture the new frame would play, Link once at his new place; with the new pixels alone it keeps the old move,
@@ -1512,6 +1669,8 @@ static void smooth_fringe(SDL_Window *window, SDL_Renderer *renderer)
  * shows it, at the window's size, with Fill's sampling (a picture presented in fullscreen does not read back here).
  * `paused`: then shown by the pause, too small for the filter, its picture written again there with a grey ground (the
  * patch with it), and at the window's size again.  NULL when the GPU renderer or the window cannot be made here. */
+static int filtered_soft;   /* filtered_frame's frame presented twice, with the soft flashes */
+
 static SDL_Surface *filtered_frame(const char *name, int layered, int colours, int at_x, int at_y, int width, int size, const int32_t *band, int fill,
                                    int paused)
 {
@@ -1537,13 +1696,14 @@ static SDL_Surface *filtered_frame(const char *name, int layered, int colours, i
     options.window = window;
     options.renderer = renderer;
     options.fill = fill;
+    options.flashes = filtered_soft;
     oracles_host_backend backend;
     if (renderer && oracles_sdl_backend_init(&backend, &options)) {
         if (backend.start(backend.opaque, (uint32_t)width, 144, 48000, 0)) {
             const oracles_host_video_subpixel sub = { band ? band[0] : 0, band ? band[1] : 0, 16, 128, layered ? layer : NULL, at_x, at_y, (uint32_t)size + 2,
                                                       (uint32_t)size + 2, 16, 64, 64, patch, 0, { { 0, 0, 0, 0 } }, NULL, 0, { { 0, 0, 0, 0 } }, 0, { 0 } };
             const oracles_host_video_frame image = { pixels, (uint32_t)width, 144, (size_t)width * sizeof(uint32_t), 0, 0, 0, 0, &sub, 0, 0, 0, 0, 0, 0, 0u };
-            CHECK(backend.present_frame(backend.opaque, &image));
+            for (int i = 0; i <= filtered_soft; i++) CHECK(backend.present_frame(backend.opaque, &image));
             if (paused || fill) {
                 SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
                 SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -1783,6 +1943,60 @@ static void mean_of(const SDL_Surface *s, int x0, int y0, int w, int h, double m
         for (int x = x0; x < x0 + w; x++)
             for (unsigned c = 0; c < 3u; c++) mean[c] += (double)(surface_at(s, x, y) >> (16u - 8u * c) & 0xffu);
     for (unsigned c = 0; c < 3u; c++) mean[c] /= (double)(w * h);
+}
+
+/* The soft flashes on the GPU renderer, through a shader filter or none: a frame like the one before is shown as
+ * without them, the band moved and Link apart included, and the pause's image of it too; a cut to white is blended. */
+static void soft_flashes_gpu(void)
+{
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { printf("soft flashes: no offscreen video, skipped\n"); return; }
+    static const char *const names[4] = { "off", "scanlines", "crt", "xbr" };
+    static const int32_t moved[2] = { 128, 64 };
+    for (int i = 0; i < 8; i++) {
+        SDL_Surface *shown[2];
+        for (int soft = 0; soft < 2; soft++) {
+            filtered_soft = soft;
+            shown[soft] = filtered_frame(names[i / 2], 1, 3, 60, 70, 160, 4, moved, 0, i % 2);
+        }
+        filtered_soft = 0;
+        if (!shown[0] && !shown[1]) { printf("soft flashes: no GPU renderer here (%s), skipped\n", SDL_GetError()); break; }
+        CHECK(shown[0] && shown[1] && differing(shown[0], shown[1]) == 0);
+        SDL_DestroySurface(shown[0]);
+        SDL_DestroySurface(shown[1]);
+    }
+    /* A cut from dark to white, blended there too, through Scanlines. */
+    SDL_Window *window = SDL_CreateWindow("soft", 640, 576, 0);
+    SDL_Renderer *renderer = window ? oracles_sdl_gpu_renderer(window, 0) : NULL;
+    oracles_sdl_filter_start("scanlines");
+    oracles_sdl_options options = { 0 };
+    options.scale = 4;
+    options.window = window;
+    options.renderer = renderer;
+    options.flashes = 1;
+    oracles_host_backend backend;
+    if (renderer && oracles_sdl_backend_init(&backend, &options)) {
+        if (backend.start(backend.opaque, 160, 144, 48000, 0)) {
+            static uint32_t dark[160 * 144], white[160 * 144];
+            for (unsigned i = 0; i < 160 * 144; i++) { dark[i] = 0xff202020u; white[i] = 0xffffffffu; }
+            oracles_host_video_frame flat = { dark, 160, 144, 160 * sizeof(uint32_t), 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0u };
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            const Uint32 before = pixel_at(renderer, 320, 289);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            const Uint32 cut = pixel_at(renderer, 320, 289);
+            CHECK((cut & 0xffu) > (before & 0xffu) && (cut & 0xffu) < (before & 0xffu) + 0x10u);
+            for (int i = 0; i < 30; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK((pixel_at(renderer, 320, 289) & 0xffu) > 0xc0u);
+            backend.stop(backend.opaque);
+        } else CHECK(0);
+        oracles_sdl_backend_release(&backend);
+    }
+    oracles_sdl_filter_start("off");
+    if (renderer) SDL_DestroyRenderer(renderer);
+    if (window) SDL_DestroyWindow(window);
+    oracles_sdl_gpu_device_release();
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
 /* The floating panels, apart in their layer under the sub-pixel camera, through each filter as the frame with the panels
@@ -2380,6 +2594,7 @@ int main(int argc, char **argv)
     enlarged_menus(window, renderer);
     subpixel_band(window, renderer);
     pause_image(window, renderer);
+    soft_flashes(window, renderer);
     pause_subpixel_again(window, renderer);
     smooth_layer(window, renderer);
     smooth_fringe(window, renderer);
@@ -2407,6 +2622,8 @@ int main(int argc, char **argv)
     SDL_DestroyWindow(window);
     SDL_Quit();
     filter_layer();
+    SDL_Quit();
+    soft_flashes_gpu();
     SDL_Quit();
     filter_panels();
     SDL_Quit();

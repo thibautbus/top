@@ -55,6 +55,7 @@ typedef struct oracles_sdl_options {
     int fill;             /* Scaling's Fill: in fullscreen the image fills the screen in its proportions; a window keeps whole scales */
     int screen_margin;    /* screen_margin=, an OraclesScreenMargin: the band of the screen the image and the touch controls keep to */
     int touch_vibration;  /* touch_vibration=: a tick of the touch feedback as a finger presses a touch control (Android) */
+    int flashes;          /* flashes=soft: each frame blended over the picture shown as far as the soft flashes let it change (flashes.h) */
     /* Drawn over each game frame before it is presented, while it returns 1 (the toast over the first game started with
      * a controller): NULL, nothing. */
     int (*overlay)(void *opaque, struct SDL_Renderer *renderer);
@@ -189,7 +190,8 @@ void oracles_sdl_backend_pause_view(const oracles_host_backend *backend, struct 
  * showed again larger over it, at that size over the image.  A part shown alone (the game's menus enlarged) is drawn
  * alone so, and the image's size is that part's (oracles_sdl_backend_pause_size): the frame's otherwise.  The pause
  * changing the large menus changes the part the image shows (oracles_sdl_backend_pause_crop: x, y, w, h in the frame,
- * or NULL for the whole frame). */
+ * or NULL for the whole frame).  With the soft flashes, while the picture shown is not the last frame (a flash being
+ * softened), that picture, as it was shown. */
 int oracles_sdl_backend_pause_image(const oracles_host_backend *backend, const struct SDL_FRect *image);
 /* The same at `image`, through the shader filter (`filtered`) or without it: Display's preview of the filter drawn. */
 int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, const struct SDL_FRect *image, int filtered);
@@ -240,7 +242,7 @@ void oracles_sdl_backend_unlock_sound(const oracles_host_backend *backend);
  * background) brings no second pause; the screen margin's band is read again at the resume, for a safe area or a display
  * that changed meanwhile; the mouse cursor, hidden while the mouse stays still in play, is shown during it. */
 void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held);
-/* The keys and the buttons of `options` from now on (Controls changed them during the pause). */
+/* The keys and the buttons of `options` from now on (Controls changed them during the pause), and the soft flashes. */
 void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracles_sdl_options *options);
 /* Whether the turbo runs (turbo.h): its key held, or toggled on; it stops at the pause (oracles_sdl_backend_hold). */
 int oracles_sdl_backend_turbo(const oracles_host_backend *backend);

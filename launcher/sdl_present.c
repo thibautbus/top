@@ -487,6 +487,7 @@ static int draw_frame_direct(void *opaque, SDL_Renderer *renderer, const SDL_FRe
     const SDL_FRect whole = sb_whole_place(to);
     oracles_sdl_filter_place(backend->filter, moved ? &whole : to, part ? part->w : (float)backend->frame_width, part ? part->h : (float)backend->frame_height);
     oracles_sdl_filter_use(backend->filter, 1);   /* the shader set again for this picture's size */
+    backend->soft_picture = *to;
     if (!moved) return 0;
     sb_take_subpixel(backend, frame);
     if (!sb_draw_subpixel_cut(backend, to)) { backend->shown_subpixel = 0; return 0; }
@@ -592,6 +593,39 @@ static void draw_box_direct(void *opaque, SDL_Renderer *renderer, const SDL_FRec
     draw_box(backend, to, 1);
 }
 
+/* The game's picture, `part` of the frame shown alone (NULL: the whole frame), with what goes over it: the touch controls'
+ * own drawing, or through the logical presentation the band moved by the sub-pixel camera or the texture, then the
+ * panels at half the game's scale and the box enlarged.  1 when it is drawn. */
+static int draw_picture(sdl_backend *backend, const oracles_host_video_frame *frame, const SDL_FRect *part, int logical_w, int logical_h)
+{
+    oracles_sdl_filter_use(backend->filter, 1);   /* the game's picture through the filter, nothing over it */
+    const int direct = oracles_touch_sdl_frame(&backend->touch, backend->renderer, backend->texture, part);   /* the touch controls' own drawing */
+    oracles_sdl_filter_use(backend->filter, 0);
+    if (direct) return 1;
+    if (!SDL_RenderClear(backend->renderer)) return 0;
+    SDL_FRect picture;
+    if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) {
+        const SDL_FRect whole = sb_whole_place(&picture);
+        oracles_sdl_filter_place(backend->filter, &whole, (float)logical_w, (float)logical_h);
+        backend->soft_picture = picture;
+    }
+    oracles_sdl_filter_use(backend->filter, 1);
+    int drawn;
+    if (frame->subpixel && !part) {
+        sb_take_subpixel(backend, frame);
+        drawn = sb_draw_subpixel(backend, &backend->shown, backend->shown_layered, NULL);
+    }
+    else drawn = SDL_RenderTexture(backend->renderer, backend->texture, part, NULL);
+    oracles_sdl_filter_use(backend->filter, 0);
+    if (!drawn) return 0;
+    SDL_FRect to;   /* the panels at half the game's scale and the box above the band, Link and the fixed rectangles, at the frame's whole place */
+    if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &to)) {
+        sb_draw_half_panels(backend, &to, 0);
+        draw_box(backend, &to, 0);
+    }
+    return 1;
+}
+
 int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
 {
     sdl_backend *backend = opaque;
@@ -624,31 +658,10 @@ int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
     backend->shown_part = part;
     backend->shown_cropped = cropped;
     oracles_sdl_filter_check(backend->filter, 0);
-    oracles_sdl_filter_use(backend->filter, 1);   /* the game's picture through the filter, nothing over it */
-    const int direct = oracles_touch_sdl_frame(&backend->touch, backend->renderer, backend->texture, cropped ? &part : NULL);   /* the touch controls' own drawing */
-    oracles_sdl_filter_use(backend->filter, 0);
-    if (!direct) {
-        if (!SDL_RenderClear(backend->renderer)) return 0;
-        SDL_FRect picture;
-        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) {
-            const SDL_FRect whole = sb_whole_place(&picture);
-            oracles_sdl_filter_place(backend->filter, &whole, (float)logical_w, (float)logical_h);
-        }
-        oracles_sdl_filter_use(backend->filter, 1);
-        int drawn;
-        if (frame->subpixel && !cropped) {
-            sb_take_subpixel(backend, frame);
-            drawn = sb_draw_subpixel(backend, &backend->shown, backend->shown_layered, NULL);
-        }
-        else drawn = SDL_RenderTexture(backend->renderer, backend->texture, cropped ? &part : NULL, NULL);
-        oracles_sdl_filter_use(backend->filter, 0);
-        if (!drawn) return 0;
-        SDL_FRect to;   /* the panels at half the game's scale and the box above the band, Link and the fixed rectangles, at the frame's whole place */
-        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &to)) {
-            sb_draw_half_panels(backend, &to, 0);
-            draw_box(backend, &to, 0);
-        }
-    }
+    const int soft = sb_soft_begin(backend, frame, cropped ? &part : NULL);   /* composed apart, to be blended over the picture shown */
+    const int drawn = draw_picture(backend, frame, cropped ? &part : NULL, logical_w, logical_h);
+    if (soft && !sb_soft_end(backend, drawn)) return 0;
+    if (!drawn) return 0;
     backend->presenting = NULL;
     if (backend->overlay && !backend->overlay(backend->overlay_opaque, backend->renderer)) backend->overlay = NULL;
     const uint64_t present_started_ns = sb_sdl_monotonic_ns(backend);

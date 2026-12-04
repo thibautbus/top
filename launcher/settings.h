@@ -212,6 +212,8 @@ typedef struct oracles_settings {
     int screen_margin;            /* an OraclesScreenMargin: screen_margin=off|auto|small|large, the band of the screen the game, the
                                    * touch controls and the launcher's pages keep to (oracles_touch_band); off, the whole screen, by
                                    * default; a value the launcher does not know is off */
+    int flashes;                  /* flashes=original|soft: the game's flashes as they are (the default), or softened by the presenter
+                                   * (flashes.h), in either profile; not in Display yet */
     int touch_vibration;          /* touch_vibration=on|off: on Android, a short tick of the touch feedback as a finger presses a
                                    * touch control, a button or a direction added on the d-pad (oracles_touch_sdl_tick); on by
                                    * default, as the system's touch feedback setting allows; not in Controls */
