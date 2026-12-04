@@ -272,13 +272,15 @@ def find_roms(rom_dir: Path) -> dict:
     """SHA-1 -> the harness's ROM arguments, for every ROM in the directory (not recursive) and every image
     a BPS patch there makes of one of them."""
     roms, crcs = {}, {}
-    for p in sorted(rom_dir.iterdir()):
+    # Rebuilt from the name: MSYS2's Python joins iterdir()'s paths with a backslash, the arguments it builds with "/".
+    entries = sorted(rom_dir / p.name for p in rom_dir.iterdir())
+    for p in entries:
         if p.suffix.lower() not in (".gbc", ".gb") or not p.is_file():
             continue
         data = p.read_bytes()
         roms[hashlib.sha1(data).hexdigest()] = ["--rom", str(p)]
         crcs.setdefault(zlib.crc32(data), p)
-    for p in sorted(rom_dir.iterdir()):
+    for p in entries:
         if p.suffix.lower() != ".bps" or not p.is_file():
             continue
         patch = p.read_bytes()
