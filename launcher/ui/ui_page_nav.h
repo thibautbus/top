@@ -248,9 +248,9 @@ void oracles_page_keep_row(OraclesHomeNav *nav);
 OraclesHomeCommand oracles_page_click(OraclesHomeNav *nav, unsigned row, int option);
 
 /* Display's rows: its own, Advanced the last for the keys, Picture before it (Color correction's former place); the
- * Advanced rows, which show in their place; the Text rows (Display › Text, ui_page_text.h); and the Picture rows,
+ * Advanced rows, which show in their place; the Text rows (Display › Text, ui_page_text.h); the Picture rows,
  * Scaling, Filter, Screen margin, Color correction, Far size, Menus & scenes and Unvisited rooms for the keys (Display › Picture),
- * which Picture opens in their place. */
+ * which Picture opens in their place; and the Panels rows (Display › Panels, below). */
 typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PROFILE,
     ORACLES_DISPLAY_QUALITY,
@@ -276,7 +276,12 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_FAR_SIZE,      /* its Far size: Fitted or Fixed, where it changes something */
     ORACLES_DISPLAY_UNVISITED,     /* its Unvisited rooms, the last: Shown, Dungeons or Hidden */
     ORACLES_DISPLAY_FILTER,        /* its Filter, after Scaling: one of ORACLES_DISPLAY_FILTERS, stepped */
-    ORACLES_DISPLAY_PANELS,        /* Display's Panels, after HUD while it is on Floating: Bar color or Neutral */
+    ORACLES_DISPLAY_PANELS,        /* the link to Display › Panels, after HUD while it is on Floating, its settings summed up */
+    ORACLES_DISPLAY_PANEL_COLOR,   /* Display › Panels' Color: Bar color or Neutral */
+    ORACLES_DISPLAY_PANEL_LAYOUT,  /* its Layout: ABXY or BAYX */
+    ORACLES_DISPLAY_PANEL_OPACITY, /* its Opacity: 60%, 80% or 100% */
+    ORACLES_DISPLAY_PANEL_SIZE,    /* its Size: Normal or Small */
+    ORACLES_DISPLAY_PANEL_CORNER,  /* its Corner, the last: Bottom left or Bottom right */
     ORACLES_DISPLAY_ROWS
 } OraclesDisplayRow;
 
@@ -376,13 +381,46 @@ extern const char *const oracles_display_labels[ORACLES_DISPLAY_ROWS];
 extern const char *const oracles_display_colour_choices[2];
 /* HUD's choices, settings.txt's hud= original, full, wide, floating: "Original", "Full width", "Wide layout", "Floating", and
  * the short names 16:9's row gives them, "Original", "Full", "Wide", "Floating".  Floating, the bar's parts floating over the
- * world in panels, has Panels under it, the panels' colors: "Bar color" or "Neutral" (hud_panel= bar, neutral), live where
- * HUD is (in Enhanced, at once from the pause); a line of HUD's row in 16:9, a row of its own in 4:3. */
+ * world in panels, has Panels under it, the link to Display › Panels (a line of HUD's row in 16:9, a row of its own in 4:3),
+ * its settings summed up beside it (oracles_display_panels_summary). */
 #define ORACLES_DISPLAY_HUDS 4
 #define ORACLES_DISPLAY_HUD_FLOATING 3
 extern const char *const oracles_display_hud_choices[ORACLES_DISPLAY_HUDS];
 extern const char *const oracles_display_hud_short[ORACLES_DISPLAY_HUDS];
 extern const char *const oracles_display_panels_choices[2];
+/* Display › Panels, which Panels opens in place of Display's own rows, as Text does, with a preview of the panels over the
+ * world beside them (16:9, under the title) or above them (4:3), the pad's six tiles there when Item hotkeys is on.  Five
+ * rows, which change the drawing alone, never the inputs: Color, "Bar color" or "Neutral" (hud_panel= bar, neutral);
+ * Layout, "ABXY" or "BAYX" (hud_layout= abxy, bayx, BAYX the default: B below, A right, Y left, X on top; ABXY: A below, B
+ * right, X left, Y on top; the keyboard's block follows the keys either way, as the row says whatever the last input,
+ * "Keyboard block unchanged."); Opacity, "60%", "80%" or "100%" (hud_opacity=, 80 the default); Size, "Normal" or
+ * "Small" (hud_size=), Small the half scale Near draws them at, which does nothing in Near nor where the picture shows
+ * under 2x; Corner, "Bottom left" or "Bottom right" (hud_corner= left, right), where B, A
+ * and the hotkeys sit, dimmed and inert on Android while the touch controls take the right side (the last input a
+ * touch).  Live where HUD is (in Enhanced, at once from the pause), dimmed and inert elsewhere, "Enhanced only.".  Up and
+ * down go round the rows, left and right change the highlighted one; Back returns to Display, on Panels. */
+#define ORACLES_DISPLAY_PANEL_ROWS 5u
+const char *const *oracles_display_panels_row_choices(unsigned row, unsigned *count);
+/* The choice a Panels row shows: the setting's, Bottom left while the touch controls take the right side. */
+int oracles_display_panels_choice(const OraclesHomeNav *nav, unsigned row);
+/* Hud_opacity='s percent of Opacity's choice, and the choice of a percent (80's for another). */
+int oracles_display_panels_opacity(int choice);
+int oracles_display_panels_opacity_choice(int percent);
+/* The touch controls take the right side: Android, its last input a touch. */
+int oracles_display_panels_touch(const OraclesHomeNav *nav);
+/* Small draws the panels at half scale here: not in Near, and where the picture shows at 2x or more. */
+int oracles_display_panels_half(const OraclesHomeNav *nav);
+int oracles_display_panels_row_live(const OraclesHomeNav *nav, unsigned row);
+/* A row's explanation, 16:9's beside its choices or 4:3's shorter help; the link's 4:3 help ("Color, layout, opacity, size
+ * and corner."). */
+const char *oracles_display_panels_explanation(unsigned row, int four_three);
+/* A row's note, under its explanation (16:9) or on the help's note line (4:3), empty for none: "Enhanced only." where the
+ * HUD does not apply, Corner's "Touch controls take the right side.", Size's "Near already draws them small." or "Under 2x,
+ * the panels keep their size.". */
+const char *oracles_display_panels_note(const OraclesHomeNav *nav, unsigned row);
+/* Beside the link: the color and the layout, then what differs from the defaults, "Bar color · BAYX · 60% · Small · Right"
+ * (Right not while the touch controls take the right side). */
+void oracles_display_panels_summary(const OraclesHomeNav *nav, char *out, size_t capacity);
 /* HUD's explanation, 16:9's or 4:3's shorter help, which follows Floating chosen. */
 const char *oracles_display_hud_explanation(const OraclesHomeNav *nav, int four_three);
 /* "Off", "Auto", "Small", "Large": settings.txt's screen_margin=, an OraclesScreenMargin. */
@@ -393,8 +431,8 @@ extern const char *const oracles_display_core_choices[2];   /* "Accurate (SameBo
 extern const char *const oracles_display_core_names[2];     /* "Accurate", "Fast" */
 /* The workers' choices: "Auto · 2" (the count Auto takes), "1", "2". */
 void oracles_display_workers_choice(const OraclesHomeNav *nav, int choice, char *out, size_t capacity);
-/* Display's section name: "Display", or "Display › Advanced", "Display › Picture" or "Display › Text" while those rows
- * show. */
+/* Display's section name: "Display", or "Display › Advanced", "Display › Picture", "Display › Text" or "Display › Panels"
+ * while those rows show. */
 const char *oracles_display_section(const OraclesHomeNav *nav);
 /* From the pause a row acts at once or not at all: Profile, Quality, View, Core, Continuous transitions, Neighbor
  * workers, Text, Text box and Far size, which a running game keeps, are dimmed and inert there, saying why

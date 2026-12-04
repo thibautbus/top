@@ -588,7 +588,7 @@ READING_CHECKS = ("--object-animation-check", "--beside-witness")
 
 def view_free(options: list) -> list:
     """The options less the view's level and shape (--view, --aspect), the screen far is fitted to (--screen), the
-    status bar's width or its panels floating (--hud, --hud-panel, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
+    status bar's width or its panels floating (--hud, --hud-panel, --hud-layout, --hud-opacity, --hud-size, --hud-corner, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
     the rooms never visited kept dark (--unvisited-rooms), the hotbar's icons forgotten (--hotbar-forget-at) and the
     large menus (--menus-large), which do not change the game, and the checks that only read: a row of a size, of the
     bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of the icons forgotten, or
@@ -598,7 +598,8 @@ def view_free(options: list) -> list:
     for option in options:
         if skip:
             skip = False
-        elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
+        elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-layout", "--hud-opacity", "--hud-size", "--hud-corner",
+                        "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
                         "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at"):
             skip = True
         elif option == "--menus-large" or option in READING_CHECKS:

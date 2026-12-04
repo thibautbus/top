@@ -217,6 +217,11 @@ int ev_text_box_rect(const OraclesEnhancedView *v, int32_t rect[4]);
 void ev_draw_floating(OraclesEnhancedView *v);
 void ev_floating_lift(OraclesEnhancedView *v);
 void ev_floating_again(OraclesEnhancedView *v);
+/* The panels of `bar` drawn over the band as a composition draws them, without a game: `core` the core's image (160x144)
+ * its blocks are read from, `layout` the one its map signs, Link's `hearts`, the pad's tiles (`pad`, their items left
+ * out) or the keyboard's block; the tests' way to the drawing. */
+void ev_floating_draw_bar(OraclesEnhancedView *v, const OraclesEnhancedBar *bar, const uint32_t *core, OraclesEnhancedBarLayout layout, unsigned hearts,
+                          int pad, int keyboard);
 void ev_hotbar_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 /* view_hud.c: the status bar as the game keeps it (0 where the profile binds no map of it), and the gutters beside it
  * this frame (OraclesEnhancedCompose.hud_fill), counted when `counted`; NULL: the border. */

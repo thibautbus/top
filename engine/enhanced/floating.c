@@ -11,6 +11,15 @@ void oracles_floating_pad_cell(unsigned slot, unsigned *column, unsigned *row)
     *row = pad_cells[s][1];
 }
 
+static const uint8_t abxy_cells[6][2] = { { 0, 1 }, { 1, 0 }, { 0, 0 }, { 2, 0 }, { 2, 1 }, { 1, 2 } };   /* X Y LB RB, then B and A */
+
+void oracles_floating_abxy_cell(unsigned slot, unsigned *column, unsigned *row)
+{
+    const unsigned s = slot < 6u ? slot : 0u;
+    *column = abxy_cells[s][0];
+    *row = abxy_cells[s][1];
+}
+
 static const uint8_t keys_cells[6][2] = { { 0, 1 }, { 1, 1 }, { 0, 0 }, { 1, 0 }, { 0, 2 }, { 1, 2 } };   /* X Y LB RB, then B and A */
 
 void oracles_floating_keys_cell(unsigned slot, unsigned *column, unsigned *row)
@@ -95,16 +104,19 @@ static void lay_out(const OraclesFloatingInput *in, OraclesFloatingLayout *out)
         add(out, ORACLES_FLOATING_BUTTONS, 0, m, m + hearts_h + 2 * pad, buttons_w, bar_h, 0);
         return;
     }
+    /* At the bottom-right the group stands as at the left, `m` from the right edge. */
     if (in->near_view || !in->pad) {
-        add(out, ORACLES_FLOATING_BUTTONS, 0, m, H - m - bar_h, buttons_w, bar_h, 0);
+        add(out, ORACLES_FLOATING_BUTTONS, 0, in->right ? W - m - buttons_w : m, H - m - bar_h, buttons_w, bar_h, 0);
         return;
     }
     const int32_t tw = (int32_t)ORACLES_FLOATING_TILE_W, th = (int32_t)ORACLES_FLOATING_TILE_H, gap = (int32_t)ORACLES_FLOATING_TILE_GAP;
-    const int32_t top = H - m - 3 * th - 2 * gap;
+    const int32_t top = H - m - 3 * th - 2 * gap, columns = in->keyboard ? 2 : 3;
+    const int32_t left = in->right ? W - m - columns * tw - (columns - 1) * gap : m;
     for (unsigned slot = 0; slot < 6u; slot++) {
         unsigned column, row;
         if (in->keyboard) oracles_floating_keys_cell(slot, &column, &row);
+        else if (in->abxy) oracles_floating_abxy_cell(slot, &column, &row);
         else oracles_floating_pad_cell(slot, &column, &row);
-        add(out, ORACLES_FLOATING_TILE, slot, m + (int32_t)column * (tw + gap), top + (int32_t)row * (th + gap), tw, th, 0);
+        add(out, ORACLES_FLOATING_TILE, slot, left + (int32_t)column * (tw + gap), top + (int32_t)row * (th + gap), tw, th, 0);
     }
 }

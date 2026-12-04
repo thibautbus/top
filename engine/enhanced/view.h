@@ -341,6 +341,13 @@ void oracles_enhanced_view_fold_floating_at(const OraclesEnhancedView *view, con
 /* The panels' colour: the bar's own, their edge darker (0, the default), or a light grey (1), the game's dark digits and
  * outlines read on both. */
 void oracles_enhanced_view_set_floating_neutral(OraclesEnhancedView *view, int neutral);
+/* Their look, the drawing alone: `layout` 0 BAYX (a Nintendo pad's places, the default) or 1 ABXY (A below and B right; B
+ * and A alone drawn A first, each letter outside as in BAYX, whatever the hearts, oracles_floating_button_parts; Biggoron's
+ * sword's frame whole, its letters swapped; the keyboard's block of the hotkeys keeps its keys' places); the panels' `opacity` in
+ * percent, 60, 80 (the default) or 100; `size` 1 Small, the panels at half the game's scale in every view as the near view
+ * has them, where the screen shows it twice or more; `corner` 1, B, A and the pad at the bottom-right, the group as it
+ * is, but under the hearts while the touch controls show. */
+void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *view, unsigned layout, unsigned opacity, unsigned size, unsigned corner);
 /* The rectangles of the surface the touch controls take (x, y, width, height), up to four, which the panels keep clear
  * of: B and A alone under the hearts, the money left of the one at the top-right; none, the panels where they stand. */
 void oracles_enhanced_view_set_floating_avoid(OraclesEnhancedView *view, const int32_t (*rects)[4], unsigned count);

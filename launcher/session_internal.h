@@ -106,6 +106,7 @@ typedef struct session {
     int waits_changed;       /* the pause changed vsync: the host learns present_waits at the resume */
     int menus_large;         /* the Enhanced view's menus shown alone at their own scale (menus=large), as the pause may change it */
     int settings_hud_panel;  /* Floating's panels as the view took them (hud_panel=), as the pause may change them */
+    int settings_hud_look[4];   /* and their look, hud_layout=, hud_opacity=, hud_size=, hud_corner=, the same */
     int screen_margin_option;   /* --screen-margin's, an OraclesScreenMargin plus one, which holds for the run; 0: the settings' */
     int text_size_option;       /* --text-size's, the size plus one, which holds for the run; 0: the settings' */
     int unvisited_option;       /* --unvisited-rooms', 1 shown, 2 hidden, 3 dungeons, which holds for the run; 0: the settings' */

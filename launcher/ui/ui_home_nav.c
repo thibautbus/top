@@ -62,6 +62,7 @@ void oracles_home_init(OraclesHomeNav *nav)
     nav->display.profile = ORACLES_PROFILE_ENHANCED;
     nav->display.transitions = 1;
     nav->display.hud = 1;   /* Full width, settings.txt's default */
+    nav->display.hud_opacity = 80;   /* Floating's panels at 80 %, settings.txt's default */
     nav->display.unvisited = 2;   /* Dungeons, settings.txt's default */
     nav->display.camera = -1;   /* the platform's default */
     nav->display.view = 2;
@@ -310,9 +311,10 @@ static unsigned hints_of(const OraclesHomeNav *nav, OraclesHomeHint hints[ORACLE
         memcpy(hints, controls, sizeof controls);
         return 3;
     }
-    /* Display's Advanced, Picture or Text highlighted opens its rows: nothing there changes with left and right. */
-    if (nav->screen == ORACLES_SCREEN_DISPLAY && !nav->advanced && !nav->text_page && !nav->picture_page
-        && (nav->row == ORACLES_DISPLAY_ADVANCED || nav->row == ORACLES_DISPLAY_TEXT || nav->row == ORACLES_DISPLAY_PICTURE)) {
+    /* Display's Advanced, Picture, Text or Panels highlighted opens its rows: nothing there changes with left and right. */
+    if (nav->screen == ORACLES_SCREEN_DISPLAY && !nav->advanced && !nav->text_page && !nav->picture_page && !nav->panels_page
+        && (nav->row == ORACLES_DISPLAY_ADVANCED || nav->row == ORACLES_DISPLAY_TEXT || nav->row == ORACLES_DISPLAY_PICTURE
+            || nav->row == ORACLES_DISPLAY_PANELS)) {
         static const OraclesHomeHint advanced[3] = {
             { UP_DOWN, "Move", 0, 0 },
             { "Enter / A", "Open", 0, 0 },
@@ -412,7 +414,7 @@ void oracles_home_slow_open(OraclesHomeNav *nav)
 {
     nav->slow = 0;
     nav->screen = ORACLES_SCREEN_DISPLAY;
-    nav->advanced = nav->text_page = nav->picture_page = 0;
+    nav->advanced = nav->text_page = nav->picture_page = nav->panels_page = 0;
     nav->display_scroll = 0.0f;
     nav->row = oracles_display_quality(nav) == ORACLES_DISPLAY_QUALITY_CUSTOM ? ORACLES_DISPLAY_VIEW : ORACLES_DISPLAY_QUALITY;
 }
@@ -448,7 +450,7 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav, const OraclesHomeItem *i
         case ORACLES_HOME_ITEM_DISPLAY:
             nav->screen = ORACLES_SCREEN_DISPLAY;
             nav->row = 0;
-            nav->advanced = nav->text_page = nav->picture_page = 0;
+            nav->advanced = nav->text_page = nav->picture_page = nav->panels_page = 0;
             nav->display_scroll = 0.0f;
             return ORACLES_HOME_STAY;
         case ORACLES_HOME_ITEM_CONTROLS: oracles_controls_open(nav); return ORACLES_HOME_STAY;

@@ -248,21 +248,29 @@ float pl_framed(const char *const *names, const char *const *sizes, const int *s
  * choice's size under its name, the two centred in the frame (View). */
 void pl_choices(const char *const *names, const char *const *sizes, unsigned count, float right, float top, OraclesUiOptionLayout *out)
 {
+    pl_choices_mini(names, sizes, count, right, top, 0.0f, out);
+}
+
+void pl_choices_mini(const char *const *names, const char *const *sizes, unsigned count, float right, float top, float mini, OraclesUiOptionLayout *out)
+{
     float x = right;
     for (unsigned i = count; i-- > 0;) {
         OraclesUiOptionLayout *o = &out[i];
         o->name = pl_line_at(&oracles_ui_choice, names[i], 0.0f, 0.0f, 0.0f);
         memset(&o->size, 0, sizeof o->size);
+        memset(&o->mini, 0, sizeof o->mini);
         if (sizes) o->size = pl_line_at(&oracles_ui_option_size, sizes[i], 0.0f, 0.0f, 0.0f);
-        const float inner = sizes && o->size.w > o->name.w ? o->size.w : o->name.w;
-        const float inner_h = o->name.h + (sizes ? OPTION_LINE_GAP + o->size.h : 0.0f);
+        const float name_w = o->name.w + (mini > 0.0f ? MINI_GAP + mini : 0.0f);
+        const float inner = sizes && o->size.w > name_w ? o->size.w : name_w;
+        const float name_h = pl_max_f(o->name.h, mini), inner_h = name_h + (sizes ? OPTION_LINE_GAP + o->size.h : 0.0f);
         o->box.w = inner + 2.0f * (CHOICE_PAD_X + BORDER);
         o->box.h = inner_h + 2.0f * (CHOICE_PAD_Y + BORDER);
         o->box.x = x - o->box.w;
         o->box.y = top;
-        const float inner_x = o->box.x + BORDER + CHOICE_PAD_X;
-        pl_move_line(&o->name, inner_x + (inner - o->name.w) * 0.5f, top + BORDER + CHOICE_PAD_Y);
-        if (sizes) pl_move_line(&o->size, inner_x + (inner - o->size.w) * 0.5f, o->name.y + o->name.h + OPTION_LINE_GAP);
+        const float inner_x = o->box.x + BORDER + CHOICE_PAD_X, inner_y = top + BORDER + CHOICE_PAD_Y;
+        pl_move_line(&o->name, inner_x + (inner - name_w) * 0.5f, inner_y + (name_h - o->name.h) * 0.5f);
+        if (mini > 0.0f) o->mini = pl_box(o->name.x + o->name.w + MINI_GAP, inner_y + (name_h - mini) * 0.5f, mini, mini);
+        if (sizes) pl_move_line(&o->size, inner_x + (inner - o->size.w) * 0.5f, inner_y + name_h + OPTION_LINE_GAP);
         x = o->box.x - CHOICE_GAP;
     }
 }
@@ -271,6 +279,7 @@ void pl_shift_option(OraclesUiOptionLayout *o, float dx, float dy)
 {
     o->box.x += dx;
     o->box.y += dy;
+    if (o->mini.w > 0.0f) { o->mini.x += dx; o->mini.y += dy; }
     pl_move_line(&o->name, o->name.x + dx, o->name.y + dy);
     if (o->size.h > 0.0f) pl_move_line(&o->size, o->size.x + dx, o->size.y + dy);
 }

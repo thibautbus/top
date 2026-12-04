@@ -3,7 +3,8 @@
  * money at the top-right; B and A at the bottom-left, or, with the item hotkeys, the six buttons as a Nintendo pad has
  * them (the shoulders LB and RB with X between them on top, Y and A in the middle, B below), each a tile of its own, its
  * key's badge beside its item; the keys taken from the keyboard, the same tiles as a block of three rows of two (LB and
- * RB, X and Y, B and A).  In the near view B and A alone.  A bar whose map signs none of the game's layouts stands whole in one panel at the top's
+ * RB, X and Y, B and A).  ABXY draws the pad A below and B right, LB, Y and RB on top, X and B in the middle; and the
+ * group, B and A or the tiles, may stand at the bottom-right as it is.  In the near view B and A alone.  A bar whose map signs none of the game's layouts stands whole in one panel at the top's
  * middle.  With the touch controls shown, B and A alone under the hearts, the money left of the controls' top-right
  * rectangle (the pause), the other rectangles avoided.  This file is the arithmetic alone, tested without a ROM. */
 #ifndef ORACLES_ENHANCED_FLOATING_H
@@ -25,7 +26,7 @@
 #define ORACLES_FLOATING_TILE_W (ORACLES_FLOATING_PICTURE_X + ORACLES_FLOATING_PICTURE_W + ORACLES_FLOATING_PAD)
 #define ORACLES_FLOATING_TILE_H 20u
 #define ORACLES_FLOATING_TILE_GAP 4u
-#define ORACLES_FLOATING_ALPHA 205u         /* the panels' opacity, of 256: 80 % */
+#define ORACLES_FLOATING_ALPHA 205u         /* the panels' opacity, of 256: 80 %, the default (oracles_floating_alpha) */
 #define ORACLES_FLOATING_BADGE_ALPHA 230u   /* a key's badge's ground: 90 % */
 #define ORACLES_FLOATING_PANELS 8u
 #define ORACLES_FLOATING_AVOID 4u
@@ -56,10 +57,12 @@ typedef struct OraclesFloatingInput {
     unsigned width, height;            /* the surface */
     int near_view;                     /* the near view: the narrower margin, B and A alone */
     int known;                         /* the bar's map signs one of the game's layouts */
-    unsigned buttons;                  /* B and A's width in the bar, 80 or 72 tightened */
+    unsigned buttons;                  /* B and A's width in their panel: ORACLES_FLOATING_BUTTONS_W, whatever the hearts */
     unsigned hearts, per_row;          /* Link's hearts (0: the bar's two rows whole) and the cells a row, 7 or 8 tightened */
     int pad;                           /* the item hotkeys shown: the pad's six tiles */
     int keyboard;                      /* in the keyboard's block (oracles_floating_keys_cell) */
+    int abxy;                          /* the pad drawn A below and B right (oracles_floating_abxy_cell); the keyboard's block kept */
+    int right;                         /* B and A, or the pad's tiles, at the bottom-right, the group as it is; not with the touch controls */
     unsigned avoid_count;              /* the touch controls' rectangles, x, y, w, h: B and A under the hearts, the money left of */
     int32_t avoid[ORACLES_FLOATING_AVOID][4];   /* the one at the top-right (the pause) */
 } OraclesFloatingInput;
@@ -75,6 +78,8 @@ void oracles_floating_layout(const OraclesFloatingInput *in, OraclesFloatingLayo
 /* The pad's place of an item's tile, column and row of three by three: LB, X, RB on top, Y and A in the middle, B below;
  * the hotkeys' slots where a controller's buttons take them at first, X, Y, LB and RB. */
 void oracles_floating_pad_cell(unsigned slot, unsigned *column, unsigned *row);
+/* The same in the ABXY layout, A below and B right: LB, Y, RB on top, X and B in the middle, A below. */
+void oracles_floating_abxy_cell(unsigned slot, unsigned *column, unsigned *row);
 /* The keyboard's place of an item's tile, column and row of two by three: LB and RB on top, X and Y in the middle, B and
  * A below. */
 void oracles_floating_keys_cell(unsigned slot, unsigned *column, unsigned *row);
@@ -116,6 +121,54 @@ static inline void oracles_floating_surface_place(const int32_t rect[4], unsigne
     oracles_floating_screen_place(rect, anchor, layer_w, layer_h, (float)(layer_w / 2u) * scale, (float)(layer_h / 2u) * scale, out);
     for (unsigned i = 0; i < 4u; i++) out[i] /= scale;
 }
+/* B and A drawn alone: one shape whatever Link's hearts, each letter outside its box, B first in BAYX and A first in ABXY,
+ * "B[ ]  [ ]A" or "A[ ]  [ ]B", in the tightened map's ORACLES_FLOATING_BUTTONS_W, so that the panel keeps its width at
+ * the fifteenth heart.  The game's bar has B's letter at its left (0 to 5), its box after it (6 to 33), and A's letter
+ * before its box in the normal map (40 to 45, 46 to 73) but after it in the map tightened for the hearts (38 to 65, 66
+ * to 71).  Biggoron's sword's frame, "B[ sword ]A" from 8 to 63 in either, keeps its box whole, its two letters swapped
+ * in ABXY.  The parts a bar `bar_w` wide (80, or 72 tightened) is drawn in (oracles_floating_button_part), or 0 where
+ * it is drawn whole, as it stands (the tightened map's, or the sword's, in BAYX). */
+#define ORACLES_FLOATING_BUTTONS_W 72u
+#define ORACLES_FLOATING_LETTER_W 6u
+#define ORACLES_FLOATING_BOX_W 28u
+#define ORACLES_FLOATING_SWORD_X 8u       /* B's letter in the sword's frame, its box after it, A's letter after the box */
+#define ORACLES_FLOATING_SWORD_BOX_W 44u
+static inline unsigned oracles_floating_button_parts(unsigned bar_w, int biggoron, int abxy)
+{
+    if (!abxy && (biggoron || bar_w == ORACLES_FLOATING_BUTTONS_W)) return 0u;
+    return biggoron ? 3u : 4u;
+}
+/* Part `part` of those: the column it is read `from` in the bar, the column it is drawn `to` in the panel, its `width`. */
+static inline void oracles_floating_button_part(unsigned bar_w, int biggoron, int abxy, unsigned part, unsigned *from, unsigned *to, unsigned *width)
+{
+    const unsigned letter = ORACLES_FLOATING_LETTER_W, box = ORACLES_FLOATING_BOX_W, end = ORACLES_FLOATING_BUTTONS_W - letter;
+    if (biggoron) {
+        const unsigned b = ORACLES_FLOATING_SWORD_X, a = b + letter + ORACLES_FLOATING_SWORD_BOX_W;
+        switch (part) {
+            case 0: *from = abxy ? a : b; *to = b; *width = letter; break;
+            case 1: *from = b + letter; *to = b + letter; *width = ORACLES_FLOATING_SWORD_BOX_W; break;
+            default: *from = abxy ? b : a; *to = a; *width = letter; break;
+        }
+        return;
+    }
+    const int tight = bar_w < 80u;
+    const unsigned b_letter = 0u, b_box = letter, a_box = tight ? end - box : bar_w / 2u + letter, a_letter = tight ? end : bar_w / 2u;
+    switch (part) {
+        case 0: *from = abxy ? a_letter : b_letter; *to = 0u; *width = letter; break;
+        case 1: *from = abxy ? a_box : b_box; *to = letter; *width = box; break;
+        case 2: *from = abxy ? b_box : a_box; *to = end - box; *width = box; break;
+        default: *from = abxy ? b_letter : a_letter; *to = end; *width = letter; break;
+    }
+}
+/* The panels' ground's alpha, of 256, for an opacity of 60, 80 or 100 percent (hud_opacity=); 80's for any other. */
+static inline unsigned oracles_floating_alpha(unsigned percent)
+{
+    if (percent != 60u && percent != 100u) percent = 80u;
+    return (percent * 256u + 50u) / 100u;
+}
+/* The panels at half the game's scale, laid out on a surface twice the view's: in the near view, or any view with
+ * hud_size=small, where the screen shows the view `screen_scale` times, twice or more. */
+static inline int oracles_floating_half(int near_view, int small, float screen_scale) { return (near_view || small) && screen_scale >= 2.0f; }
 /* A pixel (x, y) of a panel w x h with corners of `radius`: 0 outside its rounded corners, 1 on its edge, 2 inside. */
 unsigned oracles_floating_panel_pixel(unsigned w, unsigned h, unsigned radius, unsigned x, unsigned y);
 

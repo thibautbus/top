@@ -45,6 +45,13 @@
 #define PREVIEW_LINE_GAP_4_3 4.0f
 #define PREVIEW_NOTE_H_4_3 34.0f
 #define PREVIEW_MARGIN_4_3 10.0f
+/* Display › Panels' preview: its frame's room; Layout's drawing of the four face buttons, three cells and two gaps of 2. */
+#define PANELS_PREVIEW_W 520.0f
+#define PANELS_PREVIEW_H 293.0f
+#define PANELS_PREVIEW_W_4_3 300.0f
+#define PANELS_PREVIEW_H_4_3 170.0f
+#define LAYOUT_MINI (3.0f * 16.0f + 2.0f * 2.0f)
+#define LAYOUT_MINI_4_3 (3.0f * 22.0f + 2.0f * 2.0f)
 /* In the game's pixels: the status bar's band, the box's height, its distance from the band's bottom edge, its text's
  * margins, the arrow's size and its distances from the box's corner. */
 #define HUD_H 16.0f
@@ -159,23 +166,52 @@ static OraclesUiBox panel_piece(double x, double y, double w, double h, double k
     return box(ox + round_d(x * k), oy + round_d(y * k), round_d(w * k), round_d(h * k));
 }
 
-/* Floating's panels over the band (vw x vh game pixels at `k`): the hearts' at the top left with six hearts, the rupees'
- * at the top right with their ink, B's and A's at the bottom left four apart, each with its key's badge in a gutter at
- * its left and its item's ink right of it; their corners in whole pixels of the game, as the game draws them. */
-static void floating_panels(double vw, double vh, double k, float ox, float oy, OraclesUiDisplayLayout *out)
+/* Floating's panels over the band (vw x vh game pixels at `k`), as the game draws them: the hearts' at the top left with
+ * fifteen hearts on two rows, the rupees' at the top right with their green and their ink, and B's and A's at the bottom
+ * left four apart, or the pad's six tiles, each tile 33x20 with its key's badge in a gutter at its left and its item's
+ * ink right of it; in ABXY's places or BAYX's, the keyboard's block (LB RB, X Y, B A), or moved as they are to the bottom
+ * right; at half scale laid out on twice the band; the corners' steps in whole pixels of the game. */
+static void floating_panels(const OraclesDisplayTextPreview *p, double vw, double vh, double k, float ox, float oy, OraclesUiDisplayLayout *out)
 {
-    out->preview_panels[0] = panel_piece(6.0, 6.0, 51.0, 11.0, k, ox, oy);
-    for (int i = 0; i < 6; i++) out->preview_hearts[i] = panel_piece(8.0 + 8.0 * i, 8.0, 7.0, 7.0, k, ox, oy);
-    out->preview_panels[1] = panel_piece(vw - 34.0, 6.0, 28.0, 11.0, k, ox, oy);
-    out->preview_inks[0] = panel_piece(vw - 30.0, 8.0, 20.0, 7.0, k, ox, oy);
-    const double y0 = vh - 6.0 - 18.0;
-    for (int c = 0; c < 2; c++) {
-        const double cx = c ? 37.0 : 6.0;
-        out->preview_panels[2 + c] = panel_piece(cx, y0, 27.0, 18.0, k, ox, oy);
-        out->preview_inks[1 + c] = panel_piece(cx + 9.0, y0 + 2.0, 14.0, 14.0, k, ox, oy);
-        out->preview_badges[c] = panel_piece(cx + 1.0, y0 + 2.0, 6.0, 9.0, k, ox, oy);
+    enum { X, Y, LB, RB, B, A };
+    const double W = vw * (p->half ? 2.0 : 1.0), H = vh * (p->half ? 2.0 : 1.0), y0 = H - 6.0 - 20.0;
+    unsigned n = 0;
+    out->preview_panels[n++] = panel_piece(6.0, 6.0, 67.0, 20.0, k, ox, oy);
+    for (int i = 0; i < 15; i++) out->preview_hearts[i] = panel_piece(9.0 + (i % 8) * 8.0, 8.0 + (i / 8) * 8.0, 7.0, 7.0, k, ox, oy);
+    out->preview_panels[n++] = panel_piece(W - 33.0, 6.0, 27.0, 20.0, k, ox, oy);
+    out->preview_money[0] = panel_piece(W - 30.0, 8.0, 6.0, 7.0, k, ox, oy);
+    out->preview_money[1] = panel_piece(W - 30.0, 17.0, 21.0, 7.0, k, ox, oy);
+    /* Each tile: its badge's name and its place. */
+    static const double keys[6][3] = { { LB, 6, -48 }, { RB, 43, -48 }, { X, 6, -24 }, { Y, 43, -24 }, { B, 6, 0 }, { A, 43, 0 } };
+    static const double abxy[6][3] = { { LB, 6, -48 }, { Y, 43, -48 }, { RB, 80, -48 }, { X, 6, -24 }, { B, 80, -24 }, { A, 43, 0 } };
+    static const double bayx[6][3] = { { LB, 6, -48 }, { X, 43, -48 }, { RB, 80, -48 }, { Y, 6, -24 }, { A, 80, -24 }, { B, 43, 0 } };
+    static const double ab[2][3] = { { A, 6, 0 }, { B, 43, 0 } }, ba[2][3] = { { B, 6, 0 }, { A, 43, 0 } };
+    /* B and A alone follow Layout whatever the last input, as the game draws them; the keyboard's block keeps its keys. */
+    const double (*places)[3] = p->pad ? (p->keyboard ? keys : p->abxy ? abxy : bayx) : p->abxy ? ab : ba;
+    const unsigned tiles = p->pad ? 6u : 2u;
+    double dx = 0.0;
+    if (p->right) {   /* moved as they are, 6 from the right edge */
+        double reach = 0.0;
+        for (unsigned i = 0; i < tiles; i++) reach = fmax(reach, places[i][1] + 33.0);
+        dx = W - 6.0 - reach;
     }
+    for (unsigned i = 0; i < tiles; i++) {
+        const int name = (int)places[i][0];
+        const double x = places[i][1] + dx, y = y0 + places[i][2];
+        const int two = p->badges[name][0] && p->badges[name][1] && !p->keyboard;
+        out->preview_panels[n++] = panel_piece(x, y, 33.0, 20.0, k, ox, oy);
+        out->preview_inks[i] = panel_piece(x + 13.0, y + 3.0, 14.0, 14.0, k, ox, oy);
+        out->preview_badges[i] = panel_piece(x + 1.0, y + 1.0, 5.0, two ? 13.0 : 7.0, k, ox, oy);
+        out->preview_badge_names[i] = name;
+        out->preview_badge_red[i] = name == A || name == B;
+        out->preview_badge_lines[i] = two ? 2 : 1;
+    }
+    out->preview_panel_count = n;
     out->preview_panel_edge = fmaxf(1.0f, round_d(k));
+    out->preview_step = round_d(k);
+    out->preview_step2 = round_d(2.0 * k);
+    out->preview_badge_font = fmaxf(4.0f, round_d(5.6 * k));
+    out->preview_badge_line = round_d(6.5 * k);
 }
 
 /* The band's frame from (x, y), at most `room_w` x `room_h`, and what it holds: the status bar's band, the box at the
@@ -189,7 +225,13 @@ static void preview_frame(const OraclesDisplayTextPreview *p, float x, float y, 
     out->preview_frame = box(x, y, round_d(vw * scale), round_d(vh * scale));
     const float in_x = x + PREVIEW_BORDER, in_y = y + PREVIEW_BORDER;
     out->preview_hud = box(in_x, in_y, out->preview_frame.w - 2.0f * PREVIEW_BORDER, p->floating ? 0.0f : round_d(HUD_H * scale));
-    if (p->floating) floating_panels(vw, vh, scale, in_x, in_y, out);
+    if (p->floating) floating_panels(p, vw, vh, p->half ? scale / 2.0 : scale, in_x, in_y, out);
+    if (p->panels_page) {   /* the panels alone: no box */
+        memset(&out->preview_box, 0, sizeof out->preview_box);
+        memset(&out->preview_arrow, 0, sizeof out->preview_arrow);
+        out->pixel = (float)unit;
+        return;
+    }
     const double bw = (double)p->box_w * unit;
     out->preview_box = box(in_x + round_d((vw * scale - bw) * 0.5), in_y + round_d(vh * scale - BOX_BOTTOM * scale - BOX_H * unit),
                            round_d(bw), round_d(BOX_H * unit));
@@ -255,13 +297,38 @@ static OraclesUiOptionLayout *row_options(OraclesUiDisplayLayout *out, unsigned 
     return i == 0u ? out->text : i == 1u ? out->text_box : i == 2u ? out->text_size : out->text_speed;
 }
 
-float oracles_ui_text_page_16_9(const OraclesUiDisplayTexts *t, float preview_y, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out)
+/* 16:9's preview in the left column from `preview_y`, its label and note under it. */
+static void preview_16_9(const OraclesUiDisplayTexts *t, float preview_y, float room_w, float room_h, OraclesUiDisplayLayout *out)
 {
-    preview_frame(&t->preview, HEAD_X, preview_y, PREVIEW_W, PREVIEW_H, out);
+    preview_frame(&t->preview, HEAD_X, preview_y, room_w, room_h, out);
     const float label_y = out->preview_frame.y + out->preview_frame.h + PREVIEW_GAP;
     out->preview_label = line_at(&oracles_ui_diagram_label, t->preview.label, HEAD_X, label_y, 0.0f);
     out->preview_note = line_at(&oracles_ui_row_note, t->preview.note, HEAD_X, label_y + out->preview_label.h + PREVIEW_GAP, 0.0f);
     out->preview = box(HEAD_X, preview_y, HEAD_W, out->preview_note.y + PREVIEW_NOTE_H - preview_y);
+}
+
+/* 4:3's preview from the rows' top, its label and note at its right, at its bottom: the rows' top under it. */
+static float preview_4_3(const OraclesUiDisplayTexts *t, float room_w, float room_h, OraclesUiDisplayLayout *out)
+{
+    const float x = ROWS_X_4_3 + ROW_PAD_X_4_3;
+    preview_frame(&t->preview, x, ROWS_Y_4_3, room_w, room_h, out);
+    const float text_x = x + out->preview_frame.w + PREVIEW_GAP_4_3;
+    out->preview_label = line_at(&oracles_ui_diagram_label_4_3, t->preview.label, text_x, 0.0f, 0.0f);
+    out->preview_note = line_at(&oracles_ui_page_note_4_3, t->preview.note, text_x, 0.0f, 0.0f);
+    const float column_h = out->preview_label.h + PREVIEW_LINE_GAP_4_3 + PREVIEW_NOTE_H_4_3 + PREVIEW_LINE_GAP_4_3;
+    const float h = fmaxf(out->preview_frame.h, column_h), bottom = ROWS_Y_4_3 + h;
+    /* The frame and the label's column stand on the preview's bottom. */
+    out->preview_frame.y = bottom - out->preview_frame.h;
+    preview_frame(&t->preview, x, out->preview_frame.y, room_w, room_h, out);
+    move_line(&out->preview_note, text_x, bottom - PREVIEW_LINE_GAP_4_3 - PREVIEW_NOTE_H_4_3);
+    move_line(&out->preview_label, text_x, out->preview_note.y - PREVIEW_LINE_GAP_4_3 - out->preview_label.h);
+    out->preview = box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, h);
+    return bottom + PREVIEW_MARGIN_4_3 + DISPLAY_ROW_GAP_4_3;
+}
+
+float oracles_ui_text_page_16_9(const OraclesUiDisplayTexts *t, float preview_y, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out)
+{
+    preview_16_9(t, preview_y, PREVIEW_W, PREVIEW_H, out);
     for (unsigned i = 0; i < ORACLES_DISPLAY_TEXT_ROWS; i++) {
         const unsigned row = ORACLES_DISPLAY_LETTERS + i;
         unsigned count;
@@ -278,23 +345,47 @@ float oracles_ui_text_page_16_9(const OraclesUiDisplayTexts *t, float preview_y,
 
 void oracles_ui_text_page_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *out)
 {
-    const float x = ROWS_X_4_3 + ROW_PAD_X_4_3;
-    preview_frame(&t->preview, x, ROWS_Y_4_3, PREVIEW_W_4_3, PREVIEW_H_4_3, out);
-    const float text_x = x + out->preview_frame.w + PREVIEW_GAP_4_3;
-    out->preview_label = line_at(&oracles_ui_diagram_label_4_3, t->preview.label, text_x, 0.0f, 0.0f);
-    out->preview_note = line_at(&oracles_ui_page_note_4_3, t->preview.note, text_x, 0.0f, 0.0f);
-    const float column_h = out->preview_label.h + PREVIEW_LINE_GAP_4_3 + PREVIEW_NOTE_H_4_3 + PREVIEW_LINE_GAP_4_3;
-    const float h = fmaxf(out->preview_frame.h, column_h), bottom = ROWS_Y_4_3 + h;
-    /* The frame and the label's column stand on the preview's bottom. */
-    out->preview_frame.y = bottom - out->preview_frame.h;
-    preview_frame(&t->preview, x, out->preview_frame.y, PREVIEW_W_4_3, PREVIEW_H_4_3, out);
-    move_line(&out->preview_note, text_x, bottom - PREVIEW_LINE_GAP_4_3 - PREVIEW_NOTE_H_4_3);
-    move_line(&out->preview_label, text_x, out->preview_note.y - PREVIEW_LINE_GAP_4_3 - out->preview_label.h);
-    out->preview = box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, h);
-    float y = bottom + PREVIEW_MARGIN_4_3 + DISPLAY_ROW_GAP_4_3;
+    float y = preview_4_3(t, PREVIEW_W_4_3, PREVIEW_H_4_3, out);
     for (unsigned i = 0; i < ORACLES_DISPLAY_TEXT_ROWS; i++) {
         unsigned count;
         const char *const *names = row_choices(i, &count);
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_LETTERS + i, names, NULL, NULL, count, row_options(out, i), out) + DISPLAY_ROW_GAP_4_3;
+    }
+}
+
+float oracles_ui_panels_link_4_3(const OraclesUiDisplayTexts *t, float y, OraclesUiDisplayLayout *out)
+{
+    const link_out o = { &out->panels_summary, &out->panels_arrow, &out->panels_link };
+    return link_4_3(ORACLES_DISPLAY_PANELS, t->panels_summary, y, o, out);
+}
+
+/* Display › Panels' rows: Color, Layout (its choices with the drawing of the four face buttons), Opacity, Size, Corner. */
+float oracles_ui_panels_page_16_9(const OraclesUiDisplayTexts *t, float preview_y, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out)
+{
+    preview_16_9(t, preview_y, PANELS_PREVIEW_W, PANELS_PREVIEW_H, out);
+    for (unsigned i = 0; i < ORACLES_DISPLAY_PANEL_ROWS; i++) {
+        const unsigned row = ORACLES_DISPLAY_PANEL_COLOR + i;
+        unsigned count;
+        const char *const *names = oracles_display_panels_row_choices(row, &count);
+        const char *const notes[1] = { t->panel_notes[i] };
+        OraclesUiLine *const notes_out[1] = { &out->panel_notes[i] };
+        if (i) y += DISPLAY_ROW_GAP;
+        y += oracles_ui_display_row_mini(x, y, w, oracles_display_labels[row], label_x, t->panel_explanations[i], EXPLANATION_H, notes,
+                                         t->panel_notes[i] && t->panel_notes[i][0] ? 1 : 0, names, NULL, count,
+                                         row == ORACLES_DISPLAY_PANEL_LAYOUT ? LAYOUT_MINI : 0.0f, &out->labels[row], &out->panel_explanations[i], notes_out,
+                                         out->panel_choices[i], &out->rows[row]);
+    }
+    return y;
+}
+
+void oracles_ui_panels_page_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *out)
+{
+    float y = preview_4_3(t, PANELS_PREVIEW_W_4_3, PANELS_PREVIEW_H_4_3, out);
+    for (unsigned i = 0; i < ORACLES_DISPLAY_PANEL_ROWS; i++) {
+        const unsigned row = ORACLES_DISPLAY_PANEL_COLOR + i;
+        unsigned count;
+        const char *const *names = oracles_display_panels_row_choices(row, &count);
+        y = oracles_ui_display_options_row_4_3_mini(y, row, names, NULL, NULL, count, row == ORACLES_DISPLAY_PANEL_LAYOUT ? LAYOUT_MINI_4_3 : 0.0f,
+                                                    out->panel_choices[i], out) + DISPLAY_ROW_GAP_4_3;
     }
 }

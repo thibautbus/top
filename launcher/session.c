@@ -674,6 +674,10 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         oracles_enhanced_view_set_hud(s->view, s->settings->hud);
         oracles_enhanced_view_set_floating_neutral(s->view, s->settings->hud_panel);
         s->settings_hud_panel = s->settings->hud_panel;
+        oracles_enhanced_view_set_floating_look(s->view, (unsigned)s->settings->hud_layout, (unsigned)s->settings->hud_opacity,
+                                                (unsigned)s->settings->hud_size, (unsigned)s->settings->hud_corner);
+        s->settings_hud_look[0] = s->settings->hud_layout; s->settings_hud_look[1] = s->settings->hud_opacity;
+        s->settings_hud_look[2] = s->settings->hud_size; s->settings_hud_look[3] = s->settings->hud_corner;
         /* The rooms never entered: the command line's, else the settings'; presentation alone. */
         oracles_enhanced_view_set_unvisited_hidden(s->view, o->unvisited_hidden ? o->unvisited_hidden - 1 : s->settings->unvisited_hidden);
         if (oracles_enhanced_view_unvisited_hidden(s->view))

@@ -62,6 +62,25 @@ static void lay_out(const OraclesHomeNav *nav, OraclesUiDisplayTexts *t, Oracles
     oracles_ui_layout_display(nav->layout, t, l);
 }
 
+/* Floating's panels in a preview against a frame's: the hearts', the rupees' and each tile's, the first and the last
+ * hearts, B's and A's red badges and the hotkeys' dark ones, in the order the mockup draws them. */
+static void preview_panel_probes(const char *frame, const OraclesUiDisplayLayout *l, unsigned tiles)
+{
+    char what[48];
+    CHECK(l->preview_panel_count == 2u + tiles);
+    for (unsigned i = 0; i < 2u + tiles && i < l->preview_panel_count; i++) {
+        snprintf(what, sizeof what, "preview panel %u", i);
+        layout_box(frame, what, &l->preview_panels[i]);
+    }
+    layout_box(frame, "preview heart 0", &l->preview_hearts[0]);
+    layout_box(frame, "preview heart 14", &l->preview_hearts[14]);
+    unsigned red = 0, dark = 0;
+    for (unsigned i = 0; i + 2u < l->preview_panel_count; i++) {
+        snprintf(what, sizeof what, l->preview_badge_red[i] ? "preview badge %u" : "preview dark badge %u", l->preview_badge_red[i] ? red++ : dark++);
+        layout_box(frame, what, &l->preview_badges[i]);
+    }
+}
+
 /* The rows, their labels and choices, and the preview; 4:3's texts by their line boxes too. */
 static void page_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
 {
@@ -89,11 +108,7 @@ static void page_probes(const char *frame, const OraclesUiDisplayLayout *l, int 
     layout_box(frame, "preview", &l->preview);
     layout_box(frame, "preview frame", &l->preview_frame);
     if (l->preview_hud.h > 0.0f) layout_box(frame, "preview hud", &l->preview_hud);
-    else
-        for (int i = 0; i < 4; i++) {   /* Floating: the panels in the band's place */
-            snprintf(what, sizeof what, "preview panel %d", i);
-            layout_box(frame, what, &l->preview_panels[i]);
-        }
+    else preview_panel_probes(frame, l, 2u);   /* Floating: the panels in the band's place */
     layout_box(frame, "preview box", &l->preview_box);
     layout_near(frame, "preview label", "y", l->preview_label.y);
     layout_near(frame, "preview label", "h", l->preview_label.h);
@@ -151,6 +166,131 @@ static void japanese_and_floating(void)
         lay_out(&nav, &t, &l);
         CHECK(t.preview.floating && l.preview_hud.h == 0.0f);
         page_probes(four_three ? "48k 4:3" : "48k", &l, four_three);
+    }
+}
+
+/* Turn 49: the preview's panels as the game draws them, Bar color and Neutral in 16:9 and at 640x480 on Android (49a, 49a
+ * 640x480, 49a neutral), and Near's at half scale (49b, 49b 640x480): the frame, its label and the panels. */
+static void floating_preview(void)
+{
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    static const struct { const char *frame; int four_three, neutral, near; } cases[] = {
+        { "49a", 0, 0, 0 }, { "49a 640x480", 1, 0, 0 }, { "49a neutral", 0, 1, 0 }, { "49b", 0, 0, 1 }, { "49b 640x480", 1, 0, 1 },
+    };
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        if (cases[i].four_three) {
+            ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480);
+            nav.android = 1;
+            oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+        } else ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+        nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+        nav.display.hud_panel = cases[i].neutral;
+        if (cases[i].near) nav.display.view = 0;
+        text_page(&nav, ORACLES_DISPLAY_LETTERS);
+        lay_out(&nav, &t, &l);
+        CHECK(t.preview.floating && t.preview.half == cases[i].near && t.preview.neutral == cases[i].neutral && !t.preview.pad);
+        layout_box(cases[i].frame, "preview", &l.preview);
+        layout_box(cases[i].frame, "preview frame", &l.preview_frame);
+        layout_near(cases[i].frame, "preview label", "y", l.preview_label.y);
+        preview_panel_probes(cases[i].frame, &l, 2u);
+    }
+}
+
+/* Display › Panels' probes: each row, its label and its choices, Layout's drawings, and the preview. */
+static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
+{
+    static const char *const row_ids[ORACLES_DISPLAY_PANEL_ROWS] = { "pcolor", "layout", "popac", "psize", "corner" };
+    static const char *const option_ids[ORACLES_DISPLAY_PANEL_ROWS][3] = { { "bar", "neutral", NULL }, { "abxy", "bayx", NULL }, { "60", "80", "100" },
+                                                                        { "normal", "small", NULL }, { "left", "right", NULL } };
+    char what[48];
+    for (unsigned i = 0; i < ORACLES_DISPLAY_PANEL_ROWS; i++) {
+        const unsigned row = ORACLES_DISPLAY_PANEL_COLOR + i;
+        snprintf(what, sizeof what, "%s row", row_ids[i]); layout_box(frame, what, &l->rows[row]);
+        snprintf(what, sizeof what, "%s grid", row_ids[i]); layout_near(frame, what, "y", l->rows[row].y);
+        snprintf(what, sizeof what, "%s label", row_ids[i]);
+        if (four_three) layout_line(frame, what, &l->labels[row].lines[0]); else layout_text(frame, what, &l->labels[row].lines[0]);
+        for (unsigned c = 0; c < 3u && option_ids[i][c]; c++) {
+            snprintf(what, sizeof what, "%s %s", row_ids[i], option_ids[i][c]); layout_box(frame, what, &l->panel_choices[i][c].box);
+            snprintf(what, sizeof what, "%s %s text", row_ids[i], option_ids[i][c]);
+            if (four_three) layout_line(frame, what, &l->panel_choices[i][c].name); else layout_text(frame, what, &l->panel_choices[i][c].name);
+        }
+        if (!four_three) {
+            snprintf(what, sizeof what, "%s explanation", row_ids[i]);
+            layout_near(frame, what, "top", l->panel_explanations[i].lines[0].y);
+            layout_near(frame, what, "width", l->panel_explanations[i].w);
+        }
+    }
+    layout_box(frame, "layout abxy mini", &l->panel_choices[1][0].mini);
+    layout_box(frame, "layout bayx mini", &l->panel_choices[1][1].mini);
+    layout_near(frame, "rows", "y", l->rows[ORACLES_DISPLAY_PANEL_COLOR].y);
+    layout_box(frame, "preview", &l->preview);
+    layout_box(frame, "preview frame", &l->preview_frame);
+    layout_near(frame, "preview label", "y", l->preview_label.y);
+    layout_text(frame, "preview label text", &l->preview_label);
+    preview_panel_probes(frame, l, 6u);
+    if (four_three) {
+        layout_line(frame, "section", &l->head.section);
+        layout_line(frame, "title", &l->title);
+        layout_near(frame, "help", "y", l->help.y);
+        layout_near(frame, "help note", "y", l->help_note.y);
+        layout_text(frame, "help text", &l->help);
+    } else {
+        layout_text(frame, "section", &l->head.section);
+        layout_box(frame, "panel", &l->panel);
+    }
+    CHECK(l->diagram.w == 0.0f && l->rows[ORACLES_DISPLAY_ADVANCED].w == 0.0f && l->preview_box.w == 0.0f);
+}
+
+/* Turn 50: Display › Panels, opened from Panels' link, Layout highlighted, the pad's diamond in the preview as Item
+ * hotkeys are on (50a page, 50a page 640x480); on Android by touch, Corner on Bottom right kept but greyed with its reason,
+ * Bottom left shown (50f, 50f 640x480); Display › Text's preview in ABXY, A before B (50b, 50b 640x480). */
+static void panels_page(void)
+{
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    for (int touch = 0; touch < 2; touch++)
+        for (int four_three = 0; four_three < 2; four_three++) {
+            const char *frame = touch ? (four_three ? "50f 640x480" : "50f") : four_three ? "50a page 640x480" : "50a page";
+            if (four_three) ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480);
+            else ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+            nav.android = four_three || touch;
+            oracles_home_input(&nav, touch ? ORACLES_INPUT_POINTER : ORACLES_INPUT_GAMEPAD);
+            nav.games[0].hotkeys = 1;
+            nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+            nav.display.hud_corner = touch;
+            nav.row = ORACLES_DISPLAY_PANELS;
+            CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.panels_page && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
+            nav.row = touch ? ORACLES_DISPLAY_PANEL_CORNER : ORACLES_DISPLAY_PANEL_LAYOUT;
+            lay_out(&nav, &t, &l);
+            CHECK(!strcmp(t.section, "Display \xe2\x80\xba Panels") && t.panels_page && t.preview.panels_page && t.preview.pad && !t.preview.right);
+            panels_probes(frame, &l, four_three);
+            if (touch) {
+                CHECK(!oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 0);
+                CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.hud_corner == 1);
+                if (four_three) layout_text(frame, "help note text", &l.help_note);
+                else layout_text(frame, "corner note", &l.panel_notes[4]);
+            }
+        }
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const char *frame = four_three ? "50b 640x480" : "50b";
+        if (four_three) {
+            ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480);
+            nav.android = 1;
+            oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+        } else ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+        nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+        nav.display.hud_layout = 1;
+        text_page(&nav, ORACLES_DISPLAY_LETTERS);
+        lay_out(&nav, &t, &l);
+        CHECK(t.preview.abxy);
+        layout_box(frame, "preview", &l.preview);
+        layout_box(frame, "preview frame", &l.preview_frame);
+        preview_panel_probes(frame, &l, 2u);
+        /* A first, at the left, at the keyboard (16:9's frame) as with a controller: B and A alone follow Layout alone. */
+        CHECK(l.preview_badge_names[0] == 5 && l.preview_badge_names[1] == 4);
     }
 }
 
@@ -681,6 +821,8 @@ int main(int argc, char **argv)
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
     layouts();
     japanese_and_floating();
+    floating_preview();
+    panels_page();
     link();
     keys();
     preview_sizes();

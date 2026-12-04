@@ -687,6 +687,10 @@ struct OraclesEnhancedView {
     int32_t floating_avoid[4][4];
     unsigned floating_avoid_count;
     int floating_neutral;
+    /* Their look (oracles_enhanced_view_set_floating_look): the pad drawn ABXY, the opacity in percent (0: the default 80),
+     * at half the game's scale in every view, B and A and the pad at the bottom-right. */
+    int floating_abxy, floating_small, floating_right;
+    unsigned floating_opacity;
     uint32_t *floating_layer;        /* with the sub-pixel camera: the panels apart, premultiplied, the size of the surface */
     uint32_t floating_layer_w, floating_layer_h;   /* or twice it, the near view's panels at half the game's scale */
     int floating_layered;            /* this frame's panels are in it, each within its rect of floating_drawn (x, y, w, h) */

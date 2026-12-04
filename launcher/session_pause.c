@@ -59,7 +59,9 @@ static int pause_settings_changed(void *opaque)
                                       s->view && oracles_compat_text_size(s->profile) ? (int)oracles_enhanced_view_text_size(s->view) : -1,
                                       s->swim_setting, s->hotkeys_game, s->hotkeys_setting, s->text_speed_setting, s->vsync_setting,
                                       s->view ? s->menus_large : -1, s->view && !s->unvisited_option ? oracles_enhanced_view_unvisited_hidden(s->view) : -1,
-                                      oracles_settings_filter_index(oracles_sdl_filter_name()), s->view ? s->settings_hud_panel : -1 };
+                                      oracles_settings_filter_index(oracles_sdl_filter_name()), s->view ? s->settings_hud_panel : -1,
+                                      s->view ? s->settings_hud_look[0] : -1, s->view ? s->settings_hud_look[1] : -1,
+                                      s->view ? s->settings_hud_look[2] : -1, s->view ? s->settings_hud_look[3] : -1 };
     const unsigned changed = oracles_session_settings_changed(s->settings, s->screen_margin_option, s->text_size_option, &applied);
     if (changed & ORACLES_SESSION_CHANGED_FILTER) {   /* the image behind the pause at once, through the renderer made again if need be */
         SDL_Window *window;
@@ -88,6 +90,10 @@ static int pause_settings_changed(void *opaque)
         oracles_enhanced_view_set_hud(s->view, applied.hud);
         oracles_enhanced_view_set_floating_neutral(s->view, applied.hud_panel);
         s->settings_hud_panel = applied.hud_panel;
+        oracles_enhanced_view_set_floating_look(s->view, (unsigned)applied.hud_layout, (unsigned)applied.hud_opacity, (unsigned)applied.hud_size,
+                                                (unsigned)applied.hud_corner);
+        s->settings_hud_look[0] = applied.hud_layout; s->settings_hud_look[1] = applied.hud_opacity;
+        s->settings_hud_look[2] = applied.hud_size; s->settings_hud_look[3] = applied.hud_corner;
         if (oracles_enhanced_view_redraw_hud(s->view)) {   /* the pause's image of a world frame, its bar laid out again at once */
             const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
             if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));

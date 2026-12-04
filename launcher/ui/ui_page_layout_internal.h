@@ -81,6 +81,8 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define CHOICE_PAD_X 16.0f
 #define CHOICE_PAD_Y 4.0f
 #define BORDER 1.0f
+#define MINI_GAP 12.0f         /* between a choice's name and its drawing */
+#define MINI_GAP_4_3 16.0f
 #define NOTE_GAP 2.0f          /* between an explanation and its italic note */
 #define ADVANCED_EXPLANATION_H 58.0f   /* two lines of 29 kept for each Advanced row's explanation */
 #define MARGIN_ROW_PAD_Y 8.0f          /* Screen margin's row, its choices above its explanation */
@@ -93,9 +95,10 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define PANELS_LINE_GAP 6.0f         /* between HUD's choices and Panels' line */
 #define PANELS_PAD_X 8.0f            /* Panels' highlight, past its label at the left and its choices at the right */
 #define PANELS_LABEL_GAP 14.0f       /* between its label and its first choice */
-#define PANELS_CHOICE_GAP 8.0f
-#define PANELS_CHOICE_PAD_X 12.0f
-#define PANELS_CHOICE_PAD_Y 1.0f
+#define PANELS_LINK_H 30.0f          /* its link: the summary, then the arrow, centred on a line this tall at least */
+#define PANELS_LINK_GAP 12.0f
+#define PANELS_ARROW_W 8.0f
+#define PANELS_ARROW_H 10.0f
 #define WINDOW_NOTE_LINE 29.0f       /* Window's note and the line on its size, under the diagram */
 #define WINDOW_FIT_H 58.0f           /* two lines kept for the latter */
 #define DIAGRAM_MARGIN 56.0f
@@ -232,6 +235,8 @@ float pl_characters(const OraclesUiTextStyle *style, int length);
 float pl_framed(const char *const *names, const char *const *sizes, const int *size_lengths, unsigned count, float x, float y,
                     OraclesUiOptionLayout *out);
 void pl_choices(const char *const *names, const char *const *sizes, unsigned count, float right, float top, OraclesUiOptionLayout *out);
+/* The same, a drawing `mini` square right of each name, MINI_GAP after it, the two centred on each other. */
+void pl_choices_mini(const char *const *names, const char *const *sizes, unsigned count, float right, float top, float mini, OraclesUiOptionLayout *out);
 void pl_shift_option(OraclesUiOptionLayout *o, float dx, float dy);
 void pl_wrap_pretty_lines(const OraclesUiTextStyle *style, const char *text, float width, float x, float y, float line_height,
                               OraclesUiWrapped *out);

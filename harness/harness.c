@@ -569,6 +569,7 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         oracles_enhanced_view_set_hud(oracles_enhanced_check_view(r->enhanced), o->enhanced_hud);
         oracles_enhanced_check_hud_switch_at(r->enhanced, o->hud_switch, o->hud_switches, o->enhanced_hud);
         oracles_enhanced_view_set_floating_neutral(oracles_enhanced_check_view(r->enhanced), o->floating_neutral);
+        oracles_enhanced_view_set_floating_look(oracles_enhanced_check_view(r->enhanced), o->floating_layout, o->floating_opacity, o->floating_size, o->floating_corner);
         oracles_enhanced_check_floating_avoid(r->enhanced, (const int32_t (*)[4])o->floating_avoid, o->floating_avoid_count);
         oracles_enhanced_view_set_unvisited_hidden(oracles_enhanced_check_view(r->enhanced), o->unvisited_hidden);
         if (o->enhanced_ghosts > 1u) oracles_enhanced_view_set_ghosts(oracles_enhanced_check_view(r->enhanced), o->enhanced_ghosts);

@@ -19,6 +19,7 @@
 typedef struct OraclesUiOptionLayout {
     OraclesUiBox box;
     OraclesUiLine name, size;
+    OraclesUiBox mini;   /* a drawing right of the name (Display › Panels' Layout: the four face buttons); zero for none */
 } OraclesUiOptionLayout;
 
 #define ORACLES_UI_WRAP_LINES 4
@@ -206,6 +207,7 @@ typedef struct OraclesUiDisplayTexts {
     int picture;                          /* the Picture rows in their place, the same */
     int far_size;                         /* Far size among them, where far is fitted to the screen */
     int text_page;                        /* the Text rows in place of Display's own, the preview in the diagram's place */
+    int panels_page;                      /* the Panels rows, the same; `preview` then the panels' */
     const char *over, *title;           /* no state line: the profile is Display's first row */
     char window_names[4][32], window_sizes[4][48];
     const char *window_note;
@@ -224,6 +226,9 @@ typedef struct OraclesUiDisplayTexts {
     unsigned row;                         /* the highlighted row, which a 4:3 page taller than its room keeps in sight */
     float scroll;                         /* 4:3: how far the rows are scrolled up, the page's kept scroll (oracles_ui_display_follow) */
     char text_summary[64];                /* beside the Text link: "Compact · Wide · Normal" */
+    char panels_summary[64];              /* beside the Panels link: "Bar color · BAYX" */
+    /* Display › Panels: Color's, Layout's, Opacity's, Size's and Corner's explanations (16:9) and notes (16:9 under them). */
+    const char *panel_explanations[ORACLES_DISPLAY_PANEL_ROWS], *panel_notes[ORACLES_DISPLAY_PANEL_ROWS];
     char picture_summary[96];             /* beside the Picture link: "Sharp · No margin · Color off" */
     const char *picture_explanation;      /* the Picture link's */
     /* Display › Text: each row's explanation and note (empty: none), Text, Text box, Text size; the preview. */
@@ -312,10 +317,16 @@ typedef struct OraclesUiDisplayLayout {
     OraclesUiWrapped explanations[9];
     OraclesUiOptionLayout colour[2], vsync[3], core[2], workers[3], scaling[2];   /* each scaling with its size */
     OraclesUiOptionLayout hud[ORACLES_DISPLAY_HUDS];   /* 16:9 by their short names, 4:3 by their own */
-    /* Panels: its two choices; in 16:9 its label before them on a line under HUD's choices, `panels_line` its highlight
-     * (rows[ORACLES_DISPLAY_PANELS] the same box); in 4:3 a row of its own. */
-    OraclesUiOptionLayout panels[2];
-    OraclesUiLine panels_label;
+    /* Panels, the link to Display › Panels: in 16:9 its label, its summary and its arrow (a triangle pointing right in
+     * `panels_arrow`) on a line under HUD's choices, rows[ORACLES_DISPLAY_PANELS] its highlight, `panels_link` the
+     * summary's and the arrow's box; in 4:3 a row of its own, its summary and arrow as Text's. */
+    OraclesUiLine panels_label, panels_summary;
+    OraclesUiBox panels_arrow, panels_link;
+    /* Display › Panels: each row's choices (Layout's with its drawing, `mini`), explanations (16:9, two lines kept) and
+     * notes (16:9, under them; 4:3 says them on the help's note line). */
+    OraclesUiOptionLayout panel_choices[ORACLES_DISPLAY_PANEL_ROWS][3];
+    OraclesUiWrapped panel_explanations[ORACLES_DISPLAY_PANEL_ROWS];
+    OraclesUiLine panel_notes[ORACLES_DISPLAY_PANEL_ROWS];
     /* 4:3: the rows' room, the box they show in, and how far they are scrolled up in it (0: they fit); every row's place is
      * the page's, the drawing and the pointer moving them by `scroll`. */
     OraclesUiBox rows_room;
@@ -335,12 +346,18 @@ typedef struct OraclesUiDisplayLayout {
      * down in this box), the box's text from (text_x, text_y) at `pixel` scene pixels a game pixel: the band fitted to
      * the frame, which the drawing puts on the output's pixels (oracles_ui_text_preview_pixels). */
     OraclesUiBox preview, preview_frame, preview_hud, preview_box, preview_arrow;
-    /* With Floating, no band (preview_hud zero) but the panels over the world, at the band's scale from the frame's inside:
-     * the hearts' and the rupees' at the top, B's and A's at the bottom left, each piece on whole scene pixels; the hearts,
-     * the rupees' and the items' ink, the items' key badges; a pixel of the game there, whole, the panels' corners' step
-     * and their edge's width. */
-    OraclesUiBox preview_panels[4], preview_hearts[6], preview_inks[3], preview_badges[2];
-    float preview_panel_edge;
+    /* With Floating, no band (preview_hud zero) but the panels over the world as the game draws them, at the band's scale
+     * from the frame's inside (half of it in Near and with Small): the hearts' at the top left with fifteen hearts on two
+     * rows, the rupees' at the top right with their green and their ink, and B's and A's at the bottom left, or the pad's
+     * six tiles (Display › Panels with the item hotkeys), each with its item's ink and its key's badge, in ABXY's or
+     * BAYX's places, the keyboard's block, or at the bottom right; each piece on whole scene pixels, `preview_panel_count`
+     * of them.  A badge's name is preview.badges[preview_badge_names[i]], red for B and A, on two lines for a pad's LB
+     * and RB, in a font of preview_badge_font; the corners' steps (the first `preview_step` scene pixels in from their
+     * edge, the next to `preview_step2`) and the edge's width. */
+    OraclesUiBox preview_panels[8], preview_hearts[15], preview_money[2], preview_inks[6], preview_badges[6];
+    unsigned preview_panel_count;
+    int preview_badge_names[6], preview_badge_red[6], preview_badge_lines[6];
+    float preview_panel_edge, preview_step, preview_step2, preview_badge_font, preview_badge_line;
     float text_x, text_y, pixel;
     OraclesUiLine preview_label, preview_note;
     OraclesUiOptionLayout margin[ORACLES_DISPLAY_MARGINS];   /* 16:9: above its explanation, from the row's left */
@@ -389,6 +406,13 @@ float oracles_ui_display_row(float x, float y, float w, const char *label, float
 float oracles_ui_display_row_4_3(float y, const char *label, float content_h, OraclesUiWrapped *label_out, OraclesUiBox *row);
 float oracles_ui_display_options_row_4_3(float y, unsigned row, const char *const *names, const char *const *sizes, const int *size_lengths,
                                          unsigned count, OraclesUiOptionLayout *options, OraclesUiDisplayLayout *out);
+/* The same rows, a drawing `mini` square right of each choice's name (OraclesUiOptionLayout's mini). */
+float oracles_ui_display_row_mini(float x, float y, float w, const char *label, float label_x, const char *explanation, float explanation_h,
+                                  const char *const *notes, int note_count, const char *const *names, const char *const *sizes, unsigned count, float mini,
+                                  OraclesUiWrapped *label_out, OraclesUiWrapped *explanation_out, OraclesUiLine *const *notes_out,
+                                  OraclesUiOptionLayout *options, OraclesUiBox *row);
+float oracles_ui_display_options_row_4_3_mini(float y, unsigned row, const char *const *names, const char *const *sizes, const int *size_lengths,
+                                              unsigned count, float mini, OraclesUiOptionLayout *options, OraclesUiDisplayLayout *out);
 /* The Text link among Display's rows, from `y`: 16:9 in the panel's values from `x`, `w` wide, its label at `label_x`;
  * 4:3 in the rows' column.  Returns the row's height (16:9) or its bottom (4:3). */
 float oracles_ui_text_link_16_9(const OraclesUiDisplayTexts *t, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out);
@@ -400,6 +424,11 @@ float oracles_ui_picture_link_4_3(const OraclesUiDisplayTexts *t, float y, Oracl
  * wide, their labels at `label_x`, returning the rows' bottom; 4:3 its preview from the rows' top, its rows under it. */
 float oracles_ui_text_page_16_9(const OraclesUiDisplayTexts *t, float preview_y, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out);
 void oracles_ui_text_page_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *out);
+/* Display › Panels the same: its preview (the panels alone, in a frame of at most 520x293, 300x170 in 4:3), its five
+ * rows; and the Panels link's row in 4:3, returning its bottom. */
+float oracles_ui_panels_page_16_9(const OraclesUiDisplayTexts *t, float preview_y, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out);
+void oracles_ui_panels_page_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *out);
+float oracles_ui_panels_link_4_3(const OraclesUiDisplayTexts *t, float y, OraclesUiDisplayLayout *out);
 /* The preview as drawn, on the output's whole pixels, in a frame of `frame` output pixels where the band fits it at
  * `unit` output pixels a box's pixel.  At one output pixel or more, the band fills the frame and the box takes its place
  * in it, `pixel` = `unit` output pixels a pixel; under one, the box's pixel is one output pixel, the band's

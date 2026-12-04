@@ -303,6 +303,10 @@ typedef struct OraclesHomeDisplay {
     int hud;                    /* the HUD: 0 Original, 1 Full width (the default), 2 Wide layout, 3 Floating, the settings' hud=; in Enhanced
                                  * only, from a game too, where it applies at once */
     int hud_panel;              /* Floating's panels: 0 the bar's color, 1 neutral, the settings' hud_panel=; as the HUD */
+    int hud_layout;             /* their buttons as drawn: 0 BAYX (the default), 1 ABXY, the settings' hud_layout=; as the HUD */
+    int hud_opacity;            /* their opacity in percent: 60, 80 (the default) or 100, the settings' hud_opacity=; as the HUD */
+    int hud_size;               /* their size: 0 Normal (the default), 1 Small, the settings' hud_size=; as the HUD */
+    int hud_corner;             /* B, A and the hotkeys: 0 bottom left (the default), 1 bottom right, the settings' hud_corner=; as the HUD */
     int text;                   /* the text: 0 Classic (the default), 1 Compact, the settings' text=; in Enhanced only; not from a
                                  * game, which keeps the texts it laid out at its start */
     int text_box;               /* the text box: 0 Standard (the default), 1 Wide, the settings' text_box=; in Enhanced only, Ages
@@ -481,6 +485,7 @@ typedef struct OraclesHomeNav {
     int advanced;                      /* Display shows its Advanced rows in place of its own */
     int text_page;                     /* Display shows its Text rows in place of its own (Display › Text) */
     int picture_page;                  /* Display shows its Picture rows in place of its own (Display › Picture) */
+    int panels_page;                   /* Display shows its Panels rows in place of its own (Display › Panels) */
     float display_scroll;              /* 4:3: how far Display's rows are scrolled up, a page taller than its room following the
                                         * highlight (oracles_ui_display_follow); 0 where it fits */
     /* The fan games' Language row, their language beside Cartridge and their games started in it: 0 in the product,

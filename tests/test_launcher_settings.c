@@ -507,8 +507,24 @@ static void pause_changes(void)
 {
     oracles_settings s;
     oracles_settings_defaults(&s);
-    OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, -1, -1, 0, -1, 0, -1, -1, s.filter, s.hud_panel };
+    OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, -1, -1, 0, -1, 0, -1, -1, s.filter, s.hud_panel,
+                                      s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
+    /* Floating's look, each at once as the HUD; none without the Enhanced view. */
+    s.hud_layout = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_layout == 1);
+    s.hud_opacity = 60;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_opacity == 60);
+    s.hud_size = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_size == 1);
+    s.hud_corner = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_corner == 1);
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
+    applied.hud_layout = applied.hud_opacity = applied.hud_size = applied.hud_corner = -1;
+    s.hud_layout = 0; s.hud_opacity = 100; s.hud_size = 0; s.hud_corner = 0;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0 && applied.hud_opacity == -1);
+    s.hud_opacity = 80;
+    applied.hud_layout = 0; applied.hud_opacity = 80; applied.hud_size = 0; applied.hud_corner = 0;
     /* Floating's panels, at once, as the HUD; none without the Enhanced view. */
     s.hud_panel = 1;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_panel == 1);
@@ -576,7 +592,7 @@ static void pause_live_changes(void)
     oracles_settings_defaults(&s);
     OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, s.swim_hold, ORACLES_SETTINGS_SEASONS,
                                       (int)s.item_hotkeys[ORACLES_SETTINGS_SEASONS], s.text_instant, 0, s.menus_large, s.unvisited_hidden, s.filter,
-                                      s.hud_panel };
+                                      s.hud_panel, s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
     /* Vsync, at once: off, then on, then auto again; it presents in step with a display of 59 to 61 Hz or of 100 Hz or
      * more alone on auto (never on Android), on any but a display slower than the game on on, never on off. */
@@ -1648,6 +1664,27 @@ int main(int argc, char **argv)
     CHECK(read_back.hud == 3 && read_back.hud_panel == 1);
     oracles_settings_store(&read_back);
     CHECK(file_has_line(path, "hud_panel=neutral\n"));
+    /* Floating's look: the defaults never written; each value written as chosen and read back; an unknown word leaves
+     * the default. */
+    CHECK(read_back.hud_layout == 0 && read_back.hud_opacity == 80 && read_back.hud_size == 0 && read_back.hud_corner == 0);
+    CHECK(!file_has_line(path, "hud_layout=bayx\n") && !file_has_line(path, "hud_opacity=80\n") && !file_has_line(path, "hud_size=normal\n")
+          && !file_has_line(path, "hud_corner=left\n"));
+    write_text(path, "hud=floating\nhud_layout=abxy\nhud_opacity=60\nhud_size=small\nhud_corner=right\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_layout == 1 && read_back.hud_opacity == 60 && read_back.hud_size == 1 && read_back.hud_corner == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_layout=abxy\n") && file_has_line(path, "hud_opacity=60\n") && file_has_line(path, "hud_size=small\n")
+          && file_has_line(path, "hud_corner=right\n"));
+    write_text(path, "hud_opacity=100\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    oracles_settings_store(&read_back);
+    CHECK(read_back.hud_opacity == 100 && file_has_line(path, "hud_opacity=100\n"));
+    write_text(path, "hud_layout=xyab\nhud_opacity=50\nhud_size=huge\nhud_corner=top\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_layout == 0 && read_back.hud_opacity == 80 && read_back.hud_size == 0 && read_back.hud_corner == 0);
     write_text(path, "hud=split\n");
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);

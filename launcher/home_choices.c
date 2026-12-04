@@ -55,6 +55,10 @@ void oracles_home_inspect_display(const oracles_settings *settings, OraclesHomeD
     display->transitions = settings->transitions;
     display->hud = settings->hud;
     display->hud_panel = settings->hud_panel;
+    display->hud_layout = settings->hud_layout;
+    display->hud_opacity = settings->hud_opacity;
+    display->hud_size = settings->hud_size;
+    display->hud_corner = settings->hud_corner;
     display->text = settings->compact_text;
     display->text_box = settings->text_box_wide;
     display->text_size = settings->text_size;
@@ -199,6 +203,10 @@ void oracles_home_store_display(const OraclesHomeDisplay *display, int in_game, 
     prefs->profile = display->profile;
     prefs->transitions = display->transitions;
     prefs->hud_panel = display->hud_panel;
+    prefs->hud_layout = display->hud_layout;
+    prefs->hud_opacity = display->hud_opacity;
+    prefs->hud_size = display->hud_size;
+    prefs->hud_corner = display->hud_corner;
     prefs->hud = display->hud;   /* a running game takes it at once (the pause's settings_changed) */
     /* The text a game lays its texts out for at its start: the next Play's, from the pause too; never --text's. */
     if (!display->text_fixed) prefs->compact_text = display->text;

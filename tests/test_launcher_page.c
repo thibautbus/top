@@ -3290,16 +3290,17 @@ static void display_hud(void)
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_HUD, 0) == ORACLES_HOME_STAY && nav.display.hud == 2);
 }
 
-/* Panels' choices and label against a frame's: a line of HUD's row in 16:9 (its highlight `panels line`), a row of its own
- * in 4:3. */
+/* Panels' link and label against a frame's: a line of HUD's row in 16:9 (its highlight `panels line`), a row of its own
+ * in 4:3; its summary. */
 static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
 {
-    layout_box(frame, "panels bar", &l->panels[0].box);
-    layout_box(frame, "panels neutral", &l->panels[1].box);
+    layout_box(frame, "panels link", &l->panels_link);
     if (four_three) {
         layout_line(frame, "Panels", &l->labels[ORACLES_DISPLAY_PANELS].lines[0]);
-        layout_line(frame, "panels bar text", &l->panels[0].name);
-        layout_line(frame, "panels neutral text", &l->panels[1].name);
+        layout_near(frame, "panels summary", "x", l->panels_summary.x);
+        layout_near(frame, "panels summary", "y", l->panels_summary.y);
+        layout_near(frame, "panels summary", "h", l->panels_summary.h);
+        layout_text(frame, "panels summary text", &l->panels_summary);
         layout_box(frame, "panels row", &l->rows[ORACLES_DISPLAY_PANELS]);
         layout_box(frame, "text row", &l->rows[ORACLES_DISPLAY_TEXT]);
         layout_box(frame, "picture row", &l->rows[ORACLES_DISPLAY_PICTURE]);
@@ -3307,8 +3308,7 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
         return;
     }
     layout_text(frame, "Panels", &l->panels_label);
-    layout_text(frame, "panels bar text", &l->panels[0].name);
-    layout_text(frame, "panels neutral text", &l->panels[1].name);
+    layout_text(frame, "panels summary text", &l->panels_summary);
     layout_box(frame, "panels line", &l->rows[ORACLES_DISPLAY_PANELS]);
     layout_box(frame, "text row", &l->rows[ORACLES_DISPLAY_TEXT]);
     layout_box(frame, "picture row", &l->rows[ORACLES_DISPLAY_PICTURE]);
@@ -3317,8 +3317,9 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
 }
 
 /* HUD's Floating (turn 48): its explanation, Panels under it, highlighted on HUD (48i) and on Panels with Neutral (48j),
- * in 16:9 and at 640x480; left and right on Panels, a click on its choices; the row gone with another HUD; dimmed and
- * inert in Faithful; live from the pause; and 4:3's rows scrolled to keep Picture in sight. */
+ * in 16:9 and at 640x480; Panels a link to Display › Panels (turn 50), its summary naming the color and the layout, then
+ * what differs from the defaults (50a, 50a 640x480, 50a summary); OK and a click open the page, left and right do nothing; Back
+ * returns on Panels; the row gone with another HUD; and 4:3's rows scrolled to keep Picture in sight. */
 static void display_floating(void)
 {
     OraclesHomeNav nav;
@@ -3333,52 +3334,71 @@ static void display_floating(void)
     CHECK(!oracles_display_row_shown(&nav, ORACLES_DISPLAY_PANELS));
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_HUD, 3) == ORACLES_HOME_STORE && nav.display.hud == ORACLES_DISPLAY_HUD_FLOATING);
     CHECK(oracles_display_row_shown(&nav, ORACLES_DISPLAY_PANELS));
-    for (int neutral = 0; neutral < 2; neutral++) {
-        const char *frame = neutral ? "48j" : "48i";
-        nav.display.hud_panel = neutral;
-        nav.row = neutral ? ORACLES_DISPLAY_PANELS : ORACLES_DISPLAY_HUD;
+    static const struct { const char *frame; int neutral, row; } frames_16_9[] = { { "48i", 0, ORACLES_DISPLAY_HUD }, { "48j", 1, ORACLES_DISPLAY_PANELS },
+                                                                                    { "50a", 0, ORACLES_DISPLAY_PANELS } };
+    for (unsigned i = 0; i < 3u; i++) {
+        nav.display.hud_panel = frames_16_9[i].neutral;
+        nav.row = (unsigned)frames_16_9[i].row;
+        oracles_home_input(&nav, i == 2u ? ORACLES_INPUT_GAMEPAD : ORACLES_INPUT_KEYBOARD);
         oracles_ui_display_texts(&nav, &t);
         oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
         CHECK(!strcmp(t.explanations[6], "No bar: the world fills the screen, with hearts, rupees and items over it."));
-        hud_probes(frame, &l);
-        panels_probes(frame, &l, 0);
+        CHECK(!strcmp(t.panels_summary, frames_16_9[i].neutral ? "Neutral \xc2\xb7 BAYX" : "Bar color \xc2\xb7 BAYX"));
+        hud_probes(frames_16_9[i].frame, &l);
+        panels_probes(frames_16_9[i].frame, &l, 0);
     }
-    /* Down from HUD to Panels, then Text; left and right on Panels; its row itself and its choices under the pointer. */
-    nav.row = ORACLES_DISPLAY_HUD;
+    /* What differs from the defaults, in the summary (the choices of 50c, 50d and 50e): 60 %, Small, Bottom right. */
     nav.display.hud_panel = 0;
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TEXT);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    nav.display.hud_opacity = 60;
+    nav.display.hud_size = 1;
+    nav.display.hud_corner = 1;
+    nav.row = ORACLES_DISPLAY_PANELS;
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
-    /* Panels' line within HUD's row, under its choices, its highlight around its label and choices. */
+    CHECK(!strcmp(t.panels_summary, "Bar color \xc2\xb7 BAYX \xc2\xb7 60% \xc2\xb7 Small \xc2\xb7 Right"));
+    layout_text("50a summary", "panels summary text", &l.panels_summary);
+    layout_box("50a summary", "panels line", &l.rows[ORACLES_DISPLAY_PANELS]);
+    nav.display.hud_layout = 1;
+    nav.display.hud_opacity = 100;
+    nav.display.hud_size = nav.display.hud_corner = 0;
+    oracles_ui_display_texts(&nav, &t);
+    CHECK(!strcmp(t.panels_summary, "Bar color \xc2\xb7 ABXY \xc2\xb7 100%"));
+    nav.display.hud_layout = 0;
+    nav.display.hud_opacity = 80;
+    /* Down from HUD to Panels, then Text; left and right on Panels change nothing; OK opens the page, Back closes it on
+     * Panels; a click on the link opens it too. */
+    nav.row = ORACLES_DISPLAY_HUD;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.display.hud_panel == 0 && !nav.panels_page);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TEXT);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.panels_page && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
+    CHECK(!strcmp(oracles_display_section(&nav), "Display \xe2\x80\xba Panels"));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.panels_page && nav.row == ORACLES_DISPLAY_PANELS
+          && nav.screen == ORACLES_SCREEN_DISPLAY);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    /* Panels' line within HUD's row, under its choices, its highlight around its label and its link. */
     const OraclesUiBox *hud_row = &l.rows[ORACLES_DISPLAY_HUD], *line = &l.rows[ORACLES_DISPLAY_PANELS];
     CHECK(line->y >= l.hud[0].box.y + l.hud[0].box.h && line->y + line->h <= hud_row->y + hud_row->h);
-    CHECK(line->x < l.panels_label.x && line->x + line->w > l.panels[1].box.x + l.panels[1].box.w);
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 1) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
-    /* From the pause, live, at once. */
-    nav.in_game = 1;
-    nav.playing = ORACLES_PROFILE_ENHANCED;
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 0) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
-    nav.in_game = 0;
-    /* In Faithful, dimmed and inert as HUD. */
-    nav.display.profile = ORACLES_PROFILE_FAITHFUL;
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 1) == ORACLES_HOME_STAY && nav.display.hud_panel == 0);
-    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    CHECK(line->x < l.panels_label.x && line->x + line->w > l.panels_arrow.x + l.panels_arrow.w);
+    CHECK(l.panels_link.x >= line->x && l.panels_link.x + l.panels_link.w <= line->x + line->w);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, -1) == ORACLES_HOME_STAY && nav.panels_page);
+    oracles_display_act(&nav, ORACLES_HOME_BACK);
 
-    /* 4:3 at 640x480: the long names on one line, Panels its own row, its help. */
-    for (int neutral = 0; neutral < 2; neutral++) {
-        const char *frame = neutral ? "48j 640x480" : "48i 640x480";
+    /* 4:3 at 640x480: the long names on one line, Panels its own row, its link and its help. */
+    static const struct { const char *frame; int neutral, row; } frames_4_3[] = { { "48i 640x480", 0, ORACLES_DISPLAY_HUD },
+                                                                                   { "48j 640x480", 1, ORACLES_DISPLAY_PANELS },
+                                                                                   { "50a 640x480", 0, ORACLES_DISPLAY_PANELS } };
+    for (unsigned i = 0; i < 3u; i++) {
         display_4_3_nav(&nav, 640, 480);
         nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
-        nav.display.hud_panel = neutral;
-        nav.row = neutral ? ORACLES_DISPLAY_PANELS : ORACLES_DISPLAY_HUD;
+        nav.display.hud_panel = frames_4_3[i].neutral;
+        nav.row = (unsigned)frames_4_3[i].row;
         oracles_ui_display_texts(&nav, &t);
         oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
-        hud_probes_4_3(frame, &l);
-        panels_probes(frame, &l, 1);
+        hud_probes_4_3(frames_4_3[i].frame, &l);
+        panels_probes(frames_4_3[i].frame, &l, 1);
         CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f);
     }
     /* Down to Picture, past the room: the rows scroll up as little as brings it in sight, then back down to the top. */
@@ -3400,6 +3420,88 @@ static void display_floating(void)
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
     CHECK(l.scroll_max == 0.0f && l.rows[ORACLES_DISPLAY_PANELS].h == 0.0f);
+}
+
+/* Display › Panels' rows (turn 50): each one's choices with the keys and the pointer, stored as settings.txt has them;
+ * live from the pause, dimmed and inert in Faithful, "Enhanced only."; Size's notes in Near and under 2x; Layout's with the
+ * keyboard; Corner greyed by touch on Android and live again after a controller's button; the preview following them. */
+static void display_panels_rows(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    nav.screen = ORACLES_SCREEN_DISPLAY;
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+    nav.display.window = 2;
+    nav.display.screen_w = nav.display.room_w = 1920;
+    nav.display.screen_h = 1080;
+    nav.display.room_h = 1016;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.row = ORACLES_DISPLAY_PANELS;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.panels_page);
+    /* Color: Bar color, Neutral. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_COLOR, 0) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
+    /* Layout: ABXY first, BAYX the default. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_LAYOUT);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_LAYOUT) == 1);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.hud_layout == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_LAYOUT, 1) == ORACLES_HOME_STORE && nav.display.hud_layout == 0);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_LAYOUT, 1) == ORACLES_HOME_STAY);
+    /* Opacity: 60, 80, 100, stepped and wrapped. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_OPACITY);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 100);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 60);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 1) == ORACLES_HOME_STORE && nav.display.hud_opacity == 80);
+    /* Size: Far at 4x on this screen, Small applies; in Near it has nothing to do; under 2x the panels keep their size. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_SIZE);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 1);
+    CHECK(oracles_display_panels_half(&nav) && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.view = 0;
+    CHECK(oracles_display_panels_half(&nav) && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Near already draws them small."));
+    nav.display.view = 2;
+    nav.display.screen_w = nav.display.room_w = 640;
+    nav.display.screen_h = 480;
+    nav.display.room_h = 480;
+    nav.display.window = 3;
+    CHECK(!oracles_display_panels_half(&nav) && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2\xc3\x97, the panels keep their size."));
+    nav.display.screen_w = nav.display.room_w = 1920;
+    nav.display.screen_h = 1080;
+    nav.display.room_h = 1016;
+    nav.display.window = 2;
+    /* Corner: Bottom right; by touch on Android the controls take the right side: greyed, Bottom left shown, the setting
+     * kept; a controller's button gives it back. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_CORNER);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_CORNER, 1) == ORACLES_HOME_STORE && nav.display.hud_corner == 1);
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_POINTER);
+    CHECK(!oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 0);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_CORNER), "Touch controls take the right side."));
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_CORNER, 0) == ORACLES_HOME_STAY && nav.display.hud_corner == 1);
+    char summary[64];
+    oracles_display_panels_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Bar color \xc2\xb7 BAYX \xc2\xb7 Small"));
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    CHECK(oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 1);
+    /* Layout says the keyboard's block stays as it is whatever the last input, in its explanation, without a note. */
+    for (int device = ORACLES_INPUT_POINTER; device <= ORACLES_INPUT_GAMEPAD; device++) {
+        oracles_home_input(&nav, (OraclesInputDevice)device);
+        CHECK(!oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_LAYOUT)[0]);
+    }
+    for (int four_three = 0; four_three < 2; four_three++)
+        CHECK(!strcmp(oracles_display_panels_explanation(ORACLES_DISPLAY_PANEL_LAYOUT, four_three), "Where your controller has A, B, X and Y. Keyboard block unchanged."));
+    /* Down from Corner wraps to Color; Back returns to Display on Panels. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
+    /* From the pause, live, at once; in Faithful, dimmed and inert. */
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 0) == ORACLES_HOME_STORE && nav.display.hud_opacity == 60);
+    nav.playing = ORACLES_PROFILE_FAITHFUL;
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 2) == ORACLES_HOME_STAY && nav.display.hud_opacity == 60);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_COLOR), "Enhanced only."));
+    nav.in_game = 0;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.panels_page && nav.row == ORACLES_DISPLAY_PANELS);
 }
 
 /* Screen margin's probes: its label, its row and its grid, each choice's box, Small's and Large's names, and the rows
@@ -3607,6 +3709,7 @@ int main(int argc, char **argv)
     display_scaling();
     display_hud();
     display_floating();
+    display_panels_rows();
     display_margin();
     display_camera();
     far_fitted_sizes();

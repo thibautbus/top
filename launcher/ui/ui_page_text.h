@@ -82,9 +82,21 @@ typedef struct OraclesDisplayTextPreview {
     char label[112];             /* the view, its size and the box's, and how large it shows; in Faithful, the game's box */
     const char *note;            /* that the size chosen falls back here, else empty */
     int floating, neutral;       /* HUD on Floating in Enhanced: no band, the panels over the world; in their neutral gray */
+    /* The panels as Display › Panels has them (oracles_display_floating_look): ABXY's places, their opacity in percent, at
+     * half scale (Near, or Small at 2x or more), B, A and the hotkeys at the bottom right, the keyboard's block; the
+     * badges' names, X, Y, LB, RB, B and A, or the keys bound to them; the pad's six tiles (Display › Panels with Item
+     * hotkeys on); and on Display › Panels the panels alone, no box. */
+    int abxy, half, right, keyboard, pad, panels_page;
+    unsigned opacity;
+    char badges[6][3];
     uint8_t sample[ORACLES_DISPLAY_SAMPLE_H][ORACLES_DISPLAY_SAMPLE_W];   /* the text's ink, 1, its first `text_w` columns */
 } OraclesDisplayTextPreview;
 void oracles_display_text_preview(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
+/* Display › Panels' preview: the band of the view the game will play in with the panels over it, no box; its label the
+ * view and its size, ", item hotkeys on" after them where the game has them on (the pad's tiles then shown). */
+void oracles_display_panels_preview(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
+/* The panels' look, Display › Panels' settings, in a preview. */
+void oracles_display_floating_look(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
 /* The sample laid out in `font` (NULL, or one not read: its words as bars), Classic or `compact`, in two lines of
  * `text_w` pixels. */
 void oracles_display_text_sample(const OraclesHomeFont *font, int compact, unsigned text_w,

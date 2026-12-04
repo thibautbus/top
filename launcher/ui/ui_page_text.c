@@ -198,7 +198,7 @@ void oracles_display_text_preview(const OraclesHomeNav *nav, OraclesDisplayTextP
     out->scale_den = p.den;
     out->note = "";
     out->floating = p.enhanced && nav->display.hud == ORACLES_DISPLAY_HUD_FLOATING;
-    out->neutral = nav->display.hud_panel != 0;
+    oracles_display_floating_look(nav, out);
     if (!p.enhanced) {
         snprintf(out->label, sizeof out->label, "Faithful: the game's box, %d\xc3\x97%d", p.box_w, BOX_H);
     } else {
@@ -220,6 +220,20 @@ void oracles_display_text_preview(const OraclesHomeNav *nav, OraclesDisplayTextP
     }
     const OraclesHomeGame *game = oracles_page_game_const(nav);
     oracles_display_text_sample(&game->font, out->compact, (unsigned)p.text_w, out->sample);
+}
+
+void oracles_display_panels_preview(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out)
+{
+    memset(out, 0, sizeof *out);
+    oracles_display_surface(nav, &out->view_w, &out->view_h);
+    out->scale_num = out->scale_den = 1u;
+    out->note = "";
+    out->floating = out->panels_page = 1;
+    oracles_display_floating_look(nav, out);
+    const int game = oracles_home_game(nav), slots = oracles_home_hotkey_slots(game);
+    out->pad = slots >= 0 && nav->games[game].hotkeys != 0 && !(nav->in_game && nav->hotkeys_refused);
+    snprintf(out->label, sizeof out->label, "%s view, %d\xc3\x97%d%s", oracles_display_view_names[clamp(nav->display.view, 3)], out->view_w, out->view_h,
+             out->pad ? ", item hotkeys on" : "");
 }
 
 /* A character's index in the font, -1 for one it does not hold. */

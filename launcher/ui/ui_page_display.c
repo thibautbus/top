@@ -23,7 +23,8 @@ static const char *const profile_notes[ORACLES_PROFILES] = {
 const char *const oracles_display_labels[ORACLES_DISPLAY_ROWS] = { "Profile", "Quality", "Window", "View", "HUD", "Text", "Color correction", "Advanced", "Core",
                                                                    "Continuous transitions", "Vsync", "Neighbor workers", "Scaling", "Camera", "Screen margin",
                                                                    "Text", "Text box", "Text size", "Text speed", "Picture", "Menus & scenes", "Far size",
-                                                                   "Unvisited rooms", "Filter", "Panels" };
+                                                                   "Unvisited rooms", "Filter", "Panels", "Color", "Layout", "Opacity", "Size",
+                                                                   "Corner" };
 const char *const oracles_display_view_names[3] = { "Near", "Medium", "Far" };
 const char *const oracles_display_colour_choices[2] = { "Off", "On" };
 const char *const oracles_display_hud_choices[ORACLES_DISPLAY_HUDS] = { "Original", "Full width", "Wide layout", "Floating" };
@@ -57,11 +58,13 @@ static const unsigned advanced_rows[] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_
 static const unsigned picture_rows[] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
                                          ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
 static const unsigned text_rows[] = { ORACLES_DISPLAY_LETTERS, ORACLES_DISPLAY_TEXT_BOX, ORACLES_DISPLAY_TEXT_SIZE, ORACLES_DISPLAY_TEXT_SPEED };
+static const unsigned panels_rows[] = { ORACLES_DISPLAY_PANEL_COLOR, ORACLES_DISPLAY_PANEL_LAYOUT, ORACLES_DISPLAY_PANEL_OPACITY, ORACLES_DISPLAY_PANEL_SIZE,
+                                        ORACLES_DISPLAY_PANEL_CORNER };
 
 static const unsigned *page_rows(const OraclesHomeNav *nav, unsigned *count)
 {
 #define ROWS_OF(list) (*count = sizeof list / sizeof list[0], list)
-    return nav->text_page ? ROWS_OF(text_rows) : nav->picture_page ? ROWS_OF(picture_rows) : nav->advanced ? ROWS_OF(advanced_rows) : ROWS_OF(main_rows);
+    return nav->panels_page ? ROWS_OF(panels_rows) : nav->text_page ? ROWS_OF(text_rows) : nav->picture_page ? ROWS_OF(picture_rows) : nav->advanced ? ROWS_OF(advanced_rows) : ROWS_OF(main_rows);
 #undef ROWS_OF
 }
 
@@ -91,7 +94,7 @@ void oracles_display_workers_choice(const OraclesHomeNav *nav, int choice, char 
 
 const char *oracles_display_section(const OraclesHomeNav *nav)
 {
-    return nav->text_page ? "Display \xe2\x80\xba Text" : nav->picture_page ? "Display \xe2\x80\xba Picture"
+    return nav->panels_page ? "Display \xe2\x80\xba Panels" : nav->text_page ? "Display \xe2\x80\xba Text" : nav->picture_page ? "Display \xe2\x80\xba Picture"
            : nav->advanced ? "Display \xe2\x80\xba Advanced" : "Display";
 }
 
@@ -637,19 +640,31 @@ const char *oracles_display_hud_explanation(const OraclesHomeNav *nav, int four_
 static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int value)
 {
     static const int counts[ORACLES_DISPLAY_ROWS] = { ORACLES_PROFILES, 0, 4, 3, ORACLES_DISPLAY_HUDS, 0, 2, 0, 2, 2, 3, 3, 2, 2, ORACLES_DISPLAY_MARGINS,
-                                                      2, 2, ORACLES_DISPLAY_TEXT_SIZES, 2, 0, 2, 2, 3, ORACLES_DISPLAY_FILTERS, 2 };
+                                                      2, 2, ORACLES_DISPLAY_TEXT_SIZES, 2, 0, 2, 2, 3, ORACLES_DISPLAY_FILTERS, 0 };
     int profile = (int)nav->display.profile;
     int *fields[ORACLES_DISPLAY_ROWS] = { &profile, NULL, &nav->display.window, &nav->display.view, &nav->display.hud, NULL,
                                           &nav->display.colour, NULL, &nav->display.core, &nav->display.transitions, &nav->display.vsync,
                                           &nav->display.workers, &nav->display.scaling, NULL, &nav->display.margin,
                                           &nav->display.text, &nav->display.text_box, &nav->display.text_size, &nav->display.text_speed, NULL,
                                           &nav->display.menus, &nav->display.far_fixed, &nav->display.unvisited, &nav->display.filter,
-                                          &nav->display.hud_panel };
+                                          NULL };
     const int enhanced_only = row == ORACLES_DISPLAY_TRANSITIONS || row == ORACLES_DISPLAY_VIEW;
     if (row == ORACLES_DISPLAY_CAMERA) {   /* the shown value the platform's default until one is chosen, then written */
         value = (value % 2 + 2) % 2;
         if (!oracles_display_camera_applies(nav) || value == oracles_display_camera(nav)) return ORACLES_HOME_STAY;
         nav->display.camera = value;
+        return ORACLES_HOME_STORE;
+    }
+    if (row >= ORACLES_DISPLAY_PANEL_COLOR && row <= ORACLES_DISPLAY_PANEL_CORNER) {   /* Display › Panels: each its own values */
+        unsigned count;
+        oracles_display_panels_row_choices(row, &count);
+        value = (value % (int)count + (int)count) % (int)count;
+        if (!oracles_display_panels_row_live(nav, row) || value == oracles_display_panels_choice(nav, row)) return ORACLES_HOME_STAY;
+        if (row == ORACLES_DISPLAY_PANEL_COLOR) nav->display.hud_panel = value;
+        else if (row == ORACLES_DISPLAY_PANEL_LAYOUT) nav->display.hud_layout = !value;   /* ABXY first, BAYX (0) the default */
+        else if (row == ORACLES_DISPLAY_PANEL_OPACITY) nav->display.hud_opacity = oracles_display_panels_opacity(value);
+        else if (row == ORACLES_DISPLAY_PANEL_SIZE) nav->display.hud_size = value;
+        else nav->display.hud_corner = value;
         return ORACLES_HOME_STORE;
     }
     if (row == ORACLES_DISPLAY_FILTER) {   /* a choice that cannot run here is shown, not kept */
@@ -664,7 +679,7 @@ static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int val
     if (row == ORACLES_DISPLAY_LETTERS && oracles_display_japanese(nav)) return ORACLES_HOME_STAY;   /* Classic alone in Japanese */
     const int size_row = row == ORACLES_DISPLAY_MENUS || row == ORACLES_DISPLAY_FAR_SIZE || row == ORACLES_DISPLAY_UNVISITED;
     if (row >= ORACLES_DISPLAY_ROWS || !fields[row] || (enhanced_only && !oracles_display_transitions_apply(nav))
-        || ((row == ORACLES_DISPLAY_HUD || row == ORACLES_DISPLAY_PANELS) && !oracles_display_hud_applies(nav)) || (text_row && !oracles_display_text_row_live(nav, row))
+        || (row == ORACLES_DISPLAY_HUD && !oracles_display_hud_applies(nav)) || (text_row && !oracles_display_text_row_live(nav, row))
         || (size_row && !oracles_display_size_row_live(nav, row))
         || oracles_display_row_fixed(nav, row) || (row == ORACLES_DISPLAY_WINDOW && oracles_display_one_size(nav)))
         return ORACLES_HOME_STAY;
@@ -683,9 +698,9 @@ static int display_value(const OraclesHomeNav *nav, unsigned row)
                                                nav->display.colour, 0, nav->display.core, nav->display.transitions, nav->display.vsync, nav->display.workers,
                                                nav->display.scaling, oracles_display_camera(nav), nav->display.margin, oracles_display_text_shown(nav), nav->display.text_box,
                                                nav->display.text_size, nav->display.text_speed, 0, nav->display.menus, nav->display.far_fixed,
-                                               oracles_display_unvisited_choice(nav->display.unvisited), oracles_display_filter_shown(nav),
-                                               nav->display.hud_panel };
-    return row < ORACLES_DISPLAY_ROWS ? values[row] : 0;
+                                               oracles_display_unvisited_choice(nav->display.unvisited), oracles_display_filter_shown(nav), 0 };
+    if (row >= ORACLES_DISPLAY_PANEL_COLOR && row <= ORACLES_DISPLAY_PANEL_CORNER) return oracles_display_panels_choice(nav, row);
+    return row < ORACLES_DISPLAY_PANELS ? values[row] : 0;
 }
 
 /* The value `step` from a row's: Window's steps over the windows the pause refuses. */
@@ -701,7 +716,7 @@ static int display_step(const OraclesHomeNav *nav, unsigned row, int step)
 static void display_advanced(OraclesHomeNav *nav, int open)
 {
     nav->advanced = open;
-    nav->text_page = nav->picture_page = 0;
+    nav->text_page = nav->picture_page = nav->panels_page = 0;
     nav->row = ORACLES_DISPLAY_ADVANCED;
     for (unsigned i = 0; open && i < sizeof advanced_rows / sizeof advanced_rows[0]; i++) {
         const unsigned r = advanced_rows[i];
@@ -716,7 +731,7 @@ static void display_advanced(OraclesHomeNav *nav, int open)
 static void display_picture(OraclesHomeNav *nav, int open)
 {
     nav->picture_page = open;
-    nav->advanced = nav->text_page = 0;
+    nav->advanced = nav->text_page = nav->panels_page = 0;
     nav->row = open ? ORACLES_DISPLAY_SCALING : ORACLES_DISPLAY_PICTURE;
 }
 
@@ -725,7 +740,7 @@ static void display_picture(OraclesHomeNav *nav, int open)
 static void display_text_page(OraclesHomeNav *nav, int open)
 {
     nav->text_page = open;
-    nav->advanced = nav->picture_page = 0;
+    nav->advanced = nav->picture_page = nav->panels_page = 0;
     nav->row = open ? ORACLES_DISPLAY_LETTERS : ORACLES_DISPLAY_TEXT;
     for (unsigned r = ORACLES_DISPLAY_LETTERS; open && r <= ORACLES_DISPLAY_TEXT_SPEED; r++) {
         if (!oracles_display_text_row_live(nav, r)) continue;
@@ -734,13 +749,21 @@ static void display_text_page(OraclesHomeNav *nav, int open)
     }
 }
 
+/* Display › Panels opens on Color.  Closed, Display shows Panels highlighted. */
+static void display_panels_page(OraclesHomeNav *nav, int open)
+{
+    nav->panels_page = open;
+    nav->advanced = nav->picture_page = nav->text_page = 0;
+    nav->row = open ? ORACLES_DISPLAY_PANEL_COLOR : ORACLES_DISPLAY_PANELS;
+}
+
 static OraclesHomeCommand display_act(OraclesHomeNav *nav, OraclesHomeAction action);
 static OraclesHomeCommand display_click(OraclesHomeNav *nav, unsigned row, int option);
 
 /* The page's rows scrolled to keep the highlight in sight in 4:3, from where they were; from the top on another page. */
 static OraclesHomeCommand followed(OraclesHomeNav *nav, int page, OraclesHomeCommand command)
 {
-    const int now = nav->advanced | nav->picture_page << 1 | nav->text_page << 2;
+    const int now = nav->advanced | nav->picture_page << 1 | nav->text_page << 2 | nav->panels_page << 3;
     if (now != page || nav->screen != ORACLES_SCREEN_DISPLAY) nav->display_scroll = 0.0f;
     if (nav->screen == ORACLES_SCREEN_DISPLAY) nav->display_scroll = oracles_ui_display_follow(nav);
     return command;
@@ -756,13 +779,13 @@ void oracles_display_reveal(OraclesHomeNav *nav, unsigned row)
 
 OraclesHomeCommand oracles_display_act(OraclesHomeNav *nav, OraclesHomeAction action)
 {
-    const int page = nav->advanced | nav->picture_page << 1 | nav->text_page << 2;
+    const int page = nav->advanced | nav->picture_page << 1 | nav->text_page << 2 | nav->panels_page << 3;
     return followed(nav, page, display_act(nav, action));
 }
 
 OraclesHomeCommand oracles_display_click(OraclesHomeNav *nav, unsigned row, int option)
 {
-    const int page = nav->advanced | nav->picture_page << 1 | nav->text_page << 2;
+    const int page = nav->advanced | nav->picture_page << 1 | nav->text_page << 2 | nav->panels_page << 3;
     return followed(nav, page, display_click(nav, row, option));
 }
 
@@ -784,13 +807,14 @@ static OraclesHomeCommand display_act(OraclesHomeNav *nav, OraclesHomeAction act
         }
         case ORACLES_HOME_LEFT:
             if (row == ORACLES_DISPLAY_QUALITY) return quality_step(nav, -1);
-            return row == ORACLES_DISPLAY_ADVANCED || row == ORACLES_DISPLAY_TEXT || row == ORACLES_DISPLAY_PICTURE ? ORACLES_HOME_STAY
+            return row == ORACLES_DISPLAY_ADVANCED || row == ORACLES_DISPLAY_TEXT || row == ORACLES_DISPLAY_PICTURE || row == ORACLES_DISPLAY_PANELS ? ORACLES_HOME_STAY
                                                                                                                      : display_set(nav, row, display_step(nav, row, -1));
         case ORACLES_HOME_RIGHT:
         case ORACLES_HOME_OK:
             if (row == ORACLES_DISPLAY_ADVANCED) { display_advanced(nav, 1); return ORACLES_HOME_STAY; }
             if (row == ORACLES_DISPLAY_PICTURE) { display_picture(nav, 1); return ORACLES_HOME_STAY; }
             if (row == ORACLES_DISPLAY_TEXT) { display_text_page(nav, 1); return ORACLES_HOME_STAY; }
+            if (row == ORACLES_DISPLAY_PANELS) { display_panels_page(nav, 1); return ORACLES_HOME_STAY; }
             if (row == ORACLES_DISPLAY_QUALITY) return quality_step(nav, 1);
             return display_set(nav, row, display_step(nav, row, 1));
         case ORACLES_HOME_BACK:
@@ -798,6 +822,7 @@ static OraclesHomeCommand display_act(OraclesHomeNav *nav, OraclesHomeAction act
             if (nav->picture_page) { display_picture(nav, 0); return ORACLES_HOME_STAY; }
             if (nav->advanced) { display_advanced(nav, 0); return ORACLES_HOME_STAY; }
             if (nav->text_page) { display_text_page(nav, 0); return ORACLES_HOME_STAY; }
+            if (nav->panels_page) { display_panels_page(nav, 0); return ORACLES_HOME_STAY; }
             /* Back to the menu Display was opened from, on Display. */
             nav->screen = nav->in_game ? ORACLES_SCREEN_PAUSE : ORACLES_SCREEN_HOME;
             oracles_home_focus_item(nav, ORACLES_HOME_ITEM_DISPLAY);
@@ -812,6 +837,7 @@ static OraclesHomeCommand display_click(OraclesHomeNav *nav, unsigned row, int o
     if (row == ORACLES_DISPLAY_ADVANCED) { display_advanced(nav, 1); return ORACLES_HOME_STAY; }
     if (row == ORACLES_DISPLAY_PICTURE) { display_picture(nav, 1); return ORACLES_HOME_STAY; }
     if (row == ORACLES_DISPLAY_TEXT) { display_text_page(nav, 1); return ORACLES_HOME_STAY; }
+    if (row == ORACLES_DISPLAY_PANELS) { display_panels_page(nav, 1); return ORACLES_HOME_STAY; }
     if (row != nav->row) nav->display.filter_shown = -1;
     nav->row = row;
     if (option < 0) return ORACLES_HOME_STAY;

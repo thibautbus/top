@@ -13,9 +13,18 @@ float oracles_ui_display_row(float x, float y, float w, const char *label, float
                              OraclesUiWrapped *label_out, OraclesUiWrapped *explanation_out, OraclesUiLine *const *notes_out,
                              OraclesUiOptionLayout *options, OraclesUiBox *row)
 {
+    return oracles_ui_display_row_mini(x, y, w, label, label_x, explanation, explanation_h, notes, note_count, names, sizes, count, 0.0f, label_out,
+                                       explanation_out, notes_out, options, row);
+}
+
+float oracles_ui_display_row_mini(float x, float y, float w, const char *label, float label_x, const char *explanation, float explanation_h,
+                                  const char *const *notes, int note_count, const char *const *names, const char *const *sizes, unsigned count, float mini,
+                                  OraclesUiWrapped *label_out, OraclesUiWrapped *explanation_out, OraclesUiLine *const *notes_out,
+                                  OraclesUiOptionLayout *options, OraclesUiBox *row)
+{
     oracles_ui_wrap(&oracles_ui_row_label, label, DISPLAY_LABEL_W, label_x, y + LABEL_PAD_TOP, label_out);
     const float inner_x = x + ROW_PAD_X, inner_y = y + DISPLAY_ROW_PAD_Y, right = x + w - ROW_PAD_X;
-    pl_choices(names, sizes, count, right, inner_y, options);
+    pl_choices_mini(names, sizes, count, right, inner_y, mini, options);
     const float options_w = right - options[0].box.x;
     oracles_ui_wrap(&oracles_ui_row_text, explanation, right - inner_x - ROW_GAP - options_w, inner_x, inner_y, explanation_out);
     const float reserved = explanation_out->h > explanation_h ? explanation_out->h : explanation_h;
@@ -34,6 +43,7 @@ float oracles_ui_display_row(float x, float y, float w, const char *label, float
     const float dy = (inner_h - options[0].box.h) * 0.5f;
     for (unsigned i = 0; i < count; i++) {
         options[i].box.y += dy;
+        options[i].mini.y += dy;
         pl_move_line(&options[i].name, options[i].name.x, options[i].name.y + dy);
         if (sizes) pl_move_line(&options[i].size, options[i].size.x, options[i].size.y + dy);
     }
@@ -44,9 +54,9 @@ float oracles_ui_display_row(float x, float y, float w, const char *label, float
 
 const OraclesUiTextStyle oracles_ui_panels_choice = { ORACLES_UI_FONT_SERIF, 22.0f, 0.0f, 0 };
 
-/* 16:9's HUD row: its four choices by their short names; with Floating, Panels' line under them, its label and its two
- * choices at the right, its highlight reaching PANELS_PAD_X past them, the row's margins narrower.  Returns the row's
- * height. */
+/* 16:9's HUD row: its four choices by their short names; with Floating, Panels' line under them, its label and its link
+ * at the right, the summary and its arrow, its highlight reaching PANELS_PAD_X past them, the row's margins narrower.
+ * Returns the row's height. */
 static float hud_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out)
 {
     const unsigned r = ORACLES_DISPLAY_HUD;
@@ -56,27 +66,16 @@ static float hud_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, floa
     oracles_ui_wrap(&oracles_ui_row_label, oracles_display_labels[r], DISPLAY_LABEL_W, label_x, y + LABEL_PAD_TOP, &out->labels[r]);
     const float inner_x = x + ROW_PAD_X, inner_y = y + HUD_FLOATING_PAD_Y, right = x + w - ROW_PAD_X;
     pl_choices(oracles_display_hud_short, NULL, ORACLES_DISPLAY_HUDS, right, inner_y, out->hud);
-    /* Panels' choices from the right, then its label. */
-    float px = right, line_h = 0.0f;
-    for (int i = 1; i >= 0; i--) {
-        OraclesUiOptionLayout *o = &out->panels[i];
-        memset(&o->size, 0, sizeof o->size);
-        o->name = pl_line_at(&oracles_ui_panels_choice, oracles_display_panels_choices[i], 0.0f, 0.0f, 0.0f);
-        o->box.w = o->name.w + 2.0f * (PANELS_CHOICE_PAD_X + BORDER);
-        o->box.h = o->name.h + 2.0f * (PANELS_CHOICE_PAD_Y + BORDER);
-        o->box.x = px - o->box.w;
-        px = o->box.x - PANELS_CHOICE_GAP;
-        line_h = pl_max_f(line_h, o->box.h);
-    }
+    /* Panels' link from the right, the summary then its arrow, then its label. */
+    out->panels_summary = pl_line_at(&oracles_ui_panels_choice, t->panels_summary, 0.0f, 0.0f, 0.0f);
     out->panels_label = pl_line_at(&oracles_ui_diagram_label, oracles_display_labels[ORACLES_DISPLAY_PANELS], 0.0f, 0.0f, 0.0f);
-    line_h = pl_max_f(line_h, out->panels_label.h);
+    const float line_h = pl_max_f(PANELS_LINK_H, pl_max_f(out->panels_summary.h, out->panels_label.h));
     const float line_y = inner_y + out->hud[0].box.h + PANELS_LINE_GAP;
-    for (int i = 0; i < 2; i++) {
-        OraclesUiOptionLayout *o = &out->panels[i];
-        o->box.y = line_y + (line_h - o->box.h) * 0.5f;
-        pl_move_line(&o->name, o->box.x + BORDER + PANELS_CHOICE_PAD_X, o->box.y + BORDER + PANELS_CHOICE_PAD_Y);
-    }
-    const float label_x_at = out->panels[0].box.x - PANELS_LABEL_GAP - out->panels_label.w;
+    const float link_w = out->panels_summary.w + PANELS_LINK_GAP + PANELS_ARROW_W, link_x = right - link_w;
+    pl_move_line(&out->panels_summary, link_x, line_y + (line_h - out->panels_summary.h) * 0.5f);
+    out->panels_arrow = pl_box(link_x + out->panels_summary.w + PANELS_LINK_GAP, line_y + (line_h - PANELS_ARROW_H) * 0.5f, PANELS_ARROW_W, PANELS_ARROW_H);
+    out->panels_link = pl_box(link_x, line_y, link_w, line_h);
+    const float label_x_at = link_x - PANELS_LABEL_GAP - out->panels_label.w;
     pl_move_line(&out->panels_label, label_x_at, line_y + (line_h - out->panels_label.h) * 0.5f);
     out->rows[ORACLES_DISPLAY_PANELS] = pl_box(label_x_at - PANELS_PAD_X, line_y, right + PANELS_PAD_X - (label_x_at - PANELS_PAD_X), line_h);
     /* The explanation beside the two lines, wrapped in the room the wider of them leaves. */
@@ -86,8 +85,10 @@ static float hud_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, floa
     pl_move_wrapped(&out->explanations[6], inner_y + (inner_h - out->explanations[6].h) * 0.5f);
     const float dy = (inner_h - choices_h) * 0.5f;
     for (int i = 0; i < ORACLES_DISPLAY_HUDS; i++) pl_shift_option(&out->hud[i], 0.0f, dy);
-    for (int i = 0; i < 2; i++) pl_shift_option(&out->panels[i], 0.0f, dy);
     pl_move_line(&out->panels_label, out->panels_label.x, out->panels_label.y + dy);
+    pl_move_line(&out->panels_summary, out->panels_summary.x, out->panels_summary.y + dy);
+    out->panels_arrow.y += dy;
+    out->panels_link.y += dy;
     out->rows[ORACLES_DISPLAY_PANELS].y += dy;
     out->rows[r] = pl_box(x, y, w, inner_h + 2.0f * HUD_FLOATING_PAD_Y);
     return pl_max_f(LABEL_PAD_TOP + out->labels[r].h, out->rows[r].h);
@@ -163,10 +164,11 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
     const float value_x = left + DISPLAY_LABEL_W + GRID_GAP, value_w = width - DISPLAY_LABEL_W - GRID_GAP;
     const float inner_x = value_x + ROW_PAD_X;
     float y = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y;
-    /* Display › Text: its preview in the diagram's place, its rows in the panel. */
-    if (t->text_page) {
+    /* Display › Text and Display › Panels: the preview in the diagram's place, the rows in the panel. */
+    if (t->text_page || t->panels_page) {
         out->link = ORACLES_DISPLAY_ROWS;
-        y = oracles_ui_text_page_16_9(t, head_bottom + DIAGRAM_MARGIN, value_x, y, value_w, left, out);
+        if (t->panels_page) y = oracles_ui_panels_page_16_9(t, head_bottom + DIAGRAM_MARGIN, value_x, y, value_w, left, out);
+        else y = oracles_ui_text_page_16_9(t, head_bottom + DIAGRAM_MARGIN, value_x, y, value_w, left, out);
         out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, y + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
         return;
     }
@@ -336,17 +338,29 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
 /* Options framed (a name, and a size under it in `size_style` when `sizes`, `size_lengths` characters wide at least when
  * given), from (x, y) in lines `width` wide, `gap` apart, each 110x90 at least, `pad_x` past its texts, their texts
  * centred.  Returns their height. */
+static float framed_4_3_mini(const char *const *names, const char *const *sizes, const int *size_lengths, const OraclesUiTextStyle *size_style,
+                             float pad_x, float gap, unsigned count, float x, float y, float width, float mini, OraclesUiOptionLayout *out);
+
 static float framed_4_3_as(const char *const *names, const char *const *sizes, const int *size_lengths, const OraclesUiTextStyle *size_style,
                            float pad_x, float gap, unsigned count, float x, float y, float width, OraclesUiOptionLayout *out)
+{
+    return framed_4_3_mini(names, sizes, size_lengths, size_style, pad_x, gap, count, x, y, width, 0.0f, out);
+}
+
+/* The same, a drawing `mini` square right of each name, MINI_GAP_4_3 after it, the two centred on each other. */
+static float framed_4_3_mini(const char *const *names, const char *const *sizes, const int *size_lengths, const OraclesUiTextStyle *size_style,
+                             float pad_x, float gap, unsigned count, float x, float y, float width, float mini, OraclesUiOptionLayout *out)
 {
     float line_x = x, line_y = y, line_h = 0.0f;
     for (unsigned i = 0; i < count; i++) {
         OraclesUiOptionLayout *o = &out[i];
         o->name = pl_line_at(&oracles_ui_row_button_4_3, names[i], 0.0f, 0.0f, OPTION_NAME_LINE_4_3);
         memset(&o->size, 0, sizeof o->size);
+        memset(&o->mini, 0, sizeof o->mini);
         if (sizes) o->size = pl_line_at(size_style, sizes[i], 0.0f, 0.0f, OPTION_SIZE_LINE_4_3);
         const float size_w = size_lengths ? pl_max_f(o->size.w, pl_characters(size_style, size_lengths[i])) : o->size.w;
-        const float inner_w = pl_max_f(o->name.w, size_w), inner_h = o->name.h + o->size.h;
+        const float name_w = o->name.w + (mini > 0.0f ? MINI_GAP_4_3 + mini : 0.0f), name_h = pl_max_f(o->name.h, mini);
+        const float inner_w = pl_max_f(name_w, size_w), inner_h = name_h + o->size.h;
         o->box.w = pl_max_f(OPTION_MIN_W_4_3, inner_w + 2.0f * (pad_x + OPTION_BORDER_4_3));
         o->box.h = pl_max_f(OPTION_MIN_H_4_3, inner_h + 2.0f * (OPTION_PAD_Y_4_3 + OPTION_BORDER_4_3));
         if (line_x > x && line_x + o->box.w > x + width) {   /* wrapped to the next line */
@@ -357,19 +371,13 @@ static float framed_4_3_as(const char *const *names, const char *const *sizes, c
         o->box.x = line_x;
         o->box.y = line_y;
         const float top = o->box.y + (o->box.h - inner_h) * 0.5f;
-        pl_move_line(&o->name, o->box.x + (o->box.w - o->name.w) * 0.5f, top);
-        if (sizes) pl_move_line(&o->size, o->box.x + (o->box.w - o->size.w) * 0.5f, top + o->name.h);
+        pl_move_line(&o->name, o->box.x + (o->box.w - name_w) * 0.5f, top + (name_h - o->name.h) * 0.5f);
+        if (mini > 0.0f) o->mini = pl_box(o->name.x + o->name.w + MINI_GAP_4_3, top + (name_h - mini) * 0.5f, mini, mini);
+        if (sizes) pl_move_line(&o->size, o->box.x + (o->box.w - o->size.w) * 0.5f, top + name_h);
         line_x += o->box.w + gap;
         line_h = pl_max_f(line_h, o->box.h);
     }
     return line_y + line_h - y;
-}
-
-/* A profile's, a window's, a choice's: the size in the mono style. */
-static float framed_4_3(const char *const *names, const char *const *sizes, const int *size_lengths, unsigned count, float x, float y, float width,
-                        OraclesUiOptionLayout *out)
-{
-    return framed_4_3_as(names, sizes, size_lengths, &oracles_ui_option_size_4_3, OPTION_PAD_X_4_3, OPTION_GAP_4_3, count, x, y, width, out);
 }
 
 static void shift_options(OraclesUiOptionLayout *o, unsigned count, float dy)
@@ -393,8 +401,15 @@ float oracles_ui_display_row_4_3(float y, const char *label, float content_h, Or
 float oracles_ui_display_options_row_4_3(float y, unsigned row, const char *const *names, const char *const *sizes, const int *size_lengths,
                                          unsigned count, OraclesUiOptionLayout *options, OraclesUiDisplayLayout *out)
 {
+    return oracles_ui_display_options_row_4_3_mini(y, row, names, sizes, size_lengths, count, 0.0f, options, out);
+}
+
+float oracles_ui_display_options_row_4_3_mini(float y, unsigned row, const char *const *names, const char *const *sizes, const int *size_lengths,
+                                              unsigned count, float mini, OraclesUiOptionLayout *options, OraclesUiDisplayLayout *out)
+{
     const float width = RIGHT_4_3 - DISPLAY_VALUE_X_4_3;
-    const float h = framed_4_3(names, sizes, size_lengths, count, DISPLAY_VALUE_X_4_3, 0.0f, width, options);
+    const float h = framed_4_3_mini(names, sizes, size_lengths, &oracles_ui_option_size_4_3, OPTION_PAD_X_4_3, OPTION_GAP_4_3, count, DISPLAY_VALUE_X_4_3,
+                                    0.0f, width, mini, options);
     shift_options(options, count, oracles_ui_display_row_4_3(y, oracles_display_labels[row], h, &out->labels[row], &out->rows[row]));
     return out->rows[row].y + out->rows[row].h;
 }
@@ -454,10 +469,11 @@ static void display_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *
         out->page_note.w = out->page_note.lines[0].w;
         out->page_note.h = out->page_note.lines[0].h;
     }
-    /* Display › Text: its preview from the rows' top, its rows under it; no diagram, no Advanced. */
-    if (t->text_page) {
+    /* Display › Text and Display › Panels: the preview from the rows' top, the rows under it; no diagram, no Advanced. */
+    if (t->text_page || t->panels_page) {
         out->link = ORACLES_DISPLAY_ROWS;
-        oracles_ui_text_page_4_3(t, out);
+        if (t->panels_page) oracles_ui_panels_page_4_3(t, out);
+        else oracles_ui_text_page_4_3(t, out);
         return;
     }
     /* The diagram at the top right, half 16:9's, without its line: Window's help says the size. */
@@ -538,8 +554,7 @@ static void display_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_VIEW, oracles_display_view_names, view_sizes, NULL, 3, out->views, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_HUD, oracles_display_hud_choices, NULL, NULL, ORACLES_DISPLAY_HUDS, out->hud, out)
             + DISPLAY_ROW_GAP_4_3;
-        if (t->floating)
-            y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_PANELS, oracles_display_panels_choices, NULL, NULL, 2, out->panels, out) + DISPLAY_ROW_GAP_4_3;
+        if (t->floating) y = oracles_ui_panels_link_4_3(t, y, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_text_link_4_3(t, y, out) + DISPLAY_ROW_GAP_4_3;
         oracles_ui_picture_link_4_3(t, y, out);
     }
@@ -606,6 +621,13 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
         t->text_notes[i] = oracles_display_text_note(nav, ORACLES_DISPLAY_LETTERS + i);
     }
     if (nav->text_page) oracles_display_text_preview(nav, &t->preview);
+    t->panels_page = nav->panels_page;
+    oracles_display_panels_summary(nav, t->panels_summary, sizeof t->panels_summary);
+    for (unsigned i = 0; i < ORACLES_DISPLAY_PANEL_ROWS; i++) {
+        t->panel_explanations[i] = oracles_display_panels_explanation(ORACLES_DISPLAY_PANEL_COLOR + i, 0);
+        t->panel_notes[i] = oracles_display_panels_note(nav, ORACLES_DISPLAY_PANEL_COLOR + i);
+    }
+    if (nav->panels_page) oracles_display_panels_preview(nav, &t->preview);
     for (int s = 0; s < 2; s++) oracles_display_scaling_size(nav, s, t->scaling_sizes[s], sizeof t->scaling_sizes[s]);
     t->filter = oracles_display_filter_shown(nav);
     t->filter_ok = !oracles_display_filter_reason(nav, t->filter);
@@ -638,7 +660,7 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
         "Sharp: exact pixels. Fill: the whole screen.", "Smooth: diagonal walks glide.", "Keeps the picture clear of hidden screen edges.", NULL, NULL,
         NULL, NULL, "Scaling, filter, margin, colors, menus and scenes.", "Large: menus and scenes at their largest scale.",
         "Fitted: a Far made for this screen.", "Dungeons: Link's room alone. Hidden: unentered dark too.", NULL,
-        "Bar color: the bar's own color. Neutral: light gray.",
+        "Color, layout, opacity, size and corner.",
     };
     const unsigned row = nav->row < ORACLES_DISPLAY_ROWS ? nav->row : ORACLES_DISPLAY_PROFILE;
     t->help = row == ORACLES_DISPLAY_COLOUR ? oracles_display_colour_explanation(nav, 1)
@@ -646,6 +668,10 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
     const int text_row = row >= ORACLES_DISPLAY_LETTERS && row <= ORACLES_DISPLAY_TEXT_SPEED;
     if (row == ORACLES_DISPLAY_TEXT || text_row) t->help = oracles_display_text_explanation(row, 1);
     if (text_row && oracles_display_text_note(nav, row)[0]) t->help_note = oracles_display_text_note(nav, row);
+    if (row >= ORACLES_DISPLAY_PANEL_COLOR && row <= ORACLES_DISPLAY_PANEL_CORNER) {
+        t->help = oracles_display_panels_explanation(row, 1);
+        if (oracles_display_panels_note(nav, row)[0]) t->help_note = oracles_display_panels_note(nav, row);
+    }
     switch (row) {
         case ORACLES_DISPLAY_PROFILE:
             t->help = oracles_display_played_profile(nav) != nav->display.profile ? oracles_display_profile_note(nav)

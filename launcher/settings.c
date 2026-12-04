@@ -395,6 +395,10 @@ void oracles_settings_defaults(oracles_settings *s)
     s->ghosts = 0;   /* auto */
     s->hud = 1;   /* full: the bar across the whole view, not a strip between two dark bands */
     s->hud_panel = 0;   /* floating, the panels in the bar's colour */
+    s->hud_layout = 0;   /* bayx */
+    s->hud_opacity = 80;
+    s->hud_size = 0;
+    s->hud_corner = 0;   /* left */
 #ifdef __ANDROID__
     s->menus_large = 1;   /* a small screen: the framed core at the view's scale, often 1 or 2, is hard to read */
 #else
@@ -420,7 +424,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -482,6 +486,22 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "hud_panel")) {
         if (!strcmp(word, "bar") || !strcmp(word, "neutral")) s->hud_panel = !strcmp(word, "neutral");
+        return 1;
+    }
+    if (!strcmp(name, "hud_layout")) {
+        if (!strcmp(word, "bayx") || !strcmp(word, "abxy")) s->hud_layout = !strcmp(word, "abxy");
+        return 1;
+    }
+    if (!strcmp(name, "hud_opacity")) {
+        if (!strcmp(word, "60") || !strcmp(word, "80") || !strcmp(word, "100")) s->hud_opacity = atoi(word);
+        return 1;
+    }
+    if (!strcmp(name, "hud_size")) {
+        if (!strcmp(word, "normal") || !strcmp(word, "small")) s->hud_size = !strcmp(word, "small");
+        return 1;
+    }
+    if (!strcmp(name, "hud_corner")) {
+        if (!strcmp(word, "left") || !strcmp(word, "right")) s->hud_corner = !strcmp(word, "right");
         return 1;
     }
     if (!strcmp(name, "hud")) {
@@ -826,6 +846,10 @@ int oracles_settings_store(const oracles_settings *s)
                "# and the money at the left corner, the items at the right).\n");
     put(&w, "hud=%s\n", oracles_settings_hud_names[s->hud >= 0 && s->hud < ORACLES_SETTINGS_HUDS ? s->hud : 1]);
     if (s->hud_panel) put(&w, "hud_panel=neutral\n");
+    if (s->hud_layout) put(&w, "hud_layout=abxy\n");
+    if (s->hud_opacity == 60 || s->hud_opacity == 100) put(&w, "hud_opacity=%d\n", s->hud_opacity);
+    if (s->hud_size) put(&w, "hud_size=small\n");
+    if (s->hud_corner) put(&w, "hud_corner=right\n");
     put(&w, "# The view's shape: auto (the screen's, nearer 4:3 or 16:9), 16:9 or 4:3, whatever the screen.\n");
     put(&w, "aspect=%s\n", oracles_settings_aspect_names[s->aspect >= 0 && s->aspect < 3 ? s->aspect : 0]);
     put(&w, "# The far view: screen (fitted to a screen its size fills badly, 426x320 on 1280x960 and 412x360 on 1240x1080,\n"

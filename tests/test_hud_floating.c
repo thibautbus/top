@@ -2,7 +2,11 @@
  * world rows as under the HUD band a band's height higher, no HUD band composed, and the checks of rooms kept dark
  * reading the band where it stands. */
 #include "compositor.h"
+#include "core.h"
 #include "floating.h"
+#include "guest.h"
+#include "oracles_rom.h"
+#include "view_internal.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -202,10 +206,215 @@ static void layouts(void)
     CHECK(edge == 84u && inside == 26u * 18u - 4u);   /* the inside's corners: the pixel diagonal to each is the edge's */
 }
 
+/* Floating's look (hud_layout=, hud_opacity=, hud_size=, hud_corner=): the pad drawn ABXY, the keyboard's block kept; the
+ * group at the bottom-right as it stands at the left, but under the hearts with the touch controls; the panels' alpha by
+ * their opacity; half the game's scale in the near view or with Small, from twice on. */
+static void looks(void)
+{
+    OraclesFloatingInput in;
+    OraclesFloatingLayout l;
+    unsigned column, row;
+    /* ABXY: LB Y RB on top, X and B in the middle, A below; LB and RB where BAYX has them */
+    static const uint8_t abxy[6][2] = { { 0, 1 }, { 1, 0 }, { 0, 0 }, { 2, 0 }, { 2, 1 }, { 1, 2 } };
+    for (unsigned s = 0; s < 6u; s++) { oracles_floating_abxy_cell(s, &column, &row); CHECK(column == abxy[s][0] && row == abxy[s][1]); }
+    memset(&in, 0, sizeof in);
+    in.width = 480u; in.height = 270u; in.known = 1; in.buttons = 80u; in.hearts = 13u; in.per_row = 7u; in.pad = 1; in.abxy = 1;
+    oracles_floating_layout(&in, &l);
+    static const int32_t abxy_at[6][2] = { { 6, 220 }, { 43, 196 }, { 6, 196 }, { 80, 196 }, { 80, 220 }, { 43, 244 } };
+    CHECK(l.count == 8u);
+    for (unsigned s = 0; s < 6u; s++) CHECK(panel_is(&l.panels[2u + s], ORACLES_FLOATING_TILE, abxy_at[s][0], abxy_at[s][1], 33, 20) && l.panels[2u + s].slot == s);
+    in.keyboard = 1;   /* the keyboard's block follows the keys whatever the layout */
+    oracles_floating_layout(&in, &l);
+    static const int32_t keys_at[6][2] = { { 6, 220 }, { 43, 220 }, { 6, 196 }, { 43, 196 }, { 6, 244 }, { 43, 244 } };
+    for (unsigned s = 0; s < 6u; s++) CHECK(panel_is(&l.panels[2u + s], ORACLES_FLOATING_TILE, keys_at[s][0], keys_at[s][1], 33, 20));
+    /* Bottom right: the pad 107 wide six from the right edge, the hearts and the money where they were */
+    in.keyboard = 0; in.abxy = 0; in.right = 1;
+    oracles_floating_layout(&in, &l);
+    static const int32_t right_at[6][2] = { { 404, 196 }, { 367, 220 }, { 367, 196 }, { 441, 196 }, { 404, 244 }, { 441, 220 } };
+    CHECK(l.count == 8u && panel_is(&l.panels[0], ORACLES_FLOATING_HEARTS, 6, 6, 60, 20) && panel_is(&l.panels[1], ORACLES_FLOATING_MONEY, 446, 6, 28, 20));
+    for (unsigned s = 0; s < 6u; s++)
+        CHECK(panel_is(&l.panels[2u + s], ORACLES_FLOATING_TILE, right_at[s][0], right_at[s][1], 33, 20)
+              && l.panels[2u + s].anchor == (ORACLES_FLOATING_RIGHT | ORACLES_FLOATING_BOTTOM));
+    in.keyboard = 1;   /* the keyboard's block, 70 wide */
+    oracles_floating_layout(&in, &l);
+    for (unsigned s = 0; s < 6u; s++) CHECK(panel_is(&l.panels[2u + s], ORACLES_FLOATING_TILE, keys_at[s][0] + 398, keys_at[s][1], 33, 20));
+    in.keyboard = 0; in.pad = 0;   /* B and A alone */
+    oracles_floating_layout(&in, &l);
+    CHECK(l.count == 3u && panel_is(&l.panels[2], ORACLES_FLOATING_BUTTONS, 480 - 6 - 84, 270 - 6 - 20, 84, 20) && l.panels[2].anchor == (ORACLES_FLOATING_RIGHT | ORACLES_FLOATING_BOTTOM));
+    in.width = 256u; in.height = 144u; in.near_view = 1; in.pad = 1;   /* the near view: four from the edges */
+    oracles_floating_layout(&in, &l);
+    CHECK(l.count == 3u && panel_is(&l.panels[2], ORACLES_FLOATING_BUTTONS, 256 - 4 - 84, 144 - 4 - 20, 84, 20));
+    /* The touch controls shown: B and A under the hearts at the left, the corner set aside */
+    memset(&in, 0, sizeof in);
+    in.width = 480u; in.height = 270u; in.known = 1; in.buttons = 80u; in.hearts = 10u; in.per_row = 7u; in.pad = 1; in.right = 1; in.abxy = 1;
+    in.avoid_count = 1u;
+    const int32_t pause[4] = { 440, 4, 36, 30 };
+    memcpy(in.avoid[0], pause, sizeof pause);
+    oracles_floating_layout(&in, &l);
+    CHECK(l.count == 3u && panel_is(&l.panels[2], ORACLES_FLOATING_BUTTONS, 6, 6 + 20 + 4, 84, 20) && l.panels[2].anchor == 0u);
+    /* The panels' alpha: 80 % the default, for any other value too */
+    CHECK(oracles_floating_alpha(80u) == ORACLES_FLOATING_ALPHA && oracles_floating_alpha(60u) == 154u && oracles_floating_alpha(100u) == 256u);
+    CHECK(oracles_floating_alpha(0u) == ORACLES_FLOATING_ALPHA && oracles_floating_alpha(70u) == ORACLES_FLOATING_ALPHA);
+    /* B and A alone, one shape in 72: drawn whole where the bar has it already (the tightened map, the sword's frame, in
+     * BAYX); else the normal map's A box and letter moved to the right end, ABXY's A first, the sword's letters swapped */
+    unsigned from, to, width;
+    CHECK(!oracles_floating_button_parts(72u, 0, 0) && !oracles_floating_button_parts(72u, 1, 0) && !oracles_floating_button_parts(80u, 1, 0));
+    CHECK(oracles_floating_button_parts(80u, 0, 0) == 4u && oracles_floating_button_parts(72u, 0, 1) == 4u && oracles_floating_button_parts(80u, 1, 1) == 3u);
+    oracles_floating_button_part(80u, 0, 0, 2u, &from, &to, &width);
+    CHECK(from == 46u && to == 38u && width == 28u);
+    oracles_floating_button_part(80u, 0, 0, 3u, &from, &to, &width);
+    CHECK(from == 40u && to == 66u && width == 6u);
+    oracles_floating_button_part(80u, 0, 1, 0u, &from, &to, &width);
+    CHECK(from == 40u && to == 0u && width == 6u);
+    oracles_floating_button_part(72u, 0, 1, 0u, &from, &to, &width);
+    CHECK(from == 66u && to == 0u && width == 6u);
+    oracles_floating_button_part(72u, 0, 1, 1u, &from, &to, &width);
+    CHECK(from == 38u && to == 6u && width == 28u);
+    oracles_floating_button_part(72u, 0, 1, 3u, &from, &to, &width);
+    CHECK(from == 0u && to == 66u && width == 6u);
+    oracles_floating_button_part(72u, 1, 1, 0u, &from, &to, &width);
+    CHECK(from == 58u && to == 8u && width == 6u);
+    oracles_floating_button_part(80u, 1, 1, 1u, &from, &to, &width);
+    CHECK(from == 14u && to == 14u && width == 44u);
+    oracles_floating_button_part(80u, 1, 1, 2u, &from, &to, &width);
+    CHECK(from == 8u && to == 58u && width == 6u);
+    /* Half the game's scale: the near view or Small, where the screen shows the view twice or more */
+    CHECK(oracles_floating_half(1, 0, 2.0f) && oracles_floating_half(0, 1, 2.0f) && oracles_floating_half(1, 1, 4.0f));
+    CHECK(!oracles_floating_half(0, 0, 4.0f) && !oracles_floating_half(0, 1, 1.5f) && !oracles_floating_half(1, 0, 1.0f));
+}
+
+/* The panels as a composition draws them, on a synthetic Ages core: a bar whose every cell is its background colour,
+ * the core's image showing that colour but on B's letter and box and A's (a colour each, where the normal map, the
+ * tightened one or Biggoron's sword's put them), so that each part drawn is read off the surface.  B and A alone take one
+ * shape, 72 wide, whatever the map, each letter outside, B first in BAYX and A first in ABXY, at the keyboard as with a
+ * controller; Biggoron's sword's frame whole, its letters swapped in ABXY; the keyboard's block keeps its places; the
+ * panels' ground at 60, 80 and 100 percent; Small's layer at half the game's scale in the far view where the screen
+ * shows it twice or more, not under; the right corner. */
+static void drawn(void)
+{
+    const size_t size = 1024u * 1024u;
+    uint8_t *rom = calloc(size, 1);
+    CHECK(rom != NULL);
+    if (!rom) return;
+    memcpy(rom + 0x134, "SYNTHETIC", 9);
+    rom[0x143] = 0xc0; rom[0x147] = 0x1b; rom[0x148] = 0x05; rom[0x149] = 0x02;
+    rom[0x100] = 0x00; rom[0x101] = 0xc3; rom[0x102] = 0x50; rom[0x103] = 0x01;
+    rom[0x150] = 0x18; rom[0x151] = 0xfe;   /* jr -2 */
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_AGES_US, .known = 1 };
+    const OraclesCoreOptions options = { 0, 0, ORACLES_CORE_SAMEBOY, 0 };
+    OraclesCore *core = oracles_core_create(rom, size, &options);
+    OraclesGuest *guest = core ? oracles_guest_attach(core, oracles_compat_find(&info)) : NULL;
+    OraclesEnhancedView *v = guest ? oracles_enhanced_view_start(core, guest, NULL, 0) : NULL;
+    CHECK(v != NULL);
+    if (v) {
+        oracles_enhanced_view_set_size(v, oracles_enhanced_view_size(ORACLES_ENHANCED_FAR, ORACLES_ENHANCED_16_9));
+        oracles_enhanced_view_set_hud(v, ORACLES_ENHANCED_HUD_FLOATING);
+        oracles_enhanced_view_set_floating_screen(v, 4.0f);
+        static uint8_t tiles[64], attributes[64], vram0[0x2000], vram1[0x2000], palettes[64];
+        palettes[0] = 0xff; palettes[1] = 0x7f;   /* every cell white */
+        const OraclesEnhancedBar bar = { tiles, attributes, vram0, vram1, palettes, 0x91 };
+        static uint32_t image[160u * 144u];
+        const uint32_t white = oracles_core_convert_rgb555(core, 0x7fffu);
+        const uint32_t W = oracles_enhanced_view_width(v), H = oracles_enhanced_view_height(v);
+        uint32_t rects[ORACLES_ENHANCED_FLOATING_PANELS][4], keys[ORACLES_ENHANCED_FLOATING_PANELS][4];
+#define BL 0xffff0000u
+#define BB 0xff00ff00u
+#define AL 0xff0000ffu
+#define AB 0xffffff00u
+#define SW 0xff00ffffu
+        /* Each map's parts in the bar, from, to (excluded) and colour: the normal map "B[ ]  A[ ]" over 80, the tightened
+         * one "B[ ]  [ ]A" over 72, Biggoron's sword's "B[ sword ]A" from 8 to 63. */
+        static const struct { OraclesEnhancedBarLayout map; unsigned hearts, parts[4][3]; } maps[] = {
+            { ORACLES_ENHANCED_BAR_NORMAL, 3u, { { 0, 6, BL }, { 6, 34, BB }, { 40, 46, AL }, { 46, 74, AB } } },
+            { ORACLES_ENHANCED_BAR_TIGHT, 15u, { { 0, 6, BL }, { 6, 34, BB }, { 38, 66, AB }, { 66, 72, AL } } },
+            { ORACLES_ENHANCED_BAR_BIGGORON, 3u, { { 8, 14, BL }, { 14, 58, SW }, { 58, 64, AL }, { 0, 0, 0 } } },
+        };
+        /* Read in the panel, each part's first and last columns: "B[ ]  [ ]A" in BAYX, "A[ ]  [ ]B" in ABXY; the sword's "B[ ]A" or
+         * "A[ ]B"; and columns where no part stands. */
+        static const uint32_t items[2][8][2] = {
+            { { 0, BL }, { 5, BL }, { 6, BB }, { 33, BB }, { 38, AB }, { 65, AB }, { 66, AL }, { 71, AL } },
+            { { 0, AL }, { 5, AL }, { 6, AB }, { 33, AB }, { 38, BB }, { 65, BB }, { 66, BL }, { 71, BL } },
+        };
+        static const uint32_t sword[2][6][2] = {
+            { { 8, BL }, { 13, BL }, { 14, SW }, { 57, SW }, { 58, AL }, { 63, AL } }, { { 8, AL }, { 13, AL }, { 14, SW }, { 57, SW }, { 58, BL }, { 63, BL } },
+        };
+        static const unsigned items_empty[] = { 34u, 37u }, sword_empty[] = { 7u, 64u };
+        for (unsigned m = 0; m < sizeof maps / sizeof maps[0]; m++) {
+            for (unsigned i = 0; i < 160u * 144u; i++) {
+                const unsigned x = i % 160u;
+                image[i] = white;
+                for (unsigned k = 0; k < 4u && i < 16u * 160u; k++)
+                    if (x >= maps[m].parts[k][0] && x < maps[m].parts[k][1]) image[i] = maps[m].parts[k][2];
+            }
+            const int biggoron = maps[m].map == ORACLES_ENHANCED_BAR_BIGGORON;
+            for (unsigned layout = 0; layout < 2u; layout++)
+                for (int keyboard = 0; keyboard < 2; keyboard++) {
+                    oracles_enhanced_view_set_floating_look(v, layout, 80u, 0u, 0u);
+                    ev_floating_draw_bar(v, &bar, image, maps[m].map, maps[m].hearts, 0, keyboard);
+                    CHECK(oracles_enhanced_view_floating_panels(v, rects) == 3u && rects[2][0] == 6u && rects[2][1] == H - 6u - 20u && rects[2][2] == 76u);
+                    const uint32_t *surface = oracles_enhanced_view_surface(v), *row = surface + (size_t)(rects[2][1] + 2u + 4u) * W + rects[2][0] + 2u;
+                    if (biggoron) {
+                        for (unsigned k = 0; k < 6u; k++) CHECK(row[sword[layout][k][0]] == sword[layout][k][1]);
+                        for (unsigned k = 0; k < 2u; k++) CHECK(row[sword_empty[k]] != BL && row[sword_empty[k]] != AL && row[sword_empty[k]] != SW);
+                    } else {
+                        for (unsigned k = 0; k < 8u; k++) CHECK(row[items[layout][k][0]] == items[layout][k][1]);
+                        for (unsigned k = 0; k < 2u; k++) CHECK(row[items_empty[k]] != BB && row[items_empty[k]] != AB && row[items_empty[k]] != BL && row[items_empty[k]] != AL);
+                    }
+                }
+        }
+#undef BL
+#undef BB
+#undef AL
+#undef AB
+#undef SW
+        /* The keyboard's block: the same places in ABXY as in BAYX. */
+        oracles_enhanced_view_set_floating_look(v, 0u, 80u, 0u, 0u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 1);
+        CHECK(oracles_enhanced_view_floating_panels(v, keys) == 8u);
+        oracles_enhanced_view_set_floating_look(v, 1u, 80u, 0u, 0u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 1);
+        CHECK(oracles_enhanced_view_floating_panels(v, rects) == 8u && !memcmp(rects, keys, sizeof keys));
+        /* The ground over the surface's black: the panel's white at its opacity, a pixel inside its edge and the bar's. */
+        static const unsigned opacities[3] = { 60u, 80u, 100u }, channels[3] = { 153u, 204u, 255u };
+        for (unsigned o = 0; o < 3u; o++) {
+            oracles_enhanced_view_set_floating_look(v, 0u, opacities[o], 0u, 0u);
+            memset((uint32_t *)oracles_enhanced_view_surface(v), 0, (size_t)W * H * sizeof(uint32_t));
+            ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 0, 0);
+            oracles_enhanced_view_floating_panels(v, rects);
+            const uint32_t pixel = oracles_enhanced_view_surface(v)[(size_t)(rects[2][1] + 1u) * W + rects[2][0] + 10u];
+            CHECK(((pixel >> 16) & 0xffu) == (((white >> 16) & 0xffu) * channels[o] + 127u) / 255u);
+        }
+        /* Small: the panels at half the game's scale in the far view, laid out on twice its surface, at 4x; at 1.5x not. */
+        oracles_enhanced_view_set_floating_look(v, 0u, 80u, 1u, 0u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
+        CHECK(oracles_enhanced_view_floating_scale(v) == 2u);
+        uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS];
+        unsigned drawn_count = 0;
+        CHECK(oracles_enhanced_view_floating_layer(v, rects, &drawn_count) != NULL && drawn_count == 8u && oracles_enhanced_view_floating_anchors(v, anchors) == 8u);
+        CHECK(rects[1][0] + rects[1][2] == 2u * W - 6u);   /* the money, 6 from the right of the twice-as-large layout */
+        oracles_enhanced_view_set_floating_screen(v, 1.5f);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
+        CHECK(oracles_enhanced_view_floating_scale(v) == 1u && oracles_enhanced_view_floating_panels(v, rects) == 8u);
+        /* The right corner: B and A, then the pad, 6 from the right edge, as they are. */
+        oracles_enhanced_view_set_floating_screen(v, 4.0f);
+        oracles_enhanced_view_set_floating_look(v, 0u, 80u, 0u, 1u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 0, 0);
+        CHECK(oracles_enhanced_view_floating_panels(v, rects) == 3u && rects[2][0] == W - 6u - 76u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
+        CHECK(oracles_enhanced_view_floating_panels(v, rects) == 8u && rects[2][0] == W - 6u - 107u + 37u && rects[5][0] == W - 6u - 33u);
+        oracles_enhanced_view_stop(v);
+    }
+    if (guest) oracles_guest_detach(guest);
+    oracles_core_destroy(core);
+    free(rom);
+}
+
 int main(void)
 {
     geometry();
     layouts();
+    drawn();
+    looks();
     composed(256u, 144u);
     composed(213u, 160u);
     composed(384u, 216u);

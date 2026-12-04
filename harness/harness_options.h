@@ -46,6 +46,7 @@ typedef struct harness_options {
     uint32_t hud_switch[8];                  /* --hud-switch: the frames the status bar goes floating, or back, as from the pause */
     unsigned hud_switches;
     int floating_neutral;                    /* --hud-panel neutral: the floating panels light grey, not in the bar's colour */
+    unsigned floating_layout, floating_opacity, floating_size, floating_corner;   /* --hud-layout, --hud-opacity, --hud-size, --hud-corner: 0 the defaults */
     int32_t floating_avoid[4][4];            /* --floating-avoid: the touch controls' rectangles on the surface, the panels kept clear of them */
     unsigned floating_avoid_count;
     uint32_t enhanced_reload_at, hotbar_forget_at, frames, corrupt_at, sample_rate_hz, colour_toggle_at;
