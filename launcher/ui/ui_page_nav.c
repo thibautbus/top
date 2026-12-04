@@ -40,6 +40,9 @@ void oracles_page_rom_status(const OraclesHomeGame *game, char *out, size_t capa
         case ORACLES_ROM_UNRECOGNISED:
             /* A base that is not the original: the patch, made for it, is refused on it. */
             if (game->fan) snprintf(out, capacity, "Unrecognized ROM, not %s", game->fan->base_name);
+            else if (game->combined && game->combined_older)
+                snprintf(out, capacity, "Oracles Combined v%s: please use the patch of its %s release in Fan games.", game->combined_older,
+                         oracles_home_combined_release);
             else snprintf(out, capacity, game->combined ? "Oracles Combined image, Faithful only; see Fan games" : "Unrecognized ROM, Faithful only");
             *tone = ORACLES_TONE_WARN;
             break;
@@ -81,7 +84,14 @@ void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t ca
                      game->image_language ? own_language_name(game->image_language) : "");
             *tone = ORACLES_TONE_OK;
             break;
-        case ORACLES_ROM_UNRECOGNISED: snprintf(out, capacity, "Patched image not recognized, Faithful only"); *tone = ORACLES_TONE_WARN; break;
+        case ORACLES_ROM_UNRECOGNISED:
+            /* An older release of Oracles Combined: the one recognised is named. */
+            if (game->image_older)
+                snprintf(out, capacity, "Oracles Combined v%s: please use the patch of its %s release.", game->image_older,
+                         oracles_home_combined_release);
+            else snprintf(out, capacity, "Patched image not recognized, Faithful only");
+            *tone = ORACLES_TONE_WARN;
+            break;
         case ORACLES_ROM_REFUSED: snprintf(out, capacity, "Refused: %s.", game->image_reason); *tone = ORACLES_TONE_ERROR; break;
         default:
             snprintf(out, capacity, "%s", game->fan && game->fan->joined ? "The game needs both European ROMs and the patch." : "The game needs both files.");

@@ -45,7 +45,7 @@ static const uint8_t combined_seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2
  * shop; Seasons' applyAllTileSubstitutions skips group 2's, 2:91's entry too, as the prediction does). */
 
 #define COMBINED_HALF(HALF, LANG) \
-    .revision = ORACLES_ROM_REVISION_COMBINED_1_5_##LANG, .rom_bank_base = ORACLES_COMBINED_##HALF##_ROM_BANK_BASE, \
+    .revision = ORACLES_ROM_REVISION_COMBINED_1_6_##LANG, .rom_bank_base = ORACLES_COMBINED_##HALF##_ROM_BANK_BASE, \
     .sram_code_banks = 1u << ORACLES_COMBINED_##HALF##_SRAM_CODE_RAM_BANK, .half_switch = 1, .half_game = ORACLES_COMBINED_##HALF##_HALF, \
     .current_game = ORACLES_COMBINED_##HALF##_CURRENT_GAME, .swap_game = ORACLES_COMBINED_##HALF##_SWAP_GAME, \
     .swap_game_request = ORACLES_COMBINED_##HALF##_SWAP_GAME_REQUEST, .late_line_writes = 1, \
@@ -53,14 +53,14 @@ static const uint8_t combined_seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2
     .compact_text = 1, .host_text_box = 1, .text_size = 1, .language_bank = ORACLES_IMAGE_LANGUAGE_BANK, \
     .item_hotkeys = 1, .both_games_items = 1, .room_code_replay = 1
 #define COMBINED_AGES(LANG, lang) \
-    { .id = "combined-1.5-" #lang "-ages", .name = "Oracles Combined 1.5 (Oracle of Ages)", .family = ORACLES_GAME_AGES, COMBINED_HALF(AGES, LANG), \
+    { .id = "combined-1.6-" #lang "-ages", .name = "Oracles Combined 1.6 (Oracle of Ages)", .family = ORACLES_GAME_AGES, COMBINED_HALF(AGES, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
       .swim_hold = 1, .cheats = 1, .text_instant = 1, \
       .guest_tables = &oracles_guest_tables_combined_ages_##lang, .data_tables = &oracles_tables_combined_ages, .room_flag_pages = combined_ages_room_flag_pages, \
       .map_width = 14, .map_height = 14, \
       .open_water_rules = 1, .maku_tree_rules = 1, .maku_isolation_rules = 1, .sea_level_rules = 1, .forest_scrambler_rules = 1, .ages_water_rules = 1 }
 #define COMBINED_SEASONS(LANG, lang) \
-    { .id = "combined-1.5-" #lang "-seasons", .name = "Oracles Combined 1.5 (Oracle of Seasons)", .family = ORACLES_GAME_SEASONS, COMBINED_HALF(SEASONS, LANG), \
+    { .id = "combined-1.6-" #lang "-seasons", .name = "Oracles Combined 1.6 (Oracle of Seasons)", .family = ORACLES_GAME_SEASONS, COMBINED_HALF(SEASONS, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
       .swim_hold = 1, .cheats = 1, .text_instant = 1, \
       .guest_tables = &oracles_guest_tables_combined_seasons_##lang, .data_tables = &oracles_tables_combined_seasons, .room_flag_pages = combined_seasons_room_flag_pages, \
@@ -117,7 +117,7 @@ static const OraclesCompatProfile profiles[] = {
       .map_width = 8, .map_height = 8,
       .open_water_rules = 1, .maku_tree_rules = 1, .tileset_map_rules = 1, .own_routing_rules = 1, .interior_area_rules = 1, .tileset_override_rules = ORACLES_TILESET_OVERRIDE_SEASONS, .ages_water_rules = 1,
       .language_bank = 0x72 },   /* banks $70 and $71 hold its data; $72 to $7f are empty */
-    /* Oracles Combined 1.5, the release's five images: Ages' game in the first half, Seasons' in the second, the game
+    /* Oracles Combined 1.6, the release's five images: Ages' game in the first half, Seasons' in the second, the game
      * switching halves at Vasu's doors and when a file of Seasons is loaded (swapGame).  A half's tables are the same
      * in the five languages but for the text's bases.  Each half: the wide view, its transitions, neighbours and
      * zoom, with its game's rules (oracles-combined/ages/manifest.json, seasons/manifest.json), those of the sea, the

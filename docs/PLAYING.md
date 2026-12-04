@@ -420,7 +420,7 @@ The Fan games entry lists four games, each with its state:
 
 - Gifts of Kinomi 1.1.2, by ZerotoKoops, Stewmath, Gamma and Ralfaro, built on Oracle of Ages;
 - Moonrise Regalia 1.0.6, by PontiusStone, built on Oracle of Ages;
-- Oracles Combined 1.5, by soaresden, both Oracles in one, built on their European ROMs ([below](#oracles-combined));
+- Oracles Combined 1.6, by soaresden, both Oracles in one, built on their European ROMs ([below](#oracles-combined));
 - Temple of Seasons 1.073, by Jay (like the bird, not the letter) and Ralfaro, built on Oracle of Seasons.
 
 A fan game comes as a BPS patch: you keep the original ROM it is built on, and the patch. Picked, a fan game has the menu of a game, and Escape or B goes back to the list.
@@ -433,22 +433,22 @@ Gifts of Kinomi, Moonrise Regalia and Temple of Seasons play in Faithful and Enh
 
 ### Oracles Combined
 
-Oracles Combined, by soaresden, joins Ages and Seasons in one game, with one save and a way from one to the other. It continues Crossworld, by vinheim3. It comes as a BPS patch, one for each language (English, French, German, Spanish and Italian), made for the two European ROMs joined, Ages' first: the port joins them and applies the patch in memory at each start, as it does for the other fan games. It recognizes the five patches of release 1.5, from the `.zip` of its GitHub release: take the `.bps` of your language out of it, since a zip of several patches is refused.
+Oracles Combined, by soaresden, joins Ages and Seasons in one game, with one save and a way from one to the other. It continues Crossworld, by vinheim3. It comes as a BPS patch, one for each language (English, French, German, Spanish and Italian), made for the two European ROMs joined, Ages' first: the port joins them and applies the patch in memory at each start, as it does for the other fan games. It recognizes the five patches of release 1.6, from the `.zip` of its GitHub release: take the `.bps` of your language out of it, since a zip of several patches is refused. A patch of release 1.5 now plays as any other version (below), in Faithful only, and the page tells you so: "Oracles Combined v1.5: please use the patch of its 1.6 release." Put the 1.6 patch of your language in its place, under the same name, and the save beside it carries over.
 
-| Patch of release 1.5 | SHA-1 |
+| Patch of release 1.6 | SHA-1 |
 | --- | --- |
-| English | `15029267980b902b15f348b89c5f9142f4684051` |
-| French | `6a5acc359ec80dbabc5976978b0afd8414610e9c` |
-| German | `9a790e0d11ccc3f2c28d255d77f1d6f0f8604718` |
-| Spanish | `78b1c38906be09e8c6bb3fad3cbc8dfa17e7e617` |
-| Italian | `86b99d43ffc60d6d67d126f662b2066f5d5b190b` |
+| English | `637515460df5cf2ce5c4976bed12491ca5131c91` |
+| French | `101a18d0067d545a227b3f63801a520b5af1fb57` |
+| German | `c545df117123af19c868a1cf4de4add31198cf96` |
+| Spanish | `c9e0ac3325cf8424f59bee7198e3951ead7f4ca5` |
+| Italian | `d1468a076a6c5c62ad43ac8af398dc3c02c18a0f` |
 
 Its Cartridge page asks for:
 
 - **Ages ROM (EU)** and **Seasons ROM (EU)**, the European ROMs of Ages and Seasons, the same ones their own pages show for the languages: chosen once, they serve both. A row says "Recognized" once its ROM is there, which is then changed on its Oracle's page ("Set in Oracle of Ages's Cartridge"); else it says the ROM is missing ("Not chosen yet: Oracle of Seasons's European ROM is used") or not its game's ("Not the European ROM of Oracle of Seasons"), and its **Choose…** picks one. **Choose…**, or a file dropped on the page, takes either European ROM and files it under its game; any other file is refused, "Refused: Oracles Combined is made of the European ROMs of Ages and Seasons".
 - **Patch**, the `.bps` of your language.
 
-Below them, the page names the game the two make and its language, "Patched image recognized: Oracles Combined v1.5 · English", or says what is missing ("The game needs both European ROMs and the patch.") or that the patch is made for other ROMs ("Refused: this patch is not made for the European ROMs of Ages and Seasons."). Under it, "The language comes with the patch: choose another patch to change it." ("The language comes with the patch." in the 4:3 layout). Its save goes beside the patch, under its name, 32 KiB, the four banks of its cartridge. **Import save…** takes a save of Oracles Combined from another emulator, as it is: 32 KiB, with a game file of Ages or of Seasons whose checksum holds.
+Below them, the page names the game the two make and its language, "Patched image recognized: Oracles Combined v1.6 · English", or says what is missing ("The game needs both European ROMs and the patch.") or that the patch is made for other ROMs ("Refused: this patch is not made for the European ROMs of Ages and Seasons."). Under it, "The language comes with the patch: choose another patch to change it." ("The language comes with the patch." in the 4:3 layout). Its save goes beside the patch, under its name, 32 KiB, the four banks of its cartridge. **Import save…** takes a save of Oracles Combined from another emulator, as it is: 32 KiB, with a game file of Ages or of Seasons whose checksum holds.
 
 It plays in Faithful and in Enhanced, in both games it joins: from the Ages it starts in, through Vasu's door to Seasons and back, and from a file of Seasons chosen on its file screen. What works there, as in Ages and Seasons:
 
@@ -461,7 +461,7 @@ It plays in Faithful and in Enhanced, in both games it joins: from the Ages it s
 
 At Vasu's door the game goes black as it always does while it changes games: the view keeps its last picture, framed, until the other game's first room shows, then the world around comes back. Not there yet: the mods and [achievements](#retroachievements), and a language chosen in Cartridge (the language is the patch's).
 
-Any other version of Oracles Combined, such as the image its author's web page builds with the options you pick there (the status bar at the bottom of the screen among them, which Enhanced does not lay out), plays too, in Faithful only: through the same page, its image "not recognized", or as an image you built yourself, chosen as **Oracle of Ages**' ROM or dropped on the home screen, where the Cartridge page says "Oracles Combined image, Faithful only; see Fan games". Chosen under Oracle of Seasons, such an image is refused: "an image of both games, which plays under Oracle of Ages". An image of Crossworld, the hack it continues, is not a patch of the European ROMs: it plays in Faithful only as an image chosen as **Oracle of Ages**' ROM, where the page says the same. Only the release's patches are recognized: they alone have the Enhanced view.
+Any other version of Oracles Combined, such as the image its author's web page builds with the options you pick there (the status bar at the bottom of the screen among them, which Enhanced does not lay out), plays too, in Faithful only: through the same page, its image "not recognized", or as an image you built yourself, chosen as **Oracle of Ages**' ROM or dropped on the home screen, where the Cartridge page says "Oracles Combined image, Faithful only; see Fan games" (for an image of release 1.5, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games."). Chosen under Oracle of Seasons, such an image is refused: "an image of both games, which plays under Oracle of Ages". An image of Crossworld, the hack it continues, is not a patch of the European ROMs: it plays in Faithful only as an image chosen as **Oracle of Ages**' ROM, where the page says the same. Only the release's patches are recognized: they alone have the Enhanced view.
 
 ## In game
 
@@ -565,7 +565,7 @@ The Android application is the same launcher, in landscape and fullscreen: F11 a
 - **The picture is cut off at the top or the bottom**, the status bar or the top of the inventory hidden while no system bar shows. Set **Display › Picture › Screen margin** to **Auto**, which keeps clear of a notch or a curved edge that Android reports. Where it is not enough, choose **Small**, or **Large** where the picture is still cut.
 - **Menus and texts are hard to read on a small screen.** Set **Display › Picture › Menus & scenes** to **Large**, and **Display › Text › Text size** to Large or Very large.
 - **A savestate is refused.** When only Display's settings differ, **Load state** in the pause menu loads it, starting the game again with them; otherwise its message names what loads it, such as a core, a profile, a view's size or a text: choose that from the home screen. The game's own save always loads.
-- **A ROM is refused, or plays in Faithful only.** The port needs the original US ROM; the README lists their SHA-1. Any other ROM of an Oracle plays in Faithful only. Oracles Combined has Enhanced only when made from its release's patch on the two European ROMs; any other version of it, or an image you built yourself under Oracle of Ages, plays in Faithful only. A zip must hold one ROM, and 7z and RAR archives are not read.
+- **A ROM is refused, or plays in Faithful only.** The port needs the original US ROM; the README lists their SHA-1. Any other ROM of an Oracle plays in Faithful only. Oracles Combined has Enhanced only when made from its release's patch on the two European ROMs; any other version of it, or an image you built yourself under Oracle of Ages, plays in Faithful only, a patch or an image of release 1.5 included, for which the launcher asks you to use the patch of release 1.6. A zip must hold one ROM, and 7z and RAR archives are not read.
 - **The pause menu does not open with a controller.** L3, the left stick's click, opens it by default, and so does Guide where the system leaves it to the application. **Controls › In game › Menu** takes another free button or a trigger.
 - **On Windows, the filters say "Not available on this device."** Except Smooth, they run on Vulkan there. A graphics chip without Vulkan but with Direct3D 12 can try them: set the environment variable `ORACLES_GPU_DRIVER` to `direct3d12` before starting the launcher. It is a trial path, not checked on every chip.
 - **The Linux AppImage does not start.** Take the `.tar.gz`, or run the AppImage with `--appimage-extract-and-run`: a system without FUSE cannot mount it.

@@ -2,7 +2,8 @@
  * them): its base, the European ROMs of Ages and Seasons, each on its row, with what is missing or wrong; a ROM chosen
  * or dropped on its page filed as the European ROM of its game, or refused; its patch dropped on the home screen found
  * to be its own on the two joined; another made for other ROMs refused; its image recognised, and built again when
- * Seasons' European ROM alone changes.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
+ * Seasons' European ROM alone changes; a patch of release 1.5, when the folder has one, its image in Faithful only, named
+ * with the release to take, on its page and dropped as Ages' ROM.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
  * removed, and the command line's --eu-rom taken for Japanese or Polish only when it is that language's source. */
 #include "home_games.h"
 #include "bps.h"
@@ -22,7 +23,7 @@ static int failures;
 #define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); failures++; } } while (0)
 
 typedef struct found_files {
-    char eu_ages[1024], eu_seasons[1024], us_seasons[1024], combined[1024], other[1024];
+    char eu_ages[1024], eu_seasons[1024], us_seasons[1024], combined[1024], other[1024], older[1024];
     char us_ages[1024], jp_ages[1024], jp_seasons[1024], pl_ages[1024], pl_seasons[1024];   /* the editions' test: Kaxus's patches, found by name */
 } found_files;
 
@@ -59,7 +60,7 @@ static void find_files(const char *dir, found_files *f)
         if (!strcmp(entry->d_name, "Oracle of Ages - Patch PL.bps")) snprintf(f->pl_ages, sizeof f->pl_ages, "%s/%s", dir, entry->d_name);
         else if (!strcmp(entry->d_name, "Oracle of Seasons - Patch PL.bps")) snprintf(f->pl_seasons, sizeof f->pl_seasons, "%s/%s", dir, entry->d_name);
     if (listing) closedir(listing);
-    /* The English patch of Oracles Combined 1.5: the one whose image of the two joined is it; another, made for other
+    /* The English patch of Oracles Combined 1.6: the one whose image of the two joined is it; another, made for other
      * ROMs. */
     listing = f->eu_ages[0] && f->eu_seasons[0] ? opendir(dir) : NULL;
     while (listing && (entry = readdir(listing))) {
@@ -70,8 +71,9 @@ static void find_files(const char *dir, found_files *f)
         size_t size = 0;
         uint8_t *image = oracles_bps_apply_joined_files(f->eu_ages, f->eu_seasons, path, &size, error, sizeof error);
         OraclesRomInfo info;
-        if (image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0 && info.revision == ORACLES_ROM_REVISION_COMBINED_1_5_EN)
-            snprintf(f->combined, sizeof f->combined, "%s", path);
+        const int identified = image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0;
+        if (identified && info.revision == ORACLES_ROM_REVISION_COMBINED_1_6_EN) snprintf(f->combined, sizeof f->combined, "%s", path);
+        else if (identified && oracles_rom_combined_older(&info)) snprintf(f->older, sizeof f->older, "%s", path);
         else if (!image && !strcmp(error, oracles_bps_other_base)) snprintf(f->other, sizeof f->other, "%s", path);
         free(image);
     }
@@ -164,7 +166,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(state, "Patch not found"));
 
     if (!f.combined[0]) {
-        printf("home-games: no English patch of Oracles Combined 1.5 in %s: its image not checked, and an Oracle's editions skipped\n", dir);
+        printf("home-games: no English patch of Oracles Combined 1.6 in %s: its image not checked, and an Oracle's editions skipped\n", dir);
         return failures ? 1 : 0;
     }
     /* Its patch dropped on the home screen: Oracles Combined's, made of the two joined. */
@@ -184,6 +186,41 @@ int main(int argc, char **argv)
         snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.combined);
         game = refresh();
         CHECK(game->image == ORACLES_ROM_ORIGINAL);
+    }
+    /* A patch of release 1.5: its image plays in Faithful only, as any other version, its line naming the release to
+     * take; built and dropped on the home screen, it is Ages' ROM, which the toast and Ages' page name the same way. */
+    if (f.older[0]) {
+        char text[ORACLES_HOME_TEXT_LENGTH], built[1100], error[160];
+        OraclesTone tone;
+        snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.older);
+        for (int again = 0; again < 2; again++) {   /* read, then kept while the files are the same */
+            game = refresh();
+            CHECK(game->image == ORACLES_ROM_UNRECOGNISED && game->usable && !game->image_language && game->image_older
+                  && !strcmp(game->image_older, "1.5"));
+            oracles_page_image_status(game, text, sizeof text, &tone);
+            CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release.") && tone == ORACLES_TONE_WARN);
+            CHECK(oracles_page_profile(game, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
+        }
+        size_t size = 0;
+        uint8_t *image = oracles_bps_apply_joined_files(f.eu_ages, f.eu_seasons, f.older, &size, error, sizeof error);
+        snprintf(built, sizeof built, "%s/combined-older.gbc", argv[1]);
+        FILE *out = image ? fopen(built, "wb") : NULL;
+        CHECK(out && fwrite(image, 1, size, out) == size);
+        if (out) fclose(out);
+        free(image);
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, built, -1, message, sizeof message) == ORACLES_HOME_AGES);
+        CHECK(!strcmp(message, "Oracle of Ages ROM set: Oracles Combined v1.5; please use the patch of its 1.6 release in Fan games"));
+        refresh();
+        const OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES];
+        CHECK(ages->rom == ORACLES_ROM_UNRECOGNISED && ages->usable && ages->combined && ages->combined_older && !strcmp(ages->combined_older, "1.5"));
+        oracles_page_rom_status(ages, text, sizeof text, &tone);
+        CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games.") && tone == ORACLES_TONE_WARN);
+        settings.rom[ORACLES_SETTINGS_AGES][0] = 0;
+        remove(built);
+        snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.combined);
+        game = refresh();
+        CHECK(game->image == ORACLES_ROM_ORIGINAL && !game->image_older);
     }
     /* Seasons' European ROM alone changed (another copy of it): the image is built again with it. */
     char copy[1100];
@@ -373,6 +410,7 @@ int main(int argc, char **argv)
         printf("home-games: no US ROM of Ages, Japanese ROMs of Ages and Seasons or Kaxus's patch of Ages in %s: the editions skipped\n", dir);
     }
     oracles_home_files_forget(&games.files);
+    if (!f.older[0]) printf("home-games: no patch of Oracles Combined 1.5 in %s: an older release's image not checked\n", dir);
     printf("home-games: Oracles Combined's base, its ROMs chosen and dropped, its patch and its image, and an Oracle's editions checked\n");
     if (failures) fprintf(stderr, "%d failure(s)\n", failures);
     return failures ? 1 : 0;

@@ -144,7 +144,7 @@ int main(void)
     /* Oracles Combined's five images: the game starts in Ages' half, each language its own tables; Seasons' half is
      * the same image's, based at bank $100; no other image has halves.  Both halves have the transitions' swim, the swim's
      * hold, the cheats and the instant text. */
-    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) {
+    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++) {
         const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = r, .known = 1 };
         const OraclesCompatProfile *first = oracles_compat_find(&info), *second = oracles_compat_half(first, 1);
         CHECK(first && second && first != second && oracles_compat_half(first, 0) == first && oracles_compat_half(second, 0) == first);
@@ -169,17 +169,22 @@ int main(void)
         OraclesGuestSym third = { 0, 0 };
         CHECK(oracles_compat_language_bank(first) == 0x70u && oracles_compat_language_bank(second) == 0x70u);
         static const unsigned splits[5][2] = { { 0xff, 0xff }, { 0x38, 0xff }, { 0x34, 0x57 }, { 0x35, 0xff }, { 0x3b, 0xff } };
-        const unsigned language = (unsigned)(r - ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+        const unsigned language = (unsigned)(r - ORACLES_ROM_REVISION_COMBINED_1_6_EN);
         CHECK(oracles_compat_text_third_base(first, &split, &third) && split == splits[language][0] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(oracles_compat_text_third_base(second, &split, &third) && split == splits[language][1] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(first && second && oracles_compat_guest_tables(first) != oracles_compat_guest_tables(second));
         /* Each half replays its rooms' own code, its original's routines. */
         CHECK(oracles_compat_room_code_replay(first) && oracles_compat_room_code_replay(second));
-        const OraclesRomInfo english = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
-        CHECK(r == ORACLES_ROM_REVISION_COMBINED_1_5_EN || oracles_compat_guest_tables(first) != oracles_compat_guest_tables(oracles_compat_find(&english)));
+        const OraclesRomInfo english = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
+        CHECK(r == ORACLES_ROM_REVISION_COMBINED_1_6_EN || oracles_compat_guest_tables(first) != oracles_compat_guest_tables(oracles_compat_find(&english)));
         const OraclesRomInfo as_seasons = { .game = ORACLES_GAME_SEASONS, .revision = r, .known = 1 };
         CHECK(oracles_compat_find(&as_seasons) == NULL);
     }
+    /* An image of release 1.5, named as that older release: no profile, as any other version. */
+    OraclesRomInfo former = fixture(ORACLES_GAME_AGES, 0);
+    memcpy(former.title, "ZELDA CROSS", 12);
+    snprintf(former.sha1, sizeof former.sha1, "%s", "9158458fe61ccba2ed35d4ce7e567865a2accd4a");
+    CHECK(oracles_rom_combined_older(&former) && oracles_compat_find(&former) == NULL);
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         CHECK(!oracles_compat_half_switch(all[i]) && oracles_compat_half(all[i], 0) == NULL && oracles_compat_swap_game(all[i]).bank == ORACLES_GUEST_ABSENT);
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) {

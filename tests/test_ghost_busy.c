@@ -89,7 +89,7 @@ static void view_waits_for_the_worker(const uint8_t *image, const OraclesCompatP
 int main(void)
 {
     uint8_t *image = make_image();
-    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
     const OraclesCompatProfile *ages = oracles_compat_find(&info);
     CHECK(image != NULL && ages != NULL);
     if (!image || !ages) return 1;

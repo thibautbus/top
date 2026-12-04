@@ -122,7 +122,7 @@ int main(int argc, char **argv)
     /* Oracles Combined holds its own language: no pack's is composed into it; its own texts are laid out, in it. */
     {
         OraclesRomInfo combined;
-        CHECK(oracles_rom_known("1406167e50fb4c023c07c4577dd4aee26bda9c75", &combined) == 0);
+        CHECK(oracles_rom_known("5fde9b85387f2f349fc50955de71d42daed30a6e", &combined) == 0);
         OraclesLanguage own = ORACLES_LANGUAGE_COUNT;
         CHECK(oracles_language_image_own(&combined, &own) == 1 && own == ORACLES_LANGUAGE_FRENCH && oracles_language_image_own(&none, &own) == 0);
         session = (OraclesLanguageSession *)&failures;

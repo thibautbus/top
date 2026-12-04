@@ -11,6 +11,8 @@
 
 const char oracles_home_not_available[] = "Not available for this game";
 const char oracles_home_original_only[] = "Needs an original ROM";
+#define COMBINED_RELEASE "1.6"
+const char oracles_home_combined_release[] = COMBINED_RELEASE;
 
 /* The home screen's texts: each hero's line above its title, and its title. */
 static const char *const overs[ORACLES_HOME_HEROES] = { "Oracle of", "Oracle of", "Community", "Fan games", "Fan games", "Fan games", "Fan games" };
@@ -26,7 +28,7 @@ const OraclesHomeFanGame oracles_home_fan_games[ORACLES_HOME_FAN_GAMES] = {
       .base_name = "Oracle of Ages (USA)", .image_name = "Moonrise Regalia 1.0.6", .credit = "By PontiusStone" },
     [ORACLES_HOME_FAN_COMBINED] = { .key = "combined", .game = ORACLES_HOME_GAME_COMBINED, .hero = ORACLES_HOME_HERO_COMBINED,
       .item = ORACLES_HOME_ITEM_COMBINED, .start = ORACLES_HOME_START_COMBINED, .base = ORACLES_HOME_GAME_AGES,
-      .base_name = "Oracle of Ages and Seasons (Europe)", .image_name = "Oracles Combined v1.5", .item_heading = "In Oracles Combined",
+      .base_name = "Oracle of Ages and Seasons (Europe)", .image_name = "Oracles Combined v" COMBINED_RELEASE, .item_heading = "In Oracles Combined",
       .item_heading_16_9 = "In Combined", .credit = "By soaresden, continuing Crossworld by vinheim3", .joined = 1, .patch_expected = "an Oracles Combined release" },
     [ORACLES_HOME_FAN_TEMPLE] = { .key = "temple", .game = ORACLES_HOME_GAME_TEMPLE, .hero = ORACLES_HOME_HERO_TEMPLE,
       .item = ORACLES_HOME_ITEM_TEMPLE, .start = ORACLES_HOME_START_TEMPLE, .base = ORACLES_HOME_GAME_SEASONS,

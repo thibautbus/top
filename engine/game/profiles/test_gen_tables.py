@@ -209,7 +209,7 @@ class CombinedHalfTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         generate(other, name, manifest)
         name, manifest, spec = halves()["ages"]
-        for key, value in (("half", "both"), ("rom_size", 4194304), ("rom_sha1", "9158458fe61ccba2ed35d4ce7e567865a2accd4a")):
+        for key, value in (("half", "both"), ("rom_size", 4194304), ("rom_sha1", "7b5289ed5b1f02d3743152b47eecec86e72b37d6")):
             other = copy.deepcopy(spec)
             other[key] = value
             with self.assertRaises(ValueError):

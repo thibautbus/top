@@ -32,13 +32,13 @@ typedef enum OraclesRomRevision {
      * US ROM of their game (engine/language). */
     ORACLES_ROM_REVISION_AGES_EU,
     ORACLES_ROM_REVISION_SEASONS_EU,
-    /* Oracles Combined 1.5, both games in one image, as its release's BPS patch of each language makes it of the two
+    /* Oracles Combined 1.6, both games in one image, as its release's BPS patch of each language makes it of the two
      * European ROMs joined, Ages' first. */
-    ORACLES_ROM_REVISION_COMBINED_1_5_EN,
-    ORACLES_ROM_REVISION_COMBINED_1_5_FR,
-    ORACLES_ROM_REVISION_COMBINED_1_5_DE,
-    ORACLES_ROM_REVISION_COMBINED_1_5_ES,
-    ORACLES_ROM_REVISION_COMBINED_1_5_IT,
+    ORACLES_ROM_REVISION_COMBINED_1_6_EN,
+    ORACLES_ROM_REVISION_COMBINED_1_6_FR,
+    ORACLES_ROM_REVISION_COMBINED_1_6_DE,
+    ORACLES_ROM_REVISION_COMBINED_1_6_ES,
+    ORACLES_ROM_REVISION_COMBINED_1_6_IT,
     /* The Japanese ROMs: never played either, the source of Japanese for the US ROM of their game. */
     ORACLES_ROM_REVISION_AGES_JP,
     ORACLES_ROM_REVISION_SEASONS_JP,
@@ -73,6 +73,10 @@ const char *oracles_game_name(OraclesGame game);
 int oracles_rom_is_combined(const OraclesRomInfo *info);
 /* The language of a recognised Oracles Combined image, "English" to "Italian"; NULL for any other image. */
 const char *oracles_rom_combined_language(const OraclesRomInfo *info);
+/* The version of an older release of Oracles Combined whose image `info` is, by its SHA-1 ("1.5"); NULL for any other
+ * image.  Such an image is not recognised: it plays as any other version of Oracles Combined, and is named only so
+ * that the launcher can point to the release recognised. */
+const char *oracles_rom_combined_older(const OraclesRomInfo *info);
 /* One of the two original US ROMs, not another authenticated image of their family (a fan game's). */
 int oracles_rom_is_original(const OraclesRomInfo *info);
 

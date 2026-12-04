@@ -30,6 +30,7 @@ typedef struct OraclesHomeFound {
     char reason[ORACLES_HOME_TEXT_LENGTH];
     int combined;            /* a ROM: an image of both games (oracles_rom_is_combined) */
     const char *language;    /* a fan game's image, recognised: its language when its patch comes in several (Oracles Combined's) */
+    const char *older;       /* a ROM or a fan game's image, unrecognised: the older release of Oracles Combined it is, or NULL */
 } OraclesHomeFound;
 
 typedef struct OraclesHomeGames {

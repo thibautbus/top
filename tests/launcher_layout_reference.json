@@ -50933,13 +50933,13 @@
    },
    "patch file": {
     "x": 969,
-    "w": 325.984,
+    "w": 327.438,
     "glyph_top": 300,
     "glyph_h": 28,
     "top": 297,
     "h": 34,
     "baseline": 322,
-    "width": 325.984,
+    "width": 327.438,
     "lines": 1
    },
    "patch status": {
@@ -50977,13 +50977,13 @@
    },
    "image status": {
     "x": 993,
-    "w": 566.578,
+    "w": 567.891,
     "glyph_top": 422,
     "glyph_h": 25,
     "top": 420,
     "h": 30,
     "baseline": 442,
-    "width": 566.578,
+    "width": 567.891,
     "lines": 1
    },
    "image dot": {
@@ -51005,13 +51005,13 @@
    },
    "save file": {
     "x": 969,
-    "w": 323.047,
+    "w": 324.5,
     "glyph_top": 521,
     "glyph_h": 28,
     "top": 518,
     "h": 34,
     "baseline": 543,
-    "width": 323.047,
+    "width": 324.5,
     "lines": 1
    }
   },
@@ -51691,13 +51691,13 @@
    },
    "patch file": {
     "x": 418,
-    "w": 414.266,
+    "w": 416.125,
     "glyph_top": 452,
     "glyph_h": 36,
     "top": 449,
     "h": 43,
     "baseline": 481,
-    "width": 414.266,
+    "width": 416.125,
     "lines": 1
    },
    "patch status": {
@@ -51735,13 +51735,13 @@
    },
    "image status": {
     "x": 444,
-    "w": 688.094,
+    "w": 689.641,
     "glyph_top": 595,
     "glyph_h": 30,
     "top": 592,
     "h": 36,
     "baseline": 619,
-    "width": 688.094,
+    "width": 689.641,
     "lines": 1
    },
    "language": {
@@ -51757,13 +51757,13 @@
    },
    "save file": {
     "x": 418,
-    "w": 410.484,
+    "w": 412.359,
     "glyph_top": 696,
     "glyph_h": 36,
     "top": 693,
     "h": 43,
     "baseline": 725,
-    "width": 410.484,
+    "width": 412.359,
     "lines": 1
    }
   },

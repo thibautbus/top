@@ -133,7 +133,7 @@ language_keep *language_keep_load(OraclesRomRevision revision, char *error, size
 
 const char *language_keep_table_half(OraclesRomRevision revision, OraclesGame family)
 {
-    if (revision < ORACLES_ROM_REVISION_COMBINED_1_5_EN || revision > ORACLES_ROM_REVISION_COMBINED_1_5_IT) return language_keep_table(revision);
+    if (revision < ORACLES_ROM_REVISION_COMBINED_1_6_EN || revision > ORACLES_ROM_REVISION_COMBINED_1_6_IT) return language_keep_table(revision);
     return language_keep_table(family == ORACLES_GAME_SEASONS ? ORACLES_ROM_REVISION_SEASONS_US : ORACLES_ROM_REVISION_AGES_US);
 }
 

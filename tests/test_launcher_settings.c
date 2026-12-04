@@ -894,7 +894,7 @@ static void profile_refusals(void)
     CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) == SWIM_FAN_REFUSES);
     /* Oracles Combined's images: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
      * item hotkeys qualified. */
-    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++)
+    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++)
         CHECK(oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
 }
 
@@ -932,7 +932,7 @@ static void offered_profiles(void)
         CHECK(oracles_home_fan_revisions[f] != ORACLES_ROM_REVISION_UNKNOWN);
         offered_profile(family, oracles_home_fan_revisions[f]);
         if (fan->joined)
-            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) offered_profile(family, r);
+            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++) offered_profile(family, r);
     }
 }
 
@@ -958,7 +958,7 @@ static void combined_offered(void)
     g->rom = g->patch = g->image = ORACLES_ROM_ORIGINAL;
     g->joined[0].state = g->joined[1].state = ORACLES_ROM_ORIGINAL;
     g->image_language = "English";
-    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_EN);
     CHECK(g->refuses == 0u);
     nav.entry = ORACLES_HOME_FAN;
     nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
@@ -996,7 +996,7 @@ static void combined_offered(void)
     g->rom = g->patch = ORACLES_ROM_ORIGINAL;
     g->joined[0].state = g->joined[1].state = ORACLES_ROM_ORIGINAL;
     g->image = ORACLES_ROM_UNRECOGNISED;
-    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_EN);
     nav.entry = ORACLES_HOME_FAN;
     nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
     CHECK(!oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED) && oracles_display_played_profile(&nav) == ORACLES_PROFILE_FAITHFUL);

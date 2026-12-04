@@ -82,7 +82,7 @@ Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, whic
 | Kaxus's Polish translation 1.0 patch (`.bps`), on Seasons (US), or the patched ROM | `b8cac23dd9e7129eafb66cffebd06e718f81213d` |
 | Gifts of Kinomi 1.1.2 patch (`.bps`), on Ages (US) | `bb0837fd2c62a8b3ea05da22ed6049ab57cfa1e2` |
 | Moonrise Regalia 1.0.6 patch (`.bps`), on Ages (US) | `fcef50de31ce3e57d3e23cd846c0749e42098e08` |
-| Oracles Combined 1.5 patch (`.bps`, one per language), on both Ages (EU) and Seasons (EU) | in [Oracles Combined](docs/PLAYING.md#oracles-combined) |
+| Oracles Combined 1.6 patch (`.bps`, one per language), on both Ages (EU) and Seasons (EU) | in [Oracles Combined](docs/PLAYING.md#oracles-combined) |
 | Temple of Seasons 1.073 patch (`.bps`), on Seasons (US) | `0646e0a8fd6830198e453fdfeeea4a0a7c01cdf4` |
 
 ## Getting started

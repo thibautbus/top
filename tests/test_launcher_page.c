@@ -150,6 +150,26 @@ static void layout_1i_1j(void)
     g->hotkeys_failed = 0;
     CHECK(oracles_page_rom_note(&nav)[0] == 0 && oracles_page_rom_hotkeys_note(&nav)[0] == 0);
     g->rom = ORACLES_ROM_UNRECOGNISED;
+    /* An image of Oracles Combined 1.5 chosen as Ages' ROM: its status on two lines in 16:9, as a long refusal's, the rows
+     * under it lower by its second line; on one in 4:3. */
+    g->combined = 1;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        OraclesUiGameLayout any;
+        g->combined_older = NULL;
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(nav.layout, &t, &any);
+        g->combined_older = "1.5";
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(nav.layout, &t, &l);
+        CHECK(!strcmp(t.rom_status, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games."));
+        CHECK(any.rom_status.count == 1 && l.rom_status.count == (four_three ? 1u : 2u)
+              && !strcmp(t.rom_note, "Enhanced needs an original ROM: this one plays in Faithful"));
+        CHECK(l.play.y - any.play.y == l.rom_status.h - any.rom_status.h && (four_three ? l.play.y == any.play.y : l.play.y > any.play.y));
+    }
+    g->combined = 0;
+    g->combined_older = NULL;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
 
     g->rom = ORACLES_ROM_REFUSED;
     g->usable = 0;
@@ -346,7 +366,7 @@ static void combined_page(void)
     g->image_language = "French";
     g->usable = 1;
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image recognized: Oracles Combined v1.5 \xc2\xb7 Fran\xc3\xa7" "ais") && tone == ORACLES_TONE_OK);
+    CHECK(!strcmp(text, "Patched image recognized: Oracles Combined v1.6 \xc2\xb7 Fran\xc3\xa7" "ais") && tone == ORACLES_TONE_OK);
     CHECK(oracles_page_image_notes(g, 0, notes) == 1 && !strcmp(notes[0], "The language comes with the patch: choose another patch to change it."));
     CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_ENHANCED);
@@ -358,6 +378,14 @@ static void combined_page(void)
     oracles_page_image_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Patched image not recognized, Faithful only") && tone == ORACLES_TONE_WARN);
     CHECK(oracles_page_image_notes(g, 0, notes) == 1);
+    /* An image of release 1.5 the same, its line naming it and the release to take. */
+    g->image_older = "1.5";
+    CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && !oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
+    CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
+    oracles_page_image_status(g, text, sizeof text, &tone);
+    CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release.") && tone == ORACLES_TONE_WARN);
+    CHECK(oracles_page_image_notes(g, 0, notes) == 1);
+    g->image_older = NULL;
     /* The other fan games have no line under their image's, nor these rows. */
     OraclesHomeGame other;
     memset(&other, 0, sizeof other);
@@ -414,9 +442,70 @@ static void combined_page(void)
     g->combined = 1;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Oracles Combined image, Faithful only; see Fan games") && tone == ORACLES_TONE_WARN);
+    /* One of release 1.5: named, with the release to take. */
+    g->combined_older = "1.5";
+    oracles_page_rom_status(g, text, sizeof text, &tone);
+    CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games.") && tone == ORACLES_TONE_WARN);
+    CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
+    g->combined_older = NULL;
     g->combined = 0;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Unrecognized ROM, Faithful only"));
+}
+
+static OraclesHomeGame *game_combined(OraclesHomeNav *nav, const char *patch_file, const char *language);
+
+/* Whether a game's menu, home state, profile, Display › Text and Cartridge notes are the same in two navigations, each
+ * on its game's menu, for every feature a profile may refuse. */
+static int same_offer(OraclesHomeNav *a, OraclesHomeNav *b)
+{
+    OraclesHomeItem ia[ORACLES_HOME_MAX_ITEMS], ib[ORACLES_HOME_MAX_ITEMS];
+    const unsigned na = oracles_home_items(a, ia), nb = oracles_home_items(b, ib);
+    int same = na == nb;
+    for (unsigned i = 0; same && i < na; i++)
+        same = ia[i].id == ib[i].id && ia[i].disabled == ib[i].disabled && !strcmp(ia[i].label, ib[i].label)
+               && !strcmp(ia[i].note ? ia[i].note : "", ib[i].note ? ib[i].note : "");
+    char sa[ORACLES_HOME_STATE_LENGTH], sb[ORACLES_HOME_STATE_LENGTH];
+    oracles_home_state(a, oracles_home_hero(a), sa);
+    oracles_home_state(b, oracles_home_hero(b), sb);
+    same = same && !strcmp(sa, sb) && oracles_display_played_profile(a) == oracles_display_played_profile(b);
+    for (unsigned f = 0; f < 6; f++) same = same && oracles_home_refuses(a, 1u << f) == oracles_home_refuses(b, 1u << f);
+    for (unsigned r = 0; r < ORACLES_DISPLAY_TEXT_ROWS; r++)
+        same = same && oracles_display_text_row_live(a, r) == oracles_display_text_row_live(b, r)
+               && !strcmp(oracles_display_text_note(a, r), oracles_display_text_note(b, r));
+    return same && !strcmp(oracles_page_rom_note(a), oracles_page_rom_note(b)) && !strcmp(oracles_page_rom_hotkeys_note(a), oracles_page_rom_hotkeys_note(b));
+}
+
+/* An image of Oracles Combined 1.5, made from its patch on Oracles Combined's page or chosen as Ages' ROM, offers what any
+ * other image does there: only its status line names it. */
+static void combined_older(void)
+{
+    static OraclesHomeNav other, older;
+    for (int ages = 0; ages < 2; ages++) {
+        for (int n = 0; n < 2; n++) {
+            OraclesHomeNav *nav = n ? &older : &other;
+            oracles_home_init(nav);
+            nav->display.profile = ORACLES_PROFILE_ENHANCED;
+            OraclesHomeGame *g;
+            if (ages) {
+                g = &nav->games[ORACLES_HOME_GAME_AGES];
+                game_1h(g);
+                g->rom = ORACLES_ROM_UNRECOGNISED;
+                g->combined = 1;
+                g->combined_older = n ? "1.5" : NULL;
+                g->hotkeys_failed = 1;
+            } else {
+                g = game_combined(nav, "Oracles Combined v1.5 EN.bps", NULL);
+                g->image = ORACLES_ROM_UNRECOGNISED;
+                g->image_older = n ? "1.5" : NULL;
+            }
+            nav->screen = ORACLES_SCREEN_HOME;
+        }
+        CHECK(same_offer(&other, &older));
+        other.screen = older.screen = ORACLES_SCREEN_GAME;
+        CHECK(same_offer(&other, &older));
+        CHECK(oracles_display_played_profile(&older) == ORACLES_PROFILE_FAITHFUL);
+    }
 }
 
 /* Oracles Combined as the reference's frames hold it: both European ROMs recognized, the English patch read, the image
@@ -452,7 +541,7 @@ static void layout_combined(void)
 {
     OraclesHomeNav nav;
     oracles_home_init(&nav);
-    OraclesHomeGame *g = game_combined(&nav, "Oracles Combined v1.5 EN.bps", "English");
+    OraclesHomeGame *g = game_combined(&nav, "Oracles Combined v1.6 EN.bps", "English");
     char state[ORACLES_HOME_STATE_LENGTH];
     OraclesUiGameTexts t;
     OraclesUiGameLayout l;
@@ -544,8 +633,31 @@ static void layout_combined(void)
     layout_box(p, "Play row", &l.rows[ORACLES_ROW_PLAY]);
     layout_box(p, "panel", &l.panel);
 
+    /* A patch of release 1.5: its image's line, in place of "not recognized", whole on its line in 16:9 and in 4:3; the rows
+     * where they were. */
+    g = game_combined(&nav, "Oracles Combined v1.5 EN.bps", NULL);
+    g->image = ORACLES_ROM_UNRECOGNISED;
+    OraclesUiGameLayout unrecognized;
+    char whole[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone tone;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout shape = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.layout = shape;
+        g->image_older = NULL;
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(shape, &t, &unrecognized);
+        g->image_older = "1.5";
+        oracles_page_image_status(g, whole, sizeof whole, &tone);
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(shape, &t, &l);
+        CHECK(!strcmp(t.image_status, whole));
+        CHECK(l.image_status.y == unrecognized.image_status.y && l.image_status.h == unrecognized.image_status.h
+              && l.rows[ORACLES_ROW_SAVE].y == unrecognized.rows[ORACLES_ROW_SAVE].y && l.panel.h == unrecognized.panel.h);
+    }
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+
     /* Ages' European ROM chosen as Seasons', and a file that is not a BPS patch. */
-    g = game_combined(&nav, "Oracles Combined v1.5 EN.zip", NULL);
+    g = game_combined(&nav, "Oracles Combined v1.6 EN.zip", NULL);
     g->usable = 0;
     g->rom = g->joined[1].state = ORACLES_ROM_UNRECOGNISED;
     snprintf(g->joined[1].file, sizeof g->joined[1].file, "Oracle of Ages (Europe).gbc");
@@ -570,7 +682,7 @@ static void layout_combined(void)
     /* At 640x480 on Android, the French patch: each recognized row says where it is set, Choose… not drawn; the
      * language's line shorter. */
     oracles_home_init(&nav);
-    game_combined(&nav, "Oracles Combined v1.5 FR.bps", "French");
+    game_combined(&nav, "Oracles Combined v1.6 FR.bps", "French");
     nav.layout = ORACLES_UI_LAYOUT_4_3;
     nav.android = 1;
     texts_of(&nav, &t, state);
@@ -3469,6 +3581,7 @@ int main(int argc, char **argv)
     layout_fan_page(&kinomi_frames);
     combined_page();
     layout_combined();
+    combined_older();
     credit_4_3();
     navigation();
     layout_turn_14();
