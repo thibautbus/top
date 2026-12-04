@@ -634,6 +634,8 @@ static void refresh(void *opaque, OraclesHomeNav *nav, struct SDL_Window *window
     }
     nav->cheats_fixed = games->options && games->options->cheats_given;   /* --cheats', for every game it starts */
     nav->update_check = games->settings->update_check;
+    nav->pause_unfocused = games->settings->pause_unfocused;
+    nav->unfocused_shown = !nav->android;
     portable_state(games, nav);
 #ifdef ORACLES_RETROACHIEVEMENTS
     achievements_state(games, nav);
@@ -671,6 +673,7 @@ static void store(void *opaque, const OraclesHomeNav *nav)
     oracles_home_store_controls(&nav->controls, prefs);
     oracles_home_store_display(&nav->display, nav->in_game, prefs);
     prefs->update_check = nav->update_check;   /* Settings': the next launch asks, or not */
+    prefs->pause_unfocused = nav->pause_unfocused;   /* Settings': from the next game */
 #ifdef ORACLES_RETROACHIEVEMENTS
     /* RetroAchievements', On only once an account is in; with the offline answers, kept in memory alone. */
     oracles_achievements_store(nav, achievements_offline(games), &prefs->achievements, &games->achievements_on);

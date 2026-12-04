@@ -443,6 +443,7 @@ typedef struct pause_loop {
     unsigned glyphs_before;   /* the glyphs rasterised when the pause began, those the margin's change prepared added */
     OraclesPauseResult result;
     OraclesUiDisplayDrag display_drag;   /* Display in 4:3, its rows scrolled by a press held, as on the home screen */
+    OraclesFocusClick focus_click;       /* the click that brings the focus back, ignored */
 #ifdef ORACLES_RETROACHIEVEMENTS
     OraclesAchievementsDrag drag;   /* a press held over the list of achievements, in the window's points */
     int drag_row;             /* a row's height there */
@@ -640,6 +641,7 @@ static void handle(pause_loop *p, const SDL_Event *e)
     OraclesHomeAction action;
     OraclesHomeCommand captured;
     OraclesInputDevice device;
+    if (oracles_home_focus_click(&p->focus_click, e, SDL_HasEvent(SDL_EVENT_WINDOW_FOCUS_GAINED))) return;
     if (oracles_home_input_device(e, &device) && oracles_home_input(&p->nav, device)) p->dirty = 1;
     if (oracles_home_capture(&p->nav, e, &captured)) {
         /* A trigger taken for the menu is held still: it counts once let go. */

@@ -17,7 +17,7 @@ build/the-oracles-project                                     # the launcher's h
 build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straight away, without the home screen
 ```
 
-`--rom` starts a game without the home screen; Escape then ends the session (on Android, Back too). There is no pause menu there: the controller's menu button, its trigger and Guide do nothing. Without options it plays in Faithful, in a window at scale 4, whatever Display chose; color correction and vsync are the settings'. Options:
+`--rom` starts a game without the home screen; Escape then ends the session (on Android, Back too). There is no pause menu there: the controller's menu button, its trigger and Guide do nothing, and the window losing the focus pauses nothing (`pause_unfocused=`). Without options it plays in Faithful, in a window at scale 4, whatever Display chose; color correction and vsync are the settings'. Options:
 
 | Option | Effect |
 | --- | --- |
@@ -119,6 +119,7 @@ scaling=sharp
 screen_margin=off
 touch_vibration=on
 update_check=on
+pause_unfocused=on
 launcher_window=1280x720
 key_right=Right
 key_left=Left
@@ -225,6 +226,7 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `pad_hotkey1` to `pad_hotkey4` | an SDL controller button name | `x`, `y`, `leftshoulder`, `rightshoulder` | Controls › Hotkeys, Slot 1 to Slot 4, Gamepad | at once, from the pause too |
 | `hotkey_ages_1` to `hotkey_ages_4`, `hotkey_seasons_1` to `hotkey_seasons_4`, `hotkey_combined_1` to `hotkey_combined_4` | `-` for an empty slot, else `<b or a>:<item>:<variant or -->` in hexadecimal, the ROM's own identifiers (`b:0a:--`) | `-` | the slots, filled in game | written by the launcher |
 | `update_check` | `on`, `off` | `on` | Settings › Update check | `off` at once; `on` at the next launch |
+| `pause_unfocused` | `on`, `off` | `on` | Settings › Pause when unfocused, on Windows, macOS and Linux | at the next Play |
 | `launcher_window` | `WIDTHxHEIGHT` | `1280x720` | none: the home screen's window as it was left | at the next launch |
 
 ### The keys in detail
@@ -268,6 +270,8 @@ It shows on the home screen only: not in the pause menu, not on the other pages.
 Offline, a refusal, GitHub's rate limit, an answer it cannot read, a draft or a pre-release: nothing is shown, a line on the standard error says why. `off` asks nothing, and hides a notice already shown. A game started with `--rom` never asks.
 
 `update_check=`'s request: on Linux the request goes through the system's libcurl (`libcurl.so.4`), loaded when the check runs: without it nothing is asked.
+
+`pause_unfocused=` is Pause when unfocused, `on` by default: on Windows, macOS and Linux, a game the home screen started opens its pause menu, as Escape does, when its window loses the focus while it plays (another window chosen, Alt-Tab, a click on another screen beside a fullscreen game), the sound cut as at any pause and the hints keeping the device used last; the log says so (`the game window lost the focus: pause menu`). A loss whose window has the focus back by the time the game polls its events next (a quick fullscreen switch) asks nothing, nor one while the pause menu is open, nor any on the home screen or its pages; in the pause, the click that brings the focus back (a press within half a second of the focus's return, or made before it, and its release) is not the menu's. With `--rom`, which has no pause menu, the game plays on as before; on Android the setting does nothing, the background already bringing the pause menu. It applies from the next Play.
 
 ## Options in detail
 
@@ -900,7 +904,7 @@ The menu's button never reaches the game, nor does Guide unless one of the game'
 
 **Settings.** The Settings button at the bottom left of the home screen, beside the version, opens Settings ([Settings and privacy](PLAYING.md#settings-and-privacy)); while it is highlighted its frame takes the accent, and the key hint Select says Open. It is on the home screen only; the pause and the pages show the version alone. The button takes the place the version had among the highlight's places: after the menu's last item, after the newer version's notice when there is one. In 4:3 the help bar starts right of the button and the version, its hints 12 px apart; a version that would come within 24 px of the bar's first hint (a development build's, with its commit) is left out there.
 
-Settings is laid out as Cheats: "The Oracles Project" for its title, no note, the row Update check, On or Off (`update_check=`, above), "On: the launcher asks GitHub once at launch whether a newer version is out. Off: no update check." (in the 4:3 layout "On: one request to GitHub at launch." and "Off: no update check." under the row), Portable mode where it can be, then an About block: "The Oracles Project" and the version, the source's address, "Accurate core: SameBoy, by Lior Halphon. Fast core: mGBA, by Vicki Pfau.", and Licenses, "The full list: launcher, cores, libraries and fonts.", the last place of the highlight, which OK, right or a click on its line opens in the browser: [`THIRD_PARTY.md`](THIRD_PARTY.md) on the public repository's GitHub page (without a browser, its address in a toast). Off hides the notice at once and is written at once; On asks at the next launch. Escape or B returns to the home screen, on the Settings button.
+Settings is laid out as Cheats: "The Oracles Project" for its title, no note, the row Update check, On or Off (`update_check=`, above), "On: the launcher asks GitHub once at launch whether a newer version is out. Off: no update check." (in the 4:3 layout "On: one request to GitHub at launch." and "Off: no update check." under the row), Portable mode where it can be, Pause when unfocused, Off or On (`pause_unfocused=`, above), on the desktops, "On: the game pauses in its menu when you switch to another window. Off: it keeps playing." (in the 4:3 layout "On: the game pauses when you switch windows." and "Off: it keeps playing behind other windows." under the row; when Portable mode's status after a switch, with its hint or on two lines, would push the About block onto the key hints, the About block takes the place of that help), then an About block: "The Oracles Project" and the version, the source's address, "Accurate core: SameBoy, by Lior Halphon. Fast core: mGBA, by Vicki Pfau.", and Licenses, "The full list: launcher, cores, libraries and fonts.", the last place of the highlight, which OK, right or a click on its line opens in the browser: [`THIRD_PARTY.md`](THIRD_PARTY.md) on the public repository's GitHub page (without a browser, its address in a toast). Off hides the notice at once and is written at once; On asks at the next launch. Escape or B returns to the home screen, on the Settings button.
 
 ## Log lines
 

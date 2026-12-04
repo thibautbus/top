@@ -1,6 +1,6 @@
 /* The home screen's navigation (ui_home_nav.h): entries, the list of fan
  * games, disabled items and their reasons, going back, the pointer; Display's rows from the pause; the newer version's
- * notice. */
+ * notice; Settings' rows. */
 #include "home_fixture.h"
 #include "ui_font.h"
 #include "ui_home_nav.h"
@@ -714,6 +714,45 @@ static void portable_row(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_ABOUT && nav.row == 0);
 }
 
+/* Settings' Pause when unfocused, where it is shown (the desktops): after Update check, or after Portable mode where it
+ * can be, before Licences; OK, left and right turn it, a click on Off or On sets it, each change kept at once (STORE);
+ * hidden (Android), Settings has no such place and the setting does not turn. */
+static void unfocused_row(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    CHECK(nav.pause_unfocused == 1 && !nav.unfocused_shown);   /* shown by the host, on the desktops */
+    nav.focus = 7;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_ABOUT && oracles_about_rows(&nav) == 2);
+    CHECK(oracles_about_click(&nav, 1, 0) == ORACLES_HOME_STAY && nav.pause_unfocused == 1 && nav.row == 1);   /* Licences' place */
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == 0);
+    nav.unfocused_shown = 1;
+    CHECK(oracles_about_rows(&nav) == 3 && oracles_about_row_kind(&nav, 1) == ORACLES_ABOUT_ROW_UNFOCUSED && oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_LICENCES);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == 1);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.pause_unfocused == 0 && nav.update_check);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.pause_unfocused == 1);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.pause_unfocused == 0);
+    CHECK(oracles_about_click(&nav, 1, 1) == ORACLES_HOME_STORE && nav.pause_unfocused == 1);
+    CHECK(oracles_about_click(&nav, 1, 1) == ORACLES_HOME_STAY && oracles_about_click(&nav, 1, -1) == ORACLES_HOME_STAY && nav.pause_unfocused == 1);
+    CHECK(oracles_about_click(&nav, 1, 0) == ORACLES_HOME_STORE && nav.pause_unfocused == 0 && nav.row == 1);
+    /* Update check's keys and clicks stay its own. */
+    CHECK(oracles_about_click(&nav, 0, 1) == ORACLES_HOME_STORE && !nav.update_check && nav.pause_unfocused == 0);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.update_check && nav.row == 0 && nav.pause_unfocused == 0);
+    /* With Portable mode: Update check, Portable mode, Pause when unfocused, Licences, wrapping. */
+    nav.portable_shown = 1;
+    CHECK(oracles_about_rows(&nav) == 4 && oracles_about_row_kind(&nav, ORACLES_ABOUT_ROW_PORTABLE) == ORACLES_ABOUT_ROW_PORTABLE);
+    CHECK(oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_UNFOCUSED && oracles_about_row_kind(&nav, 3) == ORACLES_ABOUT_ROW_LICENCES);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == 3);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == 2);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.pause_unfocused == 1 && !nav.portable_wanted && !nav.portable);
+    CHECK(oracles_about_click(&nav, 2, 0) == ORACLES_HOME_STORE && nav.pause_unfocused == 0);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == 3 && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_OPEN_LICENCES);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == 0);
+    /* Back to the home screen, on the Settings button. */
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_HOME && oracles_home_version_focused(&nav));
+}
+
 int main(void)
 {
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
@@ -728,6 +767,7 @@ int main(void)
     windows_refused();
     update_notice();
     portable_row();
+    unfocused_row();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("launcher navigation: entries, fan games, disabled items and going back behave as expected\n");
     return 0;

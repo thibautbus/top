@@ -196,6 +196,8 @@ typedef struct oracles_settings {
     int menu_tip, hotkeys_tip;
     int update_check;             /* update_check=on|off: when the home screen opens, one request to GitHub for the latest release
                                    * (update_check.h); on by default, off asks nothing */
+    int pause_unfocused;          /* pause_unfocused=on|off: a game the home screen started opens its pause menu when its window
+                                   * loses the focus, on the desktops; on by default */
     int quality_hint;             /* quality_hint=low|medium|high|max|custom: the quality a game that ran slowly was last suggested to leave,
                                    * -1 none: the suggestion is made once a quality, until the view, the core or the workers change */
     int first_run;                /* no settings.txt was read: the first opening, which takes the device's profile */

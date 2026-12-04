@@ -44,6 +44,9 @@ typedef struct oracles_sdl_options {
     /* Escape asks for the pause menu (ORACLES_HOST_EVENT_PAUSE) instead of ending the session: a game the home
      * screen started.  With --rom Escape still ends it. */
     int pause_menu;
+    /* With the pause menu, the game window losing the focus asks for it too (settings.txt's pause_unfocused=, the
+     * desktops'). */
+    int pause_unfocused;
     int touch_controls;   /* the game's buttons on a touch screen: always on Android, where the tests ask elsewhere */
     int fill;             /* Scaling's Fill: in fullscreen the image fills the screen in its proportions; a window keeps whole scales */
     int screen_margin;    /* screen_margin=, an OraclesScreenMargin: the band of the screen the image and the touch controls keep to */
@@ -126,6 +129,10 @@ int oracles_sdl_trigger_pressed(int value, int *held);
  * value, or another controller's as far down, as oracles_sdl_trigger_pressed reads it.  1 when this event presses it;
  * a controller letting go while another still holds it lets nothing go. */
 int oracles_sdl_trigger_moved(const union SDL_Event *event, int axis, int *held);
+/* Whether the game window's focus loss opens the pause menu: Pause when unfocused on (`on`), a game with a pause menu
+ * (not --rom), not held by it already, and the window still without the focus as the loss is polled (a loss and its
+ * gain within a frame, such as a fullscreen switch, ask nothing). */
+int oracles_sdl_focus_pauses(int on, int pause_menu, int held, int focused);
 /* Whether trigger `axis` (SDL_GAMEPAD_AXIS_INVALID: none) of an open controller is past a quarter of its travel now:
  * where *held starts after a pause or a game, whose moves the next screen did not see. */
 int oracles_sdl_trigger_held(int axis);

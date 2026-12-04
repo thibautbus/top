@@ -324,6 +324,20 @@ static void spaces_and_case(const char *path)
     write_text(path, "Update_Check=On\n");
     oracles_settings_load(&s);
     CHECK(s.update_check == 1);
+    /* pause_unfocused=: on by default, off read and written back, a value it does not know the default. */
+    oracles_settings_defaults(&s);
+    CHECK(s.pause_unfocused == 1);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "Pause_Unfocused = OFF\n");
+    oracles_settings_load(&s);
+    CHECK(s.pause_unfocused == 0 && s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "pause_unfocused=off\n"));
+    write_text(path, "pause_unfocused=0\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.pause_unfocused == 1);
     /* touch_vibration=: on by default, off read and written back. */
     oracles_settings_defaults(&s);
     CHECK(s.touch_vibration == 1);
@@ -1071,6 +1085,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(written.menu_pad, "leftstick"));   /* the left stick's click opens the pause menu */
     CHECK(written.menu_tip == 0 && written.hotkeys_tip == 0);   /* the reminder that names it and the pause menu's line on the hotkeys, due */
     CHECK(written.update_check);   /* the home screen asks GitHub for the latest release */
+    CHECK(written.pause_unfocused);   /* a game's window losing the focus opens its pause menu */
 
     /* Paths as players have them: spaces, an equals sign, backslashes, and as long as the field holds. */
     snprintf(written.path, sizeof written.path, "%s", path);
@@ -1110,6 +1125,7 @@ int main(int argc, char **argv)
     written.transitions = 0;
     written.swim_hold = 1;
     written.update_check = 0;
+    written.pause_unfocused = 0;
     written.compact_text = 1;
     written.text_box_wide = 1;
     written.text_size = 2;
@@ -1164,7 +1180,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(read_back.menu_pad, "righttrigger") && read_back.menu_tip == 3 && read_back.hotkeys_tip == ORACLES_TIP_OFF);
     CHECK(!strcmp(read_back.hotkey_bind_b, "Right Shift") && !strcmp(read_back.hotkey_bind_a, "Left Ctrl"));
     CHECK(read_back.transitions == 0 && read_back.swim_hold == 1 && read_back.update_check == 0 && read_back.compact_text == 1 && read_back.text_box_wide == 1 && read_back.text_size == 2);
-    CHECK(read_back.text_instant == 1);
+    CHECK(read_back.text_instant == 1 && read_back.pause_unfocused == 0);
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == (ORACLES_CHEAT_NO_DAMAGE | ORACLES_CHEAT_RUPEES));
     CHECK(read_back.fan_cheats[ORACLES_HOME_FAN_TEMPLE] == ORACLES_CHEAT_AMMO && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE);
@@ -1215,6 +1231,7 @@ int main(int argc, char **argv)
         if (!strcmp(line, "cheats_ages=\n")) seen |= 1048576;
         if (!strcmp(line, "cheats_seasons=no-damage,rupees\n")) seen |= 2097152;
         if (!strcmp(line, "update_check=off\n")) seen |= 4194304;
+        if (!strcmp(line, "pause_unfocused=off\n")) seen |= 268435456;
         if (!strcmp(line, "cheats_temple=ammo\n")) seen |= 67108864;
         if (!strcmp(line, "cheats_kinomi=\n")) seen |= 134217728;
         if (!strcmp(line, "text=compact\n")) seen |= 8388608;
@@ -1222,7 +1239,7 @@ int main(int argc, char **argv)
     }
     if (f) fclose(f);
     CHECK(seen == (127 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | 262144 | 524288 | 1048576 | 2097152 | 4194304 | 8388608
-                   | 16777216 | 33554432 | 67108864 | 134217728));   /* and not 128: no per-game profile or transitions, nor 1.3's menu_toast= */
+                   | 16777216 | 33554432 | 67108864 | 134217728 | 268435456));   /* and not 128: no per-game profile or transitions, nor 1.3's menu_toast= */
 
     /* A file of an earlier version, without the keys: the defaults; the keys it has hold, colour correction off. */
     write_text(path, "colour_correction=0\nvsync=off\n");
@@ -1236,6 +1253,7 @@ int main(int argc, char **argv)
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == 0 && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.launcher_width == 1280 && read_back.launcher_height == 720);
     CHECK(!strcmp(read_back.menu_pad, "leftstick") && read_back.menu_tip == 0 && read_back.hotkeys_tip == 0 && read_back.update_check == 1);
+    CHECK(read_back.pause_unfocused == 1);   /* a file of before the setting: the pause on a focus loss */
     /* 1.3's toast, shown once with a controller: dropped, and not kept as a key unknown; the reminder due again. */
     write_text(path, "menu_pad=leftstick\nmenu_toast=shown\n");
     oracles_settings_defaults(&read_back);

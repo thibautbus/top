@@ -583,9 +583,16 @@ Never attach a ROM, or a file made from one.
 
 ## Settings and privacy
 
-The **Settings** button at the bottom left of the home screen opens **Settings**: down from **Exit**, after the newer version's notice when there is one, or up from **Start game**, then Enter or A; a click or a touch on it works too, in the 16:9 layout down to the screen's corner. The version beside it is plain text. Settings has the row **Update check**, on Windows and on Linux with the `.tar.gz` the row **Portable mode** ([Portable mode](#portable-mode)), then **About**: the version, where the source and this guide are, the two emulator cores and their authors, and **Licenses**, which opens the list of every license the launcher ships with ([`THIRD_PARTY.md`](THIRD_PARTY.md)) in your browser. **Update check**:
+The **Settings** button at the bottom left of the home screen opens **Settings**: down from **Exit**, after the newer version's notice when there is one, or up from **Start game**, then Enter or A; a click or a touch on it works too, in the 16:9 layout down to the screen's corner. The version beside it is plain text. Settings has the row **Update check**, on Windows and on Linux with the `.tar.gz` the row **Portable mode** ([Portable mode](#portable-mode)), on Windows, macOS and Linux the row **Pause when unfocused**, then **About**: the version, where the source and this guide are, the two emulator cores and their authors, and **Licenses**, which opens the list of every license the launcher ships with ([`THIRD_PARTY.md`](THIRD_PARTY.md)) in your browser. **Update check**:
 
 - **On**, the default: the launcher asks GitHub once at launch whether a newer version is out.
 - **Off**: no request to GitHub. Off hides the notice at once; On asks again at the next launch.
+
+**Pause when unfocused**, from the next game:
+
+- **On**, the default: when the game's window loses the focus, as when you switch to another window with Alt-Tab or click another window or another screen, the game opens its pause menu and its sound stops; resume from the menu when you come back.
+- **Off**: the game keeps playing behind other windows.
+
+Android has no such row: a game sent to the background is always in its pause menu on return. A game started from the command line is never paused.
 
 Escape or B goes back to the home screen. Apart from [RetroAchievements](#retroachievements), which send nothing until you log in, the update check is the only request the launcher makes: one anonymous request to GitHub (`api.github.com`), with nothing sent but the request. On Linux it goes through the system's libcurl; without it, nothing is asked. A game started from the command line never asks GitHub.

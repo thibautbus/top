@@ -207,6 +207,19 @@ static void update_axis(sdl_backend *backend, unsigned negative, unsigned positi
     backend->axis_buttons = (backend->axis_buttons & ~(negative | positive)) | wanted;
 }
 
+int oracles_sdl_focus_pauses(int on, int pause_menu, int held, int focused) { return on && pause_menu && !held && !focused; }
+
+/* The pause a focus loss brings was asked by no device: its hints keep the one used last. */
+static void focus_lost(sdl_backend *backend, const SDL_Event *e)
+{
+    if (!backend->window || e->window.windowID != SDL_GetWindowID(backend->window)) return;
+    const int focused = (SDL_GetWindowFlags(backend->window) & SDL_WINDOW_INPUT_FOCUS) != 0;
+    if (!oracles_sdl_focus_pauses(backend->pause_unfocused, backend->pause_menu, backend->hold_started_ns != 0, focused)) return;
+    fprintf(stderr, "oracles: the game window lost the focus: pause menu\n");
+    backend->menu_source = ORACLES_SDL_MENU_FROM_NONE;
+    sb_push_event(backend, ORACLES_HOST_EVENT_PAUSE);
+}
+
 static void toggle_fullscreen(sdl_backend *backend)
 {
     if (oracles_sdl_fullscreen_only()) return;
@@ -282,6 +295,7 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
     if (e->type == SDL_EVENT_WINDOW_FOCUS_GAINED || e->type == SDL_EVENT_WINDOW_FOCUS_LOST || e->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
         fprintf(stderr, "oracles: game window: %s\n", e->type == SDL_EVENT_WINDOW_FOCUS_GAINED ? "focus gained"
                 : e->type == SDL_EVENT_WINDOW_FOCUS_LOST ? "focus lost" : "moved to another display");
+    if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) focus_lost(backend, e);
     switch (e->type) {
         case SDL_EVENT_QUIT: backend->window_closed = 1; sb_push_quit(backend); break;
         case SDL_EVENT_KEY_DOWN:

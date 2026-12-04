@@ -3,6 +3,30 @@
 #include "backends.h"
 #include "ui_controls_nav.h"
 
+int oracles_home_focus_click(OraclesFocusClick *click, const SDL_Event *event, int gain_pending)
+{
+    switch (event->type) {
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            click->gained_ns = event->common.timestamp;
+            click->due = !click->taken;
+            click->taken = 0;
+            return 0;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+            /* X11 hands the window the click that focused it; Windows and macOS keep it, so a late press is the player's. */
+            const int focusing = gain_pending || (click->due && event->common.timestamp <= click->gained_ns + ORACLES_FOCUS_CLICK_NS);
+            click->due = 0;
+            click->taken = gain_pending;
+            if (focusing) click->button = event->button.button;
+            return focusing;
+        }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (!click->button || event->button.button != click->button) return 0;
+            click->button = 0;
+            return 1;
+        default: return 0;
+    }
+}
+
 int oracles_home_key_action(SDL_Keycode key, OraclesHomeAction *action)
 {
     switch (key) {

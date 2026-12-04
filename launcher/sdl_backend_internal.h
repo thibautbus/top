@@ -77,6 +77,7 @@ typedef struct sdl_backend {
     int fill;                        /* Scaling's Fill chosen */
     int filled;                      /* and presented: the window fullscreen at the last frame */
     int pause_menu;         /* Escape pauses rather than quits */
+    int pause_unfocused;    /* and the window losing the focus pauses too (oracles_sdl_focus_pauses) */
     int borrowed;           /* the window and the renderer are the launcher's: known from the start, never destroyed here */
     int subsystems;         /* the audio and controller subsystems a borrowed window started, to quit at the end */
     int window_closed;

@@ -67,6 +67,7 @@ void oracles_home_init(OraclesHomeNav *nav)
     nav->display.filter_shown = -1;
     nav->language_shown = -1;
     nav->update_check = 1;
+    nav->pause_unfocused = 1;
     nav->display.screen_w = 1920;
     nav->display.screen_h = 1080;
     nav->display.room_w = 1920;

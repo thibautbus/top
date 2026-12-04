@@ -3,7 +3,8 @@
  * the game, and are Back on the home screen and in the pause, where they give up a capture; the device an event comes
  * from, which the key hints follow, kept from the home screen to the pause and back; the toast over the first game
  * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause;
- * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen. */
+ * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen; the
+ * click that brings the focus back to the pause, ignored. */
 #include "backends.h"
 #include "cursor_idle.h"
 #include "filter_preview.h"
@@ -992,6 +993,67 @@ static void display_scroll_hits(void)
     CHECK(!drag.dragged && !oracles_ui_display_drag_moved(&drag, 320.0f, 1080.0f) && oracles_ui_display_drag_moved(&drag, 327.0f, 1080.0f));
 }
 
+static SDL_Event window_event(Uint32 type, Uint64 ns)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = type;
+    e.common.timestamp = ns;
+    return e;
+}
+
+static SDL_Event button_event(Uint32 type, Uint8 button, Uint64 ns)
+{
+    SDL_Event e = window_event(type, ns);
+    e.button.button = button;
+    e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    return e;
+}
+
+/* In the pause, the click that brings the focus back is not the menu's: its press, the first within half a second
+ * after the gain or one made while the gain is still queued, and that press's release; a press later, another
+ * button's release, and the clicks after it are the menu's. */
+static void focus_click(void)
+{
+    const Uint64 s = 1000000000u, ms = 1000000u;
+    OraclesFocusClick c;
+    memset(&c, 0, sizeof c);
+    SDL_Event e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));   /* no gain: the menu's */
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, s + 50 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 2 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 2 * s + 20 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT, 2 * s + 30 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 2 * s + 900 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 3 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 3 * s + 50 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    /* The focus back by the keyboard (Alt-Tab) and the click well after it: the menu's. */
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 4 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 4 * s + 600 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 4 * s + 650 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    /* A press made while the window had no focus, its gain still queued behind it. */
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 5 * s);
+    CHECK(oracles_home_focus_click(&c, &e, 1));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 5 * s + 80 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 5 * s + 10 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 5 * s + 100 * ms);   /* one press per gain */
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 5 * s + 150 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+}
+
 int main(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
@@ -1022,6 +1084,7 @@ int main(void)
     filters_refused();
     SDL_Quit();
     display_scroll_hits();
+    focus_click();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("oracles-launcher-menu: ok\n");
     return 0;

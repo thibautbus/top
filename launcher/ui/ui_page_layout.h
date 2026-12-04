@@ -515,6 +515,7 @@ typedef struct OraclesUiListPage {
     const char *hint, *status, *below;
     unsigned extras_row;
     int centred;
+    int help_left_out;   /* 4:3: no help under the rows, the lines after them moving up to the rows */
 } OraclesUiListPage;
 void oracles_ui_layout_list(OraclesUiLayout layout, const OraclesUiListPage *page, OraclesUiCheatsLayout *out);
 

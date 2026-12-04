@@ -282,6 +282,65 @@ static void vibration(SDL_Window *window, SDL_Renderer *renderer)
     oracles_sdl_backend_release(&backend);
 }
 
+/* The events the backend gives the host until none is left: the pauses asked, and the other events. */
+static void pauses_drained(oracles_host_backend *backend, int *pauses, int *others)
+{
+    *pauses = *others = 0;
+    oracles_host_event event;
+    int has_event = 1;
+    while (has_event && backend->poll_event(backend->opaque, &event, &has_event)) {
+        if (!has_event) break;
+        if (event.type == ORACLES_HOST_EVENT_PAUSE) (*pauses)++;
+        else (*others)++;
+    }
+}
+
+/* Pause when unfocused: the game window losing the focus (hidden, which SDL's dummy video takes it from) opens the pause
+ * menu, asked by no device, once; its gain asks nothing; a loss whose gain is polled with it (the window focused again
+ * by then) asks nothing, nor one while the pause holds the game.  Off, or without a pause menu (--rom), nothing, not
+ * even the end Escape is there. */
+static void focus_pause(SDL_Window *window, SDL_Renderer *renderer)
+{
+    CHECK(oracles_sdl_focus_pauses(1, 1, 0, 0));
+    CHECK(!oracles_sdl_focus_pauses(0, 1, 0, 0) && !oracles_sdl_focus_pauses(1, 0, 0, 0));
+    CHECK(!oracles_sdl_focus_pauses(1, 1, 1, 0) && !oracles_sdl_focus_pauses(1, 1, 0, 1));
+    for (int setup = 0; setup < 3; setup++) {
+        oracles_sdl_options options = { 0 };
+        options.scale = 4;
+        options.window = window;
+        options.renderer = renderer;
+        options.pause_menu = setup != 2;
+        options.pause_unfocused = setup != 1;
+        oracles_host_backend backend;
+        if (!oracles_sdl_backend_init(&backend, &options)) { CHECK(0); return; }
+        if (!backend.start(backend.opaque, 160, 144, 48000, 0)) { CHECK(0); oracles_sdl_backend_release(&backend); return; }
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        CHECK(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS);
+        int pauses, others;
+        SDL_HideWindow(window);
+        CHECK(!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == (setup == 0) && others == 0);
+        if (setup == 0) CHECK(oracles_sdl_backend_menu_source(&backend) == ORACLES_SDL_MENU_FROM_NONE);
+        SDL_ShowWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        SDL_HideWindow(window);
+        SDL_ShowWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        oracles_sdl_backend_hold(&backend, 1);
+        SDL_HideWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        SDL_ShowWindow(window);
+        oracles_sdl_backend_hold(&backend, 0);
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        backend.stop(backend.opaque);
+        oracles_sdl_backend_release(&backend);
+    }
+}
+
 /* Scaling: Sharp, and Fill in a window, present the whole scales sampled to the nearest pixel; Fill in fullscreen the
  * largest size in the image's proportions, sampled for pixel art.  A session on Fill follows the window into
  * fullscreen and out, and a change from the pause takes the next frame, after the pause set back the presentation it
@@ -2300,6 +2359,7 @@ int main(int argc, char **argv)
     scaling(window, renderer);
     margins(window, renderer);
     enlarged_box(window, renderer);
+    focus_pause(window, renderer);
     face_buttons(window, renderer, 0, 0, NULL, &south, &east);
     CHECK(south == ORACLES_KEY_A && east == ORACLES_KEY_B);
     /* In play, with two gamepads plugged in, the buttons of the second are the game's too, as the first's: SDL gives a

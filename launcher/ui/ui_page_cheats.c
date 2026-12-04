@@ -90,6 +90,11 @@ const char oracles_about_portable_explanation[] = "Settings and mods stay beside
 const char oracles_about_portable_help[] = "On: settings and mods beside the launcher, for a USB stick.";
 const char oracles_about_portable_help_note[] = "Off: in your user folder. ROMs and saves never move.";
 const char oracles_about_portable_hint[] = "Your games and their saves stay where they are: move them into the game folder to take them along.";
+const char oracles_about_unfocused_label[] = "Pause when unfocused";
+const char *const oracles_about_unfocused_choices[2] = { "Off", "On" };
+const char oracles_about_unfocused_explanation[] = "On: the game pauses in its menu when you switch to another window. Off: it keeps playing.";
+const char oracles_about_unfocused_help[] = "On: the game pauses when you switch windows.";
+const char oracles_about_unfocused_help_note[] = "Off: it keeps playing behind other windows.";
 const char oracles_about_block_label[] = "About";
 const char oracles_about_product[] = "The Oracles Project";
 const char oracles_about_source[] = "Source and player\xe2\x80\x99s guide: github.com/";
@@ -99,7 +104,7 @@ const char oracles_about_licences_line[] = "The full list: launcher, cores, libr
 const char oracles_about_licences_help[] = "Every license: launcher, cores, libraries, fonts.";
 const char oracles_about_licences_help_note[] = "Opens the full list in your browser.";
 
-unsigned oracles_about_rows(const OraclesHomeNav *nav) { return 2u + (nav->portable_shown != 0); }
+unsigned oracles_about_rows(const OraclesHomeNav *nav) { return 2u + (nav->portable_shown != 0) + (nav->unfocused_shown != 0); }
 
 const char *oracles_about_portable_hint_shown(const OraclesHomeNav *nav)
 {
@@ -138,6 +143,13 @@ static OraclesHomeCommand set_update_check(OraclesHomeNav *nav, int on)
     return ORACLES_HOME_STORE;
 }
 
+static OraclesHomeCommand set_unfocused(OraclesHomeNav *nav, int on)
+{
+    if (!nav->unfocused_shown || nav->pause_unfocused == on) return ORACLES_HOME_STAY;
+    nav->pause_unfocused = on;
+    return ORACLES_HOME_STORE;
+}
+
 /* The switch turns while its data is copied, which the host does (ORACLES_HOME_PORTABLE), and says how it went. */
 static OraclesHomeCommand set_portable(OraclesHomeNav *nav, int on)
 {
@@ -163,6 +175,7 @@ OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction acti
         case ORACLES_HOME_OK:
             if (kind == ORACLES_ABOUT_ROW_PORTABLE) return set_portable(nav, !nav->portable);
             if (kind == ORACLES_ABOUT_ROW_UPDATE) return set_update_check(nav, !nav->update_check);
+            if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) return set_unfocused(nav, !nav->pause_unfocused);
             return action == ORACLES_HOME_LEFT ? ORACLES_HOME_STAY : ORACLES_HOME_OPEN_LICENCES;   /* Licences: right and OK */
         case ORACLES_HOME_BACK: {
             /* Back to the home screen, on the Settings button; the switch's status goes with the page. */
@@ -183,6 +196,7 @@ OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int op
     const unsigned kind = oracles_about_row_kind(nav, row);
     if (kind == ORACLES_ABOUT_ROW_LICENCES) return option == 2 ? ORACLES_HOME_OPEN_LICENCES : ORACLES_HOME_STAY;
     if (option < 0 || option > 1) return ORACLES_HOME_STAY;
+    if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) return set_unfocused(nav, option == 1);
     return kind == ORACLES_ABOUT_ROW_PORTABLE ? set_portable(nav, option == 1) : set_update_check(nav, option == 0);
 }
 
@@ -466,7 +480,14 @@ static void list_4_3(const OraclesUiListPage *page, OraclesUiCheatsLayout *out)
         out->below = line_at(&oracles_ui_row_text_4_3, page->below, left, y + BORDER + BELOW_PAD_4_3, 0.0f);
         y = out->below.y + out->below.h + ROW_GAP_4_3;
     }
-    /* Under the rows, the highlighted row's explanation on one line, and its note on the next, kept when empty. */
+    /* Under the rows, the highlighted row's explanation on one line, and its note on the next, kept when empty; when the
+     * page leaves them out, nothing, what follows them starting a gap under the rows. */
+    if (page->help_left_out) {
+        out->help = line_at(&oracles_ui_help_4_3, NULL, left, y - ROW_GAP_4_3, 0.0f);
+        out->help_note = out->help;
+        out->help.h = out->help_note.h = 0.0f;
+        return;
+    }
     out->help = line_at(&oracles_ui_help_4_3, page->help, left, y + HELP_MARGIN_4_3, HELP_LINE_4_3);
     out->help_note = line_at(&oracles_ui_row_note_4_3, page->help_note, left, out->help.y + out->help.h + HELP_NOTE_GAP_4_3, HELP_NOTE_LINE_4_3);
 }
@@ -506,10 +527,20 @@ void oracles_ui_layout_cheats(OraclesUiLayout layout, const OraclesHomeNav *nav,
     oracles_ui_layout_list(layout, &page, out);
 }
 
+/* The top of the key hints in 4:3, the same whatever the hints. */
+static float hints_top_4_3(void)
+{
+    const OraclesHomeHint hint = { "Esc", "Back", 1, 3 };
+    OraclesUiHintLayout h;
+    oracles_ui_layout_hints(ORACLES_UI_LAYOUT_4_3, &hint, 1u, &h);
+    return h.box.y;
+}
+
 unsigned oracles_about_row_kind(const OraclesHomeNav *nav, unsigned row)
 {
     if (row == 0u) return ORACLES_ABOUT_ROW_UPDATE;
-    return row == ORACLES_ABOUT_ROW_PORTABLE && nav->portable_shown ? ORACLES_ABOUT_ROW_PORTABLE : ORACLES_ABOUT_ROW_LICENCES;
+    if (row == ORACLES_ABOUT_ROW_PORTABLE && nav->portable_shown) return ORACLES_ABOUT_ROW_PORTABLE;
+    return nav->unfocused_shown && row == 1u + (nav->portable_shown != 0) ? ORACLES_ABOUT_ROW_UNFOCUSED : ORACLES_ABOUT_ROW_LICENCES;
 }
 
 /* Settings' About block: 16:9's 20 under the rows (the panel's gap and 6), its rule, 16 under it the label padded 14 at
@@ -588,8 +619,10 @@ void oracles_ui_layout_about(OraclesUiLayout layout, const OraclesHomeNav *nav, 
     page.title = four_three ? oracles_about_product : "Project";
     page.note = "";
     page.rows = rows;
-    page.help = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help : oracles_about_help;
+    page.help = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help : highlighted == ORACLES_ABOUT_ROW_UNFOCUSED ? oracles_about_unfocused_help
+                : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help : oracles_about_help;
     page.help_note = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help_note
+                     : highlighted == ORACLES_ABOUT_ROW_UNFOCUSED ? oracles_about_unfocused_help_note
                      : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help_note : oracles_about_help_note;
     page.hint = oracles_about_portable_hint_shown(nav);
     page.status = oracles_about_portable_status(nav, &tone);
@@ -601,6 +634,10 @@ void oracles_ui_layout_about(OraclesUiLayout layout, const OraclesHomeNav *nav, 
             page.labels[r] = oracles_about_label;
             page.choices[r] = oracles_about_choices;
             snprintf(page.explanations[r], sizeof page.explanations[r], "%s", oracles_about_explanation);
+        } else if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) {
+            page.labels[r] = oracles_about_unfocused_label;
+            page.choices[r] = oracles_about_unfocused_choices;
+            snprintf(page.explanations[r], sizeof page.explanations[r], "%s", oracles_about_unfocused_explanation);
         } else {
             page.labels[r] = oracles_about_portable_label;
             page.choices[r] = oracles_about_portable_choices;
@@ -611,6 +648,14 @@ void oracles_ui_layout_about(OraclesUiLayout layout, const OraclesHomeNav *nav, 
     out->about.shown = 1;
     snprintf(out->about.title_text, sizeof out->about.title_text, "%s %s", oracles_about_product, version ? version : "");
     snprintf(out->about.source_text, sizeof out->about.source_text, "%s%s", oracles_about_source, repository ? repository : "");
-    if (four_three) about_block_4_3(out);
-    else about_block_16_9(out);
+    if (!four_three) { about_block_16_9(out); return; }
+    about_block_4_3(out);
+    /* 4:3 with Pause when unfocused under Portable mode's hint or status: an About block that would reach the key hints
+     * takes the place of the help under the rows. */
+    if (out->about.row.y + out->about.row.h <= hints_top_4_3()) return;
+    const struct OraclesUiAboutBlock about = out->about;
+    page.help_left_out = 1;
+    oracles_ui_layout_list(layout, &page, out);
+    out->about = about;
+    about_block_4_3(out);
 }

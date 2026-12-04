@@ -968,8 +968,8 @@ void oracles_ui_about_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracl
     oracles_ui_layout_about(nav->layout, nav, ORACLES_VERSION, ORACLES_REPOSITORY, &l);
     head(draw, st, &l.head, "Settings", nav->layout == ORACLES_UI_LAYOUT_4_3 ? NULL : "The Oracles", NULL, accent);
     panel(draw, &l.panel);
-    /* Update check, Portable mode where it can be, its choices faded while it copies; the highlighted row's help under
-     * them in 4:3; the About block. */
+    /* Update check, Portable mode where it can be, its choices faded while it copies, Pause when unfocused where it is
+     * shown; the highlighted row's help under them in 4:3; the About block. */
     const unsigned places = oracles_about_rows(nav), row = nav->row < places ? nav->row : 0u;
     OraclesTone tone;
     const char *status = oracles_about_portable_status(nav, &tone);
@@ -977,12 +977,15 @@ void oracles_ui_about_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracl
     for (unsigned r = 0; r + 1u < places; r++) {
         highlight(draw, lk, &l.rows[r], r == row);
         wrapped(draw, st->row_text, &l.explanations[r], oracles_ui_rgb(NOTE));
-        const int portable = oracles_about_row_kind(nav, r) == ORACLES_ABOUT_ROW_PORTABLE;
-        const int chosen = portable ? nav->portable != 0 : nav->update_check == 0;   /* the index of the choice on */
-        text(draw, st->row_label, &l.labels[r], portable ? oracles_about_portable_label : oracles_about_label, oracles_ui_rgb(LABEL));
+        const unsigned kind = oracles_about_row_kind(nav, r);
+        const int portable = kind == ORACLES_ABOUT_ROW_PORTABLE, unfocused = kind == ORACLES_ABOUT_ROW_UNFOCUSED;
+        /* the index of the choice on */
+        const int chosen = portable ? nav->portable != 0 : unfocused ? nav->pause_unfocused != 0 : nav->update_check == 0;
+        text(draw, st->row_label, &l.labels[r], portable ? oracles_about_portable_label : unfocused ? oracles_about_unfocused_label : oracles_about_label,
+             oracles_ui_rgb(LABEL));
+        const char *const *choices = portable ? oracles_about_portable_choices : unfocused ? oracles_about_unfocused_choices : oracles_about_choices;
         for (int c = 0; c < 2; c++)
-            option(draw, st, lk, &l.choices[r][c], 0, (portable ? oracles_about_portable_choices : oracles_about_choices)[c], NULL, c == chosen, r == row,
-                   accent, CHOICE_OFF, portable && copying ? ROW_NOT_APPLIED : 1.0f);
+            option(draw, st, lk, &l.choices[r][c], 0, choices[c], NULL, c == chosen, r == row, accent, CHOICE_OFF, portable && copying ? ROW_NOT_APPLIED : 1.0f);
     }
     const int four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
     wrapped(draw, four_three ? &oracles_ui_row_text_4_3 : st->row_text, &l.hint, oracles_ui_rgb(NOTE));

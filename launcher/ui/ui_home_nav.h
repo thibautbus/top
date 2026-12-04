@@ -520,6 +520,9 @@ typedef struct OraclesHomeNav {
      * while the update check is on (`update_check`, settings.txt's update_check=, Settings' row). */
     char update[ORACLES_HOME_NAME_LENGTH];
     int update_check;
+    /* Settings' Pause when unfocused (settings.txt's pause_unfocused=): `pause_unfocused`, 1 On, 0 Off; `unfocused_shown`,
+     * the row shown, on the desktops (Android pauses a game sent to the background on its own). */
+    int pause_unfocused, unfocused_shown;
     /* Settings' Portable mode (launcher/portable.h), where the launcher's folder can keep its data (Windows, Linux's
      * archive; not with ORACLES_SETTINGS_DIR): `portable_shown`; `portable`, its switch (portable.txt beside the
      * executable), which the next launch follows; while it turns, `portable_wanted` and the status
