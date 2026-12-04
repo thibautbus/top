@@ -420,6 +420,16 @@ static void menu_pad_resolved(void)
     CHECK(menu_pad_is("dpup", "back", "x", "", "Guide opens the menu") && menu_pad_is("guide", "back", "x", "", "Guide opens the menu")
           && menu_pad_is("a", "back", "x", "", "Guide opens the menu"));
     CHECK(menu_pad_is("", "back", "x", "", "Guide opens the menu"));
+    /* The turbo's trigger stays the turbo's: the menu named on it is Guide alone. */
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    snprintf(s.menu_pad, sizeof s.menu_pad, "righttrigger");
+    snprintf(s.turbo_pad, sizeof s.turbo_pad, "righttrigger");
+    oracles_home_resolve_menu_pad(&s);
+    CHECK(s.menu_pad[0] == 0 && !strcmp(s.turbo_pad, "righttrigger"));
+    snprintf(s.menu_pad, sizeof s.menu_pad, "lefttrigger");
+    oracles_home_resolve_menu_pad(&s);
+    CHECK(!strcmp(s.menu_pad, "lefttrigger"));
 }
 
 /* Display's choices written back: from the pause, the running game's core and workers are not; a margin
@@ -1260,6 +1270,15 @@ static void turbo_defaults(const char *path)
     oracles_settings_defaults(&s);
     oracles_settings_load(&s);
     CHECK(s.turbo_speed == 2u);
+    /* A trigger, read and written back as it is. */
+    write_text(path, "pad_turbo=lefttrigger\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_pad, "lefttrigger"));
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "pad_turbo=lefttrigger\n"));
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_pad, "lefttrigger"));
 }
 
 /* Settings' Saves folder: saves_folder= empty by default, a folder read and written back as it is, and in the portable

@@ -103,13 +103,18 @@ static int translate_hotkey_button(const sdl_backend *backend, SDL_GamepadButton
     return 0;
 }
 
-/* The turbo's key and button, after the game's and the hotkeys': one of theirs stays theirs; an unknown name, none. */
+/* The turbo's key and button or trigger, after the game's and the hotkeys': one of theirs stays theirs (the game reads
+ * no trigger); an unknown name, none. */
 void sb_resolve_turbo(sdl_backend *backend, const oracles_sdl_options *options)
 {
     const char *key = options ? options->turbo_key_name : NULL, *pad = options ? options->turbo_pad_name : NULL;
     unsigned taken;
+    int button = SDL_GAMEPAD_BUTTON_INVALID, axis = SDL_GAMEPAD_AXIS_INVALID;
+    if (pad && pad[0] && !oracles_sdl_menu_input(pad, &button, &axis)) { button = SDL_GAMEPAD_BUTTON_INVALID; axis = SDL_GAMEPAD_AXIS_INVALID; }
     backend->turbo_key = key && key[0] ? SDL_GetKeyFromName(key) : SDLK_UNKNOWN;
-    backend->turbo_pad = pad && pad[0] ? SDL_GetGamepadButtonFromString(pad) : SDL_GAMEPAD_BUTTON_INVALID;
+    backend->turbo_pad = (SDL_GamepadButton)button;
+    backend->turbo_trigger = (SDL_GamepadAxis)axis;
+    backend->turbo_trigger_held = oracles_sdl_trigger_held(axis);   /* held as it is named: a new press starts it */
     if (backend->turbo_key != SDLK_UNKNOWN && (translate_key(backend, backend->turbo_key, &taken) || translate_hotkey(backend, backend->turbo_key, &taken)))
         backend->turbo_key = SDLK_UNKNOWN;
     if (backend->turbo_pad != SDL_GAMEPAD_BUTTON_INVALID
@@ -180,11 +185,13 @@ void sb_resolve_menu(sdl_backend *backend, const oracles_sdl_options *options)
     else if (button != SDL_GAMEPAD_BUTTON_INVALID && translate_controller_button(backend, (SDL_GamepadButton)button, &taken)) owner = "the game's";
     else if (button != SDL_GAMEPAD_BUTTON_INVALID && translate_hotkey_button(backend, (SDL_GamepadButton)button, &taken)) owner = "an item hotkey's";
     else if (button != SDL_GAMEPAD_BUTTON_INVALID && button == backend->turbo_pad) owner = "the turbo's";
+    else if (axis != SDL_GAMEPAD_AXIS_INVALID && axis == backend->turbo_trigger) owner = "the turbo's";
     if (owner && backend->pause_menu) {
         fprintf(stderr, "oracles: menu_pad=%s is %s already and stays so: Guide alone opens the menu\n",
-                SDL_GetGamepadStringForButton((SDL_GamepadButton)button), owner);
+                button != SDL_GAMEPAD_BUTTON_INVALID ? SDL_GetGamepadStringForButton((SDL_GamepadButton)button)
+                                                     : SDL_GetGamepadStringForAxis((SDL_GamepadAxis)axis), owner);
     }
-    if (owner) button = SDL_GAMEPAD_BUTTON_INVALID;
+    if (owner) { button = SDL_GAMEPAD_BUTTON_INVALID; axis = SDL_GAMEPAD_AXIS_INVALID; }
     backend->menu_pad = (SDL_GamepadButton)button;
     backend->menu_trigger = (SDL_GamepadAxis)axis;
     backend->menu_trigger_held = oracles_sdl_trigger_held(axis);
@@ -358,6 +365,12 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
             else if (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) update_axis(backend, ORACLES_KEY_UP, ORACLES_KEY_DOWN, e->gaxis.value);
             else if (oracles_sdl_trigger_moved(e, backend->menu_trigger, &backend->menu_trigger_held))
                 push_menu(backend, e->gaxis.which, SDL_GetGamepadStringForAxis((SDL_GamepadAxis)e->gaxis.axis));
+            else if (backend->turbo_trigger != SDL_GAMEPAD_AXIS_INVALID && e->gaxis.axis == backend->turbo_trigger) {
+                /* The turbo's trigger, pressed and let go as the menu's is: Hold's and Toggle's alike. */
+                const int was = backend->turbo_trigger_held;
+                oracles_sdl_trigger_moved(e, backend->turbo_trigger, &backend->turbo_trigger_held);
+                if (backend->turbo_trigger_held != was) oracles_turbo_key(&backend->turbo, ORACLES_TURBO_PAD, backend->turbo_trigger_held);
+            }
             break;
         case SDL_EVENT_GAMEPAD_ADDED:
         case SDL_EVENT_GAMEPAD_REMOVED:

@@ -112,10 +112,13 @@ int oracles_home_capture(OraclesHomeNav *nav, const SDL_Event *event, OraclesHom
         else *command = oracles_controls_capture_button(nav, SDL_GetGamepadStringForButton(button));
         return 1;
     }
-    /* Menu's cell takes a trigger pressed past half its travel too. */
-    if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && menu
+    /* Menu's cell and Turbo's button take a trigger pressed past half its travel too.  In Turbo's, the menu's trigger
+     * is left to the screen: its Back, read with the trigger's hold, gives up waiting once for the whole press. */
+    if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && (menu || turbo)
         && (event->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || event->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
-        int held = 0;
+        int held = 0, menu_button, menu_trigger;
+        oracles_sdl_menu_input(nav->controls.menu_pad, &menu_button, &menu_trigger);
+        if (turbo && (int)event->gaxis.axis == menu_trigger) return 0;
         if (oracles_sdl_trigger_pressed(event->gaxis.value, &held))
             *command = oracles_controls_capture_button(nav, SDL_GetGamepadStringForAxis((SDL_GamepadAxis)event->gaxis.axis));
         return 1;

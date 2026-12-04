@@ -1369,6 +1369,18 @@ static void turbo_line(void)
     CHECK(oracles_controls_capture_button(&nav, "misc1") == ORACLES_HOME_STORE && !strcmp(c->turbo_pad, "misc1"));
     CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO), "misc1"));
     CHECK(!oracles_controls_menu_free(c, "misc1") && !oracles_controls_turbo_pad_free(c, "leftstick") && oracles_controls_turbo_pad_free(c, "rightstick"));
+    /* A trigger too, shown as Menu's is; Menu's trigger stays Menu's, and Menu never takes Turbo's. */
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(oracles_controls_capture_button(&nav, "righttrigger") == ORACLES_HOME_STORE && !c->capturing && !strcmp(c->turbo_pad, "righttrigger"));
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO), "RT"));
+    CHECK(!oracles_controls_menu_free(c, "righttrigger") && oracles_controls_menu_free(c, "lefttrigger"));
+    snprintf(c->menu_pad, sizeof c->menu_pad, "lefttrigger");
+    CHECK(!oracles_controls_turbo_pad_free(c, "lefttrigger") && oracles_controls_turbo_pad_free(c, "righttrigger"));
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(oracles_controls_capture_button(&nav, "lefttrigger") == ORACLES_HOME_STAY && c->capturing);
+    oracles_controls_cancel(&nav);
+    CHECK(!strcmp(c->turbo_pad, "righttrigger"));
+    snprintf(c->menu_pad, sizeof c->menu_pad, "leftstick");
     /* Reset to defaults: Tab and R3 again, Hold or Toggle and the speed kept. */
     c->turbo_speed = 4; c->turbo_toggle = 1;
     CHECK(oracles_controls_click(&nav, 0, ORACLES_CONTROLS_ROW_RESET, -1) == ORACLES_HOME_STORE);

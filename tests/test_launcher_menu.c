@@ -237,6 +237,68 @@ static void menu_inputs(SDL_Window *window, SDL_Renderer *renderer)
     SDL_DetachVirtualJoystick(pad);
 }
 
+/* The turbo on a trigger (pad_turbo=righttrigger), Hold or Toggle: pressed past half its travel, let go below a
+ * quarter, as the menu's; the pause stops it, and a trigger held through it starts nothing until pressed again.  The
+ * menu named on the same trigger leaves it to the turbo, Guide alone opening the menu. */
+static void turbo_trigger(SDL_Window *window, SDL_Renderer *renderer)
+{
+    const SDL_JoystickID pad = attach_gamepad();
+    const SDL_GamepadAxis right = SDL_GAMEPAD_AXIS_RIGHT_TRIGGER;
+    CHECK(pad != 0);
+    for (int toggle = 0; toggle < 2; toggle++) {
+        oracles_host_backend backend;
+        oracles_sdl_options options = { 0 };
+        options.scale = 4;
+        options.window = window;
+        options.renderer = renderer;
+        options.pause_menu = 1;
+        options.menu_pad_name = "righttrigger";
+        options.turbo_pad_name = "righttrigger";
+        options.turbo_toggle = toggle;
+        if (!oracles_sdl_backend_init(&backend, &options)) { CHECK(0); continue; }
+        if (!backend.start(backend.opaque, 160, 144, 48000, 0)) { CHECK(0); oracles_sdl_backend_release(&backend); continue; }
+        polled(&backend);
+        CHECK(nothing(pull(&backend, pad, right, 40)) && !oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 60)) && oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 35)) && oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 10)) && oracles_sdl_backend_turbo(&backend) == toggle);
+        CHECK(nothing(pull(&backend, pad, right, 100)) && oracles_sdl_backend_turbo(&backend) == !toggle);
+        CHECK(nothing(pull(&backend, pad, right, 0)) && !oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 100)) && oracles_sdl_backend_turbo(&backend));
+        oracles_sdl_backend_hold(&backend, 1);
+        CHECK(!oracles_sdl_backend_turbo(&backend));
+        oracles_sdl_backend_hold(&backend, 0);
+        CHECK(nothing(pull(&backend, pad, right, 90)) && !oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 0)) && !oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 100)) && oracles_sdl_backend_turbo(&backend));
+        /* Let go during a pause, whose events the backend never reads: a press after it starts the turbo again. */
+        oracles_sdl_backend_hold(&backend, 1);
+        set_trigger(pad, right, 0);
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        oracles_sdl_backend_hold(&backend, 0);
+        CHECK(nothing(pull(&backend, pad, right, 100)) && oracles_sdl_backend_turbo(&backend));
+        CHECK(nothing(pull(&backend, pad, right, 0)) && oracles_sdl_backend_turbo(&backend) == toggle);
+        CHECK(one_pause(press(&backend, pad, SDL_GAMEPAD_BUTTON_GUIDE)));
+        backend.stop(backend.opaque);
+        oracles_sdl_backend_release(&backend);
+    }
+    SDL_DetachVirtualJoystick(pad);
+}
+
+/* An event as the home screen and the pause take it: a waiting cell's capture first (a trigger it took held still),
+ * else the screen's action, a trigger read with `held`.  STORE when the capture stored. */
+static OraclesHomeCommand screen_event(OraclesHomeNav *nav, const SDL_Event *e, int *held)
+{
+    OraclesHomeCommand command = ORACLES_HOME_STAY;
+    OraclesHomeAction action;
+    if (oracles_home_capture(nav, e, &command)) {
+        if (command == ORACLES_HOME_STORE) *held = oracles_home_trigger_held(nav);
+        return command;
+    }
+    if (oracles_home_button_action(nav, e, held, &action)) return oracles_home_act(nav, action);
+    return ORACLES_HOME_STAY;
+}
+
 static void suspended(void *opaque) { (*(int *)opaque)++; }
 
 /* What asked for the pause is the device its hints start from: Escape the keyboard, the controller's Escape the
@@ -385,7 +447,27 @@ static void menu_in_launcher(void)
     e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing && !strcmp(nav.controls.menu_pad, "righttrigger"));
     oracles_controls_cancel(&nav);
+    /* Turbo's button waiting: a trigger past half its travel binds, one barely pressed is swallowed; the menu's trigger
+     * gives up waiting, as its button does; its key's cell takes none. */
+    oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO, -1);
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 5000);
+    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing);
+    int screen_held = 0;
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 30000);
+    CHECK(!screen_event(&nav, &e, &screen_held) && !nav.controls.capturing && nav.screen == ORACLES_SCREEN_CONTROLS && screen_held);
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 32000);   /* the same press, further */
+    CHECK(!screen_event(&nav, &e, &screen_held) && nav.screen == ORACLES_SCREEN_CONTROLS && !strcmp(nav.controls.turbo_pad, "rightstick"));
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_RIGHT_TRIGGER, 0);
+    CHECK(!screen_event(&nav, &e, &screen_held) && !screen_held);
+    oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO, -1);
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 30000);
+    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STORE && !nav.controls.capturing && !strcmp(nav.controls.turbo_pad, "lefttrigger"));
+    oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_ROW_TURBO, -1);
+    e = pad_event(SDL_EVENT_GAMEPAD_AXIS_MOTION, SDL_GAMEPAD_AXIS_LEFT_TRIGGER, 30000);
+    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing);
+    oracles_controls_cancel(&nav);
     nav.controls.turbo_pad[0] = 0;
+    e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0);
     oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_MENU, -1);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STORE && !strcmp(nav.controls.menu_pad, "rightstick"));
 
@@ -1467,6 +1549,7 @@ int main(void)
     if (!renderer) { fprintf(stderr, "window: %s\n", SDL_GetError()); return 1; }
     menu_inputs(window, renderer);
     two_triggers(window, renderer);
+    turbo_trigger(window, renderer);
     menu_device(window, renderer);
     menu_in_launcher();
     input_devices();

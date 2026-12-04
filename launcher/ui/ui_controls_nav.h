@@ -88,7 +88,8 @@ extern const char oracles_controls_turbo_text[];
 int oracles_controls_turbo_focused(const OraclesHomeNav *nav);
 /* Turbo's key shows on In game's line: where the keys show (oracles_home_keys_shown), not on a phone in 16:9. */
 int oracles_controls_turbo_key_shown(const OraclesHomeNav *nav);
-/* Whether Turbo's button may be `name`: one the game, the item hotkeys and Menu leave free, not the d-pad nor Guide. */
+/* Whether Turbo's button may be `name`: one the game, the item hotkeys and Menu leave free, not the d-pad nor Guide; a
+ * trigger too, unless it is Menu's. */
 int oracles_controls_turbo_pad_free(const OraclesHomeControls *c, const char *name);
 /* The fixed shortcuts in game, key and meaning, as the screen recalls them. */
 extern const char *const oracles_controls_shortcuts[6][2];
@@ -162,14 +163,14 @@ OraclesHomeCommand oracles_controls_act(OraclesHomeNav *nav, OraclesHomeAction a
 void oracles_controls_hover(OraclesHomeNav *nav, int column, int row);
 OraclesHomeCommand oracles_controls_click(OraclesHomeNav *nav, int column, int row, int option);
 
-/* While a cell waits: a key by its SDL name, a controller button (or, for Menu, a trigger: "lefttrigger",
+/* While a cell waits: a key by its SDL name, a controller button (or, for Menu and Turbo, a trigger: "lefttrigger",
  * "righttrigger") by its SDL name.  STORE when the cell took it; STAY when it does not bind there (a button for a
  * keyboard cell, a fixed shortcut, the d-pad, a button the game or the hotkeys have for Menu).  Escape cancels. */
 OraclesHomeCommand oracles_controls_capture_key(OraclesHomeNav *nav, const char *name);
 OraclesHomeCommand oracles_controls_capture_button(OraclesHomeNav *nav, const char *name);
 void oracles_controls_cancel(OraclesHomeNav *nav);
 /* A button Menu may take: one the game's buttons and the hotkeys' leave free, not the d-pad, not Guide (which opens the
- * menu anyway); a trigger too. */
+ * menu anyway), not Turbo's; a trigger too, unless it is Turbo's. */
 int oracles_controls_menu_free(const OraclesHomeControls *controls, const char *name);
 
 #endif
