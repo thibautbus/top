@@ -63,7 +63,7 @@ int harness_usage(void)
                     "                                                (the live policy with scripted keys over the route's inputs, and the format 2 route of that session; the floating tiles as a pad's diamond or the keyboard's block)\n"
                     "                       [--surface-at FRAME FILE.ppm]...   (with --enhanced-check: the surface composed at that frame, to look at)\n"
                     "                       [--poke-at FRAME BANK:ADDR=VALUE]...   (a byte of WRAM written at the end of that frame, in hexadecimal (0:cc04=08): a test's way into a scene no route reaches, the variables the game's own caller sets)\n"
-                    "                       [--turbo-at FRAME:FRAMES]...   (the turbo from that frame for that many frames: two frames a presentation, whole pairs within the span, each run whole as the launcher's turbo runs them; the game, the checks and the run hash the same as without it)\n"
+                    "                       [--turbo-at FRAME:FRAMES[:SPEED]]...   (the turbo from that frame for that many frames: two frames a presentation, or four with SPEED 4, whole groups within the span, each run whole as the launcher's turbo runs them; the game, the checks and the run hash the same as without it)\n"
                     "                       [--turbo-mark]   (with --enhanced-check and --turbo-at: the turbo's mark drawn as the launcher draws it, for --surface-at to look at; the surfaces and the run hash change)\n"
                     "                       [--dump-at FRAME FILE]...   (the live state at the end of that frame, dead memory zeroed: WRAM bank 0 then HRAM, to name the bytes two replays differ by)\n"
                     "                       [--summary FILE]   (the figures of every check as key=value lines, for tools/check_routes.py)\n"
@@ -304,14 +304,18 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
         }
         else if (!strcmp(argv[i], "--turbo-mark")) o->turbo_mark = 1;
         else if (!strcmp(argv[i], "--turbo-at") && i + 1 < argc) {
-            unsigned long from = 0, frames = 0;
-            char rest = 0;
-            if (o->turbo_spans >= 8u || sscanf(argv[++i], "%lu:%lu%c", &from, &frames, &rest) != 2 || !frames || from > UINT32_MAX || frames > UINT32_MAX - from) {
-                fprintf(stderr, "harness: --turbo-at FRAME:FRAMES, at most eight times, not %s\n", argv[i]);
+            unsigned long from = 0, frames = 0, speed = 2;
+            const char *span = argv[++i];
+            int spans = -1, speeds = -1;   /* where FRAME:FRAMES ends, and :SPEED after it; nothing may be left */
+            int ok = o->turbo_spans < 8u && sscanf(span, "%lu:%lu%n", &from, &frames, &spans) == 2 && spans >= 0;
+            if (ok && span[spans]) ok = span[spans] == ':' && sscanf(span + spans + 1, "%lu%n", &speed, &speeds) == 1 && speeds >= 0 && !span[spans + 1 + speeds];
+            if (!ok || (speed != 2 && speed != 4) || !frames || from > UINT32_MAX || frames > UINT32_MAX - from) {
+                fprintf(stderr, "harness: --turbo-at FRAME:FRAMES[:SPEED], SPEED 2 (the default) or 4, at most eight times, not %s\n", argv[i]);
                 return -1;
             }
             o->turbo_at[o->turbo_spans][0] = (uint32_t)from;
-            o->turbo_at[o->turbo_spans++][1] = (uint32_t)frames;
+            o->turbo_at[o->turbo_spans][1] = (uint32_t)frames;
+            o->turbo_at[o->turbo_spans++][2] = (uint32_t)speed;
         }
         else if (!strcmp(argv[i], "--surface-at") && i + 2 < argc && o->surfaces < 16u) { o->surface_at[o->surfaces] = (uint32_t)strtoul(argv[++i], NULL, 10); o->surface_path[o->surfaces++] = argv[++i]; }
         else if (!strcmp(argv[i], "--summary") && i + 1 < argc) o->summary_path = argv[++i];

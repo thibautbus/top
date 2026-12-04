@@ -6,7 +6,7 @@ of the upstream `Core/` tree and of the vendored one) with one patch applied.
 `LICENSE` is the Expat (MIT) licence of that release.
 
 One change is made, `clean-sound.patch`: an output option,
-`GB_set_clean_dac_output`, 32 lines added and 1 changed in `apu.c` and
+`GB_set_clean_dac_output`, 41 lines added and 2 changed in `apu.c` and
 `apu.h`. Off, the output is upstream's: each channel's DAC mixed as the Game
 Boy Color's analog one, whose level for a silent channel is not zero, so that
 turning a channel off and on between two notes is heard as a pop. On:
@@ -37,6 +37,12 @@ with its DAC on.
 The clean output assumes the high-pass the engine sets,
 `GB_HIGHPASS_ACCURATE`: `GB_HIGHPASS_REMOVE_DC_OFFSET` removes the console's
 offsets, which the clean mix does not have, and would be wrong with it.
+
+A change of the option rewrites each channel's output at its current level
+in the new mix (`clean_dac_switched` lets `update_sample` past its early
+return for a channel whose sample stays 0): without it, a channel silent at
+the change, such as a square note decayed to volume 0 with its DAC on, would
+keep the old mix's level until its next sample, and step from it then.
 
 The option lives in the `unsaved` section of the core's state: the emulated
 machine, its savestates and everything the harness fingerprints are the same

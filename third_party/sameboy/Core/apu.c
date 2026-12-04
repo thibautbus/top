@@ -236,7 +236,7 @@ static void update_sample(GB_gameboy_t *gb, GB_channel_t index, int8_t value, un
         return;
     }
     
-    if (value == 0 && gb->apu.samples[index] == 0) return;
+    if (value == 0 && gb->apu.samples[index] == 0 && !gb->apu_output.clean_dac_switched) return;
     
     if (!GB_apu_is_DAC_enabled(gb, index)) {
         value = gb->apu.samples[index];
@@ -2233,7 +2233,15 @@ void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback)
 
 void GB_set_clean_dac_output(GB_gameboy_t *gb, bool enabled)
 {
+    if (gb->apu_output.clean_dac_output == enabled) return;
     gb->apu_output.clean_dac_output = enabled;
+    /* Each channel's output at its level in the new mix, a silent one's too, which would keep the old mix's level
+       until its next sample. */
+    gb->apu_output.clean_dac_switched = true;
+    for (unsigned i = GB_N_CHANNELS; i--;) {
+        update_sample(gb, i, gb->apu.samples[i], 0);
+    }
+    gb->apu_output.clean_dac_switched = false;
 }
 
 void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode)

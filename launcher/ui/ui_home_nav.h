@@ -361,6 +361,10 @@ typedef struct OraclesHomeDisplay {
     int filter;                 /* Filter: an index of oracles_display_filter_names, 0 Off (the default), the settings' filter=; in either
                                  * profile, from a game too, where it applies at once */
     int filter_shown;           /* the choice the row shows while it has the focus, one it refuses (not kept); -1: the one kept */
+    int flashes;                /* Flashes: 0 Original (the default), 1 Soft, the settings' flashes=; in either profile, from a game too,
+                                 * where it applies at once */
+    int sound;                  /* Sound: 0 Clean (the default), 1 Console, the settings' sound=; on Accurate alone, from a game too,
+                                 * where it applies at once */
     int filters_basic;          /* the device runs no shader filter (no GPU device): Off and Smooth alone */
     unsigned filters_refused;   /* the filters the device refused (1 << index): greyed as the device's */
     float picture_scale;        /* from the pause, the scale the game's picture has on the screen; 0: worked out from the choices */
@@ -386,6 +390,7 @@ typedef struct OraclesHomeControls {
     char menu_pad[ORACLES_HOME_NAME_LENGTH];   /* the controller's Escape: the pause menu in a game, Back here (settings.txt's menu_pad=) */
     char turbo_key[ORACLES_HOME_NAME_LENGTH], turbo_pad[ORACLES_HOME_NAME_LENGTH];   /* the turbo's (key_turbo=, pad_turbo=) */
     int turbo_toggle;            /* Turbo: 0 Hold, 1 Toggle (settings.txt's turbo=) */
+    int turbo_speed;             /* Turbo: 2 or 4, the game at twice or four times its speed (settings.txt's turbo_speed=) */
     char items[3][ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];   /* the item in each slot, empty when none: Ages', Seasons', Oracles Combined's */
     int swim_hold;               /* Swimming, for every game: 0 Tap, 1 Hold (settings.txt's swim_hold=) */
     int touch_vibration;         /* Touch vibration, Android's: 1 On, 0 Off (settings.txt's touch_vibration=) */

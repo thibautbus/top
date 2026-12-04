@@ -672,9 +672,9 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
          * size, Menus & scenes and Unvisited rooms where they change (oracles_display_size_row_live), dimmed with their
          * reason else. */
         const float margin_applied = oracles_display_row_fixed(nav, ORACLES_DISPLAY_MARGIN) ? ROW_NOT_APPLIED : 1.0f;
-        const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
-                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-        for (unsigned i = 0; i < 7u; i++) {
+        const unsigned rows[8] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_FLASHES, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR,
+                                   ORACLES_DISPLAY_FAR_SIZE, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
+        for (unsigned i = 0; i < 8u; i++) {
             const unsigned r = rows[i];
             if (r == ORACLES_DISPLAY_FAR_SIZE && !t.far_size) continue;
             const float opacity = r == ORACLES_DISPLAY_MARGIN ? margin_applied
@@ -692,6 +692,11 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
         text(draw, st->row_note, &l.filter_note, t.filter_note, oracles_ui_rgb(NOTE_ITALIC));
         filter_value(draw, lk, nav, &t, &l, st, accent);
         if (t.filter_preview) filter_preview(draw, nav, st, lk, &l);
+        wrapped(draw, st->row_text, &l.flashes_explanation, oracles_ui_rgb(NOTE));
+        text(draw, st->row_note, &l.flashes_note, t.flashes_note, oracles_ui_rgb(NOTE_ITALIC));
+        for (int c = 0; c < 2; c++)
+            option(draw, st, lk, &l.flashes[c], 0, oracles_display_flashes_choices[c], NULL, c == nav->display.flashes, row == ORACLES_DISPLAY_FLASHES,
+                   accent, CHOICE_OFF, 1.0f);
         wrapped(draw, st->row_text, &l.explanations[7], oracles_ui_rgba(NOTE, margin_applied));
         for (int c = 0; c < ORACLES_DISPLAY_MARGINS; c++)
             option(draw, st, lk, &l.margin[c], 0, oracles_display_margin_choices[c], NULL, c == nav->display.margin, row == ORACLES_DISPLAY_MARGIN, accent,
@@ -726,9 +731,11 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
         const float transitions_applied = oracles_display_transitions_apply(nav) && !oracles_display_row_fixed(nav, ORACLES_DISPLAY_TRANSITIONS)
                                           ? 1.0f : ROW_NOT_APPLIED;
         const float camera_applied = oracles_display_camera_applies(nav) ? 1.0f : ROW_NOT_APPLIED;
-        const unsigned rows[5] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS, ORACLES_DISPLAY_CAMERA };
-        const float opacities[5] = { core_applied, transitions_applied, vsync_applied, workers_applied, camera_applied };
-        for (unsigned i = 0; i < 5u; i++) {
+        const float sound_applied = t.sound_live ? 1.0f : ROW_NOT_APPLIED;   /* on Fast, dimmed, Clean still lit */
+        const unsigned rows[6] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS,
+                                   ORACLES_DISPLAY_CAMERA };
+        const float opacities[6] = { core_applied, sound_applied, transitions_applied, vsync_applied, workers_applied, camera_applied };
+        for (unsigned i = 0; i < 6u; i++) {
             highlight_dimmed(draw, lk, &l.rows[rows[i]], rows[i] == row, opacities[i]);
             wrapped(draw, st->row_label, &l.labels[rows[i]], oracles_ui_rgba(LABEL, opacities[i]));
         }
@@ -743,6 +750,11 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
         for (int c = 0; c < 2; c++)
             option(draw, st, lk, &l.core[c], 0, oracles_display_core_choices[c], NULL, c == nav->display.core, row == ORACLES_DISPLAY_CORE, accent,
                    CHOICE_OFF, core_applied);
+        wrapped(draw, st->row_text, &l.sound_explanation, oracles_ui_rgba(NOTE, sound_applied));
+        text(draw, st->row_note, &l.sound_note, t.sound_note, oracles_ui_rgba(NOTE_ITALIC, sound_applied));
+        for (int c = 0; c < 2; c++)
+            option(draw, st, lk, &l.sound[c], 0, oracles_display_sound_choices[c], NULL, c == nav->display.sound, row == ORACLES_DISPLAY_SOUND, accent,
+                   CHOICE_OFF, sound_applied);
         for (int c = 0; c < 2; c++)
             option(draw, st, lk, &l.transitions[c], 0, oracles_ui_transition_choices[c], NULL, c == nav->display.transitions,
                    row == ORACLES_DISPLAY_TRANSITIONS, accent, CHOICE_OFF, transitions_applied);
@@ -875,24 +887,27 @@ int oracles_ui_display_hit(const OraclesHomeNav *nav, float x, float y, int *opt
         for (int c = 0; c < 2; c++) if (inside(&l.scaling[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_SCALING; }
         for (int c = 0; c < ORACLES_DISPLAY_MARGINS; c++) if (inside(&l.margin[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_MARGIN; }
         for (int c = 0; c < 2; c++) if (inside(&l.colour[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_COLOUR; }
+        for (int c = 0; c < 2; c++) if (inside(&l.flashes[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_FLASHES; }
         for (int c = 0; t.far_size && c < 2; c++) if (inside(&l.far_size[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_FAR_SIZE; }
         for (int c = 0; c < 2; c++) if (inside(&l.menus[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_MENUS; }
         for (int c = 0; c < 3; c++) if (inside(&l.unvisited[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_UNVISITED; }
         if (inside(&l.filter_prev, x, y)) { *option = 0; return ORACLES_DISPLAY_FILTER; }
         if (inside(&l.filter_next, x, y)) { *option = 1; return ORACLES_DISPLAY_FILTER; }
-        const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
-                                   ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
-        for (int i = 0; i < 7; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
+        const unsigned rows[8] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_FLASHES, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR,
+                                   ORACLES_DISPLAY_FAR_SIZE, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
+        for (int i = 0; i < 8; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
         return -1;
     }
     if (t.advanced) {
         for (int c = 0; c < 2; c++) if (inside(&l.core[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_CORE; }
+        for (int c = 0; c < 2; c++) if (inside(&l.sound[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_SOUND; }
         for (int c = 0; c < 2; c++) if (inside(&l.transitions[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_TRANSITIONS; }
         for (int c = 0; c < 3; c++) if (inside(&l.vsync[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_VSYNC; }
         for (int c = 0; c < 3; c++) if (inside(&l.workers[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_WORKERS; }
         for (int c = 0; c < 2; c++) if (inside(&l.camera[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_CAMERA; }
-        const unsigned rows[5] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS, ORACLES_DISPLAY_CAMERA };
-        for (int i = 0; i < 5; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
+        const unsigned rows[6] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS,
+                                   ORACLES_DISPLAY_CAMERA };
+        for (int i = 0; i < 6; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
         return -1;
     }
     /* 4:3: the rows of a page taller than its room, scrolled in it, reached there alone; Advanced above it. */

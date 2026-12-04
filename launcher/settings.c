@@ -379,6 +379,7 @@ void oracles_settings_defaults(oracles_settings *s)
     copy_name(s->turbo_key, oracles_controls_default_turbo_key);
     copy_name(s->turbo_pad, oracles_controls_default_turbo_pad);
     s->turbo_toggle = 0;
+    s->turbo_speed = 2u;
     memset(s->hotkeys, 0, sizeof s->hotkeys);
     memset(s->rom, 0, sizeof s->rom);
     memset(s->patch, 0, sizeof s->patch);
@@ -443,7 +444,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `flashes=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `flashes=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=`, `turbo_speed=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -541,6 +542,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "turbo")) {
         if (!strcmp(word, "hold") || !strcmp(word, "toggle")) s->turbo_toggle = !strcmp(word, "toggle");
+        return 1;
+    }
+    if (!strcmp(name, "turbo_speed")) {
+        if (!strcmp(word, "2") || !strcmp(word, "4")) s->turbo_speed = word[0] == '4' ? 4u : 2u;
         return 1;
     }
     if (!strcmp(name, "pause_unfocused")) {
@@ -1033,9 +1038,10 @@ int oracles_settings_store(const oracles_settings *s)
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "key_hotkey%u=%s\n", i + 1u, s->hotkey_key_names[i]);
     put(&w, "key_hotkey_bind_b=%s\nkey_hotkey_bind_a=%s\n", s->hotkey_bind_b, s->hotkey_bind_a);
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "pad_hotkey%u=%s\n", i + 1u, s->hotkey_pad_names[i]);
-    put(&w, "# The turbo, the game at twice its speed, in every game: its key and its controller's button (empty: none), and hold\n"
-               "# (while held) or toggle (one press on, one off).\n");
-    put(&w, "key_turbo=%s\npad_turbo=%s\nturbo=%s\n", s->turbo_key, s->turbo_pad, s->turbo_toggle ? "toggle" : "hold");
+    put(&w, "# The turbo, the game at twice or four times its speed, in every game: its key and its controller's button (empty:\n"
+               "# none), hold (while held) or toggle (one press on, one off), and its speed, 2 or 4.\n");
+    put(&w, "key_turbo=%s\npad_turbo=%s\nturbo=%s\nturbo_speed=%u\n", s->turbo_key, s->turbo_pad, s->turbo_toggle ? "toggle" : "hold",
+        s->turbo_speed == 4u ? 4u : 2u);
     for (unsigned game = 0; game < ORACLES_HOTKEY_GAMES; game++)
         for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) {
             char line[64];

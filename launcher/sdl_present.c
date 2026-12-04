@@ -619,6 +619,7 @@ static int draw_picture(sdl_backend *backend, const oracles_host_video_frame *fr
     oracles_sdl_filter_use(backend->filter, 1);   /* the game's picture through the filter, nothing over it */
     const int direct = oracles_touch_sdl_frame(&backend->touch, backend->renderer, backend->texture, part);   /* the touch controls' own drawing */
     oracles_sdl_filter_use(backend->filter, 0);
+    backend->picture_direct = direct;
     if (direct) return 1;
     if (!SDL_RenderClear(backend->renderer)) return 0;
     SDL_FRect picture;
@@ -642,6 +643,44 @@ static int draw_picture(sdl_backend *backend, const oracles_host_video_frame *fr
         draw_box(backend, &to, 0);
     }
     return 1;
+}
+
+/* Where the picture has a margin above it that holds it (oracles_turbo_margin_place), the turbo's mark in it, in the
+ * screen's pixels: its ground at 10 % of white within its corners, its triangles light, each of its pixels a square of
+ * its scale. */
+static void draw_margin_mark(sdl_backend *backend)
+{
+    SDL_Renderer *r = backend->renderer;
+    SDL_FRect picture;
+    int at[3];
+    const unsigned speed = backend->margin_mark, w = oracles_floating_turbo_width(speed);
+    if (!SDL_GetRenderLogicalPresentationRect(r, &picture) || !oracles_turbo_margin_place(picture.x, picture.y, picture.w, w, at)) return;
+    static SDL_FRect ground[ORACLES_FLOATING_TURBO_W_MAX * ORACLES_FLOATING_TURBO_H], ink[ORACLES_FLOATING_TURBO_W_MAX * ORACLES_FLOATING_TURBO_H];
+    int grounds = 0, inks = 0;
+    const float s = (float)at[2];
+    for (unsigned y = 0; y < ORACLES_FLOATING_TURBO_H; y++)
+        for (unsigned x = 0; x < w; x++) {
+            if (!oracles_floating_panel_pixel(w, ORACLES_FLOATING_TURBO_H, ORACLES_FLOATING_RADIUS, x, y)) continue;
+            const SDL_FRect px = { (float)at[0] + (float)x * s, (float)at[1] + (float)y * s, s, s };
+            if (oracles_floating_turbo_ink(speed, x, y)) ink[inks++] = px;
+            else ground[grounds++] = px;
+        }
+    int logical_w = 0, logical_h = 0;
+    SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+    SDL_GetRenderLogicalPresentation(r, &logical_w, &logical_h, &mode);
+    SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);   /* the screen's pixels */
+    SDL_BlendMode blend = SDL_BLENDMODE_NONE;
+    Uint8 cr = 0, cg = 0, cb = 0, ca = 255;
+    SDL_GetRenderDrawBlendMode(r, &blend);
+    SDL_GetRenderDrawColor(r, &cr, &cg, &cb, &ca);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 26);
+    SDL_RenderFillRects(r, ground, grounds);
+    SDL_SetRenderDrawColor(r, (Uint8)(ORACLES_FLOATING_TURBO_LIGHT >> 16), (Uint8)(ORACLES_FLOATING_TURBO_LIGHT >> 8), (Uint8)ORACLES_FLOATING_TURBO_LIGHT, 255);
+    SDL_RenderFillRects(r, ink, inks);
+    SDL_SetRenderDrawBlendMode(r, blend);
+    SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
+    SDL_SetRenderLogicalPresentation(r, logical_w, logical_h, mode);
 }
 
 int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
@@ -681,6 +720,7 @@ int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
     if (soft && !sb_soft_end(backend, drawn)) return 0;
     if (!drawn) return 0;
     backend->presenting = NULL;
+    if (backend->margin_mark && !backend->picture_direct) draw_margin_mark(backend);
     if (backend->overlay && !backend->overlay(backend->overlay_opaque, backend->renderer)) backend->overlay = NULL;
     const uint64_t present_started_ns = sb_sdl_monotonic_ns(backend);
     const unsigned recoveries = oracles_sdl_renderer_recoveries();

@@ -491,6 +491,7 @@ static void window_options(session *s, const OraclesSessionOptions *o)
     s->sdl.screen_margin = oracles_session_screen_margin(o->screen_margin, prefs);
     s->sdl.touch_vibration = prefs->touch_vibration;
     s->flashes_setting = prefs->flashes;
+    s->sound_setting = prefs->sound_console;
     s->sdl.flashes = o->flashes ? o->flashes == 2 : prefs->flashes;
     if (s->sdl.flashes) fprintf(stderr, "oracles: flashes soft\n");
 #ifndef __ANDROID__
@@ -502,6 +503,7 @@ static void window_options(session *s, const OraclesSessionOptions *o)
     s->sdl.turbo_key_name = prefs->turbo_key;
     s->sdl.turbo_pad_name = prefs->turbo_pad;
     s->sdl.turbo_toggle = prefs->turbo_toggle;
+    s->turbo_speed = prefs->turbo_speed;
     if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF) oracles_session_hotkey_keys(s, 1);
 }
 
@@ -815,7 +817,8 @@ static int menus_crop(void *opaque, uint32_t rect[4])
     return s->menus_large && oracles_enhanced_view_framed_crop(s->view, rect);
 }
 
-/* The host's turbo_frames: two frames a presentation while the turbo's key says so, its mark over the picture. */
+/* The host's turbo_frames: two or four frames a presentation (Turbo's x2 or x4) while the turbo's key says so, its mark
+ * over the picture. */
 static unsigned turbo_frames(void *opaque, uint32_t frame)
 {
     session *s = opaque;
@@ -823,16 +826,20 @@ static unsigned turbo_frames(void *opaque, uint32_t frame)
     if (on != s->turbo) fprintf(stderr, "oracles: turbo %s at frame %u\n", on ? "on" : "off", frame);
     s->turbo = on;
     s->turbo_mark = on && !oracles_pause_reminder_showing(s->pause);   /* the reminder under the bar: the mark gives way */
-    if (s->view) oracles_enhanced_view_set_turbo_mark(s->view, s->turbo_mark);
-    return on ? ORACLES_HOST_TURBO_FRAMES : 1u;
+    const unsigned frames = s->turbo_speed == 4u ? ORACLES_HOST_TURBO_FRAMES_FAST : ORACLES_HOST_TURBO_FRAMES;
+    if (s->view) oracles_enhanced_view_set_turbo_mark(s->view, s->turbo_mark ? frames : 0u);
+    return on ? frames : 1u;
 }
 
-/* Without the Enhanced view, the frame shown with the turbo's mark under the status bar while it runs. */
+/* Without the Enhanced view, the turbo's mark while it runs: in the black margin above the picture where the presenter
+ * finds it high enough, else in the frame under the status bar. */
 static const uint32_t *turbo_marked(void *opaque)
 {
     session *s = opaque;
     const uint32_t *pixels = s->turbo_source ? s->turbo_source(s->turbo_source_opaque) : oracles_core_pixels(s->core);
     s->turbo_unmarked = pixels;
+    const unsigned speed = s->turbo_speed == 4u ? 4u : 2u;
+    if (oracles_sdl_backend_turbo_margin(&s->backend, s->turbo_mark && pixels ? speed : 0u)) return pixels;
     if (!s->turbo_mark || !pixels) return pixels;
     /* Under the bar, but over a menu or a dialogue the game opens there. */
     OraclesGuest *reader = s->guest ? s->guest : s->bar_reader;
@@ -842,7 +849,7 @@ static const uint32_t *turbo_marked(void *opaque)
     }
     memcpy(s->turbo_frame, pixels, sizeof s->turbo_frame);
     oracles_floating_turbo_draw_dark(s->turbo_frame, ORACLES_SCREEN_WIDTH, ORACLES_SCREEN_HEIGHT, ORACLES_SCREEN_WIDTH,
-                                     (int32_t)(ORACLES_SCREEN_WIDTH - ORACLES_FLOATING_TURBO_W) / 2, (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR);
+                                     (int32_t)(ORACLES_SCREEN_WIDTH - oracles_floating_turbo_width(speed)) / 2, (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR, speed);
     return s->turbo_frame;
 }
 

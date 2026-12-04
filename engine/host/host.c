@@ -353,11 +353,11 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
         if (quit) break;
 
         /* The turbo's frames for this presentation, the run's end not passed. */
-        uint32_t run = config->turbo_frames && config->turbo_frames(config->turbo_opaque, local.frames_presented) == ORACLES_HOST_TURBO_FRAMES
-                       ? ORACLES_HOST_TURBO_FRAMES : 1u;
+        const unsigned asked = config->turbo_frames ? config->turbo_frames(config->turbo_opaque, local.frames_presented) : 1u;
+        uint32_t run = asked == ORACLES_HOST_TURBO_FRAMES || asked == ORACLES_HOST_TURBO_FRAMES_FAST ? asked : 1u;
         if (config->quit_after_frames && config->quit_after_frames - local.frames_presented < run) run = config->quit_after_frames - local.frames_presented;
-        /* The speed the turbo reaches, its presentations' period on average against the game's: twice where the device
-         * keeps up, less where it cannot, the sound made at the rate that speed asks, so that its pitch follows and the
+        /* The speed the turbo reaches, its presentations' period on average against the game's: its frames' count where
+         * the device keeps up, less where it cannot, the sound made at the rate that speed asks, so that its pitch follows and the
          * device gets as many samples as it plays.  Without a clock that paces (a replay), the frames' count. */
         double speed = (double)run;
         if (run > 1u && (pacing || watching)) {
@@ -508,7 +508,7 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
                 goto done;
             }
             if (run > 1u) {
-                /* A presentation of the turbo: late when the device cannot run twice the game's rate, which is no slow
+                /* A presentation of the turbo: late when the device cannot run the game at the turbo's speed, which is no slow
                  * game, and runs as fast as it can from there, no backlog caught up after; the waits' windows judge only
                  * the frames as the game plays them, from the next slot on. */
                 local.turbo_late += late;

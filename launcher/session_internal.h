@@ -61,6 +61,7 @@ typedef struct session {
     int window_setting, window_line;
     int swim_route;                           /* a replayed route's `set swim-hold` lines: the hold's tests armed from the start */
     int flashes_setting;                      /* settings.txt's flashes= as the session last took it: a change from the pause wins over --flashes */
+    int sound_setting;                        /* settings.txt's sound= as the session last took it: a change from the pause wins over --sound */
     int text_speed_setting, text_speed_next, text_speed_pending;   /* the pause's Text speed, as the swim's hold's (-1: none) */
     int text_speed_route;                     /* a replayed route's `set text-speed` lines: the instant text's points armed from the start */
     int view_level;                              /* the Enhanced view's level (OraclesEnhancedLevel), its size the options' (oracles_session_view_size) */   /* the options, as a replayed route or the profile may change them */
@@ -75,6 +76,7 @@ typedef struct session {
     /* The turbo (oracles_host_run_config's turbo_frames): whether it runs, and without the Enhanced view the frame source
      * it draws its mark over, and the frame with the mark. */
     int turbo, turbo_mark;   /* it runs; its mark shows (not under the menu's reminder) */
+    unsigned turbo_speed;    /* settings.txt's turbo_speed=: 2 or 4, the frames it runs a presentation */
     const uint32_t *(*turbo_source)(void *opaque);
     void *turbo_source_opaque;
     const uint32_t *turbo_unmarked;   /* the last frame without the view, as its source gave it */

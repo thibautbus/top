@@ -246,6 +246,10 @@ void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held);
 void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracles_sdl_options *options);
 /* Whether the turbo runs (turbo.h): its key held, or toggled on; it stops at the pause (oracles_sdl_backend_hold). */
 int oracles_sdl_backend_turbo(const oracles_host_backend *backend);
+/* The turbo's mark at `speed` (floating.h's, 0 none) in Faithful's black margin above the picture, over the
+ * presentations from now on where the margin holds it (oracles_turbo_margin_place), on a light ground of 10 % with its
+ * triangles light: 1 when the picture as it stands now has such a margin, the frame to be shown without the mark. */
+int oracles_sdl_backend_turbo_margin(const oracles_host_backend *backend, unsigned speed);
 /* The window was closed during the pause: the session ends as if closed in play. */
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend);
 

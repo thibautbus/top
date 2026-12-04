@@ -267,7 +267,7 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
     layout_box(frame, "preview frame", &l->preview_frame);
     layout_near(frame, "preview label", "y", l->preview_label.y);
     layout_text(frame, "preview label text", &l->preview_label);
-    preview_panel_probes(frame, l, 6u);
+    preview_panel_probes(frame, l, 2u);
     if (four_three) {
         layout_line(frame, "section", &l->head.section);
         layout_line(frame, "title", &l->title);
@@ -303,7 +303,7 @@ static void panels_page(void)
             CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.panels_page && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
             nav.row = touch ? ORACLES_DISPLAY_PANEL_CORNER : ORACLES_DISPLAY_PANEL_LAYOUT;
             lay_out(&nav, &t, &l);
-            CHECK(!strcmp(t.section, "Display \xe2\x80\xba Panels") && t.panels_page && t.preview.panels_page && t.preview.pad && !t.preview.right);
+            CHECK(!strcmp(t.section, "Display \xe2\x80\xba Panels") && t.panels_page && t.preview.panels_page && !t.preview.pad && !t.preview.right);
             panels_probes(frame, &l, four_three);
             if (touch) {
                 CHECK(!oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 0);
@@ -311,6 +311,27 @@ static void panels_page(void)
                 if (four_three) layout_text(frame, "help note text", &l.help_note);
                 else layout_text(frame, "corner note", &l.panel_notes[4]);
             }
+        }
+    /* B and A's bar alone in Panels' preview, the item hotkeys on or off, its right tile's letter at its right: Size on
+     * Medium (51g, 51g 640x480), Layout on ABXY at Small, A first (52e, 52e 640x480). */
+    for (int abxy = 0; abxy < 2; abxy++)
+        for (int four_three = 0; four_three < 2; four_three++) {
+            const char *frame = abxy ? (four_three ? "52e 640x480" : "52e") : four_three ? "51g 640x480" : "51g";
+            if (four_three) ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480);
+            else ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+            nav.android = four_three;
+            oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+            nav.games[0].hotkeys = 1;
+            nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+            nav.display.hud_layout = abxy;
+            if (!four_three) nav.display.window = 3;   /* fullscreen: the picture at 4x, as the mockup's screen takes it */
+            nav.row = ORACLES_DISPLAY_PANELS;
+            oracles_display_act(&nav, ORACLES_HOME_OK);
+            CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_SIZE, abxy ? 2 : 1) == ORACLES_HOME_STORE);
+            lay_out(&nav, &t, &l);
+            CHECK(!t.preview.pad && t.preview.abxy == abxy && !strstr(t.preview.label, "hotkeys"));
+            panels_probes(frame, &l, four_three);
+            CHECK(l.preview_badges[1].x > l.preview_panels[3].x + l.preview_panels[3].w * 0.5f);   /* the second tile's letter at its right */
         }
     for (int four_three = 0; four_three < 2; four_three++) {
         const char *frame = four_three ? "50b 640x480" : "50b";

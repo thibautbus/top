@@ -194,21 +194,26 @@ static inline unsigned oracles_floating_alpha(unsigned percent)
 /* A pixel (x, y) of a panel w x h with corners of `radius`: 0 outside its rounded corners, 1 on its edge, 2 inside. */
 unsigned oracles_floating_panel_pixel(unsigned w, unsigned h, unsigned radius, unsigned x, unsigned y);
 
-/* The turbo's mark while it runs, two triangles pointing right on a ground of 19 x 11 at the top's middle: with the
- * floating bar, a panel of its kind (colour, edge, opacity, scale) ORACLES_FLOATING_MARGIN under the top, below the whole
- * bar's panel where that one stands there; under a status bar, 4 rows under it, on a dark ground of 60 % with corners of
- * 2, its triangles light. */
+/* The turbo's mark while it runs, a triangle pointing right for each of its speed's steps, two at x2 on a ground of 19 x
+ * 11 and three at x4 on one of 25 x 11, at the top's middle: with the floating bar, a panel of its kind (colour, edge,
+ * opacity, scale) ORACLES_FLOATING_MARGIN under the top, below the whole bar's panel where that one stands there; under
+ * a status bar, 4 rows under it, on a dark ground of 60 % with corners of 2, its triangles light. */
 #define ORACLES_FLOATING_TURBO_W 19u
+#define ORACLES_FLOATING_TURBO_W_MAX 25u
 #define ORACLES_FLOATING_TURBO_H 11u
 #define ORACLES_FLOATING_TURBO_UNDER_BAR 20u
 #define ORACLES_FLOATING_TURBO_DARK 0xff060609u
 #define ORACLES_FLOATING_TURBO_DARK_ALPHA 154u
 #define ORACLES_FLOATING_TURBO_LIGHT 0xffefedf2u
 #define ORACLES_FLOATING_TURBO_INK 0xff2a2d33u
-/* Whether the mark's pixel (x, y) is a triangle's: each 6 wide and 7 high, from (4, 2) and from (10, 2). */
-int oracles_floating_turbo_ink(unsigned x, unsigned y);
-/* The mark on its dark ground in `pixels` (`width` x `height`, `pitch` pixels a line), its left at `left` and its top at
- * `top`: the frame of a game shown without the Enhanced view, under its status bar. */
-void oracles_floating_turbo_draw_dark(uint32_t *pixels, uint32_t width, uint32_t height, size_t pitch, int32_t left, int32_t top);
+/* The mark's triangles at a speed: 3 at 4 (x4), else 2 (x2). */
+unsigned oracles_floating_turbo_triangles(unsigned speed);
+/* Its width at a speed: 7 and 6 a triangle, 19 at x2, 25 at x4. */
+unsigned oracles_floating_turbo_width(unsigned speed);
+/* Whether the mark's pixel (x, y) at a speed is a triangle's: each 6 wide and 7 high, from (4, 2), (10, 2) and at x4 (16, 2). */
+int oracles_floating_turbo_ink(unsigned speed, unsigned x, unsigned y);
+/* The mark at a speed on its dark ground in `pixels` (`width` x `height`, `pitch` pixels a line), its left at `left` and
+ * its top at `top`: the frame of a game shown without the Enhanced view, under its status bar. */
+void oracles_floating_turbo_draw_dark(uint32_t *pixels, uint32_t width, uint32_t height, size_t pitch, int32_t left, int32_t top, unsigned speed);
 
 #endif

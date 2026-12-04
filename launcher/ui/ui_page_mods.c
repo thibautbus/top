@@ -69,6 +69,7 @@ void oracles_mods_count(const OraclesHomeNav *nav, char *out, size_t capacity)
 const char *oracles_mods_play_note(const OraclesHomeNav *nav)
 {
     const OraclesHomeGame *game = &nav->games[mods_game(nav)];
+    if (oracles_page_refused(nav, mods_game(nav))) return "ROM refused: see Cartridge";
     if (!game->usable) return "Choose a ROM in Cartridge first";
     if (game->rom != ORACLES_ROM_ORIGINAL) return oracles_home_original_only;
     return "";

@@ -78,10 +78,10 @@ static void states(void)
     nav.games[ORACLES_HOME_GAME_COMBINED].rom = ORACLES_ROM_UNRECOGNISED;
     nav.games[ORACLES_HOME_GAME_COMBINED].patch = ORACLES_ROM_ORIGINAL;
     oracles_home_state(&nav, ORACLES_HOME_HERO_COMBINED, state);
-    CHECK(!strcmp(state, "ROM refused"));
+    CHECK(!strcmp(state, "European ROM refused"));
     nav.games[ORACLES_HOME_GAME_COMBINED].rom = ORACLES_ROM_REFUSED;
     oracles_home_state(&nav, ORACLES_HOME_HERO_COMBINED, state);
-    CHECK(!strcmp(state, "ROM refused"));
+    CHECK(!strcmp(state, "European ROM refused"));
     nav.games[ORACLES_HOME_GAME_COMBINED].rom = ORACLES_ROM_ORIGINAL;
     nav.games[ORACLES_HOME_GAME_COMBINED].patch = ORACLES_ROM_NONE;
     oracles_home_state(&nav, ORACLES_HOME_HERO_COMBINED, state);

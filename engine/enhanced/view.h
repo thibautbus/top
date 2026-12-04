@@ -357,11 +357,16 @@ void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *view, unsigned
 /* The turbo's mark (floating.h's ORACLES_FLOATING_TURBO_*) on the next compositions: at the top's middle, in a panel of
  * the floating bar's kind, or under the status bar on a dark ground; on a framed screen above the framed core where its
  * margin holds it, else under its bar but while a menu or a dialogue is open; never where the text box meets it; unmoved
- * by the sub-pixel camera; 0, none (the default). */
-void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *view, int on);
+ * by the sub-pixel camera; its triangles at `speed` (4: x4's three, else x2's two; oracles_floating_turbo_width); 0, none
+ * (the default). */
+void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *view, unsigned speed);
 /* The mark the last composition drew taken off its surface, or its panels' layer, the pixels under it as they were: the
  * pause's picture and the last one kept without it.  1 when there was one. */
 int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *view);
+/* The floating panels left out of the compositions while `hidden` (the pause's picture: the world alone behind its
+ * menu): set, those the last composition drew are taken off at once, its surface as it was under them and their layer
+ * emptied, 1 when there were some; cleared, the next composition draws them again. */
+int oracles_enhanced_view_hide_floating(OraclesEnhancedView *view, int hidden);
 /* The rectangles of the surface the touch controls take (x, y, width, height), up to four, which the panels keep clear
  * of: B and A alone under the hearts, the money left of the one at the top-right; none, the panels where they stand. */
 void oracles_enhanced_view_set_floating_avoid(OraclesEnhancedView *view, const int32_t (*rects)[4], unsigned count);

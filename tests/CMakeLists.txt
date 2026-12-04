@@ -276,6 +276,13 @@ if(BUILD_TESTING)
     # --joined-rom joins a ROM before a patch applies: without --patch the harness refuses it, as the launcher does.
     add_test(NAME oracles-harness-joined-needs-patch COMMAND oracles-harness --rom ages.gbc --joined-rom seasons.gbc --route none.route)
     set_tests_properties(oracles-harness-joined-needs-patch PROPERTIES PASS_REGULAR_EXPRESSION "--joined-rom joins a ROM before a patch applies: it needs --patch")
+    # --turbo-at takes FRAME:FRAMES or FRAME:FRAMES:SPEED, SPEED 2 or 4, nothing after them.
+    set(refused 0)
+    foreach(span IN ITEMS 100:50x 100:50: 100:50:3 100:50:4x 100)
+        math(EXPR refused "${refused} + 1")
+        add_test(NAME oracles-harness-turbo-at-refused-${refused} COMMAND oracles-harness --turbo-at ${span} --rom ages.gbc --route none.route)
+        set_tests_properties(oracles-harness-turbo-at-refused-${refused} PROPERTIES PASS_REGULAR_EXPRESSION "harness: --turbo-at FRAME:FRAMES\\[:SPEED\\]")
+    endforeach()
 
     # The routes replayed through the harness (tools/check_routes.py):
     # skipped unless ORACLES_ROM_DIR names a directory with the ROMs.
@@ -392,7 +399,7 @@ if(BUILD_TESTING)
     if(TARGET oracles)
         add_executable(oracles-test-launcher-settings test_launcher_settings.c ${ORACLES_LAUNCHER_DIR}/settings.c ${ORACLES_LAUNCHER_DIR}/state_display.c ${ORACLES_LAUNCHER_DIR}/home_choices.c ${ORACLES_LAUNCHER_DIR}/session_options.c ${ORACLES_SESSION_DIR}/hotkey_lines.c ${ORACLES_LAUNCHER_DIR}/portable.c ${ORACLES_LAUNCHER_DIR}/sdl_backend.c ${ORACLES_LAUNCHER_DIR}/sdl_window.c ${ORACLES_LAUNCHER_DIR}/sdl_input.c ${ORACLES_LAUNCHER_DIR}/turbo.c ${ORACLES_LAUNCHER_DIR}/sdl_present.c ${ORACLES_LAUNCHER_DIR}/sdl_soft.c ${ORACLES_LAUNCHER_DIR}/sdl_audio.c ${ORACLES_LAUNCHER_DIR}/audio_fade.c ${ORACLES_LAUNCHER_DIR}/sdl_filter.c ${ORACLES_LAUNCHER_DIR}/safe_area.c ${ORACLES_LAUNCHER_DIR}/touch_controls.c ${ORACLES_LAUNCHER_DIR}/touch_sdl.c)
         target_include_directories(oracles-test-launcher-settings PRIVATE ${ORACLES_LAUNCHER_DIR} ${ORACLES_SESSION_DIR} ${ORACLES_ENHANCED_DIR})
-        target_link_libraries(oracles-test-launcher-settings PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui ${ORACLES_SDL_TARGET})
+        target_link_libraries(oracles-test-launcher-settings PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui oracles_enhanced ${ORACLES_SDL_TARGET})
         oracles_set_warnings(oracles-test-launcher-settings)
         add_test(NAME oracles-launcher-settings COMMAND oracles-test-launcher-settings ${CMAKE_CURRENT_BINARY_DIR}/test_launcher_settings.tmp)
 
@@ -524,7 +531,7 @@ if(BUILD_TESTING)
         # dialog answers on the queue, and one that cannot open is no dialog.
         add_executable(oracles-test-launcher-sdl-backend test_launcher_sdl_backend.c ${ORACLES_LAUNCHER_DIR}/portable.c ${ORACLES_LAUNCHER_DIR}/sdl_backend.c ${ORACLES_LAUNCHER_DIR}/sdl_window.c ${ORACLES_LAUNCHER_DIR}/sdl_input.c ${ORACLES_LAUNCHER_DIR}/turbo.c ${ORACLES_LAUNCHER_DIR}/sdl_present.c ${ORACLES_LAUNCHER_DIR}/sdl_soft.c ${ORACLES_LAUNCHER_DIR}/sdl_audio.c ${ORACLES_LAUNCHER_DIR}/audio_fade.c ${ORACLES_LAUNCHER_DIR}/sdl_filter.c ${ORACLES_LAUNCHER_DIR}/safe_area.c ${ORACLES_SESSION_DIR}/hotkey_lines.c ${ORACLES_LAUNCHER_DIR}/file_dialog.c ${ORACLES_LAUNCHER_DIR}/touch_controls.c ${ORACLES_LAUNCHER_DIR}/touch_sdl.c)
         target_include_directories(oracles-test-launcher-sdl-backend PRIVATE ${ORACLES_LAUNCHER_DIR} ${ORACLES_SESSION_DIR} ${ORACLES_ENHANCED_DIR})
-        target_link_libraries(oracles-test-launcher-sdl-backend PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui ${ORACLES_SDL_TARGET})
+        target_link_libraries(oracles-test-launcher-sdl-backend PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui oracles_enhanced ${ORACLES_SDL_TARGET})
         oracles_set_warnings(oracles-test-launcher-sdl-backend)
         add_test(NAME oracles-launcher-sdl-backend COMMAND oracles-test-launcher-sdl-backend ${CMAKE_CURRENT_BINARY_DIR}/launcher-dialog)
 
@@ -533,7 +540,7 @@ if(BUILD_TESTING)
         # previews on the home screen and in the pause.
         add_executable(oracles-test-launcher-menu test_launcher_menu.c ${ORACLES_LAUNCHER_DIR}/filter_preview.c ${ORACLES_LAUNCHER_DIR}/settings.c ${ORACLES_SESSION_DIR}/hotkey_lines.c ${ORACLES_LAUNCHER_DIR}/portable.c ${ORACLES_LAUNCHER_DIR}/sdl_backend.c ${ORACLES_LAUNCHER_DIR}/sdl_window.c ${ORACLES_LAUNCHER_DIR}/sdl_input.c ${ORACLES_LAUNCHER_DIR}/turbo.c ${ORACLES_LAUNCHER_DIR}/sdl_present.c ${ORACLES_LAUNCHER_DIR}/sdl_soft.c ${ORACLES_LAUNCHER_DIR}/sdl_audio.c ${ORACLES_LAUNCHER_DIR}/audio_fade.c ${ORACLES_LAUNCHER_DIR}/sdl_filter.c ${ORACLES_LAUNCHER_DIR}/safe_area.c ${ORACLES_LAUNCHER_DIR}/home_input.c ${ORACLES_LAUNCHER_DIR}/pause.c ${ORACLES_LAUNCHER_DIR}/touch_controls.c ${ORACLES_LAUNCHER_DIR}/touch_sdl.c)
         target_include_directories(oracles-test-launcher-menu PRIVATE ${ORACLES_LAUNCHER_DIR} ${ORACLES_SESSION_DIR} ${ORACLES_ENHANCED_DIR})
-        target_link_libraries(oracles-test-launcher-menu PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui_sdl ${ORACLES_SDL_TARGET})
+        target_link_libraries(oracles-test-launcher-menu PRIVATE oracles_host oracles_guest oracles_gameplay oracles_ui_sdl oracles_enhanced ${ORACLES_SDL_TARGET})
         oracles_set_warnings(oracles-test-launcher-menu)
         add_test(NAME oracles-launcher-menu COMMAND oracles-test-launcher-menu)
 

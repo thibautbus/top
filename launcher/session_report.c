@@ -53,7 +53,7 @@ void oracles_session_report_frames(const session *s, const oracles_host_run_repo
     fprintf(stderr, "oracles: %u frames, %u late (and %u light ones late waiting for the display's refresh), %u resyncs, %u saves written to %s\n",
             report->frames_presented, report->frames_late, report->frames_late_waiting, report->pacing_resyncs, report->saves_written, s->save.path);
     if (report->frames_unshown)
-        fprintf(stderr, "oracles: turbo: %u frames run unshown, two a presentation; %u of its presentations late (the device under twice the game's rate)\n",
+        fprintf(stderr, "oracles: turbo: %u frames run unshown, two or four a presentation; %u of its presentations late (the device under the turbo's speed)\n",
                 report->frames_unshown, report->turbo_late);
     /* The pause holds the loop between frames: its time is in no frame's; none of its glyphs should be rasterised here. */
     if (s->pause)

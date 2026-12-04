@@ -8,6 +8,7 @@
  * Both are rebindable through oracles_sdl_options. */
 #include "sdl_backend_internal.h"
 
+#include "floating.h"
 #include "portable.h"
 #include "sdl_filter.h"
 
@@ -662,6 +663,17 @@ int oracles_sdl_backend_turbo(const oracles_host_backend *backend)
 {
     const sdl_backend *state = backend->opaque;
     return state && oracles_turbo_running(&state->turbo);
+}
+
+int oracles_sdl_backend_turbo_margin(const oracles_host_backend *backend, unsigned speed)
+{
+    sdl_backend *state = backend->opaque;
+    if (!state) return 0;
+    state->margin_mark = speed;
+    SDL_FRect picture;
+    int at[3];
+    return speed && state->renderer && !state->picture_direct && SDL_GetRenderLogicalPresentationRect(state->renderer, &picture)
+           && oracles_turbo_margin_place(picture.x, picture.y, picture.w, oracles_floating_turbo_width(speed), at);
 }
 
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend)

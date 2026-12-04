@@ -7,7 +7,9 @@
  * starts again.  With no note heard, the console pops by thousands where the clean mix stays silent: a square's DAC
  * turned on, its channel stopped, then NR51 and NR50 changed around it; the wave's DAC turned on again after its last
  * sample, $0, $1 or $F; the sound turned off and on (NR52) before it.  A waveform rewritten while the wave plays, its DAC
- * off for a moment, sounds as the console's, with no click of its own.  mGBA has no such choice and is left alone. */
+ * off for a moment, sounds as the console's, with no click of its own.  Switched from the console's sound to the clean
+ * one in the middle of a game, a square note decayed to volume 0 with its DAC on, the clean mix then sounds as one clean
+ * from the start when that DAC is turned off.  mGBA has no such choice and is left alone. */
 #include "core.h"
 #include "core_internal.h"
 
@@ -329,6 +331,36 @@ static void check_rewrite(const uint8_t *rom, size_t size, uint8_t playing, cons
     oracles_core_destroy(pair[1]);
 }
 
+/* Switched from the console's sound to the clean one while channel 1's note has decayed to volume 0, its DAC on (the
+ * pause, whose fade in hides the moment of the switch): turning that DAC off later is as silent as in a core clean from
+ * the start, the switch having moved the silent channel's output to the clean mix's level, not kept the console's. */
+static void check_switch(const uint8_t *rom, size_t size)
+{
+    static const SoundWrite decay[] = { { 0x11, 0x80 }, { 0x12, 0xf1 }, { 0x13, 0x00 }, { 0x14, 0x87 } };
+    static const SoundWrite off[] = { { 0x12, 0x00 } };
+    OraclesCore *pair[2];
+    if (create_pair(ORACLES_CORE_SAMEBOY, rom, size, pair)) {
+        int heard[2], decayed[2];
+        for (unsigned c = 0; c < 2; c++) {
+            post(pair[c], decay, sizeof decay / sizeof *decay);
+            run_peak(pair[c], 40, NULL, 0, NULL);   /* the note heard, then at volume 0 */
+        }
+        CHECK(oracles_core_set_clean_sound(pair[1], 1) == 0);
+        for (unsigned c = 0; c < 2; c++) {
+            decayed[c] = run_peak(pair[c], 30, NULL, 0, NULL);   /* the switch, faded in by the host, then settled */
+            post(pair[c], off, 1);
+            heard[c] = run_peak(pair[c], 3, NULL, 0, NULL);
+        }
+        printf("switched to clean, a decayed note's DAC then off: %d, clean from the start %d (settled %d, %d)\n", heard[1], heard[0], decayed[1],
+               decayed[0]);
+        CHECK(heard[0] <= 16);
+        CHECK(heard[1] <= heard[0] + 16);
+        CHECK(states_equal(pair[0], pair[1]));
+    }
+    oracles_core_destroy(pair[0]);
+    oracles_core_destroy(pair[1]);
+}
+
 /* mGBA has no such choice: told either, it plays the same. */
 static void check_mgba(const uint8_t *rom, size_t size)
 {
@@ -368,6 +400,7 @@ int main(void)
     check_rewrite(rom, size, 0x00, "a sample $0");
     check_rewrite(rom, size, 0x11, "a sample $1");
     check_rewrite(rom, size, 0x77, "a sample $7");
+    check_switch(rom, size);
     check_mgba(rom, size);
     free(rom);
     if (failures) return 1;

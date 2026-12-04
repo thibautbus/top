@@ -37,3 +37,6 @@ tests/test_launcher_mods.c	C:\\+Users\\+sam
 tests/test_launcher_save.c	C:\\+Users\\+sam
 # Contributors named in musl's copyright notice, which the AppImage carries.
 launcher/linux/licences/musl-LICENSE.txt	Clément Vasseur|Timo Teräs
+# The turbo's speeds, x2 and x4 written with the multiplication sign as the launcher shows them.
+docs/PLAYING.md	×[24]\b
+docs/REFERENCE.md	×[24]\b

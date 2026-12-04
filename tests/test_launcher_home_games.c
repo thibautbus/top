@@ -421,7 +421,7 @@ int main(int argc, char **argv)
     CHECK(game->joined[0].state == ORACLES_ROM_ORIGINAL && game->joined[1].state == ORACLES_ROM_UNRECOGNISED
           && !strcmp(game->joined[1].file, strrchr(f.us_seasons, '/') + 1));
     oracles_home_state(&nav, ORACLES_HOME_HERO_COMBINED, state);
-    CHECK(!strcmp(state, "ROM refused"));
+    CHECK(!strcmp(state, "European ROM refused"));
     settings.eu_rom[ORACLES_SETTINGS_SEASONS][0] = 0;
 
     /* Seasons' row's dialog, a European ROM's: another ROM refused with a toast, nothing kept. */

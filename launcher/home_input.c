@@ -97,15 +97,17 @@ int oracles_home_capture(OraclesHomeNav *nav, const SDL_Event *event, OraclesHom
         return 1;
     }
     const int menu = nav->controls.row == ORACLES_CONTROLS_ROW_MENU;
+    const int turbo = nav->controls.row == ORACLES_CONTROLS_ROW_TURBO;
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         const SDL_GamepadButton button = (SDL_GamepadButton)oracles_sdl_pad_button(event);
         int menu_button, menu_trigger;
         oracles_sdl_menu_input(nav->controls.menu_pad, &menu_button, &menu_trigger);
         if (button == SDL_GAMEPAD_BUTTON_GUIDE || (int)button == menu_button) { oracles_controls_cancel(nav); return 1; }
-        const int keyboard_cell = !menu && (nav->controls.column == 0 || nav->controls.column == 2);
-        /* A keyboard cell waits for a key; a controller's B gives up waiting, as Escape does, and so in Menu's cell
-         * while the game has B. */
-        if ((keyboard_cell || (menu && !oracles_controls_menu_free(&nav->controls, "b"))) && button == SDL_GAMEPAD_BUTTON_EAST)
+        const int keyboard_cell = !menu && (turbo ? nav->controls.column == ORACLES_CONTROLS_TURBO_KEY : nav->controls.column == 0 || nav->controls.column == 2);
+        /* A keyboard cell waits for a key; a controller's B gives up waiting, as Escape does, and so in Menu's cell and
+         * Turbo's while the game has B. */
+        const int b_taken = menu ? !oracles_controls_menu_free(&nav->controls, "b") : turbo && !oracles_controls_turbo_pad_free(&nav->controls, "b");
+        if ((keyboard_cell || b_taken) && button == SDL_GAMEPAD_BUTTON_EAST)
             oracles_controls_cancel(nav);
         else *command = oracles_controls_capture_button(nav, SDL_GetGamepadStringForButton(button));
         return 1;

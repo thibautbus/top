@@ -1,4 +1,5 @@
-/* The turbo's key: Hold and Toggle, the keyboard's and the controller's, the pause and the focus lost. */
+/* The turbo's key: Hold and Toggle, the keyboard's and the controller's, the pause and the focus lost; its mark's place
+ * in Faithful's margin. */
 #include "turbo.h"
 
 #include <stdio.h>
@@ -71,10 +72,26 @@ static void toggle(void)
     CHECK(!t.toggle);
 }
 
+/* Faithful's margin: in 1080p fullscreen at 7x (a picture of 1120 x 1008, a margin of 36) the mark at 2 screen pixels a
+ * pixel, centred over the picture and in the margin, x2's 19 wide and x4's 25; from a margin of 30 on, the largest
+ * scale leaving 8 pixels; at 640x480 (a margin of 24) and without a margin, none: it stays in the picture. */
+static void margin(void)
+{
+    int at[3] = { 0, 0, 0 };
+    CHECK(oracles_turbo_margin_place(400.0f, 36.0f, 1120.0f, 25u, at) && at[0] == 935 && at[1] == 7 && at[2] == 2);
+    CHECK(oracles_turbo_margin_place(400.0f, 36.0f, 1120.0f, 19u, at) && at[0] == 941 && at[1] == 7 && at[2] == 2);
+    CHECK(oracles_turbo_margin_place(0.0f, 30.0f, 100.0f, 19u, at) && at[0] == 31 && at[1] == 4 && at[2] == 2);
+    CHECK(oracles_turbo_margin_place(10.0f, 60.0f, 200.0f, 25u, at) && at[0] == 60 && at[1] == 8 && at[2] == 4);
+    CHECK(!oracles_turbo_margin_place(80.0f, 24.0f, 480.0f, 19u, at));
+    CHECK(!oracles_turbo_margin_place(80.0f, 29.9f, 480.0f, 19u, at));
+    CHECK(!oracles_turbo_margin_place(0.0f, 0.0f, 1920.0f, 25u, at));
+}
+
 int main(void)
 {
     hold();
     toggle();
+    margin();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("test_launcher_turbo: ok\n");
     return 0;

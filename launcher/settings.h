@@ -106,11 +106,12 @@ typedef struct oracles_settings {
     char hotkey_pad_names[ORACLES_HOTKEY_SLOTS][ORACLES_SETTINGS_NAME_LENGTH];
     char hotkey_bind_b[ORACLES_SETTINGS_NAME_LENGTH], hotkey_bind_a[ORACLES_SETTINGS_NAME_LENGTH];
     OraclesHotkeySlot hotkeys[ORACLES_HOTKEY_GAMES][ORACLES_HOTKEY_SLOTS];
-    /* The turbo, the game at twice its speed in every game, whatever the item hotkeys: key_turbo= (Tab by default),
-     * pad_turbo= (rightstick, the right stick's click), empty for none; turbo=hold|toggle, the key held (the default) or
-     * pressed once to start and once to stop. */
+    /* The turbo, the game at twice or four times its speed in every game, whatever the item hotkeys: key_turbo= (Tab by
+     * default), pad_turbo= (rightstick, the right stick's click), empty for none; turbo=hold|toggle, the key held (the
+     * default) or pressed once to start and once to stop; turbo_speed=2|4, x2 (the default) or x4. */
     char turbo_key[ORACLES_SETTINGS_NAME_LENGTH], turbo_pad[ORACLES_SETTINGS_NAME_LENGTH];
     int turbo_toggle;
+    unsigned turbo_speed;
     /* rom_ages=, rom_seasons=: the ROM a game starts from, set by dropping it on the home screen or by hand; empty: none. */
     char rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* patch_kinomi=, patch_moonrise=, patch_temple=: the BPS patch of each fan game, which plays from its Oracle's ROM
@@ -217,7 +218,7 @@ typedef struct oracles_settings {
                                    * touch controls and the launcher's pages keep to (oracles_touch_band); off, the whole screen, by
                                    * default; a value the launcher does not know is off */
     int flashes;                  /* flashes=original|soft: the game's flashes as they are (the default), or softened by the presenter
-                                   * (flashes.h), in either profile; not in Display yet */
+                                   * (flashes.h), in either profile; Display › Picture's Flashes */
     int touch_vibration;          /* touch_vibration=on|off: on Android, a short tick of the touch feedback as a finger presses a
                                    * touch control, a button or a direction added on the d-pad (oracles_touch_sdl_tick); on by
                                    * default, as the system's touch feedback setting allows; not in Controls */

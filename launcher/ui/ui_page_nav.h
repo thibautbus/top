@@ -253,6 +253,10 @@ unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels
  * status lines its page shows (oracles_ui_game_texts' but the save's, which an import or an export leaves for a moment),
  * the Editions' among them while that row shows; none for a file only missing. */
 OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int game);
+/* What of a game that cannot start its Cartridge refuses, from the statuses its page shows in red: "ROM" (an Oracle's),
+ * "Base ROM" (a fan game's Oracle), "European ROM" (one of a game made on both, whose own comes first), "Patch" (the
+ * patch or the image it makes); NULL when the game can start or a file is only missing. */
+const char *oracles_page_refused(const OraclesHomeNav *nav, int game);
 /* Language's explanation, and its note, empty in English (US): an Oracle's corrections, the share of a fan game's texts
  * the language translates; in Japanese the edition's text and font, in Polish the fan translation's credit ("Polish fan
  * translation by Kaxus, from your Polish ROM or patch."), in Brazilian Portuguese the fan translation's credit and the
@@ -318,6 +322,8 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PANEL_OPACITY, /* its Opacity: 60%, 80% or 100% */
     ORACLES_DISPLAY_PANEL_SIZE,    /* its Size: Normal, Medium or Small */
     ORACLES_DISPLAY_PANEL_CORNER,  /* its Corner, the last: Bottom left or Bottom right */
+    ORACLES_DISPLAY_FLASHES,       /* Display › Picture's Flashes, after Filter: Original or Soft */
+    ORACLES_DISPLAY_SOUND,         /* Display › Advanced's Sound, under Core: Clean or Console, on Accurate alone */
     ORACLES_DISPLAY_ROWS
 } OraclesDisplayRow;
 
@@ -415,6 +421,12 @@ void oracles_display_diagram(const OraclesHomeNav *nav, float box_w, float box_h
 const char *oracles_display_profile_note(const OraclesHomeNav *nav);
 extern const char *const oracles_display_labels[ORACLES_DISPLAY_ROWS];
 extern const char *const oracles_display_colour_choices[2];
+extern const char *const oracles_display_flashes_choices[2];   /* "Original", "Soft" */
+extern const char *const oracles_display_sound_choices[2];     /* "Clean", "Console" */
+/* Sound changes something: on Accurate (SameBoy), whose console pops Clean leaves out; Fast has none either way. */
+int oracles_display_sound_applies(const OraclesHomeNav *nav);
+/* Sound's note: why it is dimmed on Fast, else from a game that it applies at once ("" otherwise). */
+const char *oracles_display_sound_note(const OraclesHomeNav *nav);
 /* HUD's choices, settings.txt's hud= original, full, wide, floating: "Original", "Full width", "Wide layout", "Floating", and
  * the short names 16:9's row gives them, "Original", "Full", "Wide", "Floating".  Floating, the bar's parts floating over the
  * world in panels, has Panels under it, the link to Display › Panels (a line of HUD's row in 16:9, a row of its own in 4:3),

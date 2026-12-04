@@ -271,6 +271,9 @@ typedef struct OraclesUiDisplayTexts {
     int filter, filter_ok, filter_preview;
     const char *filter_explanation, *filter_note;
     char filter_caption[96];
+    const char *flashes_explanation, *flashes_note;   /* Flashes': from a game, its note says it applies at once ("": none) */
+    const char *sound_explanation, *sound_note;       /* Sound's, its note on Fast or from a game ("": none) */
+    int sound_live;                                   /* Sound changes something (Accurate): else dimmed */
     const char *camera_explanation, *camera_note;   /* Camera's, and its note (NULL: none) where it has no effect */
     /* Display › Picture's Menus & scenes, Far size and Unvisited rooms: their explanations and notes (empty: none). */
     const char *size_explanations[3];
@@ -401,6 +404,14 @@ typedef struct OraclesUiDisplayLayout {
     OraclesUiBox filter_value, filter_prev, filter_next, filter_prev_arrow, filter_next_arrow, filter_marks[ORACLES_DISPLAY_FILTERS];
     OraclesUiLine filter_name, filter_note;
     OraclesUiWrapped filter_explanation;
+    /* Display › Picture's Flashes: Original and Soft, its explanation (16:9, two lines kept) and its note (16:9, under it). */
+    OraclesUiOptionLayout flashes[2];
+    OraclesUiWrapped flashes_explanation;
+    OraclesUiLine flashes_note;
+    /* Display › Advanced's Sound: Clean and Console, its explanation (16:9, two lines kept) and its note (16:9, under it). */
+    OraclesUiOptionLayout sound[2];
+    OraclesUiWrapped sound_explanation;
+    OraclesUiLine sound_note;
     OraclesUiBox filter_preview;
     OraclesUiWrapped filter_caption;
 } OraclesUiDisplayLayout;

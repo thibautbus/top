@@ -1,10 +1,14 @@
 /* Where Controls puts its pieces in the scene of a layout (ui_layout.h),
  * without SDL.  16:9: the title and the capture's prompt, the game buttons'
  * panel on the left, Swimming at its foot, the item hotkeys' on the right,
- * the fixed shortcuts under it, on two lines.  4:3: the title and the tabs,
+ * In game under it: Menu and Turbo on one line, Turbo's explanation under
+ * them, the fixed F keys beside the title (on Android, In game's line beside
+ * the title, its keys and Turbo's button and choices wrapped there, Turbo's
+ * explanation under them).  4:3: the title and the tabs,
  * Buttons, Hotkeys and In game (the prompt in their place during a
  * capture), over the shown tab alone: the game buttons' grid and Reset, the
- * Item hotkeys line and its grid, or the fixed shortcuts as a list and
+ * Item hotkeys line and its grid, or the fixed shortcuts as a list, Turbo's
+ * line after Menu's and the F keys in two columns on a computer, and
  * Swimming; no panels, no slots' note.  The fixed shortcuts begin with Menu:
  * Esc, then the cell of the controller's button that opens it too; the keys
  * show once a key was pressed, or on a desktop until a controller's input.
@@ -40,22 +44,18 @@ typedef struct OraclesUiControlsLayout {
     const char *heading_items_text;             /* heading_items' (oracles_controls_item_heading) */
     OraclesUiLine hotkey_names[ORACLES_HOME_HOTKEY_ROWS];
     OraclesUiLine items[ORACLES_HOME_SLOTS];
-    /* Under the grid in 16:9, while the item hotkeys are on (not on Android, where Touch vibration takes its room): the
-     * slots' note, or Turbo's explanation while Turbo has the highlight; zero otherwise, its text NULL. */
     OraclesUiLine slots_note;
-    const char *slots_note_text;
-    /* 4:3: the line under the Item hotkeys' explanation (mode_note): its note, the sentence on the hotkeys off
-     * (oracles_controls_hotkeys_off_line), or Turbo's explanation while Turbo has the highlight. */
-    const char *mode_note_text;
-    OraclesUiLine hotkeys_off;                  /* 16:9: under the grid while the hotkeys are off (oracles_controls_hotkeys_off_line), else zero */
-    /* Turbo's row under Bind to A, live whatever the item hotkeys: its name, its key's and button's cells
-     * (cells[2][ORACLES_CONTROLS_ROW_TURBO], cells[3][...]), and Hold and Toggle framed in the item column from its
-     * left, `turbo` the item column across the row's choices (the pointer's target). */
-    OraclesUiLine turbo_name;
-    OraclesUiChipLayout turbo_choices[2];
-    OraclesUiBox turbo;
+    OraclesUiLine hotkeys_off;                  /* under the grid while the hotkeys are off (oracles_controls_hotkeys_off_line), else zero */
     OraclesUiLine shortcuts_label;
     const char *shortcuts_text;                 /* the label's: "In game", 4:3's "Fixed keys in game" */
+    OraclesUiLine fixed_label;                  /* 16:9 on a computer: "Fixed keys" beside the title, before the F keys; zero elsewhere */
+    /* Turbo on In game's line: its key's cell (zero where it does not show: oracles_controls_turbo_key_shown) and its
+     * button's, each its box (the pointer's target) and its text, its name, Hold and Toggle framed, x2 and x4 framed, and
+     * its explanation under the line; `turbo`, 4:3's line across the page with its explanation (its highlight), zero in
+     * 16:9. */
+    OraclesUiBox turbo_key, turbo_pad, turbo;
+    OraclesUiLine turbo_key_text, turbo_pad_text, turbo_name, turbo_text;
+    OraclesUiChipLayout turbo_modes[2], turbo_speeds[2];
     /* The fixed keys, framed, and their meanings, F2 to F11 then Esc, whose Menu comes first, after Esc's frame and
      * the cell of Menu's controller button (its box, the pointer's target, and its text); zero for a key the screen
      * does not recall (oracles_controls_shortcut_shown), Menu's meaning and cell kept.  On Android, in 16:9, Back
@@ -99,11 +99,11 @@ extern const OraclesUiTextStyle oracles_ui_controls_mode_title, oracles_ui_contr
 /* 4:3's, larger for a 640x480 screen: the cells' 32 px, the d-pad's 27. */
 extern const OraclesUiTextStyle oracles_ui_controls_title_4_3, oracles_ui_controls_heading_4_3, oracles_ui_controls_cell_4_3;
 extern const OraclesUiTextStyle oracles_ui_controls_cell_locked_4_3, oracles_ui_controls_cell_waiting_4_3, oracles_ui_controls_shortcut_key_4_3;
-/* Menu's controller cell, smaller than the grids' (20 px in 16:9, 30 in 4:3), italic while it waits. */
+/* Turbo's Hold, Toggle, x2 and x4 (22 px in 16:9, 34 in 4:3), and its explanation in 16:9, 22 px. */
+extern const OraclesUiTextStyle oracles_ui_controls_turbo_chip, oracles_ui_controls_turbo_chip_4_3, oracles_ui_controls_turbo_text;
+/* Menu's controller cell, smaller than the grids' (20 px in 16:9, 30 in 4:3), italic while it waits; Turbo's cells too. */
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell, oracles_ui_controls_menu_cell_waiting;
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell_4_3, oracles_ui_controls_menu_cell_waiting_4_3;
-/* Turbo's Hold and Toggle in 4:3, 32 px. */
-extern const OraclesUiTextStyle oracles_ui_controls_turbo_chip_4_3;
 extern const char oracles_ui_controls_mode_text[], oracles_ui_controls_mode_note[], oracles_ui_controls_slots[], oracles_ui_controls_hotkeys_off[];
 extern const char *const oracles_ui_controls_mode_choices[2];
 extern const char oracles_ui_controls_swim_text[];

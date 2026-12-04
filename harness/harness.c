@@ -512,16 +512,21 @@ static void on_frame_timed(void *opaque, uint32_t frame, uint64_t core_ns, uint6
             (unsigned long long)(present_ns / 1000u), (unsigned long long)(end_ns / 1000u));
 }
 
-/* --turbo-at: two frames a presentation in the spans asked, whole pairs within each (an odd span's last frame alone);
- * with --turbo-mark, the view's mark while it runs. */
+/* --turbo-at: two frames a presentation in the spans asked, or four with its speed 4, whole groups within each (a
+ * span's last frames by two, then alone); with --turbo-mark, the view's mark while it runs. */
 static OraclesEnhancedView *turbo_view;
 static unsigned turbo_frames(void *opaque, uint32_t frame)
 {
     const harness_options *o = opaque;
-    unsigned frames = 1u;
-    for (unsigned i = 0; i < o->turbo_spans; i++)
-        if (frame >= o->turbo_at[i][0] && frame - o->turbo_at[i][0] + 1u < o->turbo_at[i][1]) frames = ORACLES_HOST_TURBO_FRAMES;
-    if (turbo_view) oracles_enhanced_view_set_turbo_mark(turbo_view, frames > 1u);
+    unsigned frames = 1u, speed = 0u;
+    for (unsigned i = 0; i < o->turbo_spans; i++) {
+        if (frame < o->turbo_at[i][0] || frame - o->turbo_at[i][0] >= o->turbo_at[i][1]) continue;
+        const uint32_t left = o->turbo_at[i][1] - (frame - o->turbo_at[i][0]);   /* the span's frames from this one */
+        if (o->turbo_at[i][2] == 4u && left >= ORACLES_HOST_TURBO_FRAMES_FAST) frames = ORACLES_HOST_TURBO_FRAMES_FAST;
+        else if (left >= ORACLES_HOST_TURBO_FRAMES) frames = ORACLES_HOST_TURBO_FRAMES;
+        if (frames > 1u) speed = o->turbo_at[i][2];
+    }
+    if (turbo_view) oracles_enhanced_view_set_turbo_mark(turbo_view, frames > 1u ? speed : 0u);
     return frames;
 }
 
@@ -546,7 +551,7 @@ static int replay_route(run *r, const harness_options *o, oracles_host_backend *
     const int result = oracles_host_run(&config, backend, report, error, sizeof error);
     const double seconds = (double)(clock() - started) / CLOCKS_PER_SEC;
     if (result != ORACLES_HOST_OK) fprintf(stderr, "harness: %s\n", error);
-    if (o->turbo_spans) fprintf(stderr, "harness: the turbo ran %u frames unshown, two a presentation\n", report->frames_unshown);
+    if (o->turbo_spans) fprintf(stderr, "harness: the turbo ran %u frames unshown, two or four a presentation\n", report->frames_unshown);
     fprintf(stderr, "harness: %u frames, hooks %s, %.3f s, %.3f ms per frame, %u events, %zu journaled register writes\n",
             report->frames_presented, o->hooks ? "on" : "off", seconds, seconds * 1000.0 / (report->frames_presented ? report->frames_presented : 1),
             r->events, r->journal_writes);

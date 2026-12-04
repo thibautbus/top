@@ -68,6 +68,7 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define LANGUAGE_LINE 29.0f         /* Language's explanation and its note, each line kept */
 #define DOT 12.0f
 #define DOT_GAP 12.0f
+#define EDITIONS_DOT_GAP 14.0f      /* the Editions row's dot, before its summary */
 #define OPTION_GAP 12.0f
 #define OPTION_PAD_X 18.0f
 #define OPTION_PAD_Y 8.0f
@@ -164,6 +165,8 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define BUTTON_GAP_4_3 14.0f
 #define DOT_4_3 14.0f
 #define DOT_GAP_4_3 12.0f
+#define EDITIONS_DOT_4_3 16.0f      /* the Editions row's dot, before its summary */
+#define EDITIONS_DOT_GAP_4_3 20.0f
 #define IMAGE_GAP_4_3 4.0f                /* between a patch's folder and the image's line, and above each line under it */
 #define JOINED_ROW_PAD_Y_4_3 10.0f        /* Oracles Combined's European ROM rows */
 #define JOINED_LABEL_LINE_4_3 38.0f       /* their labels' lines */

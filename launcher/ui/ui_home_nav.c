@@ -134,19 +134,17 @@ void oracles_home_state(const OraclesHomeNav *nav, OraclesHomeHero hero, char ou
         return;
     }
     if (hero == ORACLES_HOME_HERO_FAN) { snprintf(out, ORACLES_HOME_STATE_LENGTH, "%u games", ORACLES_HOME_FAN_GAMES); return; }
-    const OraclesHomeGame *game = &nav->games[hero_game(hero)];
+    const int g = hero_game(hero);
+    const OraclesHomeGame *game = &nav->games[g];
     /* A fan game whose Oracle's ROM is there misses its patch. */
     const int fan = hero != ORACLES_HOME_HERO_AGES && hero != ORACLES_HOME_HERO_SEASONS;
-    /* One made on the two European ROMs joined needs both to be theirs: another ROM chosen for either is refused. */
-    const OraclesHomeFanGame *made = fan ? oracles_home_fan_game(hero_game(hero)) : NULL;
+    const OraclesHomeFanGame *made = fan ? oracles_home_fan_game(g) : NULL;
     const int joined = made && made->joined;
     const int base_found = fan && (game->rom == ORACLES_ROM_ORIGINAL || (!joined && game->rom == ORACLES_ROM_UNRECOGNISED));
-    const int rom_refused = joined && (game->rom == ORACLES_ROM_UNRECOGNISED || game->rom == ORACLES_ROM_REFUSED);
-    /* A patch there but refused (not a BPS patch, another fan game's) says so. */
-    const int patch_refused = base_found && (game->patch == ORACLES_ROM_REFUSED || game->image == ORACLES_ROM_REFUSED);
-    if (!game->usable)
-        snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s",
-                 patch_refused ? "Patch refused" : base_found ? "Patch not found" : rom_refused ? "ROM refused" : "ROM not found");
+    /* A file there but refused says which, a missing one keeps its words. */
+    const char *refused = oracles_page_refused(nav, g);
+    if (refused) snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s refused", refused);
+    else if (!game->usable) snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s", base_found ? "Patch not found" : "ROM not found");
     else if (game->last_session[0]) snprintf(out, ORACLES_HOME_STATE_LENGTH, "Ready \xc2\xb7 last session %s", game->last_session);
     else snprintf(out, ORACLES_HOME_STATE_LENGTH, "Ready");
 }
@@ -199,6 +197,11 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
     const OraclesHomeGame *game = &nav->games[g];
     const int fan = oracles_home_fan_game(g) != NULL;
     items[0] = item(ORACLES_HOME_ITEM_START, "Start game", NULL, !game->usable, fan ? "Choose both files in Cartridge first" : "Choose a ROM in Cartridge first");
+    const char *refused = oracles_page_refused(nav, g);
+    if (refused) {   /* a file refused points to Cartridge, where its status says why */
+        snprintf(items[0].text, sizeof items[0].text, "%s refused: see Cartridge", refused);
+        items[0].reason = items[0].text;
+    }
     /* Beside Cartridge, the language the game plays in when it is not English (Oracles Combined's, its image's), and the
      * icon of its page's worst status. */
     const int language = oracles_page_language(nav, game);

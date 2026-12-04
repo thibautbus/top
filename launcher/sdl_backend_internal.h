@@ -94,6 +94,8 @@ typedef struct sdl_backend {
     unsigned touch_ticks;  /* the ticks asked, the last at the event time touch_tick_ns */
     uint64_t touch_tick_ns;
     int (*overlay)(void *, SDL_Renderer *);   /* over the frames while it returns 1 (oracles_sdl_options) */
+    unsigned margin_mark;   /* the turbo's mark's speed in the margin above the picture (oracles_sdl_backend_turbo_margin), 0 none */
+    int picture_direct;     /* the last picture drawn by the touch controls (oracles_touch_sdl_frame), at their own place */
     void *overlay_opaque;
     void (*on_suspend)(void *);   /* the host's store at a suspension (watch_suspend), and its argument */
     void *on_suspend_opaque;

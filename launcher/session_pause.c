@@ -185,7 +185,12 @@ static int pause_settings_changed(void *opaque)
         s->flashes_setting = s->settings->flashes;
         s->sdl.flashes = s->flashes_setting;
     }
-    s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle */
+    if (s->settings->sound_console != s->sound_setting) {      /* and Display › Advanced's Sound, at once, over --sound */
+        s->sound_setting = s->settings->sound_console;
+        oracles_core_set_clean_sound(s->core, s->sound_setting != 1);
+    }
+    s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle, and its x2 or x4 */
+    s->turbo_speed = s->settings->turbo_speed;
     oracles_sdl_backend_rebind(&s->backend, &s->sdl);   /* s->sdl's names are the settings' own */
     return s->sdl.screen_margin;
 }
@@ -195,10 +200,11 @@ void oracles_session_turbo_unmark(session *s)
     if (!s->turbo_mark) return;
     s->turbo = s->turbo_mark = 0;
     if (!s->view) {
+        oracles_sdl_backend_turbo_margin(&s->backend, 0u);   /* nor in the margin over the pause */
         if (s->turbo_unmarked) oracles_sdl_backend_pause_pixels(&s->backend, s->turbo_unmarked);
         return;
     }
-    oracles_enhanced_view_set_turbo_mark(s->view, 0);
+    oracles_enhanced_view_set_turbo_mark(s->view, 0u);
     if (!oracles_enhanced_view_lift_turbo_mark(s->view)) return;
     const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
     if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
@@ -312,6 +318,15 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
     oracles_sdl_backend_pause_view(&s->backend, &window, &renderer, &frame, &width, &height);
     oracles_sdl_backend_hold(&s->backend, 1);
     oracles_session_turbo_unmark(s);
+    /* The world alone behind the menu: the floating panels taken off the pause's picture, and left out of it while the
+     * pause lasts, whatever it composes again (Display's settings, a load). */
+    const int panels_lifted = s->view && oracles_enhanced_view_hide_floating(s->view, 1);
+    if (panels_lifted) {
+        const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
+        if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
+        oracles_sdl_backend_pause_pixels(&s->backend, pixels);
+        move_again(s);
+    }
     const oracles_sdl_menu_source source = oracles_sdl_backend_menu_source(&s->backend);
     const int device = oracles_home_menu_device((int)source);
     /* F11 and --fullscreen change the window without the settings: the pause's Window shows the window the game has. */
@@ -333,6 +348,9 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
                                          };
     OraclesPauseResult result = oracles_pause_run(s->pause, window, renderer, frame, width, height, &services);
     if (result == ORACLES_PAUSE_RESUME && s->state_restart) result = ORACLES_PAUSE_QUIT;   /* the game starts again for its savestate */
+    if (s->view) oracles_enhanced_view_hide_floating(s->view, 0);   /* the next composition draws them again */
+    /* A pause that ends the session: its last picture kept with them, as the game showed it. */
+    if (panels_lifted && result != ORACLES_PAUSE_RESUME) oracles_enhanced_view_redraw_hud(s->view);
     if (result == ORACLES_PAUSE_RESUME) oracles_sdl_backend_hold(&s->backend, 0);   /* a pause that ends the session is past the last present */
     if (result == ORACLES_PAUSE_WINDOW_CLOSED) oracles_sdl_backend_set_window_closed(&s->backend);
     return result == ORACLES_PAUSE_RESUME ? ORACLES_HOST_PAUSE_RESUME : ORACLES_HOST_PAUSE_QUIT;

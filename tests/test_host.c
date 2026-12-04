@@ -313,6 +313,7 @@ static uint32_t turbo_from, turbo_to, turbo_begins, turbo_ends, turbo_sources, t
 static size_t turbo_samples, turbo_samples_plain, turbo_samples_turbo, turbo_slots_plain, turbo_slots_turbo;
 static uint64_t turbo_work_ns;
 static int turbo_slot;
+static unsigned turbo_speed = ORACLES_HOST_TURBO_FRAMES;   /* the frames it asks a presentation: x2's, or x4's */
 static void *turbo_backend_opaque;
 static uint64_t (*turbo_clock)(void *);
 static uint64_t turbo_last_present_ns, turbo_time_turbo_ns;   /* the turbo's presentations' time, past the first ones */
@@ -323,7 +324,7 @@ static unsigned turbo_frames(void *opaque, uint32_t frame)
 {
     (void)opaque;
     turbo_slot = frame >= turbo_from && frame < turbo_to;
-    return turbo_slot ? ORACLES_HOST_TURBO_FRAMES : 1u;
+    return turbo_slot ? turbo_speed : 1u;
 }
 
 static void turbo_begin(void *opaque, uint32_t frame) { (void)opaque; if (frame != turbo_begins++ || frame != turbo_ends) turbo_order_wrong++; }
@@ -428,6 +429,33 @@ static void turbo(oracles_host_backend *backend, OraclesCore *core)
     CHECK(per_second > 96000.0 * 0.95 && per_second < 96000.0 * 1.05);
     if (!(per_second > 96000.0 * 0.95 && per_second < 96000.0 * 1.05)) fprintf(stderr, "samples a second under a slow turbo: %.0f\n", per_second);
     turbo_work_ns = 0;
+
+    /* x4: four frames a presentation, the sound of the four one frame's worth; the run's end inside a group, its last
+     * frames run as they come, one presented; anything but 2 or 4 asked runs one. */
+    turbo_speed = ORACLES_HOST_TURBO_FRAMES_FAST;
+    turbo_from = 100; turbo_to = 400;
+    config.quit_after_frames = 700;
+    turbo_reset();
+    const uint64_t started4 = b.monotonic_ns(b.opaque);
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    const uint64_t spent4 = b.monotonic_ns(b.opaque) - started4;
+    CHECK(report.frames_presented == 700 && report.frames_unshown == 225 && turbo_presents == 475);
+    CHECK(turbo_begins == 700 && turbo_ends == 700 && turbo_order_wrong == 0 && turbo_sources == 700);
+    CHECK(report.frames_late == 0 && report.turbo_late == 0);
+    CHECK(spent4 > UINT64_C(474) * 16742706u && spent4 < UINT64_C(477) * 16742706u);
+    const double fast4 = turbo_slots_turbo > 16u ? (double)turbo_samples_turbo / (turbo_slots_turbo - 16u) : 0.0;
+    CHECK(fast4 > 1590.0 && fast4 < 1625.0);
+    if (!(fast4 > 1590.0 && fast4 < 1625.0)) fprintf(stderr, "samples a presentation under the x4 turbo: %.1f\n", fast4);
+    turbo_from = 10; turbo_to = 100;
+    config.quit_after_frames = 21;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_presented == 21 && report.frames_unshown == 8 && turbo_presents == 13 && turbo_order_wrong == 0);
+    turbo_speed = 3u;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_presented == 21 && report.frames_unshown == 0 && turbo_presents == 21);
+    turbo_speed = ORACLES_HOST_TURBO_FRAMES;
 }
 
 int main(void)

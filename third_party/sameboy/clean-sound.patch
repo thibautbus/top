@@ -1,7 +1,16 @@
 diff --git a/Core/apu.c b/Core/apu.c
-index caa5451..0b3f1ea 100644
+index caa5451..b9f0919 100644
 --- a/Core/apu.c
 +++ b/Core/apu.c
+@@ -236,7 +236,7 @@ static void update_sample(GB_gameboy_t *gb, GB_channel_t index, int8_t value, un
+         return;
+     }
+     
+-    if (value == 0 && gb->apu.samples[index] == 0) return;
++    if (value == 0 && gb->apu.samples[index] == 0 && !gb->apu_output.clean_dac_switched) return;
+     
+     if (!GB_apu_is_DAC_enabled(gb, index)) {
+         value = gb->apu.samples[index];
 @@ -256,7 +256,21 @@ static void update_sample(GB_gameboy_t *gb, GB_channel_t index, int8_t value, un
          }
          GB_sample_t output = {0, 0};
@@ -48,32 +57,41 @@ index caa5451..0b3f1ea 100644
                  gb->apu_output.dac_discharge[i] += ((double) DAC_ATTACK_SPEED) / gb->apu_output.sample_rate;
                  if (gb->apu_output.dac_discharge[i] > 1) {
                      gb->apu_output.dac_discharge[i] = 1;
-@@ -2207,6 +2231,11 @@ void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback)
+@@ -2207,6 +2231,19 @@ void GB_apu_set_sample_callback(GB_gameboy_t *gb, GB_sample_callback_t callback)
      gb->apu_output.sample_callback = callback;
  }
  
 +void GB_set_clean_dac_output(GB_gameboy_t *gb, bool enabled)
 +{
++    if (gb->apu_output.clean_dac_output == enabled) return;
 +    gb->apu_output.clean_dac_output = enabled;
++    /* Each channel's output at its level in the new mix, a silent one's too, which would keep the old mix's level
++       until its next sample. */
++    gb->apu_output.clean_dac_switched = true;
++    for (unsigned i = GB_N_CHANNELS; i--;) {
++        update_sample(gb, i, gb->apu.samples[i], 0);
++    }
++    gb->apu_output.clean_dac_switched = false;
 +}
 +
  void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode)
  {
      gb->apu_output.highpass_mode = mode;
 diff --git a/Core/apu.h b/Core/apu.h
-index 604931e..a5f727d 100644
+index 604931e..e77f97c 100644
 --- a/Core/apu.h
 +++ b/Core/apu.h
-@@ -197,6 +197,8 @@ typedef struct {
+@@ -197,6 +197,9 @@ typedef struct {
      
      GB_band_limited_t band_limited[GB_N_CHANNELS];
      double dac_discharge[GB_N_CHANNELS];
 +    bool clean_dac_output;
++    bool clean_dac_switched;
 +    unsigned dac_off_samples[GB_N_CHANNELS];
      bool channel_muted[GB_N_CHANNELS];
      bool edge_triggered[GB_N_CHANNELS];
  
-@@ -223,6 +225,7 @@ void GB_set_sample_rate(GB_gameboy_t *gb, unsigned sample_rate);
+@@ -223,6 +226,7 @@ void GB_set_sample_rate(GB_gameboy_t *gb, unsigned sample_rate);
  unsigned GB_get_sample_rate(GB_gameboy_t *gb);
  void GB_set_sample_rate_by_clocks(GB_gameboy_t *gb, double cycles_per_sample); /* Cycles are in 8MHz units */
  void GB_set_highpass_filter_mode(GB_gameboy_t *gb, GB_highpass_mode_t mode);

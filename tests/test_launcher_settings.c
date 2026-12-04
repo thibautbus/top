@@ -88,7 +88,7 @@ static void unknown_keys(const char *path)
     snprintf(s.path, sizeof s.path, "%s", path);
     oracles_settings_load(&s);
     CHECK(s.profile == ORACLES_PROFILE_FAITHFUL && s.view == 0 && s.quality_hint == ORACLES_QUALITY_LOW);
-    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0);   /* the turbo's defaults */
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0 && s.turbo_speed == 2u);   /* the turbo's defaults */
     s.quality_hint = -1;   /* not written: what followed it goes at the end */
     for (int round = 0; round < 2; round++) {
         CHECK(oracles_settings_store(&s) == 1);
@@ -438,6 +438,21 @@ static void display_stored(void)
     CHECK(s.screen_margin == ORACLES_SCREEN_MARGIN_OFF && s.hud == 0);
     /* Camera: absent until chosen, then stored as chosen, from the pause too; the platform's threshold given to the page. */
     CHECK(display.camera == -1 && s.subpixel_camera == -1 && display.camera_from == (int)oracles_settings_subpixel_default_from());
+    /* Sound: Clean read from a file without sound=, not written while it stays Clean; Console written, read back, and
+     * Clean then written too, from the pause as well. */
+    CHECK(s.sound_console == -1 && display.sound == 0);
+    oracles_home_store_display(&display, 0, &s);
+    CHECK(s.sound_console == -1);
+    display.sound = 1;
+    oracles_home_store_display(&display, 1, &s);
+    CHECK(s.sound_console == 1);
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.sound == 1);
+    display.sound = 0;
+    oracles_home_store_display(&display, 0, &s);
+    CHECK(s.sound_console == 0);
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.sound == 0);
     display.camera = 0;
     oracles_home_store_display(&display, 1, &s);
     CHECK(s.subpixel_camera == 0);
@@ -1187,7 +1202,16 @@ static void turbo_defaults(const char *path)
     write_text(path, "profile=enhanced\n");
     oracles_settings_defaults(&s);
     oracles_settings_load(&s);
-    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0 && s.turbo_speed == 2u);
+    /* Its speed: x4 read, anything but 2 or 4 leaving the default. */
+    write_text(path, "turbo_speed=4\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_speed == 4u);
+    write_text(path, "turbo_speed=3\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_speed == 2u);
 }
 
 /* Settings' Saves folder: saves_folder= empty by default, a folder read and written back as it is, and in the portable
@@ -1336,6 +1360,7 @@ int main(int argc, char **argv)
     snprintf(written.turbo_key, sizeof written.turbo_key, "Right Alt");
     written.turbo_pad[0] = 0;
     written.turbo_toggle = 1;
+    written.turbo_speed = 4u;
     written.transitions = 0;
     written.swim_hold = 1;
     written.update_check = 0;
@@ -1395,7 +1420,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(read_back.hotkey_bind_b, "Right Shift") && !strcmp(read_back.hotkey_bind_a, "Left Ctrl"));
     CHECK(read_back.transitions == 0 && read_back.swim_hold == 1 && read_back.update_check == 0 && read_back.compact_text == 1 && read_back.text_box_wide == 1 && read_back.text_size == 2);
     CHECK(read_back.text_instant == 1 && read_back.pause_unfocused == 0);
-    CHECK(!strcmp(read_back.turbo_key, "Right Alt") && read_back.turbo_pad[0] == 0 && read_back.turbo_toggle == 1);
+    CHECK(!strcmp(read_back.turbo_key, "Right Alt") && read_back.turbo_pad[0] == 0 && read_back.turbo_toggle == 1 && read_back.turbo_speed == 4u);
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == (ORACLES_CHEAT_NO_DAMAGE | ORACLES_CHEAT_RUPEES));
     CHECK(read_back.fan_cheats[ORACLES_HOME_FAN_TEMPLE] == ORACLES_CHEAT_AMMO && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE);

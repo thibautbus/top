@@ -513,6 +513,34 @@ OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int g)
     return worst == ORACLES_TONE_ERROR ? ORACLES_HOME_ALERT_ERROR : worst == ORACLES_TONE_WARN ? ORACLES_HOME_ALERT_WARN : ORACLES_HOME_ALERT_NONE;
 }
 
+const char *oracles_page_refused(const OraclesHomeNav *nav, int g)
+{
+    const OraclesHomeGame *game = &nav->games[g];
+    if (game->usable) return NULL;
+    const OraclesHomeFanGame *fan = game->fan ? game->fan : oracles_home_fan_game(g);
+    char text[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone rom = ORACLES_TONE_NONE, patch = ORACLES_TONE_NONE, image = ORACLES_TONE_NONE;
+    if (fan && fan->joined) {
+        for (int h = 0; h < 2; h++) {
+            OraclesTone half;
+            oracles_page_joined_status(game, h, 0, text, sizeof text, &half);
+            if (half == ORACLES_TONE_ERROR) rom = half;
+        }
+    } else oracles_page_rom_status(game, text, sizeof text, &rom);
+    if (fan) {
+        oracles_page_patch_status(game, text, sizeof text, &patch);
+        oracles_page_image_status(game, text, sizeof text, &image);
+    }
+    /* The game's own states too, as the home screen has them before its page's statuses are made. */
+    const int joined = fan && fan->joined;
+    if (joined && (game->rom == ORACLES_ROM_UNRECOGNISED || game->rom == ORACLES_ROM_REFUSED)) rom = ORACLES_TONE_ERROR;
+    if (!fan && game->rom == ORACLES_ROM_REFUSED) rom = ORACLES_TONE_ERROR;
+    if (rom == ORACLES_TONE_ERROR) return !fan ? "ROM" : joined ? "European ROM" : "Base ROM";
+    const int base_found = fan && (game->rom == ORACLES_ROM_ORIGINAL || (!joined && game->rom == ORACLES_ROM_UNRECOGNISED));
+    if (base_found && (game->patch == ORACLES_ROM_REFUSED || game->image == ORACLES_ROM_REFUSED)) return "Patch";
+    return patch == ORACLES_TONE_ERROR || image == ORACLES_TONE_ERROR ? "Patch" : NULL;
+}
+
 unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels[2])
 {
     if (game->eu == ORACLES_ROM_NONE) {

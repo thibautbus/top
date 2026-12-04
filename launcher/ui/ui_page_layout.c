@@ -506,7 +506,7 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->label_editions = pl_line_at(&oracles_ui_row_label, "Editions", left, y + LABEL_PAD_TOP, 0.0f);
         inner_y = y + EDITIONS_PAD_Y;
         out->editions_summary = pl_line_at(&oracles_ui_choice, t->editions_summary, 0.0f, 0.0f, 0.0f);
-        const float link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W, dot_w = t->editions_dot ? DOT + DOT_GAP : 0.0f;
+        const float link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W, dot_w = t->editions_dot ? DOT + EDITIONS_DOT_GAP : 0.0f;
         oracles_ui_wrap(&oracles_ui_row_text, t->editions_explanation, inner_w - ROW_GAP - link_w - dot_w, inner_x, inner_y, &out->editions_explanation);
         const float inner_h = pl_max_f(pl_max_f(out->editions_explanation.h, out->editions_summary.h), EDITIONS_ARROW_H);
         pl_move_wrapped(&out->editions_explanation, inner_y + (inner_h - out->editions_explanation.h) * 0.5f);
@@ -514,7 +514,7 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->editions_arrow = pl_box(right - EDITIONS_ARROW_W, inner_y + (inner_h - EDITIONS_ARROW_H) * 0.5f, EDITIONS_ARROW_W, EDITIONS_ARROW_H);
         out->editions_link = pl_box(right - link_w, inner_y, link_w, inner_h);
         if (t->editions_dot)
-            out->editions_dot = pl_box(right - link_w - DOT_GAP - DOT, out->editions_summary.y + (out->editions_summary.h - DOT) * 0.5f, DOT, DOT);
+            out->editions_dot = pl_box(right - link_w - EDITIONS_DOT_GAP - DOT, out->editions_summary.y + (out->editions_summary.h - DOT) * 0.5f, DOT, DOT);
         out->rows[ORACLES_ROW_EDITIONS] = pl_box(value_x, y, value_w, inner_h + 2.0f * EDITIONS_PAD_Y);
         y += out->rows[ORACLES_ROW_EDITIONS].h + GAME_ROW_GAP;
     }
@@ -876,8 +876,8 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         const float middle = y + EDITIONS_PAD_Y_4_3 + track * 0.5f;
         pl_move_line(&out->label_editions, LEFT_4_3, middle - out->label_editions.h * 0.5f);
         /* An edition orange or red: its dot at the values' column, as the other rows', the summary after it. */
-        const float link_x = GAME_VALUE_X_4_3 + (t->editions_dot ? DOT_4_3 + DOT_GAP_4_3 : 0.0f);
-        if (t->editions_dot) out->editions_dot = pl_box(GAME_VALUE_X_4_3, middle - DOT_4_3 * 0.5f, DOT_4_3, DOT_4_3);
+        const float link_x = GAME_VALUE_X_4_3 + (t->editions_dot ? EDITIONS_DOT_4_3 + EDITIONS_DOT_GAP_4_3 : 0.0f);
+        if (t->editions_dot) out->editions_dot = pl_box(GAME_VALUE_X_4_3, middle - EDITIONS_DOT_4_3 * 0.5f, EDITIONS_DOT_4_3, EDITIONS_DOT_4_3);
         pl_move_line(&out->editions_summary, link_x, middle - out->editions_summary.h * 0.5f);
         out->editions_arrow = pl_box(link_x + out->editions_summary.w + EDITIONS_ARROW_GAP_4_3, middle - EDITIONS_ARROW_H_4_3 * 0.5f,
                                      EDITIONS_ARROW_W_4_3, EDITIONS_ARROW_H_4_3);

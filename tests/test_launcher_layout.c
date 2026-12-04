@@ -23,6 +23,7 @@
 #include "ui_home_layout.h"
 #include "ui_home_nav.h"
 #include "ui_layout.h"
+#include "ui_page_nav.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -1238,8 +1239,90 @@ static void alert_frames(void)
         }
         layout_line(frame, "combined note", &items[2].note);
         layout_line(frame, "temple note", &items[3].note);
+        layout_line(frame, "kinomi note", &items[0].note);
+        layout_line(frame, "moonrise note", &items[1].note);
+        OraclesHomeItem it[ORACLES_HOME_MAX_ITEMS];
+        oracles_home_items(&nav, it);
+        CHECK(!strcmp(it[0].note, "Base ROM refused") && !strcmp(it[1].note, "Base ROM refused"));
         layout_box(frame, "exit", &items[4].box);
         CHECK(items[3].alert.w == 0.0f && items[4].alert.w == 0.0f);
+
+        /* 51h: every fan game ready, Oracles Combined on a patch of 1.5, its icon orange, the others without one. */
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_ORIGINAL;
+        for (int i = 0; i < 2; i++) {
+            OraclesHomeGame *fan = &nav.games[rows[i].game];
+            fan->patch = fan->image = ORACLES_ROM_ORIGINAL;
+            fan->usable = 1;
+            snprintf(fan->last_session, sizeof fan->last_session, "%s", i ? "18 Sep 2026" : "27 Sep 2026");
+        }
+        nav.focus = 1;
+        frame = f ? "51h 640x480" : "51h";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+            if (i != 2) CHECK(items[i].alert.w == 0.0f);
+        }
+        layout_box(frame, "combined alert", &items[2].alert);
+        layout_box(frame, "exit", &items[4].box);
+        CHECK(oracles_page_alert(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_WARN);
+
+        /* 52g list: Seasons' ROM refused, Temple of Seasons on it says so, its icon red. */
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_KINOMI].patch = nav.games[ORACLES_HOME_GAME_KINOMI].image = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_KINOMI].usable = 1;
+        nav.games[ORACLES_HOME_GAME_MOONRISE].patch = nav.games[ORACLES_HOME_GAME_MOONRISE].image = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_MOONRISE].usable = 1;
+        snprintf(nav.games[ORACLES_HOME_GAME_KINOMI].last_session, sizeof nav.games[0].last_session, "27 Sep 2026");
+        snprintf(nav.games[ORACLES_HOME_GAME_MOONRISE].last_session, sizeof nav.games[0].last_session, "18 Sep 2026");
+        comb->image = ORACLES_ROM_ORIGINAL;
+        comb->image_older = NULL;
+        temple->rom = ORACLES_ROM_REFUSED;
+        temple->usable = 0;
+        nav.focus = 3;
+        frame = f ? "52g list 640x480" : "52g list";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+        }
+        layout_line(frame, "temple note", &items[3].note);
+        layout_box(frame, "temple alert", &items[3].alert);
+        oracles_home_items(&nav, it);
+        CHECK(!strcmp(it[3].note, "Base ROM refused"));
+
+        /* 52g: Seasons on the ROM of Ages: "ROM refused" under the title, Start game greyed and pointing to Cartridge, the
+         * red icon beside Cartridge. */
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.layout = layout;
+        nav.android = f;
+        nav.achievements.shown = 1;
+        nav.entry = ORACLES_HOME_SEASONS;
+        nav.focus = 0;
+        nav.games[ORACLES_HOME_GAME_SEASONS].rom = ORACLES_ROM_REFUSED;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
+        CHECK(!strcmp(state, "ROM refused"));
+        frame = f ? "52g 640x480" : "52g";
+        if (!f) {
+            OraclesUiTitleLayout hero;
+            oracles_ui_layout_hero(ORACLES_UI_LAYOUT_16_9, 0, "Oracle of", "Seasons", state, &hero);
+            layout_line(frame, "hero title", &hero.title);
+            layout_line(frame, "hero state", &hero.state);
+        }
+        menu(&nav, items);
+        layout_box(frame, "start", &items[0].box);
+        layout_line(frame, "start reason", &items[0].note);
+        layout_box(frame, "item 1 alert", &items[1].alert);
+        oracles_home_items(&nav, it);
+        CHECK(it[0].disabled && !strcmp(it[0].reason, "ROM refused: see Cartridge"));
+        /* A missing ROM keeps its words. */
+        nav.games[ORACLES_HOME_GAME_SEASONS].rom = ORACLES_ROM_NONE;
+        oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
+        CHECK(!strcmp(state, "ROM not found") && !oracles_page_refused(&nav, ORACLES_HOME_GAME_SEASONS));
     }
 }
 

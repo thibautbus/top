@@ -25,4 +25,12 @@ void oracles_turbo_stop(OraclesTurbo *turbo);
 /* Whether the game runs at twice its speed. */
 int oracles_turbo_running(const OraclesTurbo *turbo);
 
+/* Faithful's picture framed in a black margin: the mark in the margin above it, where that is at least
+ * ORACLES_TURBO_MARGIN_MIN screen pixels high, rather than in the picture under its status bar.  For a picture whose
+ * top left is at (`x`, `y`) and `w` wide on the screen, `y` the margin, and the mark `mark_w` of its pixels wide (11
+ * high): 1 and in out[] its left, its top and its scale, the most screen pixels a pixel of it that leaves the margin 8
+ * of them besides, centred over the picture and in the margin; 0 where the margin is thinner. */
+#define ORACLES_TURBO_MARGIN_MIN 30
+int oracles_turbo_margin_place(float x, float y, float w, unsigned mark_w, int out[3]);
+
 #endif

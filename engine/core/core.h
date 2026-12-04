@@ -63,8 +63,9 @@ int oracles_core_set_joypad_bouncing(OraclesCore *core, int enabled);
 
 /* The sound without the console's pops, on by default: SameBoy mixes its square and noise channels digitally and gives
  * a channel off silence, where the Game Boy Color's DACs make each channel turned off and on between two notes pop.
- * Off, the console's own sound.  The emulated state is the same either way.  Changed while the host's audio is cleared
- * (the pause), whose fade in hides the step between the two mixes.  Returns 0, or -1 when the core has no such choice
+ * Off, the console's own sound.  The emulated state is the same either way.  A change moves every channel's output to
+ * its level in the new mix at once, a silent channel's too, so that no step comes later: changed while the host's audio
+ * is cleared (the pause), whose fade in hides that step.  Returns 0, or -1 when the core has no such choice
  * (mGBA, whose mix has no such pops). */
 int oracles_core_set_clean_sound(OraclesCore *core, int enabled);
 

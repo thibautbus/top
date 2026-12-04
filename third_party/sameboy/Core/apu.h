@@ -198,6 +198,7 @@ typedef struct {
     GB_band_limited_t band_limited[GB_N_CHANNELS];
     double dac_discharge[GB_N_CHANNELS];
     bool clean_dac_output;
+    bool clean_dac_switched;
     unsigned dac_off_samples[GB_N_CHANNELS];
     bool channel_muted[GB_N_CHANNELS];
     bool edge_triggered[GB_N_CHANNELS];

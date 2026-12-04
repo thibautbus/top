@@ -979,16 +979,13 @@ static void editions_link(const char *frame, const OraclesUiGameLayout *l, int f
 }
 
 /* Cartridge › Editions of a frame: each edition's label, row, file, folder's line, status, and buttons with their dots
- * and boxes; the three the mockup draws. */
-#define REFERENCE_EDITIONS 3
+ * and boxes; the four the mockup draws since its turn 54 bis. */
+#define REFERENCE_EDITIONS 4
 static void edition_rows(const char *frame, const OraclesUiGameTexts *t, const OraclesUiGameLayout *l, int four_three)
 {
-    static const char *const names[REFERENCE_EDITIONS] = { "EU", "JP", "PL" };
+    static const char *const names[REFERENCE_EDITIONS] = { "EU", "JP", "PL", "PT" };
     void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
     line(frame, "section", &l->head.section);
-    /* The Brazilian Portuguese source's row, which the mockup does not draw yet: under the Polish one's, as tall. */
-    const OraclesUiBox *pl = &l->rows[ORACLES_ROW_PL_ROM], *pt = &l->rows[ORACLES_ROW_PT_BR_ROM];
-    CHECK(pt->y > pl->y + pl->h && pt->h > 0.0f && pt->x == pl->x && pt->w == pl->w);
     for (int e = 0; e < REFERENCE_EDITIONS; e++) {
         char what[48];
         const char *n = names[e];
@@ -1223,6 +1220,78 @@ static void layout_turn_48(void)
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == 5 && nav.language_shown == -1);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE && g->language == 5);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.language_shown == -1);
+    }
+}
+
+/* Brazilian Portuguese against turn 54 of the mockup: greyed without its source, highlighted with its reason (54a, 54a
+ * 640x480); chosen on Seasons with Kl3b1nh0's patch, its credit under the grid (54c, 54c 640x480); Cartridge › Editions'
+ * fourth row with the patch on Ages (54e, 54e 640x480), Seasons without a source, the row highlighted (54g), Ages with a
+ * file not the translation (54h).  The mockup's patch is an IPS file, as the launcher reads it. */
+static void frames_54(void)
+{
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        const char *suffix = four_three ? " 640x480" : "";
+        char frame[32], state[ORACLES_HOME_STATE_LENGTH];
+        OraclesHomeNav nav;
+        OraclesUiGameTexts t;
+        OraclesUiGameLayout l;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        game_1h(&nav.games[1]);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        nav.row = ORACLES_ROW_LANGUAGE;
+        nav.language_shown = ORACLES_PAGE_PORTUGUESE_BR;
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54a%s", suffix);
+        language_row(frame, &t, &l, four_three);
+        nav.language_shown = -1;
+        /* Seasons with the patch, Brazilian Portuguese chosen. */
+        OraclesHomeGame *s = &nav.games[1];
+        OraclesHomeEdition *e = &s->editions[2];
+        e->state = ORACLES_ROM_ORIGINAL;
+        e->patch = 1;
+        snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR (Kl3b1nh0).ips");
+        snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+        s->language = ORACLES_PAGE_PORTUGUESE_BR;
+        nav.entry = ORACLES_HOME_SEASONS;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.editions_summary, "Brazilian Portuguese"));
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54c%s", suffix);
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+        /* Seasons' Editions without a source, its fourth row highlighted (640x480). */
+        memset(e, 0, sizeof *e);
+        s->language = 0;
+        nav.editions = 1;
+        nav.row = ORACLES_ROW_PT_BR_ROM;
+        if (four_three) {
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(layout, &t, &l);
+            edition_rows("54g", &t, &l, 1);
+        }
+        /* Ages' Editions with the patch, then with a file not the translation (640x480). */
+        nav.entry = ORACLES_HOME_AGES;
+        e = &nav.games[0].editions[2];
+        e->state = ORACLES_ROM_ORIGINAL;
+        e->patch = 1;
+        snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR (Kl3b1nh0).ips");
+        snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54e%s", suffix);
+        edition_rows(frame, &t, &l, four_three);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        if (four_three) {
+            e->state = ORACLES_ROM_UNRECOGNISED;
+            snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR (Kl3b1nh0).ips");
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(layout, &t, &l);
+            edition_rows("54h", &t, &l, 1);
+        }
     }
 }
 
@@ -2157,6 +2226,80 @@ static void display_9a_9b_9c(void)
     CHECK(!strcmp(t.workers_names[0], "Auto \xc2\xb7 1"));
 }
 
+/* Sound (turn 53): Clean | Console under Core in Display › Advanced, Clean by default.  From the home screen it is
+ * Sound highlighted on Accurate (53a, 53b at 640x480 on a computer); on Fast the row is dimmed, Clean still lit, with
+ * "Fast has no console pops." (53c, 53c 640x480, and 53d, Android's default); from the pause it changes at once, Core
+ * staying the game's, and Advanced still opens on Vsync. */
+static void display_sound(void)
+{
+    static OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    for (int frame = 0; frame < 5; frame++) {
+        static const char *const names[5] = { "53a", "53b", "53c", "53c 640x480", "53d" };
+        const int four_three = frame == 1 || frame >= 3, fast = frame >= 2;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        nav.screen = ORACLES_SCREEN_DISPLAY;
+        nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.android = frame == 4;
+        oracles_home_input(&nav, four_three ? ORACLES_INPUT_GAMEPAD : ORACLES_INPUT_KEYBOARD);
+        nav.display.profile = ORACLES_PROFILE_ENHANCED;
+        nav.display.window = four_three ? 3 : 2;
+        nav.display.cores = 8;
+        nav.display.screen_w = nav.display.room_w = four_three ? 640 : 1920;
+        nav.display.screen_h = nav.display.room_h = four_three ? 480 : 1080;
+        nav.display.core = fast;
+        nav.row = ORACLES_DISPLAY_ADVANCED;
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.advanced && nav.row == ORACLES_DISPLAY_CORE);
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SOUND);
+        oracles_ui_display_texts(&nav, &t);
+        oracles_ui_layout_display(nav.layout, &t, &l);
+        const char *f = names[frame];
+        layout_box(f, "sound row", &l.rows[ORACLES_DISPLAY_SOUND]);
+        layout_near(f, "sound grid", "y", l.rows[ORACLES_DISPLAY_SOUND].y);
+        layout_box(f, "core row", &l.rows[ORACLES_DISPLAY_CORE]);
+        layout_box(f, "transitions row", &l.rows[ORACLES_DISPLAY_TRANSITIONS]);
+        layout_box(f, "sound clean", &l.sound[0].box);
+        layout_box(f, "sound console", &l.sound[1].box);
+        if (four_three) {
+            layout_line(f, "Sound", &l.labels[ORACLES_DISPLAY_SOUND].lines[0]);
+            layout_line(f, "sound clean text", &l.sound[0].name);
+            layout_line(f, "sound console text", &l.sound[1].name);
+            layout_near(f, "help", "y", l.help.y);
+            layout_text(f, "help text", &l.help);
+            if (fast) layout_text(f, "help note text", &l.help_note);
+        } else {
+            layout_text(f, "Sound", &l.labels[ORACLES_DISPLAY_SOUND].lines[0]);
+            layout_text(f, "sound clean text", &l.sound[0].name);
+            layout_text(f, "sound console text", &l.sound[1].name);
+            layout_text(f, "sound explanation", &l.sound_explanation.lines[0]);
+            layout_box(f, "panel", &l.panel);
+            if (fast) layout_text(f, "sound note", &l.sound_note);
+        }
+        CHECK(!strcmp(t.sound_note, fast ? "Fast has no console pops." : "") && t.sound_live == !fast && nav.display.sound == 0);
+        /* Clean | Console on Accurate, by a key and a click; nothing on Fast. */
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == (fast ? ORACLES_HOME_STAY : ORACLES_HOME_STORE) && nav.display.sound == !fast);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SOUND, 0) == (fast ? ORACLES_HOME_STAY : ORACLES_HOME_STORE) && nav.display.sound == 0);
+    }
+    /* From the pause: Advanced opens on Vsync, Sound above it changes at once, Core stays the game's. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.android = 0;
+    nav.display.core = 0;
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    nav.advanced = 0;
+    nav.row = ORACLES_DISPLAY_ADVANCED;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_VSYNC);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TRANSITIONS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SOUND);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.sound == 1);
+    oracles_ui_display_texts(&nav, &t);
+    CHECK(!strcmp(t.sound_note, "Applies at once.") && t.help_note && !strcmp(t.help_note, "Applies at once."));
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
+    CHECK(!strcmp(oracles_display_explanation(ORACLES_DISPLAY_ADVANCED), "Core, sound, transitions, Vsync, workers, camera."));
+}
+
 static void display_navigation(void)
 {
     OraclesHomeNav nav;
@@ -2239,7 +2382,9 @@ static void display_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.core == 0);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
     nav.in_game = 0;
-    /* The transitions under Core toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
+    /* The transitions under Core and Sound toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_DISPLAY_SOUND);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_TRANSITIONS && nav.display.transitions == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.transitions == 0);
@@ -2316,6 +2461,29 @@ static void display_navigation(void)
     /* The screen margin under it, Off, Auto, Small, Large, going round, by a key and by a click; in Faithful and from a game
      * too, where it applies at once. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);   /* past Filter */
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    /* Flashes after Filter: Original, then Soft by a key, by a click, from a game too, where it says it applies at
+     * once; the Picture row names Soft. */
+    CHECK(nav.row == ORACLES_DISPLAY_FLASHES && nav.display.flashes == 0 && oracles_display_row_shown(&nav, ORACLES_DISPLAY_FLASHES));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.flashes == 1);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.flashes == 0);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FLASHES, 0) == ORACLES_HOME_STAY);
+    {
+        static OraclesUiDisplayTexts ft;
+        nav.in_game = 1;
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FLASHES, 1) == ORACLES_HOME_STORE && nav.display.flashes == 1);
+        oracles_ui_display_texts(&nav, &ft);
+        CHECK(!strcmp(ft.flashes_note, "Applies at once.") && ft.help_note && !strcmp(ft.help_note, "Applies at once."));
+        nav.in_game = 0;
+        oracles_ui_display_texts(&nav, &ft);
+        CHECK(!ft.flashes_note[0] && !strcmp(ft.flashes_explanation, "Soft: sudden flashes become half-second fades, three a second at most."));
+        char summary[96];
+        oracles_display_picture_summary(&nav, summary, sizeof summary);
+        CHECK(strstr(summary, "Soft flashes") != NULL);
+        nav.display.flashes = 0;
+        oracles_display_picture_summary(&nav, summary, sizeof summary);
+        CHECK(!strstr(summary, "Soft flashes"));
+    }
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_MARGIN && nav.display.margin == 0 && !oracles_display_row_fixed(&nav, ORACLES_DISPLAY_MARGIN));
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.margin == 3);
@@ -2657,7 +2825,7 @@ static void display_4_3(void)
     nav.display.window = 2;
     nav.row = ORACLES_DISPLAY_ADVANCED;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, transitions, Vsync, workers, camera.") && !t.help_note);
+    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera.") && !t.help_note);
     nav.row = ORACLES_DISPLAY_TRANSITIONS;
     oracles_ui_display_texts(&nav, &t);
     CHECK(!strcmp(t.help, "Rooms scroll into one another, swimming too.") && !strcmp(t.help_note, "Savestates with it on need it on."));
@@ -3307,7 +3475,7 @@ static void advanced_rows_stay(void)
                         oracles_ui_layout_display(layout, &t, &first);
                     }
                     nav.row = row;
-                    nav.display.core = choice % 2;
+                    nav.display.core = layout == ORACLES_UI_LAYOUT_4_3 ? choice % 2 : 0;   /* 16:9: Fast gives Sound its note, a line more */
                     nav.display.vsync = choice;
                     nav.display.workers = 2 - choice;
                     nav.display.scaling = choice % 2;
@@ -3318,6 +3486,8 @@ static void advanced_rows_stay(void)
                     oracles_ui_layout_display(layout, &t, &other);
                     for (unsigned r = ORACLES_DISPLAY_CORE; r < ORACLES_DISPLAY_LETTERS; r++)
                         CHECK(!memcmp(&first.rows[r], &other.rows[r], sizeof first.rows[r]));
+                    CHECK(!memcmp(&first.rows[ORACLES_DISPLAY_SOUND], &other.rows[ORACLES_DISPLAY_SOUND], sizeof first.rows[0]));
+                    for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.sound[c].box, &other.sound[c].box, sizeof first.sound[c].box));
                     for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.scaling[c].box, &other.scaling[c].box, sizeof first.scaling[c].box));
                     for (int c = 0; c < 3; c++) CHECK(!memcmp(&first.vsync[c].box, &other.vsync[c].box, sizeof first.vsync[c].box));
                     for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.transitions[c].box, &other.transitions[c].box, sizeof first.transitions[c].box));
@@ -3862,8 +4032,8 @@ static void display_camera(void)
 }
 
 /* Cartridge's Editions row with an edition orange or red: a dot in its worst tone, 12 px left of the summary in 16:9,
- * the summary and the arrow where they were; in 4:3 (Android's 640x480 too) at the values' column, the summary and the
- * arrow after it.  Without one, no dot and the row as the reference has it. */
+ * 14 px apart, the summary and the arrow where they were; in 4:3 (Android's 640x480 too) at the values' column, 16 px, 20
+ * px before the summary and the arrow after it; as the mockup draws it since its turn 51 (51h cartridge).  Without one, no dot and the row as the reference has it. */
 static void editions_dot(void)
 {
     static OraclesHomeNav nav;
@@ -3895,12 +4065,17 @@ static void editions_dot(void)
             CHECK(oracles_page_alert(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
             oracles_ui_layout_game(nav.layout, &t, &marked);
             const OraclesUiBox *d = &marked.editions_dot;
+            if (c == 0) {   /* the European ROM refused */
+                layout_box(four_three ? "51h cartridge 640x480" : "51h cartridge", "editions dot", d);
+                editions_link(four_three ? "51h cartridge 640x480" : "51h cartridge", &marked, four_three);
+            }
             const float middle = marked.editions_summary.y + marked.editions_summary.h * 0.5f;
             CHECK(d->w > 0.0f && d->w == d->h && d->y + d->h * 0.5f > middle - 0.5f && d->y + d->h * 0.5f < middle + 0.5f);
             CHECK(marked.rows[ORACLES_ROW_EDITIONS].y == plain.rows[ORACLES_ROW_EDITIONS].y && marked.rows[ORACLES_ROW_EDITIONS].h == plain.rows[ORACLES_ROW_EDITIONS].h);
-            CHECK(d->x + d->w + 12.0f > marked.editions_summary.x - 0.01f && d->x + d->w + 12.0f < marked.editions_summary.x + 0.01f);
+            const float gap = four_three ? 20.0f : 14.0f;   /* the mockup's link gap */
+            CHECK(d->x + d->w + gap > marked.editions_summary.x - 0.01f && d->x + d->w + gap < marked.editions_summary.x + 0.01f);
             /* The summary says "None" with the European ROM wrong: its right end held in 16:9, its left in 4:3. */
-            if (four_three) CHECK(marked.editions_summary.x == plain.editions_summary.x + d->w + 12.0f && d->x == plain.editions_summary.x);
+            if (four_three) CHECK(marked.editions_summary.x == plain.editions_summary.x + d->w + gap && d->x == plain.editions_summary.x);
             else CHECK(marked.editions_summary.x + marked.editions_summary.w == plain.editions_summary.x + plain.editions_summary.w
                        && marked.editions_arrow.x == plain.editions_arrow.x);
         }
@@ -4233,6 +4408,7 @@ int main(int argc, char **argv)
     layout_turn_15();
     layout_turn_48();
     layout_brazilian();
+    frames_54();
     layout_turn_16();
     languages_navigation();
     kept_row();
@@ -4243,6 +4419,7 @@ int main(int argc, char **argv)
     long_paths();
     android_folders();
     display_navigation();
+    display_sound();
     layout_10d();
     layout_10e();
     display_4_3();

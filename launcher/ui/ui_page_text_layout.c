@@ -176,7 +176,7 @@ static double panels_pixel(const OraclesDisplayTextPreview *p)
 /* Floating's panels over the band (vw x vh game pixels at `k`), as the game draws them: the hearts' at the top left with
  * fifteen hearts on two rows, the rupees' at the top right with their green and their ink, and B's and A's at the bottom
  * left four apart, or the pad's six tiles, each tile 33x20 with its key's badge in a gutter at its left and its item's
- * ink right of it; in ABXY's places or BAYX's, the keyboard's block (LB RB, X Y, B A), or moved as they are to the bottom
+ * ink right of it, but for B and A alone the second tile's badge at its right, both letters outside the bar; in ABXY's places or BAYX's, the keyboard's block (LB RB, X Y, B A), or moved as they are to the bottom
  * right; at half or three quarters of the scale, as the screen rounds them to its whole pixels (panels_pixel), laid out
  * on a band as much larger; the corners' steps in whole pixels of the game. */
 static void floating_panels(const OraclesDisplayTextPreview *p, double vw, double vh, double k, float ox, float oy, OraclesUiDisplayLayout *out)
@@ -208,9 +208,10 @@ static void floating_panels(const OraclesDisplayTextPreview *p, double vw, doubl
         const int name = (int)places[i][0];
         const double x = places[i][1] + dx, y = y0 + places[i][2];
         const int two = p->badges[name][0] && p->badges[name][1] && !p->keyboard;
+        const int outside = !p->pad && i == 1u;   /* the bar's right tile: its letter at its right */
         out->preview_panels[n++] = panel_piece(x, y, 33.0, 20.0, k, ox, oy);
-        out->preview_inks[i] = panel_piece(x + 13.0, y + 3.0, 14.0, 14.0, k, ox, oy);
-        out->preview_badges[i] = panel_piece(x + 1.0, y + 1.0, 5.0, two ? 13.0 : 7.0, k, ox, oy);
+        out->preview_inks[i] = panel_piece(x + (outside ? 6.0 : 13.0), y + 3.0, 14.0, 14.0, k, ox, oy);
+        out->preview_badges[i] = panel_piece(x + (outside ? 27.0 : 1.0), y + 1.0, 5.0, two ? 13.0 : 7.0, k, ox, oy);
         out->preview_badge_names[i] = name;
         out->preview_badge_red[i] = name == A || name == B;
         out->preview_badge_lines[i] = two ? 2 : 1;
