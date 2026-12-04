@@ -146,6 +146,9 @@ if(ORACLES_BUILD_LAUNCHER)
         set(ORACLES_INFO_PLIST ${CMAKE_CURRENT_SOURCE_DIR}/macos/Info.plist)
         target_link_options(oracles PRIVATE "LINKER:-sectcreate,__TEXT,__info_plist,${ORACLES_INFO_PLIST}")
         set_property(TARGET oracles APPEND PROPERTY LINK_DEPENDS ${ORACLES_INFO_PLIST})
+        # CoreAudio's first call made on a thread of its own as the home screen shows (audio_warmup.h).
+        target_sources(oracles PRIVATE macos/audio_warmup.c)
+        target_link_libraries(oracles PRIVATE "-framework CoreAudio")
     endif()
     # The fonts are embedded, and their licence goes with them: each OFL.txt beside the executable;
     # so does SameBoy's, the core compiled in and the filters translated from its shaders, whose Expat licence asks that

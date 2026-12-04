@@ -48,7 +48,11 @@ void sb_push_command(sdl_backend *backend, int command)
  * centre; its smallest size becomes the surface's. */
 static int borrow_window(sdl_backend *backend, uint32_t width, uint32_t height)
 {
+    const Uint64 started = SDL_GetTicksNS();
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return 0;
+    /* On macOS a first opening of the audio driver may wait for the player's answer to the microphone's question. */
+    const char *driver = SDL_GetCurrentAudioDriver();
+    fprintf(stderr, "oracles: audio (%s) and controllers started in %.1f ms\n", driver ? driver : "no driver", (double)(SDL_GetTicksNS() - started) / 1e6);
     backend->subsystems = 1;
     const float ratio = oracles_sdl_pixel_ratio(backend->window);
     SDL_SetWindowMinimumSize(backend->window, (int)ceilf((float)width / ratio), (int)ceilf((float)height / ratio));
@@ -142,7 +146,11 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
     if (backend->borrowed) {
         if (!borrow_window(backend, width, height)) return 0;
     } else {
+        const Uint64 started = SDL_GetTicksNS();
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return 0;
+        const char *driver = SDL_GetCurrentAudioDriver();
+        fprintf(stderr, "oracles: video, audio (%s) and controllers started in %.1f ms\n", driver ? driver : "no driver",
+                (double)(SDL_GetTicksNS() - started) / 1e6);
         SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | oracles_sdl_window_flags();
         if (backend->fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
         backend->window = oracles_sdl_create_window((int)(width * backend->scale), (int)(height * backend->scale), flags);

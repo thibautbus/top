@@ -1,5 +1,6 @@
 #include "home.h"
 
+#include "audio_warmup.h"
 #include "backends.h"
 #include "file_dialog.h"
 #include "home_input.h"
@@ -880,6 +881,7 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
             const double toast = oracles_ui_home_due_ms(&app.view), settle = oracles_ui_draw_due_ms(app.draw);
             if (app.dirty || ((app.moving || app.redraws > 0) && now - app.presented_ms >= FRAME_MS) || (toast >= 0.0 && now >= toast) || (settle >= 0.0 && now >= settle)) {
                 if (!render(&app, now)) { fprintf(stderr, "oracles: the launcher cannot draw: %s\n", SDL_GetError()); status = 1; break; }
+                oracles_audio_warmup_start();   /* macOS' microphone question over the home screen shown, once */
             } else if (app.idle_work && !app.moving) {
                 app.idle_work = oracles_ui_draw_idle(app.draw);
             }

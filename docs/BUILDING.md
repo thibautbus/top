@@ -46,7 +46,7 @@ cmake --build build --parallel
 ctest --test-dir build --output-on-failure
 ```
 
-The executable embeds an `Info.plist` (`launcher/macos/`) that asks for a Retina display's pixels. The Dock shows the application's icon for an app bundle only; `tools/make_macos_app.sh` makes one from a build:
+The executable embeds an `Info.plist` (`launcher/macos/`) that asks for a Retina display's pixels and gives the text of macOS' question about the microphone: the first call to CoreAudio's HAL loads Apple's audio driver, which opens its input and makes macOS ask, though the launcher only plays. The launcher makes that call on a thread of its own once the home screen shows (`launcher/audio_warmup.h`), so that the question waits there without freezing a window, and the game's audio starts at once after it; started from Terminal, the question is Terminal's and does not show. The Dock shows the application's icon for an app bundle only; `tools/make_macos_app.sh` makes one from a build:
 
 ```bash
 ./tools/make_macos_app.sh build      # "The Oracles Project.app" in the current directory
