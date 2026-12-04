@@ -68,8 +68,9 @@ unsigned oracles_sdl_filters_refused_codes(void);
  * lost surfaces counted go with it, asked again by a window made after. */
 void oracles_sdl_gpu_device_release(void);
 
-/* ORACLES_SDL_LOG: SDL's own log on the standard error. */
-void oracles_sdl_log_start(void);
+/* ORACLES_SDL_LOG, or `moved` (main.c moved the standard error to the log file or a console): SDL's own log on the
+ * standard error. */
+void oracles_sdl_log_start(int moved);
 
 /* The renderer's name, with the GPU device's driver and present mode for the GPU renderer: "gpu/vulkan, present
  * mailbox". */

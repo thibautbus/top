@@ -76,12 +76,9 @@ static void *forward_stderr(void *opaque)
 static void log_stderr(void)
 {
     const char *base = SDL_GetAndroidExternalStoragePath();
-    if (base) {
-        char previous[sizeof log_path];
-        snprintf(log_path, sizeof log_path, "%s/the-oracles-project.log", base);
-        snprintf(previous, sizeof previous, "%s/the-oracles-project.previous.log", base);
-        rename(log_path, previous);
-    }
+    char dir[sizeof log_path];
+    if (base && snprintf(dir, sizeof dir, "%s/", base) < (int)sizeof dir && !oracles_log_rotate(dir, (unsigned long)getpid(), log_path, sizeof log_path))
+        log_path[0] = 0;
     int pipes[2];
     if (pipe(pipes) != 0) return;
     dup2(pipes[1], STDERR_FILENO);
@@ -101,6 +98,68 @@ JNIEXPORT void JNICALL Java_org_theoraclesproject_OraclesActivity_nativeLog(JNIE
     if (!chars) return;
     fprintf(stderr, "%s\n", chars);
     (*env)->ReleaseStringUTFChars(env, line, chars);
+}
+#endif
+
+/* Whether log_stderr moved the standard error, to the log file or a console: SDL's own log then follows it. */
+static int log_moved;
+
+#if defined(_WIN32) || defined(__APPLE__)
+#ifdef _WIN32
+#include <io.h>
+#include <windows.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
+
+#ifdef _WIN32
+/* The console of the program that started the launcher, where it can be read: a window shown, or a pseudo console's
+ * (Windows Terminal's, whose window is never shown); not one made without a window, or hidden (a program started
+ * hidden that runs the launcher). */
+static int console_shown(void)
+{
+    HWND window = GetConsoleWindow();
+    char name[32];
+    return window && (IsWindowVisible(window) || (GetClassNameA(window, name, sizeof name) && !strcmp(name, "PseudoConsoleWindow")));
+}
+#endif
+
+/* Started from Explorer or the Finder, the launcher's standard error reaches no one: on Windows the executable opens no
+ * console window (the windows subsystem), and the Finder gives a program /dev/null.  It then goes to
+ * the-oracles-project.log in the folder of the player's data, beside settings.txt, the run before kept as
+ * the-oracles-project.previous.log, unbuffered so that a crash leaves the lines before it.  Started from a terminal, or
+ * with its standard error redirected (the tests), it stays there, as on Linux: on Windows, the console of the Command
+ * Prompt or PowerShell that started it, its standard input too (--achievements-login's password), so that --help and a
+ * refused option are seen there. */
+static void log_stderr(void)
+{
+#ifdef _WIN32
+    if (GetFileType(GetStdHandle(STD_ERROR_HANDLE)) != FILE_TYPE_UNKNOWN) return;   /* a file, a pipe or NUL */
+    if (AttachConsole(ATTACH_PARENT_PROCESS)) {
+        if (console_shown()) {
+            if (freopen("CONOUT$", "w", stderr)) setvbuf(stderr, NULL, _IONBF, 0);
+            /* The standard handle too: a program of the windows subsystem has none, and the password's echo is turned off
+             * on it (session_achievements.c). */
+            if (freopen("CONIN$", "r", stdin)) SetStdHandle(STD_INPUT_HANDLE, (HANDLE)_get_osfhandle(_fileno(stdin)));
+            log_moved = 1;
+            return;
+        }
+        FreeConsole();
+    }
+    const unsigned long id = GetCurrentProcessId();
+#else
+    struct stat status;
+    if (isatty(STDERR_FILENO) || (fstat(STDERR_FILENO, &status) == 0 && !S_ISCHR(status.st_mode))) return;
+    const unsigned long id = (unsigned long)getpid();
+#endif
+    /* The folder without its portable tidying, which load_settings does once the log is open and so writes in it. */
+    char dir[ORACLES_SETTINGS_PATH_LENGTH - 16], path[ORACLES_SETTINGS_PATH_LENGTH];
+    const int rotated = oracles_sdl_user_dir(dir, sizeof dir) ? oracles_log_rotate(dir, id, path, sizeof path) : 0;
+    if (!rotated || !freopen(path, "w", stderr)) return;
+    setvbuf(stderr, NULL, _IONBF, 0);   /* the Windows C library has no line buffering */
+    log_moved = 1;
+    if (rotated == 2) fprintf(stderr, "oracles: %s" ORACLES_LOG_FILE " cannot be kept as the previous run's (another launcher writing it?): this run's log is %s\n", dir, path);
 }
 #endif
 
@@ -321,7 +380,7 @@ static void load_settings(oracles_settings *prefs, const OraclesSessionOptions *
 #endif
     }
     oracles_settings_load(prefs);
-    oracles_sdl_log_start();
+    oracles_sdl_log_start(log_moved);
     oracles_sdl_filter_start(oracles_settings_filter_names[prefs->filter]);
     oracles_filter_preview_files(prefs);
     oracles_home_resolve_menu_pad(prefs);
@@ -336,6 +395,9 @@ static void load_settings(oracles_settings *prefs, const OraclesSessionOptions *
 
 int main(int argc, char **argv)
 {
+#if defined(__ANDROID__) || defined(_WIN32) || defined(__APPLE__)
+    log_stderr();
+#endif
 #if defined(__linux__) && !defined(__ANDROID__)
     /* X11 first on a Wayland desktop that has XWayland, as SDL 2 had it: SDL 3 would take Wayland where the compositor
      * has fifo-v1, and there a window that does not ask for the display's pixel density is drawn at one pixel a point
@@ -344,7 +406,6 @@ int main(int argc, char **argv)
     if (getenv("WAYLAND_DISPLAY") && getenv("DISPLAY")) SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "x11,wayland");
 #endif
 #ifdef __ANDROID__
-    log_stderr();
     /* Landscape either way up: SDL would otherwise let a resizable window follow the device, portrait on a phone. */
     SDL_SetHint(SDL_HINT_ORIENTATIONS, "LandscapeLeft LandscapeRight");
     /* Back is the launcher's Escape (SDLK_AC_BACK), not the end of the activity. */

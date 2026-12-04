@@ -130,6 +130,9 @@ if(ORACLES_BUILD_LAUNCHER)
         target_compile_definitions(oracles PRIVATE ORACLES_RETROACHIEVEMENTS)
     endif()
     if(WIN32)
+        # A program of the windows subsystem (-mwindows): no console window opens with it; main.c writes its log to a file,
+        # or to the console of the terminal that started it.  SDL_main.h's WinMain is its entry point, as before.
+        set_target_properties(oracles PROPERTIES WIN32_EXECUTABLE ON)
         # The UTF-8 code page (launcher/windows/oracles.manifest): paths outside ASCII open as they are kept.
         set(ORACLES_MANIFEST ${CMAKE_CURRENT_SOURCE_DIR}/windows/oracles.manifest)
         # The application's icon, which Explorer, the taskbar and Start show (launcher/icon/the-oracles-project.ico).

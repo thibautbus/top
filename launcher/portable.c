@@ -473,6 +473,18 @@ OraclesUserDirKind oracles_user_dir(const char *forced, const char *exe_dir, cha
 
 OraclesUserDirKind oracles_user_dir_chosen(void) { return chosen; }
 
+static int fits(int length, size_t capacity) { return length >= 0 && (size_t)length < capacity; }
+
+int oracles_log_rotate(const char *dir, unsigned long id, char *path, size_t capacity)
+{
+    char previous[PORTABLE_PATH];
+    if (!fits(snprintf(path, capacity, "%s" ORACLES_LOG_FILE, dir), capacity)
+        || !fits(snprintf(previous, sizeof previous, "%s" ORACLES_LOG_PREVIOUS, dir), sizeof previous)) return 0;
+    /* SDL_RenamePath replaces the previous run's on Windows too, where rename() would not. */
+    if (!SDL_GetPathInfo(path, NULL) || SDL_RenamePath(path, previous)) return 1;
+    return fits(snprintf(path, capacity, "%sthe-oracles-project.%lu.log", dir, id), capacity) ? 2 : 0;
+}
+
 static const char marker_text[] = "While this file is beside the executable, The Oracles Project keeps its settings and mods in the folder "
                                   ORACLES_PORTABLE_FOLDER " beside it, not in the user's folder.\n";
 

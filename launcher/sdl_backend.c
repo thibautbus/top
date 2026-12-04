@@ -632,19 +632,24 @@ void oracles_sdl_backend_release(oracles_host_backend *backend)
     backend->opaque = NULL;
 }
 
-int oracles_sdl_settings_dir(char *out, size_t capacity)
+int oracles_sdl_user_dir(char *out, size_t capacity)
 {
     /* ORACLES_SETTINGS_DIR, an existing folder, wins: the tests keep off the player's settings on every system
      * (SDL_GetPrefPath reads no environment variable on Windows).  Then the portable mode's folder, without asking
      * SDL_GetPrefPath, which would make the user's folder. */
     const OraclesUserDirKind kind = oracles_user_dir(getenv("ORACLES_SETTINGS_DIR"), SDL_GetBasePath(), out, capacity);
-    if (kind == ORACLES_USER_DIR_PORTABLE) oracles_portable_tidy(out);
     if (kind != ORACLES_USER_DIR_SYSTEM) return kind != ORACLES_USER_DIR_NONE;
     char *path = SDL_GetPrefPath("", "the-oracles-project");
     if (!path) return 0;
     const int ok = strlen(path) < capacity;
     if (ok) memcpy(out, path, strlen(path) + 1);
     SDL_free(path);
-    if (ok) oracles_portable_tidy(out);
     return ok;
+}
+
+int oracles_sdl_settings_dir(char *out, size_t capacity)
+{
+    if (!oracles_sdl_user_dir(out, capacity)) return 0;
+    if (oracles_user_dir_chosen() != ORACLES_USER_DIR_FORCED) oracles_portable_tidy(out);
+    return 1;
 }

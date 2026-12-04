@@ -588,18 +588,21 @@ SDL_Renderer *oracles_sdl_renderer_present(SDL_Renderer *renderer)
     return renderer;
 }
 
-/* ORACLES_SDL_LOG: SDL's own messages on the standard error with ours (Windows sends them to the debugger only), the
- * GPU's at every priority; with SDL_RENDER_GPU_DEBUG=1, the GPU backend's errors are written too. */
+/* SDL's own messages, SDL_Log's included, on the standard error with ours: with ORACLES_SDL_LOG, and where the standard
+ * error is the log file or a console attached to (SDL writes to the process's standard handle on Windows, which neither
+ * is, and to the debugger).  ORACLES_SDL_LOG takes the GPU's at every priority too; with SDL_RENDER_GPU_DEBUG=1, the
+ * GPU backend's errors are written as well. */
 static void SDLCALL log_line(void *opaque, int category, SDL_LogPriority priority, const char *message)
 {
     (void)opaque;
     fprintf(stderr, "oracles: SDL (category %d, priority %d): %s\n", category, (int)priority, message);
 }
 
-void oracles_sdl_log_start(void)
+void oracles_sdl_log_start(int moved)
 {
-    if (!getenv("ORACLES_SDL_LOG")) return;
-    SDL_SetLogOutputFunction(log_line, NULL);
+    const int asked = getenv("ORACLES_SDL_LOG") != NULL;
+    if (asked || moved) SDL_SetLogOutputFunction(log_line, NULL);
+    if (!asked) return;
     SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, SDL_LOG_PRIORITY_VERBOSE);
     SDL_SetLogPriority(SDL_LOG_CATEGORY_RENDER, SDL_LOG_PRIORITY_VERBOSE);
 }

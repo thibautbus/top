@@ -256,6 +256,10 @@ unsigned oracles_sdl_backend_underruns(const oracles_host_backend *backend, cons
  * executable: launcher/portable.h), with a trailing separator; 0 if unavailable. */
 int oracles_sdl_settings_dir(char *out, size_t capacity);
 
+/* The same folder without finishing or removing a copy the portable mode cut short there (oracles_portable_tidy), for
+ * the log, which opens before that tidying says what it did. */
+int oracles_sdl_user_dir(char *out, size_t capacity);
+
 /* No window, no audio, a deterministic clock: for tests and headless runs. */
 int oracles_null_backend_init(oracles_host_backend *backend);
 void oracles_null_backend_release(oracles_host_backend *backend);

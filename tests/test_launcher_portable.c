@@ -12,7 +12,9 @@
  * made absolute, a system's folder or a mods folder that is one kept one, and never gone through to remove what they
  * lead to, nor a system's mods that is a link merged into user-data's, whether the marker is written after or not;
  * on Windows, a mods folder that is a junction refused in the folder copied, kept
- * in the folder copied to, and never gone through. */
+ * in the folder copied to, and never gone through; the launcher's log kept as the previous run's at a launch, replacing
+ * the one before it, a log that cannot be renamed left whole and the run's written beside it under the process's
+ * number, and refused when its path is too long. */
 #include "portable.h"
 
 #include <SDL3/SDL.h>
@@ -456,6 +458,33 @@ static void failures_leave_all(void)
 #endif
 }
 
+/* The log at three launches: none yet, then each run's kept as the previous one, the older replaced; then one that
+ * cannot be renamed (a folder in the previous run's place). */
+static void logs(void)
+{
+    reset();
+    char log[2400], folder[2400];
+    CHECK(oracles_log_rotate(system_dir, 42, log, sizeof log) == 1);
+    CHECK(!strcmp(log + strlen(system_dir), ORACLES_LOG_FILE) && !strncmp(log, system_dir, strlen(system_dir)));
+    CHECK(!exists(system_dir, ORACLES_LOG_FILE) && !exists(system_dir, ORACLES_LOG_PREVIOUS));
+    CHECK(put(system_dir, ORACLES_LOG_FILE, "first run\n"));
+    CHECK(oracles_log_rotate(system_dir, 42, log, sizeof log) == 1);
+    CHECK(!exists(system_dir, ORACLES_LOG_FILE) && holds(system_dir, ORACLES_LOG_PREVIOUS, "first run\n"));
+    CHECK(put(system_dir, ORACLES_LOG_FILE, "second run\n"));
+    CHECK(oracles_log_rotate(system_dir, 42, log, sizeof log) == 1);
+    CHECK(!exists(system_dir, ORACLES_LOG_FILE) && holds(system_dir, ORACLES_LOG_PREVIOUS, "second run\n"));
+    CHECK(!oracles_log_rotate(system_dir, 42, log, strlen(system_dir) + strlen(ORACLES_LOG_FILE)));
+
+    path(folder, sizeof folder, system_dir, ORACLES_LOG_PREVIOUS);
+    CHECK(SDL_RemovePath(folder) && SDL_CreateDirectory(folder) && put(system_dir, ORACLES_LOG_PREVIOUS "/kept", "x"));
+    CHECK(put(system_dir, ORACLES_LOG_FILE, "running\n"));
+    CHECK(oracles_log_rotate(system_dir, 42, log, sizeof log) == 2);
+    CHECK(!strcmp(log + strlen(system_dir), "the-oracles-project.42.log") && !strncmp(log, system_dir, strlen(system_dir)));
+    CHECK(holds(system_dir, ORACLES_LOG_FILE, "running\n") && holds(system_dir, ORACLES_LOG_PREVIOUS "/kept", "x"));
+    CHECK(!oracles_log_rotate(system_dir, 42, log, strlen(system_dir) + strlen("the-oracles-project.42.log")));
+    CHECK(holds(system_dir, ORACLES_LOG_FILE, "running\n"));
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) { fprintf(stderr, "usage: %s FOLDER\n", argv[0]); return 2; }
@@ -475,6 +504,7 @@ int main(int argc, char **argv)
     links();
 #endif
     failures_leave_all();
+    logs();
     empty(root);
     if (failures) fprintf(stderr, "%d failure(s)\n", failures);
     else printf("portable: all checks passed\n");
