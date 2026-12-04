@@ -35,24 +35,20 @@ The Oracles Project runs your own ROM of Oracle of Ages or Oracle of Seasons, un
 ## Featured in
 
 - [icrewplay.com - Oracle of Ages e Seasons in widescreen](https://www.icrewplay.com/zelda-oracle-ages-seasons-widescreen-fan/) (Italian)
-  > *"It's an interesting difference from those who rebuild a game entirely from scratch. Here, creativity is not just about adding new images, but about cleverly using the information that already exists in the old game. The result shows how much room there still is to experiment with retrogaming, even when a title seems known in every detail."* (translated from Italian)
+  > *"It's an interesting contrast with projects that rebuild a game entirely from scratch. Here, creativity is not just about adding new graphics, but about cleverly using the information that already exists in the old game. The result shows how much room there still is to experiment with retrogaming, even when a title seems known in every detail."* (translated from Italian)
 - [reddit.com - What is the best way to play every game of the series in 2026?](https://www.reddit.com/r/legendofzelda/comments/1xvtjn2/what_is_the_best_way_to_play_every_zelda_game_in)
   > *"An incredible port of both games with a seamless overworld map with no screen transitions and instant text boxes to smooth out the gameplay. Item hotkeys are also a thing so you can assign items to specific keys/buttons making item switching way less tedious. These improvements are really a game changer for these games as no remake or even a remaster exists for them yet."*
-- [gamingworld.uk - Two widescreen ports of the Oracle games arrive](https://gamingworld.uk/news/two-widescreen-ports-of-zeldas-oracle-games-arrive-one-rebuilt-in-c-and-one-built-around-an-emulator)
+- [gamingworld.uk - Two widescreen ports of the Oracle games](https://gamingworld.uk/news/two-widescreen-ports-of-zeldas-oracle-games-arrive-one-rebuilt-in-c-and-one-built-around-an-emulator)
 
 The project is also listed on:
 
-- [decompdex.com](https://decompdex.com/port/top/)
-- [gamewave.digital](https://gamewave.digital/biblioteca/ports/community-thibautbus-top-the-oracles-project) (Spanish)
-- [openportsgames.com](https://openportsgames.com/en/ports/the-oracles-project/)
+- [decompbuddy.com](https://decompbuddy.com/games/the-legend-of-zelda-oracle-of-ages-game-boy-color-thibautbus)
 - [pcport.org](https://pcport.org/en/game/the-legend-of-zelda-oracle-of-ages-oracle-of-seasons-pc-port)
 - [playported.com](https://playported.com/ports/879-the-legend-of-zelda-oracle-of-ages/)
 - [quiverlauncher.com](https://quiverlauncher.com/apps/the-legend-of-zelda-oracle-of-seasons-oracle-of-ages-the-oracles-project)
   > *"Beautiful in-app menus allow for both base games to be played, as well as multiple [fan games] and mod management. The full screen world is a really nice touch and works great during movement. Its everything I could have wanted as a 7yo kid."* (a player's report)
-- [recomp.center](https://recomp.center/projeto/github-repository-1391290392)
-- [recomp.fyi](https://recomp.fyi/game/the-legend-of-zelda-oracle-of-ages-seasons-gbc)
 - [recomplauncher.com](https://recomplauncher.com/game/top)
-- [unbaked.games](https://unbaked.games/games/the-legend-of-zelda-oracle-of-ages/)
+- [thegamingemporium.com](https://thegamingemporium.com/game/the-legend-of-zelda-oracle-of-ages-and-oracle-of-seasons-pc-ports/)
 
 ## Download
 
@@ -68,24 +64,30 @@ The [latest release](https://github.com/thibautbus/top/releases/latest) has a fi
 
 ## What you need
 
-Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. The other editions are needed only for the languages: the European ROM, the Japanese ROM, Kaxus's Polish ROM or patch for Polish, or Kl3b1nh0's Brazilian Portuguese ROM or patch for Brazilian Portuguese; a fan game needs its BPS patch, from its authors, as they distribute it, and the US ROM it is built on (Oracles Combined, the two European ROMs). A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
+Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. Everything else is optional: the European and Japanese ROMs for their languages, a fan translation's patch for its language, and a fan game's patch, from its authors, as they distribute it. A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
 
-| File you provide | Expected SHA-1 |
+| Cartridge ROM | Expected SHA-1 |
 |---|---|
 | Oracle of Ages (US) | `880374fb978b18af4aa529e2e32f7ffb4d7dd2f4` |
 | Oracle of Seasons (US) | `ba1268290fb2b1b70505d2d7b5825fc8a4816a4b` |
-| Oracle of Ages (EU), for the languages | `9f2dff3c46406839f839a8d535353dfc1e3e8670` |
-| Oracle of Seasons (EU), for the languages | `360b9408e569ba826212eac1ebea1b09573cb48c` |
+| Oracle of Ages (EU), for its languages | `9f2dff3c46406839f839a8d535353dfc1e3e8670` |
+| Oracle of Seasons (EU), for its languages | `360b9408e569ba826212eac1ebea1b09573cb48c` |
 | Oracle of Ages (JP), for Japanese | `596aa066ccee9fae71643576f7526baa22d26d6d` |
 | Oracle of Seasons (JP), for Japanese | `08bf49d7e225c695f64d38131cb720decb84b663` |
-| Kaxus's Polish translation 1.0 patch (`.bps`), on Ages (US), or the patched ROM | `5173a7aa608597ae7d5ac054d610914d0a292c0d` |
-| Kaxus's Polish translation 1.0 patch (`.bps`), on Seasons (US), or the patched ROM | `b8cac23dd9e7129eafb66cffebd06e718f81213d` |
-| Kl3b1nh0's Brazilian Portuguese translation 1.0 patch (`.ips`, E4T), on Ages (US), or the patched ROM | `59885133e38300f7c287c633947376095713b8b3` |
-| Kl3b1nh0's Brazilian Portuguese translation 1.0 patch (`.ips`, E4T), on Seasons (US), or the patched ROM | `588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6` |
-| Gifts of Kinomi 1.1.2 patch (`.bps`), on Ages (US) | `bb0837fd2c62a8b3ea05da22ed6049ab57cfa1e2` |
-| Moonrise Regalia 1.0.6 patch (`.bps`), on Ages (US) | `fcef50de31ce3e57d3e23cd846c0749e42098e08` |
-| Oracles Combined 1.6 patch (`.bps`, one per language), on both Ages (EU) and Seasons (EU) | in [Oracles Combined](docs/PLAYING.md#oracles-combined) |
-| Temple of Seasons 1.073 patch (`.bps`), on Seasons (US) | `0646e0a8fd6830198e453fdfeeea4a0a7c01cdf4` |
+
+| Language patch, or the ROM it makes | Expected SHA-1 |
+|---|---|
+| Brazilian Portuguese 1.0, by Kl3b1nh0 (`.ips`, E4T), on Ages (US) | `59885133e38300f7c287c633947376095713b8b3` |
+| Brazilian Portuguese 1.0, by Kl3b1nh0 (`.ips`, E4T), on Seasons (US) | `588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6` |
+| Polish 1.0, by Kaxus (`.bps`), on Ages (US) | `5173a7aa608597ae7d5ac054d610914d0a292c0d` |
+| Polish 1.0, by Kaxus (`.bps`), on Seasons (US) | `b8cac23dd9e7129eafb66cffebd06e718f81213d` |
+
+| Fan game patch | Expected SHA-1 |
+|---|---|
+| Gifts of Kinomi 1.1.2 (`.bps`), on Ages (US) | `bb0837fd2c62a8b3ea05da22ed6049ab57cfa1e2` |
+| Moonrise Regalia 1.0.6 (`.bps`), on Ages (US) | `fcef50de31ce3e57d3e23cd846c0749e42098e08` |
+| Oracles Combined 1.6 (`.bps`, one per language), on both Ages (EU) and Seasons (EU) | in [Oracles Combined](docs/PLAYING.md#oracles-combined) |
+| Temple of Seasons 1.073 (`.bps`), on Seasons (US) | `0646e0a8fd6830198e453fdfeeea4a0a7c01cdf4` |
 
 ## Getting started
 
