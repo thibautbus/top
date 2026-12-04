@@ -37,6 +37,7 @@ typedef struct OraclesCompatProfile {
     int host_text_box;               /* the text box the host keeps and draws (dmaTextGfxBuffer, vblankDmaFunction): --text-box wide */
     int text_size;                   /* --text-size: the game's box enlarged from the core's image, where its variables place it (w7TextboxVramPos, w7d0cc), and the host's */
     int text_instant;                /* --text-speed instant: each line of the text box whole, at the reads of A and B that skip it (updateCharacterDisplayTimer, displayNextTextCharacter) */
+    int advance_shop;                /* --advance-shop: begin's write of hGameboyType answered $fe, the shop of the Game Boy Advance opened on the Color (the original games' rooms) */
     const OraclesGuestTables *guest_tables;
     const OraclesTables *data_tables;
     const uint8_t *room_flag_pages;
@@ -115,6 +116,7 @@ int oracles_compat_compact_text(const OraclesCompatProfile *profile);
 int oracles_compat_host_text_box(const OraclesCompatProfile *profile);
 int oracles_compat_text_size(const OraclesCompatProfile *profile);
 int oracles_compat_text_instant(const OraclesCompatProfile *profile);
+int oracles_compat_advance_shop(const OraclesCompatProfile *profile);
 const OraclesGuestTables *oracles_compat_guest_tables(const OraclesCompatProfile *profile);
 const OraclesTables *oracles_compat_data_tables(const OraclesCompatProfile *profile);
 uint8_t oracles_compat_room_flag_page(const OraclesCompatProfile *profile, unsigned group);

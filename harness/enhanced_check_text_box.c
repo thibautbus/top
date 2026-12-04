@@ -558,15 +558,15 @@ static void redraw_state_of(OraclesEnhancedCheck *c, redraw_state *s)
     oracles_enhanced_view_floating_shown(c->view, s->shown);
 }
 
-/* The floating panels' layer, the surface's size or at half the game's scale four times it (`pixels`, the larger), into
- * `out` (zeros past it, or without one). */
+/* The floating panels' layer, the surface's size, or at half the game's scale four times it (`pixels`, the larger), or
+ * at three quarters sixteen ninths of it, into `out` (zeros past it, or without one). */
 static void layer_copy(OraclesEnhancedCheck *c, uint32_t *out, size_t pixels)
 {
-    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
+    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4], layer_w, layer_h;
     unsigned count = 0;
     const uint32_t *layer = oracles_enhanced_view_floating_layer(c->view, at, &count);
-    const unsigned k = oracles_enhanced_view_floating_scale(c->view);
-    const size_t taken = layer ? pixels / 4u * k * k : 0u;
+    oracles_enhanced_view_floating_layer_size(c->view, &layer_w, &layer_h);
+    const size_t taken = layer ? (size_t)layer_w * layer_h : 0u;
     if (taken) memcpy(out, layer, taken * sizeof *out);
     memset(out + taken, 0, (pixels - taken) * sizeof *out);
 }

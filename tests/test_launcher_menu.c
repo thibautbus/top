@@ -2,11 +2,16 @@
  * controllers): the left stick's click, Guide, or the button or trigger menu_pad= names ask for the pause menu, never
  * the game, and are Back on the home screen and in the pause, where they give up a capture; the device an event comes
  * from, which the key hints follow, kept from the home screen to the pause and back; the toast over the first game
- * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause. */
+ * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause;
+ * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen; the
+ * click that brings the focus back to the pause, ignored; Settings in 4:3 scrolled in its room, its edges faded, the key
+ * hints untouched. */
 #include "backends.h"
+#include "cursor_idle.h"
 #include "filter_preview.h"
 #include "home_input.h"
 #include "pause.h"
+#include "sdl_backend_internal.h"
 #include "sdl_filter.h"
 #include "ui_draw.h"
 #include "ui_page_layout.h"
@@ -15,8 +20,11 @@
 #include "ui_page_nav.h"
 #include "ui_page.h"
 #include "ui_font.h"
+#include "ui_home.h"
+#include "ui_layout.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int failures;
@@ -372,8 +380,13 @@ static void menu_in_launcher(void)
     e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_EAST, 0);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && !nav.controls.capturing);
     CHECK(!strcmp(nav.controls.menu_pad, "righttrigger"));
+    /* R3 is the turbo's: Menu leaves it to it, and takes it once the turbo has none. */
     oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_MENU, -1);
     e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0);
+    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing && !strcmp(nav.controls.menu_pad, "righttrigger"));
+    oracles_controls_cancel(&nav);
+    nav.controls.turbo_pad[0] = 0;
+    oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_MENU, -1);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STORE && !strcmp(nav.controls.menu_pad, "rightstick"));
 
     /* A slot's button waiting: the controller's Escape, the menu's button or Guide, gives up as the hint says ("R3
@@ -486,7 +499,7 @@ static void reminder(SDL_Renderer *renderer)
     CHECK(pause != NULL);
     if (pause) {
         const OraclesPauseFrame title = { 0, ORACLES_INPUT_GAMEPAD, 480, 270, 0, 0 }, play = { 1, ORACLES_INPUT_GAMEPAD, 480, 270, 0, 0 };
-        CHECK(!oracles_pause_overlay(pause, renderer, &play) && !oracles_pause_reminder_drawn(pause) && !oracles_pause_reminder_pending(pause));
+        CHECK(oracles_pause_overlay(pause, renderer, &play) && !oracles_pause_reminder_drawn(pause) && !oracles_pause_reminder_pending(pause));
         oracles_pause_reminder(pause, "leftstick");
         CHECK(oracles_pause_reminder_pending(pause) && !oracles_pause_reminder_drawn(pause));
         /* A title, a menu or a cutscene: it waits, drawing nothing. */
@@ -494,6 +507,20 @@ static void reminder(SDL_Renderer *renderer)
         CHECK(oracles_pause_overlay(pause, renderer, &play) && oracles_pause_reminder_drawn(pause));
         /* Shown, it stays its time whatever follows. */
         CHECK(oracles_pause_overlay(pause, renderer, &title) && oracles_pause_reminder_pending(pause));
+    }
+    oracles_pause_destroy(pause);
+    /* F7's refusal, then F7 again once it has faded: the overlay is kept when nothing is left to draw, and the second
+     * refusal shows (the backend drops an overlay that returns 0). */
+    pause = draw ? oracles_pause_create(draw, NULL, ORACLES_HOME_GAME_AGES, ORACLES_PROFILE_FAITHFUL, 0, 0, &nav) : NULL;
+    CHECK(pause != NULL);
+    if (pause) {
+        const OraclesPauseFrame play = { 1, ORACLES_INPUT_KEYBOARD, 160, 144, 0, 0 };
+        oracles_pause_notice(pause, "No savestate yet");
+        CHECK(oracles_pause_overlay_pending(pause) && oracles_pause_overlay_at(pause, renderer, &play, 1000.0) && oracles_pause_overlay_pending(pause));
+        CHECK(oracles_pause_overlay_at(pause, renderer, &play, 1000.0 + 4700.0) && !oracles_pause_overlay_pending(pause));
+        oracles_pause_notice(pause, "No savestate yet");
+        CHECK(oracles_pause_overlay_pending(pause) && oracles_pause_overlay_at(pause, renderer, &play, 6000.0) && oracles_pause_overlay_pending(pause));
+        CHECK(oracles_pause_overlay_at(pause, renderer, &play, 6000.0 + 4700.0) && !oracles_pause_overlay_pending(pause));
     }
     oracles_pause_destroy(pause);
     oracles_ui_draw_destroy(draw);
@@ -654,6 +681,100 @@ static bool SDLCALL lost_present(SDL_Renderer *renderer)
 {
     SDL_RenderPresent(renderer);
     return SDL_SetError("vkGetPhysicalDeviceSurfaceCapabilitiesKHR VK_ERROR_SURFACE_LOST_KHR");
+}
+
+/* The cursor's wait alone: hidden once the mouse stayed still two seconds in play, shown again by its move, in the
+ * pause menu and at the end, the wait counted again from the resume; where a finger points (Android), counted only
+ * once a mouse moved, a pen showing it again then as a mouse does, and never making it hide before. */
+static void cursor_idle_wait(void)
+{
+    const uint64_t s = ORACLES_CURSOR_IDLE_NS;
+    OraclesCursorIdle c = { 0, 1, 0 };
+    CHECK(!oracles_cursor_idle_play(&c, 1000));
+    CHECK(!oracles_cursor_idle_due(&c, 1000 + s - 1));
+    CHECK(oracles_cursor_idle_due(&c, 1000 + s) && c.hidden);
+    CHECK(!oracles_cursor_idle_counting(&c) && !oracles_cursor_idle_due(&c, 3 * s));
+    CHECK(oracles_cursor_idle_moved(&c, 3 * s) && !c.hidden);
+    CHECK(!oracles_cursor_idle_moved(&c, 3 * s + 10));
+    CHECK(!oracles_cursor_idle_due(&c, 4 * s + 9) && oracles_cursor_idle_due(&c, 4 * s + 10));
+    CHECK(oracles_cursor_idle_pen(&c, 4 * s + 20) && !c.hidden);
+    CHECK(!oracles_cursor_idle_due(&c, 5 * s + 19) && oracles_cursor_idle_due(&c, 5 * s + 20));
+    CHECK(oracles_cursor_idle_shown(&c) && !c.hidden && !oracles_cursor_idle_shown(&c));
+    CHECK(!oracles_cursor_idle_play(&c, 10 * s));
+    CHECK(!oracles_cursor_idle_due(&c, 11 * s - 1) && oracles_cursor_idle_due(&c, 11 * s));
+    CHECK(oracles_cursor_idle_play(&c, 12 * s) && !c.hidden);
+    CHECK(!oracles_cursor_idle_due(&c, 12 * s - 1));
+    OraclesCursorIdle touch = { 0, 0, 0 };
+    CHECK(!oracles_cursor_idle_play(&touch, 0));
+    CHECK(!oracles_cursor_idle_counting(&touch) && !oracles_cursor_idle_due(&touch, 5 * s) && !touch.hidden);
+    CHECK(!oracles_cursor_idle_pen(&touch, 5 * s) && !touch.armed && !oracles_cursor_idle_due(&touch, 8 * s));
+    CHECK(!oracles_cursor_idle_moved(&touch, 9 * s) && touch.armed);
+    CHECK(!oracles_cursor_idle_due(&touch, 10 * s - 1) && oracles_cursor_idle_due(&touch, 10 * s));
+    CHECK(oracles_cursor_idle_pen(&touch, 11 * s) && !touch.hidden);
+}
+
+/* A mouse event of the session's window from `which` (SDL_TOUCH_MOUSEID: made by SDL of a finger, SDL_PEN_MOUSEID: of
+ * a pen), its own time `at_ns` (0: now). */
+static void push_mouse(SDL_EventType type, SDL_MouseID which, uint64_t at_ns)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = type;
+    e.common.timestamp = at_ns;
+    if (type == SDL_EVENT_MOUSE_MOTION) { e.motion.which = which; e.motion.x = 40.0f; e.motion.y = 30.0f; e.motion.xrel = 1.0f; }
+    else if (type == SDL_EVENT_MOUSE_WHEEL) { e.wheel.which = which; e.wheel.y = 1.0f; }
+    else { e.button.which = which; e.button.button = SDL_BUTTON_LEFT; e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN; }
+    SDL_PushEvent(&e);
+}
+
+/* The session's mouse still for the whole wait (its last move put that far back), then polled: 1 when the cursor hid. */
+static int still(oracles_host_backend *backend)
+{
+    sdl_backend *state = backend->opaque;
+    state->cursor.since_ns = SDL_GetTicksNS() - ORACLES_CURSOR_IDLE_NS;
+    return nothing(polled(backend)) && !SDL_CursorVisible();
+}
+
+/* The event `type` of `which` pushed and polled: 1 when the cursor is shown after it and the game had nothing of it. */
+static int shown_by(oracles_host_backend *backend, SDL_EventType type, SDL_MouseID which, uint64_t at_ns)
+{
+    push_mouse(type, which, at_ns);
+    return nothing(polled(backend)) && SDL_CursorVisible();
+}
+
+/* The cursor in a session: a mouse still for the wait hides it; a finger's mouse events leave it hidden; a mouse's
+ * move, a button's press and its release, its wheel, and on a desktop a pen, show it, whatever their own time
+ * says; the pause menu shows it and the resume keeps it shown, the end gives it back to the home screen shown; none of
+ * it reaches the game. */
+static void cursor_in_play(SDL_Window *window, SDL_Renderer *renderer)
+{
+    while (SDL_GetTicksNS() < ORACLES_CURSOR_IDLE_NS) SDL_Delay(20);
+    oracles_host_backend backend;
+    if (!menu_session(&backend, window, renderer, 1, NULL, NULL)) { CHECK(0); return; }
+    CHECK(SDL_CursorVisible());
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend));
+    push_mouse(SDL_EVENT_MOUSE_MOTION, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_BUTTON_UP, SDL_TOUCH_MOUSEID, 0);
+    push_mouse(SDL_EVENT_MOUSE_WHEEL, SDL_TOUCH_MOUSEID, 0);
+    CHECK(nothing(polled(&backend)) && !SDL_CursorVisible());
+    CHECK(shown_by(&backend, SDL_EVENT_MOUSE_MOTION, 1, 1));
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_BUTTON_DOWN, 1, 0));
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_BUTTON_UP, 1, 0));
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_WHEEL, 1, 0));
+#ifndef __ANDROID__
+    CHECK(still(&backend) && shown_by(&backend, SDL_EVENT_MOUSE_MOTION, SDL_PEN_MOUSEID, 0));
+#endif
+    CHECK(still(&backend));
+    oracles_sdl_backend_hold(&backend, 1);
+    CHECK(SDL_CursorVisible());
+    oracles_sdl_backend_hold(&backend, 0);
+    CHECK(nothing(polled(&backend)) && SDL_CursorVisible());
+    CHECK(still(&backend));
+    menu_end(&backend);
+    CHECK(SDL_CursorVisible());
 }
 
 /* A present that leaves the window's Vulkan surface lost (the error SDL leaves when it makes the swapchain again on the
@@ -825,6 +946,102 @@ static void pages_over_the_image(SDL_Renderer *renderer)
     oracles_ui_draw_destroy(draw);
 }
 
+/* Oracle of Ages with its original ROM, Enhanced, Display › Picture open on `row`, at a `width` x `height` screen. */
+static void picture_page(OraclesHomeNav *nav, OraclesUiLayout layout, int width, int height, unsigned row)
+{
+    oracles_home_init(nav);
+    nav->games[0].usable = 1;
+    nav->games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav->layout = layout;
+    nav->screen = ORACLES_SCREEN_DISPLAY;
+    nav->display.profile = ORACLES_PROFILE_ENHANCED;
+    nav->display.window = layout == ORACLES_UI_LAYOUT_4_3 ? 2 : 1;
+    nav->display.cores = 8;
+    nav->display.screen_w = nav->display.room_w = width;
+    nav->display.screen_h = height;
+    nav->display.room_h = height - 64;
+    nav->row = ORACLES_DISPLAY_PICTURE;
+    CHECK(oracles_display_act(nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav->picture_page);
+    nav->row = row;
+}
+
+/* Display › Picture from the pause in 16:9: its rows fit their room, 896 high, the panel above the hints' line; the room
+ * lowered, they scroll in it as Editions' do: the highlight kept in sight 40 px clear of a faded edge, the panel as tall
+ * as the room, the pointer finding a row only where it is drawn (marked faded under an edge), the wheel's scroll kept
+ * within the page's ends.  At 1280x960 in 4:3, Far size shown, the page outgrows its own room and scrolls the same. */
+static void picture_scroll(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_UNVISITED);
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.rows_room.h == 896.0f && l.scroll_max == 0.0f && oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
+    const float fits = l.panel.h;
+    OraclesHomeHint h[ORACLES_HOME_MAX_HINTS];
+    OraclesUiHintLayout hl[ORACLES_HOME_MAX_HINTS];
+    const unsigned count = oracles_home_hints(&nav, h);
+    oracles_ui_layout_hints(nav.layout, h, count, hl);
+    CHECK(count > 0 && l.rows_room.y + 896.0f + 24.0f + 1.0f <= hl[0].box.y);
+    oracles_ui_picture_room_for_tests(400.0f);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.scroll_max > 0.0f && l.scroll == 0.0f && l.panel.h == 1.0f + 24.0f + 400.0f + 24.0f + 1.0f && l.panel.h < fits);
+    const OraclesUiBox *room = &l.rows_room, *unvisited = &l.rows[ORACLES_DISPLAY_UNVISITED], *scaling = &l.rows[ORACLES_DISPLAY_SCALING];
+    int option;
+    /* At the top: Unvisited rooms past the room takes nothing there; the row under the faded foot is found, marked. */
+    CHECK(unvisited->y > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + 10.0f, &option) == -1);
+    const int foot = oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + room->h - 10.0f, &option);
+    CHECK(foot >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, scaling->y + 10.0f, &option) == ORACLES_DISPLAY_SCALING);
+    /* The highlight on the last row: scrolled to the end, the row whole in the room, where the pointer finds it. */
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(nav.display_scroll == l.scroll_max && l.scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.unvisited[2].box.x + 4.0f, l.unvisited[2].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+          && option == 2);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + 10.0f, &option) >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y - 4.0f, &option) == -1);
+    /* The wheel: past either end, kept there; the first row highlighted, back to the top. */
+    CHECK(oracles_ui_display_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_display_scrolled(&nav, -1e6f) == 0.0f);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_SCALING);
+    CHECK(nav.display_scroll == 0.0f);
+    /* A middle row from the end: brought in, 40 px clear of the faded top edge. */
+    nav.display_scroll = l.scroll_max;
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_COLOUR);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y - l.scroll >= room->y + 40.0f || l.scroll == 0.0f);
+    CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y + l.rows[ORACLES_DISPLAY_COLOUR].h - l.scroll <= room->y + room->h);
+    oracles_ui_picture_room_for_tests(0.0f);
+    /* 4:3 on a handheld, Far size shown: Unvisited rooms past the room, found once scrolled to. */
+    picture_page(&nav, ORACLES_UI_LAYOUT_4_3, 1280, 960, ORACLES_DISPLAY_SCALING);
+    nav.android = 1;
+    nav.display.fullscreen_only = 1;
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(t.far_size && l.scroll_max > 0.0f && unvisited->y + unvisited->h > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + unvisited->h - 10.0f, &option) == -1);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(nav.display_scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.unvisited[0].box.x + 4.0f, l.unvisited[0].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+          && option == 0);
+    /* Display's own page in 16:9 never scrolls. */
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_SCALING);
+    nav.picture_page = 0;
+    nav.row = ORACLES_DISPLAY_PROFILE;
+    nav.display_scroll = 0.0f;
+    CHECK(oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
+}
+
 /* Display in 4:3 at 640x480 with HUD on Floating, taller than its room: at the top and scrolled to the end, the pointer
  * finds a row only where it is drawn, in its room; under the room (the hints), no row; the wheel's and the drag's scroll
  * kept within the page's ends. */
@@ -895,6 +1112,350 @@ static void display_scroll_hits(void)
     CHECK(!drag.dragged && !oracles_ui_display_drag_moved(&drag, 320.0f, 1080.0f) && oracles_ui_display_drag_moved(&drag, 327.0f, 1080.0f));
 }
 
+/* Cartridge in 4:3, Ages on its original ROM with its Advance Shop row, taller than its room: the pointer finds a row
+ * only where it is drawn, Advance Shop under the faded bottom edge found but marked so, Play brought into sight, Off
+ * and On then where the layout puts them scrolled; the wheel's scroll kept within the page's ends. */
+static void cartridge_scroll_hits(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.row = ORACLES_ROW_ROM;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(t.advance_shop_row && l.scroll == 0.0f && l.scroll_max > 0.0f);
+    const OraclesUiBox *play = &l.rows[ORACLES_ROW_PLAY], *room = &l.rows_room;
+    int option;
+    CHECK(play->y + play->h > room->y + room->h);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y + room->h + 20.0f, &option) == -1);
+    /* Play wholly under the room; Advance Shop across its faded bottom edge, found there but marked so. */
+    CHECK(play->y >= room->y + room->h);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y + room->h - 10.0f, &option) == ORACLES_ROW_ADVANCE_SHOP && option == ORACLES_UI_DISPLAY_FADED);
+    oracles_page_reveal(&nav, ORACLES_ROW_PLAY);
+    CHECK(nav.row == ORACLES_ROW_PLAY && nav.game_scroll == l.scroll_max);
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    const OraclesUiBox *on = &l.advance_shop[1].box;
+    CHECK(oracles_ui_page_hit(&nav, on->x + 8.0f, on->y - l.scroll + on->h * 0.5f, &option) == ORACLES_ROW_ADVANCE_SHOP && option == 1);
+    CHECK(oracles_ui_page_hit(&nav, play->x + play->w - 40.0f, play->y - l.scroll + play->h * 0.5f, &option) == ORACLES_ROW_PLAY && option == -1);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y - 2.0f, &option) == -1);
+    nav.game_scroll = oracles_ui_game_scrolled(&nav, -1000.0f);
+    CHECK(nav.game_scroll == 0.0f && oracles_ui_game_scrolled(&nav, 1000.0f) == l.scroll_max);
+    /* In 16:9 it fits: no scroll. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    CHECK(oracles_ui_game_scrolled(&nav, 1000.0f) == 0.0f && oracles_ui_game_follow(&nav) == 0.0f);
+    /* Back to 4:3 on Advance Shop, the window resized: the rows scroll to keep it in sight; the page's rows changed
+     * while a file was chosen, the same. */
+    nav.row = ORACLES_ROW_ADVANCE_SHOP;
+    nav.game_scroll = 0.0f;
+    oracles_page_set_layout(&nav, ORACLES_UI_LAYOUT_4_3);
+    CHECK(nav.layout == ORACLES_UI_LAYOUT_4_3 && nav.game_scroll > 0.0f && nav.game_scroll == oracles_ui_game_follow(&nav));
+    nav.game_scroll = 0.0f;
+    oracles_page_keep_row(&nav);
+    CHECK(nav.row == ORACLES_ROW_ADVANCE_SHOP && nav.game_scroll > 0.0f);
+    /* Display the same: Picture highlighted, 16:9 to 4:3. */
+    nav.screen = ORACLES_SCREEN_DISPLAY;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.row = ORACLES_DISPLAY_PICTURE;
+    nav.display_scroll = 0.0f;
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+    nav.display.screen_w = nav.display.room_w = 640;
+    nav.display.screen_h = 480;
+    nav.display.room_h = 416;
+    nav.display.fullscreen_only = 1;
+    oracles_page_set_layout(&nav, ORACLES_UI_LAYOUT_4_3);
+    CHECK(nav.display_scroll > 0.0f && nav.display_scroll == oracles_ui_display_follow(&nav));
+}
+
+/* The page of `nav` drawn at its scene's size (1440x1080 in 4:3, 1920x1080 in 16:9), one pixel a point: the surface it
+ * is drawn on. */
+static SDL_Surface *page_drawn(const OraclesHomeNav *nav)
+{
+    const int w = nav->layout == ORACLES_UI_LAYOUT_4_3 ? 1440 : 1920;
+    SDL_Surface *surface = SDL_CreateSurface(w, 1080, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *renderer = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
+    OraclesUiDraw *draw = renderer ? oracles_ui_draw_create(renderer) : NULL;
+    if (draw) {
+        OraclesUiHome view;
+        oracles_ui_home_start(&view, nav);
+        oracles_ui_draw_layout(draw, nav->layout);
+        if (oracles_ui_draw_begin(draw, w, 1080, 0.0)) {
+            oracles_ui_home_draw(draw, &view, nav, 0.0);
+            oracles_ui_draw_end(draw);
+        }
+        SDL_RenderPresent(renderer);
+        oracles_ui_draw_destroy(draw);
+    } else CHECK(0);
+    if (renderer) SDL_DestroyRenderer(renderer);
+    return surface;
+}
+
+/* Settings drawn at 1440x1080, its 4:3 scene at one pixel a point. */
+static SDL_Surface *settings_drawn(const OraclesHomeNav *nav) { return page_drawn(nav); }
+
+/* The largest difference of a channel from the scene's ground (0x0c0b0f) along line `y`, from `x0` to `x1`. */
+static int off_ground(SDL_Surface *s, int y, int x0, int x1)
+{
+    int most = 0;
+    for (int x = x0; x < x1; x++) {
+        Uint8 r, g, b, a;
+        if (!SDL_ReadSurfacePixel(s, x, y, &r, &g, &b, &a)) return 255;
+        const int d[3] = { abs(r - 0x0c), abs(g - 0x0b), abs(b - 0x0f) };
+        for (int i = 0; i < 3; i++) if (d[i] > most) most = d[i];
+    }
+    return most;
+}
+
+/* Whether lines y0 to y1 of two surfaces are the same. */
+static int same_lines(SDL_Surface *a, SDL_Surface *b, int y0, int y1)
+{
+    for (int y = y0; y < y1; y++)
+        for (int x = 0; x < a->w; x++) {
+            Uint8 p[4], q[4];
+            if (!SDL_ReadSurfacePixel(a, x, y, &p[0], &p[1], &p[2], &p[3]) || !SDL_ReadSurfacePixel(b, x, y, &q[0], &q[1], &q[2], &q[3])) return 0;
+            if (memcmp(p, q, 3)) return 0;
+        }
+    return 1;
+}
+
+/* Whether the box `b` of two surfaces is the same. */
+static int same_box(SDL_Surface *a, SDL_Surface *b, const OraclesUiBox *box)
+{
+    for (int y = (int)box->y; y < (int)(box->y + box->h); y++)
+        for (int x = (int)box->x; x < (int)(box->x + box->w); x++) {
+            Uint8 p[4], q[4];
+            if (!SDL_ReadSurfacePixel(a, x, y, &p[0], &p[1], &p[2], &p[3]) || !SDL_ReadSurfacePixel(b, x, y, &q[0], &q[1], &q[2], &q[3])) return 0;
+            if (memcmp(p, q, 3)) return 0;
+        }
+    return 1;
+}
+
+/* The largest difference of a channel from pixel (gx, gy) along line `y`, from `x0` to `x1`. */
+static int off_pixel(SDL_Surface *s, int y, int x0, int x1, int gx, int gy)
+{
+    Uint8 g[4];
+    if (!SDL_ReadSurfacePixel(s, gx, gy, &g[0], &g[1], &g[2], &g[3])) return 255;
+    int most = 0;
+    for (int x = x0; x < x1; x++) {
+        Uint8 r, gg, b, a;
+        if (!SDL_ReadSurfacePixel(s, x, y, &r, &gg, &b, &a)) return 255;
+        const int d[3] = { abs(r - g[0]), abs(gg - g[1]), abs(b - g[2]) };
+        for (int i = 0; i < 3; i++) if (d[i] > most) most = d[i];
+    }
+    return most;
+}
+
+/* Display › Picture drawn in 16:9, Filter highlighted, its preview in the diagram's place: as drawn where the rows fit,
+ * so where they scroll in a lowered room, the preview outside their room and their shift; the room's edge that hides
+ * more (its foot at the top, its head at the end) fades into the panel, as the line under the room shows it, and the
+ * rows drawn scrolled differ from the rows at the top. */
+static void picture_drawn(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_FILTER);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(t.filter_preview && l.scroll_max == 0.0f && l.filter_preview.w > 0.0f);
+    const OraclesUiBox preview = { l.filter_preview.x, l.filter_preview.y, l.filter_preview.w,
+                                   l.filter_caption.lines[0].y + l.filter_caption.h - l.filter_preview.y };
+    SDL_Surface *fits = page_drawn(&nav);
+    oracles_ui_picture_room_for_tests(400.0f);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f && l.filter_preview.x + l.filter_preview.w < l.rows_room.x - 16.0f);
+    SDL_Surface *top = page_drawn(&nav);
+    nav.display_scroll = l.scroll_max;
+    SDL_Surface *end = page_drawn(&nav);
+    oracles_ui_picture_room_for_tests(0.0f);
+    if (fits && top && end) {
+        CHECK(same_box(fits, top, &preview) && same_box(fits, end, &preview));
+        const int x0 = (int)l.rows_room.x, x1 = (int)(l.rows_room.x + l.rows_room.w), foot = (int)(l.rows_room.y + l.rows_room.h);
+        CHECK(off_pixel(top, foot - 1, x0, x1, x0, foot + 8) <= 4 && off_pixel(end, (int)l.rows_room.y, x0, x1, x0, foot + 8) <= 4);
+        const OraclesUiBox room = l.rows_room;
+        CHECK(!same_box(top, end, &room));
+    } else CHECK(0);
+    SDL_DestroySurface(fits);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
+}
+
+/* Settings in 4:3 on Windows with Portable mode's hint and status under it, taller than its room, which ends 32 above the key
+ * hints: the keys move the highlight down to Licences and back up, the page scrolled as little as keeps the highlighted
+ * place in the room, 40 clear of an edge more lies past; the wheel's scroll within the page's ends; the pointer finds a
+ * place only where it is drawn, marked under a faded edge, which a click brings into sight.  Drawn, the room's edge
+ * that hides more fades into the scene's ground, the other not; under the room, the key hints and the lines above them
+ * are as on the page that fits. */
+static void settings_scroll(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.windows = nav.portable_shown = nav.unfocused_shown = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
+    nav.screen = ORACLES_SCREEN_ABOUT;
+    OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
+    OraclesUiHintLayout h[ORACLES_HOME_MAX_HINTS];
+    oracles_ui_layout_hints(ORACLES_UI_LAYOUT_4_3, hints, oracles_home_hints(&nav, hints), h);
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(l.room.y == l.rows[0].y && l.room.y + l.room.h + 32.0f == h[0].box.y && l.scroll_max == 0.0f);
+    SDL_Surface *fits = settings_drawn(&nav);
+    nav.portable = 1;
+    nav.games_outside = 2;
+    nav.portable_status = ORACLES_PORTABLE_STATUS_KEPT;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    const float bottom = l.room.y + l.room.h;
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f && l.about.row.y + l.about.row.h - l.scroll_max == bottom && l.help.h > 0.0f);
+    const unsigned places = oracles_about_rows(&nav);
+    for (int pass = 0; pass < 2; pass++)
+        for (unsigned i = 0; i + 1u < places; i++) {
+            CHECK(oracles_home_act(&nav, pass ? ORACLES_HOME_UP : ORACLES_HOME_DOWN) == ORACLES_HOME_STAY);
+            oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+            const OraclesUiBox place = nav.row + 1u == places ? l.about.row : l.rows[nav.row];
+            CHECK(l.scroll == nav.about_scroll && place.y - l.scroll >= l.room.y && place.y + place.h - l.scroll <= bottom);
+            if (l.scroll < l.scroll_max) CHECK(place.y + place.h - l.scroll <= bottom - 40.0f);
+            if (l.scroll > 0.0f) CHECK(place.y - l.scroll >= l.room.y + 40.0f);
+            if (!pass && nav.row + 1u == places) CHECK(l.scroll == l.scroll_max);
+        }
+    CHECK(nav.row == 0 && nav.about_scroll == 0.0f);
+    CHECK(oracles_ui_about_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_about_scrolled(&nav, -1e6f) == 0.0f);
+    /* At the top: the About block under the faded bottom edge, found but marked; under the room, nothing. */
+    int option;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom - 10.0f, &option) == (int)places - 1 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom + 10.0f, &option) == -1);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, l.rows[0].y + 10.0f, &option) == 0 && option == -1);
+    SDL_Surface *top = settings_drawn(&nav);
+    /* A click there brings it into sight: the page at its end, the top edge faded, the bottom one not. */
+    oracles_about_reveal(&nav, places - 1u);
+    CHECK(nav.row + 1u == places && nav.about_scroll == l.scroll_max);
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, l.room.y + 10.0f, &option) >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom - 10.0f, &option) == (int)places - 1 && option == -1);
+    SDL_Surface *end = settings_drawn(&nav);
+    if (fits && top && end) {
+        const int x0 = (int)l.room.x, x1 = (int)(l.room.x + l.room.w), room_top = (int)l.room.y, room_bottom = (int)bottom;
+        CHECK(off_ground(top, room_bottom - 1, x0, x1) <= 4 && off_ground(top, room_top, x0, x1) > 4);
+        CHECK(off_ground(end, room_top, x0, x1) <= 4 && off_ground(end, room_bottom - 1, x0, x1) > 4);
+        CHECK(same_lines(fits, top, room_bottom, 1080) && same_lines(fits, end, room_bottom, 1080));
+    } else CHECK(0);
+    SDL_DestroySurface(fits);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
+    /* In 16:9 the page fits: no room, no scroll. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_16_9, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(l.scroll_max == 0.0f && l.room.h == 0.0f && oracles_ui_about_follow(&nav) == 0.0f);
+}
+
+/* Cartridge in 4:3, Ages on its original ROM with its Advance Shop row, unscrolled: drawn, the room's bottom edge, which
+ * hides Play, fades into the scene's ground, its top edge not; scrolled to its end, the other way round. */
+static void cartridge_fades(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.row = ORACLES_ROW_ROM;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f);
+    SDL_Surface *top = settings_drawn(&nav);
+    oracles_page_reveal(&nav, ORACLES_ROW_PLAY);
+    CHECK(nav.game_scroll == l.scroll_max);
+    SDL_Surface *end = settings_drawn(&nav);
+    if (top && end) {
+        const int x0 = (int)l.rows_room.x, x1 = (int)(l.rows_room.x + l.rows_room.w), room_top = (int)l.rows_room.y;
+        const int room_bottom = (int)(l.rows_room.y + l.rows_room.h);
+        CHECK(off_ground(top, room_bottom - 1, x0, x1) <= 4 && off_ground(top, room_top, x0, x1) > 4);
+        CHECK(off_ground(end, room_top, x0, x1) <= 4 && off_ground(end, room_bottom - 1, x0, x1) > 4);
+    } else CHECK(0);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
+}
+
+static SDL_Event window_event(Uint32 type, Uint64 ns)
+{
+    SDL_Event e;
+    SDL_zero(e);
+    e.type = type;
+    e.common.timestamp = ns;
+    return e;
+}
+
+static SDL_Event button_event(Uint32 type, Uint8 button, Uint64 ns)
+{
+    SDL_Event e = window_event(type, ns);
+    e.button.button = button;
+    e.button.down = type == SDL_EVENT_MOUSE_BUTTON_DOWN;
+    return e;
+}
+
+/* In the pause, the click that brings the focus back is not the menu's: its press, the first within half a second
+ * after the gain or one made while the gain is still queued, and that press's release; a press later, another
+ * button's release, and the clicks after it are the menu's. */
+static void focus_click(void)
+{
+    const Uint64 s = 1000000000u, ms = 1000000u;
+    OraclesFocusClick c;
+    memset(&c, 0, sizeof c);
+    SDL_Event e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));   /* no gain: the menu's */
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, s + 50 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 2 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 2 * s + 20 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_RIGHT, 2 * s + 30 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 2 * s + 900 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 3 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 3 * s + 50 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    /* The focus back by the keyboard (Alt-Tab) and the click well after it: the menu's. */
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 4 * s);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 4 * s + 600 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 4 * s + 650 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    /* A press made while the window had no focus, its gain still queued behind it. */
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 5 * s);
+    CHECK(oracles_home_focus_click(&c, &e, 1));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 5 * s + 80 * ms);
+    CHECK(oracles_home_focus_click(&c, &e, 0));
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 5 * s + 10 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 5 * s + 100 * ms);   /* one press per gain */
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_UP, SDL_BUTTON_LEFT, 5 * s + 150 * ms);
+    CHECK(!oracles_home_focus_click(&c, &e, 0));
+}
+
 int main(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
@@ -913,8 +1474,12 @@ int main(void)
     reminder(renderer);
     filter_previews(renderer);
     pages_over_the_image(renderer);
+    settings_scroll();
+    cartridge_fades();
     filter_from_pause(0);
     filter_from_pause(1);
+    cursor_idle_wait();
+    cursor_in_play(window, renderer);
     SDL_DestroyRenderer(renderer);
     SDL_DestroyWindow(window);
     SDL_Quit();
@@ -923,6 +1488,10 @@ int main(void)
     filters_refused();
     SDL_Quit();
     display_scroll_hits();
+    picture_scroll();
+    picture_drawn();
+    cartridge_scroll_hits();
+    focus_click();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("oracles-launcher-menu: ok\n");
     return 0;

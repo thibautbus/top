@@ -8,29 +8,38 @@
  * (row 9).  Item hotkeys: their line, Off or On for the game shown (row -1),
  * then the four slots and Bind to B, Bind to A, a keyboard column (column 2,
  * six rows) and a controller column (column 3, the four slots), and each
- * slot's item, read-only.  Under it, the fixed keys in game, Menu first: Esc,
- * fixed, and the controller's button that opens the menu too (row 10, one
- * place for columns 2 and 3, under their last rows).  On Android, that line
- * sits beside the title, Menu's button above the Item hotkeys line, and Touch
- * vibration, On or Off, takes its place under the hotkeys' panel (row 11, one
- * place for columns 2 and 3, under Bind to A).
+ * slot's item, read-only.  Under it, In game: Menu, Esc fixed and the
+ * controller's button that opens the menu too (row 10, one place for columns
+ * 2 and 3, under their last rows), then Turbo, for every game whatever the
+ * item hotkeys, on the same line (row 12, ORACLES_CONTROLS_TURBO_*): its key,
+ * its button, Hold or Toggle, x2 or x4; the fixed F keys beside the title.
+ * On Android, the In game line sits beside the title, Menu's button above the
+ * Item hotkeys line, Turbo's button and choices after it (no key there), and
+ * Touch vibration, On or Off, takes its place under the hotkeys' panel (row
+ * 11, one place for columns 2 and 3, under Bind to A).
  *
  * The arrows move between cells: up and down in a column, left and right to
  * the nearest row of the next column; on the Item hotkeys line and on
- * Swimming and Touch vibration they change it.  OK on a cell waits for a key (keyboard columns)
+ * Swimming and Touch vibration they change it.  Along In game's line (16:9:
+ * Menu then Turbo's places; 4:3: Turbo's) left and right go from place to
+ * place, up and down as from Menu's: Turbo's key from the keyboard's column,
+ * its other places from the controller's (16:9), or between Menu and
+ * Swimming (4:3).  OK on Hold or Toggle and on x2 or x4 turns them.  OK on a cell waits for a key (keyboard columns)
  * or a button (controller columns, and Menu's); Escape cancels the wait.  A key or a
  * button already held by another cell of the same device moves: that cell is
- * left without one ("—"), Menu's too.  Menu takes only a button the game and
- * the item hotkeys leave free, or a trigger (LT, RT, L3 and R3 with the
- * defaults); B gives up waiting there, as Escape does.  The fixed shortcuts
+ * left without one ("—"), Menu's and Turbo's too.  Menu takes only a button the game,
+ * the item hotkeys and Turbo leave free, or a trigger (LT, RT, L3 and R3 with the
+ * defaults); B gives up waiting there, as Escape does.  Turbo's key takes only
+ * a key the game and the item hotkeys leave free, its button only a button
+ * they and Menu leave free, so that Turbo and Menu never share one.  The fixed shortcuts
  * (F2, F3, F5, F7, F11, Escape) and the d-pad do not bind.  A controller's
  * button shows its short name (oracles_controls_button_label).
  *
  * In the 4:3 layout (nav->layout) the page is split in three tabs, Buttons
  * (columns 0 and 1, Reset), Hotkeys (the Item hotkeys line, columns 2 and 3)
- * and In game (Menu's button, then the other fixed shortcuts, read-only, then
- * Swimming; on Android Menu's button, Swimming, Touch vibration, then the other
- * fixed shortcuts; all on column 0), whose strip
+ * and In game (Menu's button, Turbo's line, then the other fixed shortcuts,
+ * read-only, then Swimming; on Android Menu's button, Turbo's line, Swimming,
+ * Touch vibration, then the other fixed shortcuts; on column 0 but Turbo's), whose strip
  * is a row of its own above the cells (row -2): left, right and OK there
  * change the tab, down enters it.  The arrows move among the shown tab's
  * cells as above, the strip being the nearest row of both columns.  The tab
@@ -51,6 +60,11 @@
 #define ORACLES_CONTROLS_ROW_TAB (-2)      /* 4:3: the tabs' strip, on the shown tab's columns */
 #define ORACLES_CONTROLS_ROW_MENU 10       /* Menu's controller button: on columns 2 and 3, in 4:3 In game's on column 0 */
 #define ORACLES_CONTROLS_ROW_VIBRATION 11  /* Android's Touch vibration: on columns 2 and 3, in 4:3 In game's on column 0 */
+#define ORACLES_CONTROLS_ROW_TURBO 12      /* Turbo's places on In game's line, its columns: */
+#define ORACLES_CONTROLS_TURBO_KEY 0       /* its key, where the keys show (not on a phone in 16:9) */
+#define ORACLES_CONTROLS_TURBO_PAD 1       /* its controller's button */
+#define ORACLES_CONTROLS_TURBO_MODE 2      /* Hold or Toggle */
+#define ORACLES_CONTROLS_TURBO_SPEED 3     /* x2 or x4 */
 
 /* 4:3's tabs, in their order. */
 enum { ORACLES_CONTROLS_TAB_BUTTONS, ORACLES_CONTROLS_TAB_HOTKEYS, ORACLES_CONTROLS_TAB_IN_GAME, ORACLES_CONTROLS_TABS };
@@ -64,6 +78,18 @@ extern const char *const oracles_controls_default_pads[ORACLES_HOME_PAD_BUTTONS]
 extern const char *const oracles_controls_default_hotkey_keys[ORACLES_HOME_HOTKEY_ROWS];
 extern const char *const oracles_controls_default_hotkey_pads[ORACLES_HOME_SLOTS];
 extern const char *const oracles_controls_default_menu_pad;   /* the left stick's click, which the game does not use */
+/* Turbo's: its name, its default key and button (Tab, the right stick's click), its choices, and its explanation. */
+extern const char oracles_controls_turbo_name[];
+extern const char *const oracles_controls_default_turbo_key, *const oracles_controls_default_turbo_pad;
+extern const char *const oracles_controls_turbo_choices[2];   /* "Hold", "Toggle" */
+extern const char *const oracles_controls_turbo_speeds[2];    /* "x2", "x4" with the multiplication sign */
+extern const char oracles_controls_turbo_text[];
+/* Turbo has the highlight (its key, its button, Hold or Toggle, x2 or x4): 4:3 lights its line. */
+int oracles_controls_turbo_focused(const OraclesHomeNav *nav);
+/* Turbo's key shows on In game's line: where the keys show (oracles_home_keys_shown), not on a phone in 16:9. */
+int oracles_controls_turbo_key_shown(const OraclesHomeNav *nav);
+/* Whether Turbo's button may be `name`: one the game, the item hotkeys and Menu leave free, not the d-pad nor Guide. */
+int oracles_controls_turbo_pad_free(const OraclesHomeControls *c, const char *name);
 /* The fixed shortcuts in game, key and meaning, as the screen recalls them. */
 /* The fixed keys in game: F2, F3, F5, F7, F11, Esc (Menu, ORACLES_CONTROLS_SHORTCUT_MENU) and Tab (fast forward while
  * held, the right trigger on a controller; the game's own where a binding takes it). */

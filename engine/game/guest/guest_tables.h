@@ -73,6 +73,7 @@ typedef struct OraclesGuestTables {
         loaded_tileset_palette, dirty_bg_palettes, room_pack, loading_room_pack, room_pack_data, moblin_keep_rooms, map_transition_group_table,
         season_reload, link_angle, link_local_respawn, hole_or_conveyor,
         screen_offset_x, screen_offset_y, screen_shake_counter_y, screen_shake_counter_x, camera_x, camera_y,
+        active_object_type, active_object,
         keys_pressed, keys_just_pressed, frame_counter, text_is_active, selected_text_option, opened_menu_type, minimap_group, global_flags, bought_shop_items1,
         group0_room_flags, link_object_index, objects_to_draw, oam, oam_tail, terrain_effects_used, link_raised_floor_offset, textbox_flags, enemies_killed_list,
         shadow_animation, green_grass_animation, puddle_animation_pointer, grass_animation_modifier, animation_state,
@@ -143,6 +144,13 @@ typedef struct OraclesGuestTables {
     /* The instant text: the routine that counts down to the line's next character and reads A and B to skip to the
      * line's end (textbox.s), the text's flags (w7d0c1, bit 0 that skip) and the frames \slow keeps A and B unread. */
     OraclesGuestSym update_character_display_timer, text_flags, text_slowdown_timer;
+    /* The Chinese text: what setLineTextBuffers copies into the line's buffers, the character's sound effect, sound, delay
+     * and attribute (WRAM bank 7), and the colour retrieveTextCharacter draws it in (wTextGfxColorIndex). */
+    OraclesGuestSym text_sound_effect, text_sound, character_display_length, text_attribute, text_gfx_color_index;
+    /* A language's characters of two bytes: retrieveTextCharacter, which copies a character's glyph into the line's
+     * graphics, and the inventory text's points that read one: the count of its first pass (`inc e`), its drawing
+     * (doInventoryTextFirstPass@nextCharacter) and the character its scroll draws (inventoryTextCode@drawCharacter). */
+    OraclesGuestSym retrieve_text_character, inventory_text_count, inventory_text_first_pass, inventory_text_draw_character;
     /* defines */
     OraclesGuestSym game_state, cutscene_index;
     /* one room's flag byte, by the room's constant (ROOM_FLAG_BYTES of the generator) */

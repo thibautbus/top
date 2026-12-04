@@ -43,7 +43,8 @@ typedef struct OraclesHomeHost {
     void (*choose_rom)(void *opaque, int game, struct SDL_Window *window);
     void (*choose_patch)(void *opaque, int game, struct SDL_Window *window);
     void (*choose_eu_rom)(void *opaque, int game, struct SDL_Window *window);   /* an Oracle's European ROM */
-    /* An Oracle's Japanese ROM (`edition` 1) or Polish source (2), Cartridge › Editions'. */
+    /* An Oracle's Japanese ROM (`edition` 1), Polish source (2), Brazilian Portuguese source (3), simplified (4) or
+     * traditional (5) Chinese source or Korean source (6), Cartridge › Editions'. */
     void (*choose_edition)(void *opaque, int game, int edition, struct SDL_Window *window);
     void (*file_chosen)(void *opaque, int game, int kind, int result, const char *path, int copied, char *message, size_t capacity);
     void (*open_folder)(void *opaque, int game, char *message, size_t capacity);
@@ -65,13 +66,23 @@ typedef struct OraclesHomeHost {
      * (oracles_settings_portable_turned), and nav's row shows the switch and how it went.  The refresh reads the row's
      * switch, and the games outside the launcher's folder. */
     void (*portable_turned)(void *opaque, OraclesHomeNav *nav, int on, int result, const char *next_dir);
+    /* Settings' Saves folder: the system's dialog for a folder, opened, its answer coming later; and the folder changed to
+     * `folder` (an OraclesDialogResult `result` for the dialog's answer; Default gives ORACLES_DIALOG_CHOSEN and an empty
+     * folder, beside each ROM): each game's saves copied into the new place, settings.txt written once they all are, and
+     * nav's row saying how it went (launcher/saves_folder.h).  The refresh reads the row's folder. */
+    void (*choose_saves)(void *opaque, struct SDL_Window *window);
+    void (*saves_moved)(void *opaque, OraclesHomeNav *nav, int result, const char *folder);
     /* Plays the game in the launcher's window until the player leaves it, the pause menu drawn with `draw`; the pauses
      * start from `nav`'s device used last (a controller's: the first game's toast) and leave theirs there.  Returns
      * 1 when the window was closed meanwhile (the launcher then ends too), 2 when the same game is to start again at once
-     * (its savestate's Display chosen in the pause), else 0; *message is what to show, empty when all went well; *slow,
+     * (its savestate's Display chosen in the pause), 3 when it did not start or stopped on an error, else 0; *message is
+     * what to show, empty when all went well; *slow,
      * 1 when the game ran slowly and the home screen suggests something lighter (nav->slow). */
     int (*start)(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, struct SDL_Window *window, struct SDL_Renderer *renderer,
                  OraclesUiDraw *draw, char *message, size_t capacity, int *slow);
+    /* Why `game` would not start though its files are there (Settings' Saves folder gone, its save another game's), in
+     * `message`, 1; 0 when it would.  Nothing said on the standard error.  The game's start asks it first. */
+    int (*start_refused)(void *opaque, OraclesHomeCommand game, char *message, size_t capacity);
     /* A build with RetroAchievements (ui_achievements.h), NULL otherwise: the login's name and password sent (1, 0 when
      * no client starts), its answer looked for (1 in with the account's name in `user`, 0 the name or the password
      * refused, -1 no answer, -2 not yet) or given up (no answer kept), the account forgotten (nav's account read again). */
@@ -88,6 +99,11 @@ typedef struct OraclesHomeHost {
  * are the window's size in, and the size the player left it at out. Returns
  * the process's exit status. */
 int oracles_home_run(const OraclesHomeHost *host, int *width, int *height);
+/* --play: `game` (ORACLES_HOME_START_AGES or _SEASONS) started at once in the launcher's window, as Start game starts it
+ * from the home screen, its pause's Quit game and the window closed ending the launcher; refused before any window
+ * where the home screen grays Start game, or where the game would not start (start_refused).  Returns 0, or 1 with why
+ * the game did not start, or stopped, in `error`, which the standard error says already. */
+int oracles_home_play(const OraclesHomeHost *host, OraclesHomeCommand game, int *width, int *height, char *error, size_t capacity);
 
 /* Draws the home screen at rest (with `frame`, a binary PPM of a game's image, the pause menu over it, Ages paused in
  * Display's profile), in `width` x `height` pixels, after the

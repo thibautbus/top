@@ -41,13 +41,21 @@ typedef struct oracles_sdl_options {
      * does nothing without one (--rom): NULL keeps the default (oracles_sdl_default_menu_pad_name), an
      * empty name leaves Guide alone.  A button the game's buttons, the d-pad or a hotkey slot already have stays theirs. */
     const char *menu_pad_name;
+    /* The turbo's key and controller button (NULL or empty: none; a key or a button the game or the item hotkeys have
+     * stays theirs), and Toggle (1) or Hold (0): oracles_sdl_backend_turbo. */
+    const char *turbo_key_name, *turbo_pad_name;
+    int turbo_toggle;
     /* Escape asks for the pause menu (ORACLES_HOST_EVENT_PAUSE) instead of ending the session: a game the home
      * screen started.  With --rom Escape still ends it. */
     int pause_menu;
+    /* With the pause menu, the game window losing the focus asks for it too (settings.txt's pause_unfocused=, the
+     * desktops'). */
+    int pause_unfocused;
     int touch_controls;   /* the game's buttons on a touch screen: always on Android, where the tests ask elsewhere */
     int fill;             /* Scaling's Fill: in fullscreen the image fills the screen in its proportions; a window keeps whole scales */
     int screen_margin;    /* screen_margin=, an OraclesScreenMargin: the band of the screen the image and the touch controls keep to */
     int touch_vibration;  /* touch_vibration=: a tick of the touch feedback as a finger presses a touch control (Android) */
+    int flashes;          /* flashes=soft: each frame blended over the picture shown as far as the soft flashes let it change (flashes.h) */
     /* Drawn over each game frame before it is presented, while it returns 1 (the toast over the first game started with
      * a controller): NULL, nothing. */
     int (*overlay)(void *opaque, struct SDL_Renderer *renderer);
@@ -128,6 +136,10 @@ int oracles_sdl_trigger_pressed(int value, int *held);
  * value, or another controller's as far down, as oracles_sdl_trigger_pressed reads it.  1 when this event presses it;
  * a controller letting go while another still holds it lets nothing go. */
 int oracles_sdl_trigger_moved(const union SDL_Event *event, int axis, int *held);
+/* Whether the game window's focus loss opens the pause menu: Pause when unfocused on (`on`), a game with a pause menu
+ * (not --rom), not held by it already, and the window still without the focus as the loss is polled (a loss and its
+ * gain within a frame, such as a fullscreen switch, ask nothing). */
+int oracles_sdl_focus_pauses(int on, int pause_menu, int held, int focused);
 /* Whether trigger `axis` (SDL_GAMEPAD_AXIS_INVALID: none) of an open controller is past a quarter of its travel now:
  * where *held starts after a pause or a game, whose moves the next screen did not see. */
 int oracles_sdl_trigger_held(int axis);
@@ -180,7 +192,8 @@ void oracles_sdl_backend_pause_view(const oracles_host_backend *backend, struct 
  * showed again larger over it, at that size over the image.  A part shown alone (the game's menus enlarged) is drawn
  * alone so, and the image's size is that part's (oracles_sdl_backend_pause_size): the frame's otherwise.  The pause
  * changing the large menus changes the part the image shows (oracles_sdl_backend_pause_crop: x, y, w, h in the frame,
- * or NULL for the whole frame). */
+ * or NULL for the whole frame).  With the soft flashes, while the picture shown is not the last frame (a flash being
+ * softened), that picture, as it was shown. */
 int oracles_sdl_backend_pause_image(const oracles_host_backend *backend, const struct SDL_FRect *image);
 /* The same at `image`, through the shader filter (`filtered`) or without it: Display's preview of the filter drawn. */
 int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, const struct SDL_FRect *image, int filtered);
@@ -229,10 +242,16 @@ void oracles_sdl_backend_unlock_sound(const oracles_host_backend *backend);
 /* The pause menu holds the session from a call with 1 to a call with 0, at its resume: that time is no
  * presentation's, and the rate of oracles_sdl_backend_present_report leaves it out; a suspension seen during it (Android's
  * background) brings no second pause; the screen margin's band is read again at the resume, for a safe area or a display
- * that changed meanwhile. */
+ * that changed meanwhile; the mouse cursor, hidden while the mouse stays still in play, is shown during it. */
 void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held);
-/* The keys and the buttons of `options` from now on (Controls changed them during the pause). */
+/* The keys and the buttons of `options` from now on (Controls changed them during the pause), and the soft flashes. */
 void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracles_sdl_options *options);
+/* Whether the turbo runs (turbo.h): its key held, or toggled on; it stops at the pause (oracles_sdl_backend_hold). */
+int oracles_sdl_backend_turbo(const oracles_host_backend *backend);
+/* The turbo's mark at `speed` (floating.h's, 0 none) in Faithful's black margin above the picture, over the
+ * presentations from now on where the margin holds it (oracles_turbo_margin_place), on a light ground of 10 % with its
+ * triangles light: 1 when the picture as it stands now has such a margin, the frame to be shown without the mark. */
+int oracles_sdl_backend_turbo_margin(const oracles_host_backend *backend, unsigned speed);
 /* The window was closed during the pause: the session ends as if closed in play. */
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend);
 
@@ -257,6 +276,10 @@ unsigned oracles_sdl_backend_underruns(const oracles_host_backend *backend, cons
 /* Per-user settings directory of this platform (ORACLES_SETTINGS_DIR when set, else the portable mode's beside the
  * executable: launcher/portable.h), with a trailing separator; 0 if unavailable. */
 int oracles_sdl_settings_dir(char *out, size_t capacity);
+
+/* The same folder without finishing or removing a copy the portable mode cut short there (oracles_portable_tidy), for
+ * the log, which opens before that tidying says what it did. */
+int oracles_sdl_user_dir(char *out, size_t capacity);
 
 /* No window, no audio, a deterministic clock: for tests and headless runs. */
 int oracles_null_backend_init(oracles_host_backend *backend);

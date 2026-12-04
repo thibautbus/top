@@ -61,6 +61,16 @@ OraclesCoreKind oracles_core_kind(const OraclesCore *core);
  * Returns 0, or -1 when the core has no such emulation (mGBA). */
 int oracles_core_set_joypad_bouncing(OraclesCore *core, int enabled);
 
+/* The sound without the console's pops, on by default: SameBoy mixes its square and noise channels digitally and gives
+ * a channel off silence, where the Game Boy Color's DACs make each channel turned off and on between two notes pop.
+ * Off, the console's own sound.  The emulated state is the same either way.  A change moves every channel's output to
+ * its level in the new mix at once, a silent channel's too, so that no step comes later: changed while the host's audio
+ * is cleared (the pause), whose fade in hides that step.  Returns 0, or -1 when the core has no such choice
+ * (mGBA, whose mix has no such pops). */
+int oracles_core_set_clean_sound(OraclesCore *core, int enabled);
+
+/* The keys held, until the next call.  For a Game Boy Color game they reach the core once the boot ROM has handed over,
+ * as on the console: held during its logo they choose nothing. */
 void oracles_core_set_keys(OraclesCore *core, unsigned key_mask);
 /* Switches the colour pipeline at any time; the next frame uses it. */
 void oracles_core_set_colour_correction(OraclesCore *core, int enabled);
@@ -153,7 +163,7 @@ typedef enum OraclesVblankType {
                                       * vblank: it ends a frame there, in the middle of the instruction */
     ORACLES_VBLANK_REPEAT = 3,       /* the first frame scanned after the LCD turns on, which a CGB does not show: the
                                       * screen keeps the previous image */
-    ORACLES_VBLANK_SKIPPED = 4       /* a frame skipped (unused: no turbo) */
+    ORACLES_VBLANK_SKIPPED = 4       /* a frame skipped (unused: the turbo runs every frame whole) */
 } OraclesVblankType;
 
 /* What the core calls while it runs, each with the opaque pointer given with

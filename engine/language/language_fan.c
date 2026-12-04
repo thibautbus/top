@@ -114,8 +114,9 @@ OraclesLanguagePack *oracles_language_pack_derive(const OraclesLanguagePack *bas
         snprintf(error, capacity, "the US ROM is not the one the language pack of %s translates", oracles_game_name(base->game));
         return NULL;
     }
-    if (base->count[ORACLES_LANGUAGE_JAPANESE] || base->count[ORACLES_LANGUAGE_POLISH]) {
-        snprintf(error, capacity, "a fan game plays in the languages of the European ROM, not in %s", base->count[ORACLES_LANGUAGE_JAPANESE] ? "Japanese" : "Polish");
+    if (base->count[ORACLES_LANGUAGE_JAPANESE] || base->count[ORACLES_LANGUAGE_POLISH] || base->count[ORACLES_LANGUAGE_PORTUGUESE_BR]) {
+        snprintf(error, capacity, "a fan game plays in the languages of the European ROM, not in %s",
+                 base->count[ORACLES_LANGUAGE_JAPANESE] ? "Japanese" : base->count[ORACLES_LANGUAGE_POLISH] ? "Polish" : "Brazilian Portuguese");
         return NULL;
     }
     if (oracles_rom_identify(image, size, &info, error, capacity) != 0) return NULL;

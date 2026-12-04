@@ -111,6 +111,7 @@ struct OraclesEnhancedCheck {
     char transition_list[512];
     /* the window against the drawn registers */
     unsigned window_checked, window_misplaced;
+    unsigned late_windows_held;       /* observations whose window was kept for a logic that ran past the vblank */
     unsigned last_wave_frames;        /* the view's count at the previous frame: this frame rippled if it grew */
     /* a room shown whole under the waves: its edge on the screen, line by line */
     EcRipple whole, water;            /* a room shown whole under the waves; any frame under the waves */
@@ -267,6 +268,10 @@ struct OraclesEnhancedCheck {
     uint32_t curtain_white_last;
     int32_t curtain_white_area[2];
     unsigned text_box_frames_in_place;     /* frames the box's own place in the window still shows the box */
+    unsigned void_whole_frames;            /* frames of a void (the core's image one colour) whose whole surface shows that colour */
+    unsigned void_partial_frames;          /* frames of a void with a pixel of the surface of another colour */
+    unsigned void_enlarged_frames;         /* frames of a void the large menus show alone, cropped, as Faithful does */
+    char void_list[96];                    /* "frame:pixels" of the first partial frames */
     unsigned curtain_window_frames_wrong;  /* curtain frames whose window, in the band, is not the core's image */
     unsigned text_box_frames, text_box_frames_wrong, text_box_pixels_wrong;
     unsigned text_box_trail;               /* compositions left where the box is still on screen after the game's text flag fell */

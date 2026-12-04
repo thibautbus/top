@@ -11,6 +11,8 @@
 
 const char oracles_home_not_available[] = "Not available for this game";
 const char oracles_home_original_only[] = "Needs an original ROM";
+#define COMBINED_RELEASE "1.6"
+const char oracles_home_combined_release[] = COMBINED_RELEASE;
 
 /* The home screen's texts: each hero's line above its title, and its title. */
 static const char *const overs[ORACLES_HOME_HEROES] = { "Oracle of", "Oracle of", "Community", "Fan games", "Fan games", "Fan games", "Fan games" };
@@ -26,7 +28,7 @@ const OraclesHomeFanGame oracles_home_fan_games[ORACLES_HOME_FAN_GAMES] = {
       .base_name = "Oracle of Ages (USA)", .image_name = "Moonrise Regalia 1.0.6", .credit = "By PontiusStone" },
     [ORACLES_HOME_FAN_COMBINED] = { .key = "combined", .game = ORACLES_HOME_GAME_COMBINED, .hero = ORACLES_HOME_HERO_COMBINED,
       .item = ORACLES_HOME_ITEM_COMBINED, .start = ORACLES_HOME_START_COMBINED, .base = ORACLES_HOME_GAME_AGES,
-      .base_name = "Oracle of Ages and Seasons (Europe)", .image_name = "Oracles Combined v1.5", .item_heading = "In Oracles Combined",
+      .base_name = "Oracle of Ages and Seasons (Europe)", .image_name = "Oracles Combined v" COMBINED_RELEASE, .item_heading = "In Oracles Combined",
       .item_heading_16_9 = "In Combined", .credit = "By soaresden, continuing Crossworld by vinheim3", .joined = 1, .patch_expected = "an Oracles Combined release" },
     [ORACLES_HOME_FAN_TEMPLE] = { .key = "temple", .game = ORACLES_HOME_GAME_TEMPLE, .hero = ORACLES_HOME_HERO_TEMPLE,
       .item = ORACLES_HOME_ITEM_TEMPLE, .start = ORACLES_HOME_START_TEMPLE, .base = ORACLES_HOME_GAME_SEASONS,
@@ -60,6 +62,7 @@ void oracles_home_init(OraclesHomeNav *nav)
     nav->display.profile = ORACLES_PROFILE_ENHANCED;
     nav->display.transitions = 1;
     nav->display.hud = 1;   /* Full width, settings.txt's default */
+    nav->display.hud_opacity = 80;   /* Floating's panels at 80 %, settings.txt's default */
     nav->display.unvisited = 2;   /* Dungeons, settings.txt's default */
     nav->display.camera = -1;   /* the platform's default */
     nav->display.view = 2;
@@ -67,6 +70,7 @@ void oracles_home_init(OraclesHomeNav *nav)
     nav->display.filter_shown = -1;
     nav->language_shown = -1;
     nav->update_check = 1;
+    nav->pause_unfocused = 1;
     nav->display.screen_w = 1920;
     nav->display.screen_h = 1080;
     nav->display.room_w = 1920;
@@ -130,26 +134,24 @@ void oracles_home_state(const OraclesHomeNav *nav, OraclesHomeHero hero, char ou
         return;
     }
     if (hero == ORACLES_HOME_HERO_FAN) { snprintf(out, ORACLES_HOME_STATE_LENGTH, "%u games", ORACLES_HOME_FAN_GAMES); return; }
-    const OraclesHomeGame *game = &nav->games[hero_game(hero)];
+    const int g = hero_game(hero);
+    const OraclesHomeGame *game = &nav->games[g];
     /* A fan game whose Oracle's ROM is there misses its patch. */
     const int fan = hero != ORACLES_HOME_HERO_AGES && hero != ORACLES_HOME_HERO_SEASONS;
-    /* One made on the two European ROMs joined needs both to be theirs: another ROM chosen for either is refused. */
-    const OraclesHomeFanGame *made = fan ? oracles_home_fan_game(hero_game(hero)) : NULL;
+    const OraclesHomeFanGame *made = fan ? oracles_home_fan_game(g) : NULL;
     const int joined = made && made->joined;
     const int base_found = fan && (game->rom == ORACLES_ROM_ORIGINAL || (!joined && game->rom == ORACLES_ROM_UNRECOGNISED));
-    const int rom_refused = joined && (game->rom == ORACLES_ROM_UNRECOGNISED || game->rom == ORACLES_ROM_REFUSED);
-    /* A patch there but refused (not a BPS patch, another fan game's) says so. */
-    const int patch_refused = base_found && (game->patch == ORACLES_ROM_REFUSED || game->image == ORACLES_ROM_REFUSED);
-    if (!game->usable)
-        snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s",
-                 patch_refused ? "Patch refused" : base_found ? "Patch not found" : rom_refused ? "ROM refused" : "ROM not found");
+    /* A file there but refused says which, a missing one keeps its words. */
+    const char *refused = oracles_page_refused(nav, g);
+    if (refused) snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s refused", refused);
+    else if (!game->usable) snprintf(out, ORACLES_HOME_STATE_LENGTH, "%s", base_found ? "Patch not found" : "ROM not found");
     else if (game->last_session[0]) snprintf(out, ORACLES_HOME_STATE_LENGTH, "Ready \xc2\xb7 last session %s", game->last_session);
     else snprintf(out, ORACLES_HOME_STATE_LENGTH, "Ready");
 }
 
 static OraclesHomeItem item(OraclesHomeItemId id, const char *label, const char *note, int disabled, const char *reason)
 {
-    const OraclesHomeItem it = { id, label, note, disabled, reason, "" };
+    const OraclesHomeItem it = { id, label, note, disabled, reason, "", ORACLES_HOME_ALERT_NONE };
     return it;
 }
 
@@ -174,7 +176,7 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
         /* The session's own: the reduced menu keeps it too. */
         if (nav->achievements.active) items[n++] = item(ORACLES_HOME_ITEM_ACHIEVEMENTS, "Achievements", NULL, 0, NULL);
 #endif
-        items[n++] = item(ORACLES_HOME_ITEM_QUIT_GAME, "Quit to launcher", NULL, 0, NULL);
+        items[n++] = item(ORACLES_HOME_ITEM_QUIT_GAME, nav->quit_exits ? "Quit game" : "Quit to launcher", NULL, 0, NULL);
         return n;
     }
     if (hero == ORACLES_HOME_HERO_FAN) {
@@ -185,6 +187,7 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
             items[n] = item(fan->item, titles[fan->hero], NULL, 0, NULL);
             oracles_home_state(nav, fan->hero, items[n].text);
             items[n].note = items[n].text;
+            items[n].alert = oracles_page_alert(nav, fan->game);
         }
         items[n++] = item(ORACLES_HOME_ITEM_EXIT, "Exit", NULL, 0, NULL);
         return n;
@@ -194,9 +197,16 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
     const OraclesHomeGame *game = &nav->games[g];
     const int fan = oracles_home_fan_game(g) != NULL;
     items[0] = item(ORACLES_HOME_ITEM_START, "Start game", NULL, !game->usable, fan ? "Choose both files in Cartridge first" : "Choose a ROM in Cartridge first");
-    /* Beside Cartridge, the language the game plays in when it is not English. */
+    const char *refused = oracles_page_refused(nav, g);
+    if (refused) {   /* a file refused points to Cartridge, where its status says why */
+        snprintf(items[0].text, sizeof items[0].text, "%s refused: see Cartridge", refused);
+        items[0].reason = items[0].text;
+    }
+    /* Beside Cartridge, the language the game plays in when it is not English (Oracles Combined's, its image's), and the
+     * icon of its page's worst status. */
     const int language = oracles_page_language(nav, game);
-    items[1] = item(ORACLES_HOME_ITEM_GAME, "Cartridge", language ? oracles_page_language_names[language] : NULL, 0, NULL);
+    items[1] = item(ORACLES_HOME_ITEM_GAME, "Cartridge", language ? oracles_page_language_names[language] : oracles_page_image_language(game), 0, NULL);
+    items[1].alert = oracles_page_alert(nav, g);
     /* Controls and Display hold for every game: open from every entry, a fan game's included. */
     items[2] = item(ORACLES_HOME_ITEM_CONTROLS, "Controls", NULL, 0, NULL);
     /* Beside Display, the profile the game plays in: Display's, or Faithful for a ROM that allows nothing else. */
@@ -266,7 +276,10 @@ static OraclesHomeCommand open_about(OraclesHomeNav *nav)
 {
     nav->screen = ORACLES_SCREEN_ABOUT;
     nav->row = 0;
+    nav->about_scroll = 0.0f;
     nav->portable_status = ORACLES_PORTABLE_STATUS_NONE;
+    nav->saves_status[0] = 0;
+    nav->saves_action = 0;
     return ORACLES_HOME_STAY;
 }
 
@@ -307,9 +320,10 @@ static unsigned hints_of(const OraclesHomeNav *nav, OraclesHomeHint hints[ORACLE
         memcpy(hints, controls, sizeof controls);
         return 3;
     }
-    /* Display's Advanced, Picture or Text highlighted opens its rows: nothing there changes with left and right. */
-    if (nav->screen == ORACLES_SCREEN_DISPLAY && !nav->advanced && !nav->text_page && !nav->picture_page
-        && (nav->row == ORACLES_DISPLAY_ADVANCED || nav->row == ORACLES_DISPLAY_TEXT || nav->row == ORACLES_DISPLAY_PICTURE)) {
+    /* Display's Advanced, Picture, Text or Panels highlighted opens its rows: nothing there changes with left and right. */
+    if (nav->screen == ORACLES_SCREEN_DISPLAY && !nav->advanced && !nav->text_page && !nav->picture_page && !nav->panels_page
+        && (nav->row == ORACLES_DISPLAY_ADVANCED || nav->row == ORACLES_DISPLAY_TEXT || nav->row == ORACLES_DISPLAY_PICTURE
+            || nav->row == ORACLES_DISPLAY_PANELS)) {
         static const OraclesHomeHint advanced[3] = {
             { UP_DOWN, "Move", 0, 0 },
             { "Enter / A", "Open", 0, 0 },
@@ -409,7 +423,7 @@ void oracles_home_slow_open(OraclesHomeNav *nav)
 {
     nav->slow = 0;
     nav->screen = ORACLES_SCREEN_DISPLAY;
-    nav->advanced = nav->text_page = nav->picture_page = 0;
+    nav->advanced = nav->text_page = nav->picture_page = nav->panels_page = 0;
     nav->display_scroll = 0.0f;
     nav->row = oracles_display_quality(nav) == ORACLES_DISPLAY_QUALITY_CUSTOM ? ORACLES_DISPLAY_VIEW : ORACLES_DISPLAY_QUALITY;
 }
@@ -439,13 +453,14 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav, const OraclesHomeItem *i
         case ORACLES_HOME_ITEM_GAME:
             nav->screen = ORACLES_SCREEN_GAME;
             nav->row = 0;
+            nav->game_scroll = 0.0f;
             nav->eu_action = nav->editions = 0;
             nav->language_shown = -1;
             return ORACLES_HOME_STAY;
         case ORACLES_HOME_ITEM_DISPLAY:
             nav->screen = ORACLES_SCREEN_DISPLAY;
             nav->row = 0;
-            nav->advanced = nav->text_page = nav->picture_page = 0;
+            nav->advanced = nav->text_page = nav->picture_page = nav->panels_page = 0;
             nav->display_scroll = 0.0f;
             return ORACLES_HOME_STAY;
         case ORACLES_HOME_ITEM_CONTROLS: oracles_controls_open(nav); return ORACLES_HOME_STAY;
@@ -492,6 +507,10 @@ int oracles_home_command_needs_game(OraclesHomeCommand command)
         case ORACLES_HOME_CHOOSE_EU_ROM:
         case ORACLES_HOME_CHOOSE_JP_ROM:
         case ORACLES_HOME_CHOOSE_PL_ROM:
+        case ORACLES_HOME_CHOOSE_PT_BR_ROM:
+        case ORACLES_HOME_CHOOSE_ZH_CN_ROM:
+        case ORACLES_HOME_CHOOSE_ZH_TW_ROM:
+        case ORACLES_HOME_CHOOSE_KO_ROM:
         case ORACLES_HOME_OPEN_FOLDER:
         case ORACLES_HOME_OPEN_MODS:
         case ORACLES_HOME_MODS_LIMIT:

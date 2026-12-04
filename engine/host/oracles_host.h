@@ -21,6 +21,9 @@ extern "C" {
 
 #define ORACLES_HOST_DEFAULT_CATCH_UP_FRAMES 8u
 #define ORACLES_HOST_MAX_CATCH_UP_FRAMES 3600u
+/* The turbo's frames for one presentation (turbo_frames): the game at twice its speed, or at four times. */
+#define ORACLES_HOST_TURBO_FRAMES 2u
+#define ORACLES_HOST_TURBO_FRAMES_FAST 4u
 
 typedef enum oracles_host_event_type {
     ORACLES_HOST_EVENT_QUIT = 1,
@@ -56,7 +59,7 @@ typedef struct oracles_host_event {
  * moved `layer_fx`, `layer_fy` 256ths of a pixel right and down, inside the band; then the `fixed` rectangles of the
  * frame (x, y, w, h) unmoved over them, and the panels.  The frame itself is whole: shown as it is, it is the picture at whole pixels. */
 #define ORACLES_HOST_SUBPIXEL_FIXED 16u
-#define ORACLES_HOST_SUBPIXEL_PANELS 8u
+#define ORACLES_HOST_SUBPIXEL_PANELS 9u
 typedef struct oracles_host_video_subpixel {
     int32_t x, y;
     uint32_t band_top, band_height;
@@ -72,10 +75,12 @@ typedef struct oracles_host_video_subpixel {
     const uint32_t *panels;
     uint32_t panels_count;
     uint32_t panels_rects[ORACLES_HOST_SUBPIXEL_PANELS][4];
-    /* `panels_scale` 2: the near view's panels at half the game's scale, `panels` and its rects twice the frame's size
-     * and pitch, each panel drawn after the picture through its filter, at a whole number of the screen's pixels a pixel, kept
-     * to the corner `panels_anchor` names (oracles_floating_screen_place); the move may then be none.  0 or 1: as above. */
-    uint32_t panels_scale;
+    /* `panels_quarters` 2: the panels at half the game's scale (the near view, Small), `panels` and its rects twice the
+     * frame's size and pitch; 3: at three quarters of it (Medium), four thirds of the frame's size rounded up
+     * (oracles_floating_layer_side); each panel drawn after the picture through its filter, at a whole number of the
+     * screen's pixels a pixel (oracles_floating_screen_unit), kept to the corner `panels_anchor` names
+     * (oracles_floating_screen_place); the move may then be none.  0 or 4: as above. */
+    uint32_t panels_quarters;
     uint8_t panels_anchor[ORACLES_HOST_SUBPIXEL_PANELS];
 } oracles_host_video_subpixel;
 
@@ -231,10 +236,25 @@ typedef struct oracles_host_run_config {
     int present_waits;
     int (*present_waits_now)(void *opaque);
     void *pause_opaque;   /* for on_started, on_pause, display_paces_now and present_waits_now */
+    /* The turbo, asked before each presentation with the number of the next frame: ORACLES_HOST_TURBO_FRAMES or
+     * ORACLES_HOST_TURBO_FRAMES_FAST runs that many frames for it, anything else one.  Each frame runs whole as without it (its keys, from the same poll of the
+     * events, its callbacks, the frame source, its sound), numbered and counted as ever, so that a route plays the same
+     * game with or without it; only the last is presented, and the pacing and the frames' lateness count presentations.
+     * The core makes their sound at the rate the speed reached asks, the presentations' period on average against the
+     * game's, between the rate over the frames run and the whole (twice or four times as fast where the device keeps
+     * up, as fast as it gets where it cannot), so that the device plays it that much faster and higher with the queue it
+     * would hold without; a replay that does not pace, at the rate over the frames run.  NULL: no turbo. */
+    unsigned (*turbo_frames)(void *opaque, uint32_t frame);
+    void *turbo_opaque;
 } oracles_host_run_config;
 
 typedef struct oracles_host_run_report {
+    /* The frames run: each presented, but frames_unshown, those the turbo ran before the one it presented. */
     uint32_t frames_presented;
+    uint32_t frames_unshown;
+    /* The presentations of the turbo whose pacing was late (the device ran its frames slower than the turbo's speed
+     * asks): apart from frames_late, a turbo as fast as the device can is no game that ran slowly. */
+    uint32_t turbo_late;
     unsigned final_buttons;
     uint32_t frames_late;
     uint32_t pacing_resyncs;

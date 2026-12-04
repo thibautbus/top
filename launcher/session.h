@@ -26,7 +26,9 @@ typedef struct OraclesSessionOptions {
                                       * preview of the filter (filter_preview.h); NULL: none kept */
     const char *joined_path;         /* with patch_path, a ROM joined after rom_path before the patch applies (Oracles Combined:
                                       * Seasons' European ROM after Ages'), or NULL */
-    const char *save_path;           /* NULL: next to the ROM, or to the patch when there is one */
+    const char *save_path;           /* NULL: next to the ROM, or to the patch when there is one, or in saves_folder */
+    const char *saves_folder;        /* a game the home screen starts: Settings' Saves folder, where its save goes under the name
+                                      * it has beside the ROM; NULL or empty: beside it (the command line's, routes') */
     const char *screenshot;          /* PATH.ppm of the last frame, or NULL */
     const char *record_path, *play_path;
     const char *hotkeys_option;      /* off, use, equip, or NULL */
@@ -36,6 +38,9 @@ typedef struct OraclesSessionOptions {
     /* --language, the European ROM it comes from (a file or a directory) and its pack (read, or written once extracted):
      * for the session alone, never stored; NULL for none. */
     const char *language, *eu_rom_path, *language_pack;
+    /* The Japanese ROM the Chinese translation's patch (eu_rom_path) applies to: the launcher's, Cartridge › Editions'
+     * Japanese ROM; NULL for the one beside the patch. */
+    const char *language_base;
     /* The command line's --colour-correction (on, off) and --vsync (auto, on, off), or NULL for the settings': for
      * the session alone, never stored, as camera_profile. */
     const char *colour_option, *vsync_option;
@@ -49,6 +54,7 @@ typedef struct OraclesSessionOptions {
     int aspect;                      /* --aspect: an OraclesAspect plus one, for the run, never stored; 0: the settings' */
     int ghosts;                      /* --ghosts: auto, 1 or 2 as 1, 2 or 3, for the run, never stored; 0: the settings' ghosts= */
     int core;                        /* --core: an OraclesCoreKind plus one, for the run, never stored; 0: the settings' core= */
+    int sound;                       /* --sound: 1 clean, 2 console, for the run, never stored; 0: the settings' sound= */
     int screen_margin;               /* --screen-margin: an OraclesScreenMargin plus one, for the run, never stored; 0: the settings' screen_margin= */
     int continuous_swim;             /* --continuous-swim: the transitions with Link swimming at the surface too (implies them) */
     int continuous_diagonal;         /* --continuous-diagonal: a diagonal held carries Link across the transitions' axis too (implies them) */
@@ -62,8 +68,12 @@ typedef struct OraclesSessionOptions {
                                       * 0 for a game the home screen starts: settings.txt's text= */
     int text_size;                   /* --text-size: 1 normal, 2 large, 3 xlarge (the text box three halves or twice as large where the view holds
                                       * it); 0: settings.txt's text_size= */
+    int advance_shop;                /* --advance-shop, or settings.txt's advance_shop_<game>=on for a game the home screen starts: the shop of
+                                      * the Game Boy Advance opened from power on (Ages, Seasons, Oracles Combined) */
     int text_instant;                /* --text-speed: 1 classic, 2 instant (each line of the text box whole, in either profile); 0 for a game
                                       * the home screen starts: settings.txt's text_speed= */
+    int flashes;                     /* --flashes: 1 original, 2 soft (the picture's flashes softened, in either profile), for the run
+                                      * until the pause changes flashes=; 0: settings.txt's flashes= */
     int unvisited_hidden;            /* --unvisited-rooms: 1 shown, 2 hidden (the rooms never entered kept dark, in Enhanced), 3 dungeons (kept
                                       * dark in a dungeon alone), for the run; 0: settings.txt's unvisited_rooms= */
     int text_box_wide;               /* --text-box: 1 standard, 2 wide (the host's box, 192 pixels of text, in Enhanced alone); 0 for a game
@@ -126,6 +136,13 @@ void oracles_session_far_screen(const OraclesSessionOptions *options, const orac
  * `window`.  Returns the profile, *surface the view's (160x144 in Faithful). */
 OraclesProfile oracles_session_display_options(OraclesSessionOptions *o, const oracles_settings *settings, int enhanced_allowed,
                                                struct SDL_Window *window, struct OraclesEnhancedSize *surface);
+/* Whether a session asked for the Advance Shop (`asked`) plays with it, on the image `rom` of `profile`: 1 when its
+ * profile qualifies it and begin's write of hGameboyType is found there; else, for a game the home screen started
+ * (`from_home`), 0, the game playing with the shop closed and *why saying so; for the command line, -1, the session
+ * refused with *why.  0 and *why empty when it was not asked. */
+struct OraclesCompatProfile;
+int oracles_session_advance_shop(int asked, const struct OraclesCompatProfile *profile, const uint8_t *rom, size_t size, int from_home, char *why,
+                                 size_t capacity);
 /* The surface of the view's level (an OraclesEnhancedLevel): the far view fitted to the band the options' screen
  * margin leaves of their screen (oracles_enhanced_far_fitting_band), else the level's size in the options' shape. */
 struct OraclesEnhancedSize oracles_session_view_size(const OraclesSessionOptions *options, int level);
@@ -160,6 +177,7 @@ typedef struct OraclesSessionApplied {
     int unvisited_hidden;   /* unvisited_rooms= (ORACLES_ENHANCED_UNVISITED_*; -1 without the Enhanced view, or while --unvisited-rooms holds it for the run) */
     int filter;             /* filter= (oracles_settings_filter_names), which the renderer draws the game through; 0 for the tests that leave it */
     int hud_panel;          /* hud_panel=, Floating's panels (-1 without the Enhanced view): a change is the HUD's */
+    int hud_layout, hud_opacity, hud_size, hud_corner;   /* hud_layout=, hud_opacity=, hud_size=, hud_corner=, Floating's look, the same */
 } OraclesSessionApplied;
 #define ORACLES_SESSION_CHANGED_COLOUR 1u
 #define ORACLES_SESSION_CHANGED_FILL 2u
@@ -222,8 +240,11 @@ OraclesAchievementsLoad *oracles_session_achievements_load_begin(oracles_setting
 
 /* The save file of a ROM: its path with the extension .sav. */
 void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity);
-/* The save a session reads and writes: --save's, else the ROM's (a fan game's patch's), NAME.mods.sav with mods, a
- * modded game's own. */
+/* The save of the game that plays from `file` (its ROM, or a fan game's patch): NAME.sav beside it, or in `folder` when
+ * it is not empty (NULL counts as empty), under the same name. */
+void oracles_session_saves_path(const char *folder, const char *file, char *out, size_t capacity);
+/* The save a session reads and writes: --save's, else the ROM's (a fan game's patch's), beside it or in saves_folder,
+ * NAME.mods.sav with mods, a modded game's own. */
 void oracles_session_save_path(const OraclesSessionOptions *options, char *out, size_t capacity);
 /* The mods the home screen's Mods page made active for game `g` (settings.txt's mods_<game>=), in the order of their
  * names, as --mods gives them: their directories in the mods folder, written into `dirs`, those no longer there

@@ -18,8 +18,9 @@ typedef struct face {
 } face;
 
 static face faces[ORACLES_UI_FONT_COUNT];
-/* The characters none of the faces has (日本語), taken from a subset of Noto Sans CJK: a glyph of it is numbered after
- * the face's own, so that a face's glyphs and the fallback's share one count. */
+/* The characters none of the faces has (日本語, 简体中文, 繁體中文, 한국어, the fan translators' names), taken from a subset
+ * of Noto Sans CJK: a glyph of it is numbered after the face's own, so that a face's glyphs and the fallback's share one
+ * count. */
 static face fallback;
 static const char fallback_asset[] = "NotoSansCJKjp-Subset.otf";
 static const char *const face_assets[ORACLES_UI_FONT_COUNT] = {
@@ -74,7 +75,7 @@ int oracles_ui_fonts_load(void)
 {
     for (int i = 0; i < ORACLES_UI_FONT_COUNT; i++)
         if (!faces[i].loaded && !load_face(&faces[i], face_assets[i])) return 0;
-    /* The fallback is a convenience: without it the launcher draws all the same, 日本語 as empty boxes. */
+    /* The fallback is a convenience: without it the launcher draws all the same, 日本語 and the others as empty boxes. */
     static int fallback_tried;
     if (!fallback.loaded && !fallback_tried) {
         fallback_tried = 1;

@@ -37,6 +37,7 @@ const OraclesUiTextStyle oracles_ui_row_title_4_3 = { ORACLES_UI_FONT_SANS_MEDIU
 const OraclesUiTextStyle oracles_ui_row_path_4_3 = { ORACLES_UI_FONT_MONO, 27.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_row_text_4_3 = { ORACLES_UI_FONT_SANS, 30.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_row_note_4_3 = { ORACLES_UI_FONT_SANS_ITALIC, 30.0f, 0.0f, 0 };
+const OraclesUiTextStyle oracles_ui_edition_help_4_3 = { ORACLES_UI_FONT_SANS_ITALIC, 28.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_row_button_4_3 = { ORACLES_UI_FONT_SERIF, 36.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_play_4_3 = { ORACLES_UI_FONT_SERIF, 60.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_option_size_4_3 = { ORACLES_UI_FONT_MONO, 27.0f, 0.0f, 0 };
@@ -248,21 +249,29 @@ float pl_framed(const char *const *names, const char *const *sizes, const int *s
  * choice's size under its name, the two centred in the frame (View). */
 void pl_choices(const char *const *names, const char *const *sizes, unsigned count, float right, float top, OraclesUiOptionLayout *out)
 {
+    pl_choices_mini(names, sizes, count, right, top, 0.0f, out);
+}
+
+void pl_choices_mini(const char *const *names, const char *const *sizes, unsigned count, float right, float top, float mini, OraclesUiOptionLayout *out)
+{
     float x = right;
     for (unsigned i = count; i-- > 0;) {
         OraclesUiOptionLayout *o = &out[i];
         o->name = pl_line_at(&oracles_ui_choice, names[i], 0.0f, 0.0f, 0.0f);
         memset(&o->size, 0, sizeof o->size);
+        memset(&o->mini, 0, sizeof o->mini);
         if (sizes) o->size = pl_line_at(&oracles_ui_option_size, sizes[i], 0.0f, 0.0f, 0.0f);
-        const float inner = sizes && o->size.w > o->name.w ? o->size.w : o->name.w;
-        const float inner_h = o->name.h + (sizes ? OPTION_LINE_GAP + o->size.h : 0.0f);
+        const float name_w = o->name.w + (mini > 0.0f ? MINI_GAP + mini : 0.0f);
+        const float inner = sizes && o->size.w > name_w ? o->size.w : name_w;
+        const float name_h = pl_max_f(o->name.h, mini), inner_h = name_h + (sizes ? OPTION_LINE_GAP + o->size.h : 0.0f);
         o->box.w = inner + 2.0f * (CHOICE_PAD_X + BORDER);
         o->box.h = inner_h + 2.0f * (CHOICE_PAD_Y + BORDER);
         o->box.x = x - o->box.w;
         o->box.y = top;
-        const float inner_x = o->box.x + BORDER + CHOICE_PAD_X;
-        pl_move_line(&o->name, inner_x + (inner - o->name.w) * 0.5f, top + BORDER + CHOICE_PAD_Y);
-        if (sizes) pl_move_line(&o->size, inner_x + (inner - o->size.w) * 0.5f, o->name.y + o->name.h + OPTION_LINE_GAP);
+        const float inner_x = o->box.x + BORDER + CHOICE_PAD_X, inner_y = top + BORDER + CHOICE_PAD_Y;
+        pl_move_line(&o->name, inner_x + (inner - name_w) * 0.5f, inner_y + (name_h - o->name.h) * 0.5f);
+        if (mini > 0.0f) o->mini = pl_box(o->name.x + o->name.w + MINI_GAP, inner_y + (name_h - mini) * 0.5f, mini, mini);
+        if (sizes) pl_move_line(&o->size, inner_x + (inner - o->size.w) * 0.5f, inner_y + name_h + OPTION_LINE_GAP);
         x = o->box.x - CHOICE_GAP;
     }
 }
@@ -271,6 +280,7 @@ void pl_shift_option(OraclesUiOptionLayout *o, float dx, float dy)
 {
     o->box.x += dx;
     o->box.y += dy;
+    if (o->mini.w > 0.0f) { o->mini.x += dx; o->mini.y += dy; }
     pl_move_line(&o->name, o->name.x + dx, o->name.y + dy);
     if (o->size.h > 0.0f) pl_move_line(&o->size, o->size.x + dx, o->size.y + dy);
 }
@@ -339,10 +349,12 @@ static float edition_16_9(OraclesUiGameTexts *t, int e, float left, float value_
     char fitted[ORACLES_HOME_TEXT_LENGTH * 4];
     OraclesUiWrapped *label = &out->edition_labels[e];
     oracles_ui_wrap(&oracles_ui_row_label, oracles_page_edition_labels[e], CARTRIDGE_LABEL_W, left, y + LABEL_PAD_TOP, label);
-    if (label->count > 1) pl_wrap_lines(&oracles_ui_row_label, oracles_page_edition_labels[e], CARTRIDGE_LABEL_W, left, y + JOINED_LABEL_PAD_TOP, JOINED_LABEL_LINE, label);
+    /* A translation's label, its language, on the lines of a long one, one line or two. */
+    if (label->count > 1 || e > 1) pl_wrap_lines(&oracles_ui_row_label, oracles_page_edition_labels[e], CARTRIDGE_LABEL_W, left, y + JOINED_LABEL_PAD_TOP, JOINED_LABEL_LINE, label);
+    const OraclesUiTextStyle *folder_style = t->edition_help[e] ? &oracles_ui_row_note : &oracles_ui_row_path;
     const float room = inner_w - ROW_GAP - edition_buttons(&oracles_ui_row_button, t, e, right, BUTTON_GAP, out);
     oracles_ui_fit(&oracles_ui_row_title, t->edition_file[e], room, fitted, sizeof t->edition_file[e]); memcpy(t->edition_file[e], fitted, sizeof t->edition_file[e]);
-    oracles_ui_fit(&oracles_ui_row_path, t->edition_folder[e], inner_w, fitted, sizeof t->edition_folder[e]); memcpy(t->edition_folder[e], fitted, sizeof t->edition_folder[e]);
+    oracles_ui_fit(folder_style, t->edition_folder[e], inner_w, fitted, sizeof t->edition_folder[e]); memcpy(t->edition_folder[e], fitted, sizeof t->edition_folder[e]);
     oracles_ui_fit(&oracles_ui_row_status, t->edition_status[e], inner_w - DOT - DOT_GAP, fitted, sizeof t->edition_status[e]);
     memcpy(t->edition_status[e], fitted, sizeof t->edition_status[e]);
     out->edition_files[e] = pl_line_at(&oracles_ui_row_title, t->edition_file[e], inner_x, 0.0f, 0.0f);
@@ -354,7 +366,7 @@ static float edition_16_9(OraclesUiGameTexts *t, int e, float left, float value_
         pl_move_line(&out->edition_button_dots[e][i], out->edition_button_dots[e][i].x, top);
     }
     pl_button_boxes(t->edition_buttons[e], out->edition_buttons[e], out->edition_button_dots[e], out->edition_button_boxes[e]);
-    out->edition_folders[e] = pl_line_at(&oracles_ui_row_path, t->edition_folder[e], inner_x, inner_y + first + FILE_GAP, EU_FOLDER_LINE);
+    out->edition_folders[e] = pl_line_at(folder_style, t->edition_folder[e], inner_x, inner_y + first + FILE_GAP, EU_FOLDER_LINE);
     const float status_y = out->edition_folders[e].y + out->edition_folders[e].h + FILE_GAP;
     out->edition_statuses[e] = pl_line_at(&oracles_ui_row_status, t->edition_status[e], inner_x + DOT + DOT_GAP, status_y, EDITION_STATUS_LINE);
     out->edition_dots[e] = pl_box(inner_x, status_y + (out->edition_statuses[e].h - DOT) * 0.5f, DOT, DOT);
@@ -402,6 +414,18 @@ static float joined_16_9(OraclesUiGameTexts *t, float left, float value_x, float
     return y;
 }
 
+static void game_room(const OraclesUiGameTexts *t, OraclesUiBox room, float bottom, OraclesUiGameLayout *out);
+#define GAME_ROOM_H_16_9 906.0f
+
+/* 16:9's panel around rows ending at `bottom`, its room as tall as they are, up to GAME_ROOM_H_16_9: a page taller
+ * scrolls in it, as 4:3's. */
+static void game_panel_16_9(const OraclesUiGameTexts *t, float bottom, OraclesUiGameLayout *out)
+{
+    const float top = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y, inset = PANEL_BORDER + PANEL_PAD_X;
+    game_room(t, pl_box(PANEL_X + inset, top, PANEL_W - 2.0f * inset, GAME_ROOM_H_16_9), bottom, out);
+    out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, top + fminf(bottom - top, GAME_ROOM_H_16_9) + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
+}
+
 static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
 {
     pl_page_head_16_9(t->section ? t->section : "Cartridge", t->over, t->title, t->state, &out->head);
@@ -410,10 +434,10 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
     const float value_x = left + CARTRIDGE_LABEL_W + GRID_GAP, value_w = width - CARTRIDGE_LABEL_W - GRID_GAP;
     const float inner_x = value_x + ROW_PAD_X, inner_w = value_w - 2.0f * ROW_PAD_X, right = inner_x + inner_w;
     float y = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y;
-    /* Cartridge › Editions: its three rows alone. */
+    /* Cartridge › Editions: its rows alone. */
     if (t->editions) {
         for (int e = 0; e < ORACLES_PAGE_EDITIONS; e++) y = edition_16_9(t, e, left, value_x, value_w, y, out);
-        out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, y - GAME_ROW_GAP + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
+        game_panel_16_9(t, y - GAME_ROW_GAP, out);
         return;
     }
 
@@ -497,13 +521,15 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->label_editions = pl_line_at(&oracles_ui_row_label, "Editions", left, y + LABEL_PAD_TOP, 0.0f);
         inner_y = y + EDITIONS_PAD_Y;
         out->editions_summary = pl_line_at(&oracles_ui_choice, t->editions_summary, 0.0f, 0.0f, 0.0f);
-        const float link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W;
-        oracles_ui_wrap(&oracles_ui_row_text, t->editions_explanation, inner_w - ROW_GAP - link_w, inner_x, inner_y, &out->editions_explanation);
+        const float link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W, dot_w = t->editions_dot ? DOT + EDITIONS_DOT_GAP : 0.0f;
+        oracles_ui_wrap(&oracles_ui_row_text, t->editions_explanation, inner_w - ROW_GAP - link_w - dot_w, inner_x, inner_y, &out->editions_explanation);
         const float inner_h = pl_max_f(pl_max_f(out->editions_explanation.h, out->editions_summary.h), EDITIONS_ARROW_H);
         pl_move_wrapped(&out->editions_explanation, inner_y + (inner_h - out->editions_explanation.h) * 0.5f);
         pl_move_line(&out->editions_summary, right - link_w, inner_y + (inner_h - out->editions_summary.h) * 0.5f);
         out->editions_arrow = pl_box(right - EDITIONS_ARROW_W, inner_y + (inner_h - EDITIONS_ARROW_H) * 0.5f, EDITIONS_ARROW_W, EDITIONS_ARROW_H);
         out->editions_link = pl_box(right - link_w, inner_y, link_w, inner_h);
+        if (t->editions_dot)
+            out->editions_dot = pl_box(right - link_w - EDITIONS_DOT_GAP - DOT, out->editions_summary.y + (out->editions_summary.h - DOT) * 0.5f, DOT, DOT);
         out->rows[ORACLES_ROW_EDITIONS] = pl_box(value_x, y, value_w, inner_h + 2.0f * EDITIONS_PAD_Y);
         y += out->rows[ORACLES_ROW_EDITIONS].h + GAME_ROW_GAP;
     }
@@ -517,6 +543,19 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->rows[ORACLES_ROW_LANGUAGE] = pl_box(value_x, y, value_w, out->language_note.y + LANGUAGE_LINE + ROW_PAD_Y - y);
         y += out->rows[ORACLES_ROW_LANGUAGE].h + GAME_ROW_GAP;
     }
+    if (t->advance_shop_row) {
+        /* Advance Shop: its explanation at the left, Off and On at the right, both centred on the row. */
+        out->label_advance_shop = pl_line_at(&oracles_ui_row_label, "Advance Shop", left, y + LABEL_PAD_TOP, 0.0f);
+        inner_y = y + ROW_PAD_Y;
+        pl_choices(oracles_page_advance_shop_choices, NULL, 2, right, 0.0f, out->advance_shop);
+        const float choices_w = right - out->advance_shop[0].box.x, choice_h = out->advance_shop[0].box.h;
+        oracles_ui_wrap(&oracles_ui_row_text, t->advance_shop_explanation, inner_w - ROW_GAP - choices_w, inner_x, inner_y, &out->advance_shop_explanation);
+        const float inner_h = pl_max_f(out->advance_shop_explanation.h, choice_h);
+        pl_move_wrapped(&out->advance_shop_explanation, inner_y + (inner_h - out->advance_shop_explanation.h) * 0.5f);
+        for (int c = 0; c < 2; c++) pl_shift_option(&out->advance_shop[c], 0.0f, inner_y + (inner_h - choice_h) * 0.5f);
+        out->rows[ORACLES_ROW_ADVANCE_SHOP] = pl_box(value_x, y, value_w, inner_h + 2.0f * ROW_PAD_Y);
+        y += out->rows[ORACLES_ROW_ADVANCE_SHOP].h + GAME_ROW_GAP;
+    }
 
     /* Play, right-aligned across the whole panel, with a note when it cannot. */
     const float play_right = left + width - ROW_PAD_X;
@@ -529,7 +568,7 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
     out->rows[ORACLES_ROW_PLAY] = pl_box(left, y, width, out->play.h + 2.0f * PLAY_PAD_Y);
     y += out->rows[ORACLES_ROW_PLAY].h;
 
-    out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, y + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
+    game_panel_16_9(t, y, out);
 }
 
 /* `text` into `out`, cut short to its capacity. */
@@ -736,7 +775,8 @@ static float edition_4_3(OraclesUiGameTexts *t, int e, float y, OraclesUiGameLay
     const float span = RIGHT_4_3 - GAME_VALUE_X_4_3;
     const float room = pl_file_room_4_3(GAME_VALUE_X_4_3, edition_buttons(&oracles_ui_row_button_4_3, t, e, RIGHT_4_3, EU_BUTTON_GAP_4_3, out));
     FIT(&oracles_ui_row_title_4_3, t->edition_file[e], room);
-    FIT(&oracles_ui_row_path_4_3, t->edition_folder[e], span);
+    const OraclesUiTextStyle *folder_style = t->edition_help[e] ? &oracles_ui_edition_help_4_3 : &oracles_ui_row_path_4_3;
+    FIT(folder_style, t->edition_folder[e], span);
     FIT(&oracles_ui_row_text_4_3, t->edition_status[e], span - DOT_4_3 - DOT_GAP_4_3);
     out->edition_files[e] = pl_line_at(&oracles_ui_row_title_4_3, t->edition_file[e], GAME_VALUE_X_4_3, 0.0f, 0.0f);
     OraclesUiLine label = pl_line_at(&oracles_ui_row_label_4_3, oracles_page_edition_labels[e], LEFT_4_3, 0.0f, 0.0f);
@@ -757,7 +797,7 @@ static float edition_4_3(OraclesUiGameTexts *t, int e, float y, OraclesUiGameLay
         bottom = pl_baseline_row(lines, 1u + 2u * t->edition_buttons[e], y + ROW_PAD_Y_4_3);
     }
     pl_button_boxes(t->edition_buttons[e], out->edition_buttons[e], out->edition_button_dots[e], out->edition_button_boxes[e]);
-    out->edition_folders[e] = pl_line_at(&oracles_ui_row_path_4_3, t->edition_folder[e], GAME_VALUE_X_4_3, bottom + GRID_ROW_GAP_4_3, EU_FOLDER_LINE_4_3);
+    out->edition_folders[e] = pl_line_at(folder_style, t->edition_folder[e], GAME_VALUE_X_4_3, bottom + GRID_ROW_GAP_4_3, EU_FOLDER_LINE_4_3);
     const float status_y = out->edition_folders[e].y + out->edition_folders[e].h + GRID_ROW_GAP_4_3;
     out->edition_statuses[e] = pl_line_at(&oracles_ui_row_text_4_3, t->edition_status[e], GAME_VALUE_X_4_3 + DOT_4_3 + DOT_GAP_4_3, status_y, EDITION_STATUS_LINE_4_3);
     out->edition_dots[e] = pl_box(GAME_VALUE_X_4_3, status_y + (out->edition_statuses[e].h - DOT_4_3) * 0.5f, DOT_4_3, DOT_4_3);
@@ -766,6 +806,8 @@ static float edition_4_3(OraclesUiGameTexts *t, int e, float y, OraclesUiGameLay
     out->rows[row] = pl_row_4_3(y, bottom);
     return y + out->rows[row].h + ROW_GAP_4_3;
 }
+
+#define GAME_ROOM_H_4_3 774.0f
 
 static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
 {
@@ -776,9 +818,10 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
     char fitted[ORACLES_HOME_TEXT_LENGTH * 4];
     const float span = RIGHT_4_3 - GAME_VALUE_X_4_3;   /* a line under the first, across the file's column and the button's */
     float y = ROWS_Y_4_3;
-    /* Cartridge › Editions: its three rows alone. */
+    /* Cartridge › Editions: its rows alone, scrolled in the room as the page's. */
     if (t->editions) {
         for (int e = 0; e < ORACLES_PAGE_EDITIONS; e++) y = edition_4_3(t, e, y, out);
+        game_room(t, pl_box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, GAME_ROOM_H_4_3), y - ROW_GAP_4_3, out);
         return;
     }
 
@@ -849,10 +892,13 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->rows[ORACLES_ROW_EDITIONS] = pl_box(ROWS_X_4_3, y, ROWS_W_4_3, track + 2.0f * EDITIONS_PAD_Y_4_3);
         const float middle = y + EDITIONS_PAD_Y_4_3 + track * 0.5f;
         pl_move_line(&out->label_editions, LEFT_4_3, middle - out->label_editions.h * 0.5f);
-        pl_move_line(&out->editions_summary, GAME_VALUE_X_4_3, middle - out->editions_summary.h * 0.5f);
-        out->editions_arrow = pl_box(GAME_VALUE_X_4_3 + out->editions_summary.w + EDITIONS_ARROW_GAP_4_3, middle - EDITIONS_ARROW_H_4_3 * 0.5f,
+        /* An edition orange or red: its dot at the values' column, as the other rows', the summary after it. */
+        const float link_x = GAME_VALUE_X_4_3 + (t->editions_dot ? EDITIONS_DOT_4_3 + EDITIONS_DOT_GAP_4_3 : 0.0f);
+        if (t->editions_dot) out->editions_dot = pl_box(GAME_VALUE_X_4_3, middle - EDITIONS_DOT_4_3 * 0.5f, EDITIONS_DOT_4_3, EDITIONS_DOT_4_3);
+        pl_move_line(&out->editions_summary, link_x, middle - out->editions_summary.h * 0.5f);
+        out->editions_arrow = pl_box(link_x + out->editions_summary.w + EDITIONS_ARROW_GAP_4_3, middle - EDITIONS_ARROW_H_4_3 * 0.5f,
                                      EDITIONS_ARROW_W_4_3, EDITIONS_ARROW_H_4_3);
-        out->editions_link = pl_box(GAME_VALUE_X_4_3, middle - content_h * 0.5f, out->editions_summary.w + EDITIONS_ARROW_GAP_4_3 + EDITIONS_ARROW_W_4_3,
+        out->editions_link = pl_box(link_x, middle - content_h * 0.5f, out->editions_summary.w + EDITIONS_ARROW_GAP_4_3 + EDITIONS_ARROW_W_4_3,
                                     content_h);
         y += out->rows[ORACLES_ROW_EDITIONS].h + ROW_GAP_4_3;
     }
@@ -873,8 +919,89 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->rows[ORACLES_ROW_LANGUAGE] = pl_box(ROWS_X_4_3, y, ROWS_W_4_3, help->y + LANGUAGE_LINE_4_3 + LANGUAGE_PAD_Y_4_3 - y);
         y += out->rows[ORACLES_ROW_LANGUAGE].h + ROW_GAP_4_3;
     }
+    if (t->advance_shop_row) {
+        /* Advance Shop: its label at the left of Off and On, both centred on them, then its explanation on one line across
+         * the row, as Language's. */
+        const float top = y + LANGUAGE_PAD_Y_4_3;
+        float x = GAME_VALUE_X_4_3, choice_h = 0.0f;
+        for (int c = 0; c < 2; c++) {
+            OraclesUiOptionLayout *o = &out->advance_shop[c];
+            o->name = pl_line_at(&oracles_ui_row_button_4_3, oracles_page_advance_shop_choices[c], 0.0f, 0.0f, 0.0f);
+            o->box = pl_box(x, 0.0f, pl_max_f(OPTION_MIN_W_4_3, o->name.w + 2.0f * (OPTION_PAD_X_4_3 + OPTION_BORDER_4_3)),
+                            pl_max_f(OPTION_MIN_H_4_3, o->name.h + 2.0f * (OPTION_PAD_Y_4_3 + OPTION_BORDER_4_3)));
+            choice_h = pl_max_f(choice_h, o->box.h);
+            x += o->box.w + OPTION_GAP_4_3;
+        }
+        out->label_advance_shop = pl_line_at(&oracles_ui_row_label_4_3, "Advance Shop", LEFT_4_3, 0.0f, LANGUAGE_LINE_4_3);
+        const float track = pl_max_f(out->label_advance_shop.h, choice_h);
+        pl_move_line(&out->label_advance_shop, LEFT_4_3, top + (track - out->label_advance_shop.h) * 0.5f);
+        for (int c = 0; c < 2; c++) {
+            OraclesUiOptionLayout *o = &out->advance_shop[c];
+            o->box.y = top + (track - o->box.h) * 0.5f;
+            pl_move_line(&o->name, o->box.x + (o->box.w - o->name.w) * 0.5f, o->box.y + (o->box.h - o->name.h) * 0.5f);
+        }
+        OraclesUiWrapped *e = &out->advance_shop_explanation;
+        e->count = 1;
+        snprintf(e->text[0], sizeof e->text[0], "%s", t->advance_shop_explanation);
+        e->lines[0] = pl_line_at(&oracles_ui_row_text_4_3, t->advance_shop_explanation, LEFT_4_3, top + track + LANGUAGE_HELP_GAP_4_3, LANGUAGE_LINE_4_3);
+        e->w = e->lines[0].w;
+        e->h = e->lines[0].h;
+        out->rows[ORACLES_ROW_ADVANCE_SHOP] = pl_box(ROWS_X_4_3, y, ROWS_W_4_3, e->lines[0].y + LANGUAGE_LINE_4_3 + LANGUAGE_PAD_Y_4_3 - y);
+        y += out->rows[ORACLES_ROW_ADVANCE_SHOP].h + ROW_GAP_4_3;
+    }
 
     out->rows[ORACLES_ROW_PLAY] = pl_play_4_3_row(t->play_note, y, &out->play_note, &out->play, &out->play_dot);
+    const OraclesUiBox *play = &out->rows[ORACLES_ROW_PLAY];
+    game_room(t, pl_box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, GAME_ROOM_H_4_3), play->y + play->h, out);
+}
+
+/* The rows' room, and the scroll kept within the page's ends, rows ending at `bottom`: none while they fit. */
+static void game_room(const OraclesUiGameTexts *t, OraclesUiBox room, float bottom, OraclesUiGameLayout *out)
+{
+    out->rows_room = room;
+    const float full = bottom - room.y;
+    out->scroll_max = full > room.h + 1.0f ? full - room.h : 0.0f;
+    out->scroll = fminf(pl_max_f(t->scroll, 0.0f), out->scroll_max);
+}
+
+/* The scroll that keeps row `row` in sight from `scroll`, as little moved as can be. */
+static float game_follow(const OraclesUiGameLayout *out, unsigned row, float scroll)
+{
+    if (out->scroll_max <= 0.0f) return 0.0f;
+    const float room_h = out->rows_room.h, full = out->scroll_max + room_h;
+    float o = fminf(pl_max_f(scroll, 0.0f), out->scroll_max);
+    if (row < ORACLES_GAME_ROWS && out->rows[row].h > 0.0f) {
+        const float top = out->rows[row].y - out->rows_room.y, bottom = top + out->rows[row].h;
+        const float clear_below = bottom < full - 1.0f ? ROWS_CLEAR : 0.0f, clear_above = top > 1.0f ? ROWS_CLEAR : 0.0f;
+        if (bottom - o > room_h - clear_below) o = bottom - room_h + clear_below;
+        if (top - o < clear_above) o = top - clear_above;
+    }
+    return roundf(fminf(pl_max_f(o, 0.0f), out->scroll_max));
+}
+
+float oracles_ui_game_follow(const OraclesHomeNav *nav)
+{
+    /* The keys may act before anything is drawn (a capture's inputs): the fonts the layout measures with, loaded here. */
+    if (nav->screen != ORACLES_SCREEN_GAME || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(nav, &t, state, &tones);
+    oracles_ui_layout_game(nav->layout, &t, &l);
+    return game_follow(&l, t.row, nav->game_scroll);
+}
+
+float oracles_ui_game_scrolled(const OraclesHomeNav *nav, float dy)
+{
+    if (nav->screen != ORACLES_SCREEN_GAME || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(nav, &t, state, &tones);
+    oracles_ui_layout_game(nav->layout, &t, &l);
+    return roundf(fminf(fmaxf(nav->game_scroll + dy, 0.0f), l.scroll_max));
 }
 
 
@@ -891,7 +1018,7 @@ void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, cha
     t->patched = game->fan != NULL;
     t->joined = game->fan && game->fan->joined;
     /* A ROM row, or Oracles Combined's two. */
-    tones->rom = ORACLES_TONE_NONE;
+    tones->rom = tones->editions_worst = ORACLES_TONE_NONE;
     if (!t->joined) {
         snprintf(t->rom_file, sizeof t->rom_file, "%s", oracles_page_rom_file(game));
         oracles_page_folder(nav->android, game->rom_file[0] ? game->rom_folder : "", t->rom_folder, sizeof t->rom_folder);
@@ -928,15 +1055,25 @@ void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, cha
             snprintf(t->edition_file[e], sizeof t->edition_file[e], "%s", oracles_page_edition_file(game, e));
             oracles_page_folder(nav->android, oracles_page_edition_state(game, e) != ORACLES_ROM_NONE ? oracles_page_edition_folder(game, e) : "",
                                 t->edition_folder[e], sizeof t->edition_folder[e]);
+            const char *help = oracles_page_edition_help(e);
+            t->edition_help[e] = help && oracles_page_edition_state(game, e) == ORACLES_ROM_NONE && nav->editions && nav->row == oracles_page_edition_row(e);
+            if (t->edition_help[e]) snprintf(t->edition_folder[e], sizeof t->edition_folder[e], "%s", help);
             oracles_page_edition_status(nav, e, t->edition_status[e], sizeof t->edition_status[e], &tones->editions[e]);
             t->edition_buttons[e] = oracles_page_edition_buttons(game, e, t->edition_button_labels[e]);
         }
+        tones->editions_worst = oracles_page_worst_tone(tones->editions, ORACLES_PAGE_EDITIONS);
+        t->editions_dot = tones->editions_worst == ORACLES_TONE_WARN || tones->editions_worst == ORACLES_TONE_ERROR;
     }
+    t->advance_shop_row = !t->editions && oracles_page_advance_shop_shown(game);
+    t->advance_shop = game->advance_shop;
+    t->advance_shop_explanation = oracles_page_advance_shop_explanation;
+    t->row = nav->row;
+    t->scroll = nav->game_scroll;
     t->languages = !t->editions && oracles_page_language_shown(nav, game);
     if (t->languages) {
         t->language_count = oracles_page_languages_shown(game, t->language_order);
         t->language_columns = oracles_page_language_count(game) > ORACLES_PAGE_EUROPEAN_LANGUAGES ? 4 : 3;
-        t->language_explanation = oracles_page_language_explanation(game);
+        t->language_explanation = oracles_page_language_explanation(nav, game);
         oracles_page_language_note(nav, game, t->language_note, sizeof t->language_note);
     }
 }

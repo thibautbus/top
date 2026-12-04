@@ -196,18 +196,59 @@ static void hotkeys(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Oracle
     if (l->hotkeys_off.h > 0.0f) text(draw, st->mode_text, &l->hotkeys_off, oracles_ui_controls_hotkeys_off, oracles_ui_rgb(TEXT));
 }
 
+/* A small cell of In game's line (Menu's controller cell, Turbo's key and button), framed as a cell is. */
+static void small_cell(OraclesUiDraw *draw, const OraclesUiControlsStyles *st, const OraclesUiBox *b, const OraclesUiLine *t, const char *s, int focused,
+                       int waiting, OraclesUiColor accent)
+{
+    if (b->w <= 0.0f) return;
+    if (waiting || focused) oracles_ui_fill_round_rect(draw, b->x, b->y, b->w, b->h, MENU_CELL_RADIUS, oracles_ui_rgba(0xffffffu, waiting ? CELL_WAITING_OPACITY : CELL_FOCUS_OPACITY));
+    oracles_ui_stroke_round_rect(draw, b->x, b->y, b->w, b->h, MENU_CELL_RADIUS, waiting ? 2.0f : 1.0f, focused ? accent : oracles_ui_rgba(0xffffffu, CELL_BORDER_OPACITY));
+    const int none = !waiting && !strcmp(s, "\xe2\x80\x94");
+    text(draw, waiting ? st->menu_cell_waiting : st->menu_cell, t, s, focused ? accent : oracles_ui_rgb(none ? CELL_NONE : CELL_TEXT));
+}
+
+/* Turbo on In game's line: in 4:3 its highlight across the page while it has the focus; its cells, its name, Hold and
+ * Toggle and x2 and x4 framed, the ones chosen brighter, in the accent while focused; its explanation. */
+static void turbo(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUiControlsLayout *l, const OraclesUiControlsStyles *st, const look *lk,
+                  OraclesUiColor accent)
+{
+    const OraclesHomeControls *c = &nav->controls;
+    const int on = c->row == ORACLES_CONTROLS_ROW_TURBO, four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
+    if (on && l->turbo.w > 0.0f) oracles_ui_fill_round_rect(draw, l->turbo.x, l->turbo.y, l->turbo.w, l->turbo.h, lk->row_radius, oracles_ui_rgba(0xffffffu, ROW_HIGHLIGHT_OPACITY));
+    for (int column = ORACLES_CONTROLS_TURBO_KEY; column <= ORACLES_CONTROLS_TURBO_PAD; column++) {
+        const int focused = on && c->column == column;
+        small_cell(draw, st, column == ORACLES_CONTROLS_TURBO_KEY ? &l->turbo_key : &l->turbo_pad, column == ORACLES_CONTROLS_TURBO_KEY ? &l->turbo_key_text : &l->turbo_pad_text,
+                   oracles_controls_cell_text(nav, column, ORACLES_CONTROLS_ROW_TURBO), focused, focused && c->capturing, accent);
+    }
+    text(draw, st->shortcut_label, &l->turbo_name, oracles_controls_turbo_name, oracles_ui_rgb(SHORTCUT));
+    const OraclesUiTextStyle *chip = four_three ? &oracles_ui_controls_turbo_chip_4_3 : &oracles_ui_controls_turbo_chip;
+    for (int set = 0; set < 2; set++) {
+        const OraclesUiChipLayout *chips = set ? l->turbo_speeds : l->turbo_modes;
+        const char *const *names = set ? oracles_controls_turbo_speeds : oracles_controls_turbo_choices;
+        const int chosen = set ? c->turbo_speed == 4 : c->turbo_toggle != 0, focused = on && c->column == (set ? ORACLES_CONTROLS_TURBO_SPEED : ORACLES_CONTROLS_TURBO_MODE);
+        for (int i = 0; i < 2; i++) {
+            const OraclesUiChipLayout *ch = &chips[i];
+            const OraclesUiColor frame = i == chosen ? (focused ? accent : oracles_ui_rgba(0xffffffu, 0.4f)) : oracles_ui_rgba(0xffffffu, 0.1f);
+            oracles_ui_stroke_round_rect(draw, ch->box.x, ch->box.y, ch->box.w, ch->box.h, lk->chip_radius, lk->chip_border, frame);
+            text(draw, chip, &ch->name, names[i], i == chosen ? (focused ? accent : oracles_ui_rgb(NAME)) : oracles_ui_rgb(CHOICE_OFF));
+        }
+    }
+    text(draw, four_three ? st->mode_text : &oracles_ui_controls_turbo_text, &l->turbo_text, oracles_controls_turbo_text, oracles_ui_rgb(TEXT));
+}
+
 /* The fixed shortcuts, and Menu's controller cell, framed as a cell is. */
 static void shortcuts(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUiControlsLayout *l, const OraclesUiControlsStyles *st, const look *lk,
                       OraclesUiColor accent)
 {
     text(draw, st->heading, &l->shortcuts_label, l->shortcuts_text, oracles_ui_rgb(HEADING));
-    for (int i = 0; i < ORACLES_CONTROLS_SHORTCUTS; i++) {
+    if (l->fixed_label.h > 0.0f) text(draw, st->heading, &l->fixed_label, "Fixed keys", oracles_ui_rgb(HEADING));
+    for (int i = 0; i < 6; i++) {
         const OraclesUiBox *k = &l->shortcut_keys[i];
         if (k->w > 0.0f) {
             oracles_ui_stroke_round_rect(draw, k->x, k->y, k->w, k->h, lk->key_radius, 1.0f, oracles_ui_rgb(KEY_BORDER));
             text(draw, st->shortcut_key, &l->shortcut_key_texts[i], oracles_controls_shortcuts[i][0], oracles_ui_rgb(KEY_TEXT));
         }
-        if (i == ORACLES_CONTROLS_SHORTCUT_MENU && l->menu_label.count) {
+        if (i == 5 && l->menu_label.count) {
             for (unsigned n = 0; n < l->menu_label.count; n++) text(draw, st->shortcut_label, &l->menu_label.lines[n], l->menu_label.text[n], oracles_ui_rgb(SHORTCUT));
         } else if (l->shortcut_labels[i].h > 0.0f) {
             text(draw, st->shortcut_label, &l->shortcut_labels[i], oracles_controls_shortcuts[i][1], oracles_ui_rgb(SHORTCUT));
@@ -217,13 +258,10 @@ static void shortcuts(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Orac
         oracles_ui_stroke_round_rect(draw, l->menu_back.x, l->menu_back.y, l->menu_back.w, l->menu_back.h, lk->key_radius, 1.0f, oracles_ui_rgb(KEY_BORDER));
         text(draw, st->shortcut_key, &l->menu_back_text, "Back", oracles_ui_rgb(KEY_TEXT));
     }
-    const OraclesUiBox *b = &l->menu_pad;
-    const int focused = nav->controls.row == ORACLES_CONTROLS_ROW_MENU, waiting = focused && nav->controls.capturing;
-    const char *s = oracles_controls_cell_text(nav, 0, ORACLES_CONTROLS_ROW_MENU);
-    if (waiting || focused) oracles_ui_fill_round_rect(draw, b->x, b->y, b->w, b->h, MENU_CELL_RADIUS, oracles_ui_rgba(0xffffffu, waiting ? CELL_WAITING_OPACITY : CELL_FOCUS_OPACITY));
-    oracles_ui_stroke_round_rect(draw, b->x, b->y, b->w, b->h, MENU_CELL_RADIUS, waiting ? 2.0f : 1.0f, focused ? accent : oracles_ui_rgba(0xffffffu, CELL_BORDER_OPACITY));
-    const int none = !waiting && !strcmp(s, "\xe2\x80\x94");
-    text(draw, waiting ? st->menu_cell_waiting : st->menu_cell, &l->menu_pad_text, s, focused ? accent : oracles_ui_rgb(none ? CELL_NONE : CELL_TEXT));
+    const int focused = nav->controls.row == ORACLES_CONTROLS_ROW_MENU;
+    small_cell(draw, st, &l->menu_pad, &l->menu_pad_text, oracles_controls_cell_text(nav, 0, ORACLES_CONTROLS_ROW_MENU), focused, focused && nav->controls.capturing,
+               accent);
+    turbo(draw, nav, l, st, lk, accent);
 }
 
 /* 4:3's tabs: the shown one underlined in the accent, its label in the accent on a lighter ground while the highlight
@@ -285,6 +323,13 @@ int oracles_ui_controls_hit(const OraclesHomeNav *nav, float x, float y, int *co
             if (l.cells[c][r].w > 0.0f && inside(&l.cells[c][r], x, y) && !oracles_controls_cell_locked(c, r)) { *column = c; *row = r; return 1; }
     if (inside(&l.reset, x, y)) { *column = 0; *row = ORACLES_CONTROLS_ROW_RESET; return 1; }
     if (inside(&l.menu_pad, x, y)) { *column = nav->layout == ORACLES_UI_LAYOUT_4_3 ? 0 : 2; *row = ORACLES_CONTROLS_ROW_MENU; return 1; }
+    *row = ORACLES_CONTROLS_ROW_TURBO;
+    if (inside(&l.turbo_key, x, y)) { *column = ORACLES_CONTROLS_TURBO_KEY; return 1; }
+    if (inside(&l.turbo_pad, x, y)) { *column = ORACLES_CONTROLS_TURBO_PAD; return 1; }
+    for (int i = 0; i < 2; i++) {
+        if (inside(&l.turbo_modes[i].box, x, y)) { *column = ORACLES_CONTROLS_TURBO_MODE; *option = i; return 1; }
+        if (inside(&l.turbo_speeds[i].box, x, y)) { *column = ORACLES_CONTROLS_TURBO_SPEED; *option = i; return 1; }
+    }
     for (int i = 0; i < 2; i++) if (inside(&l.swim_choices[i].box, x, y)) { *column = 0; *row = ORACLES_CONTROLS_ROW_SWIM; *option = i; return 1; }
     if (inside(&l.swim, x, y)) { *column = 0; *row = ORACLES_CONTROLS_ROW_SWIM; return 1; }
     const int vibration_column = nav->layout == ORACLES_UI_LAYOUT_4_3 ? 0 : 2;

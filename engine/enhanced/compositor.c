@@ -34,6 +34,15 @@ uint32_t oracles_enhanced_faded_pixel(const uint32_t *colours, uint32_t rgb555, 
 
 static uint32_t faded(const OraclesEnhancedCompose *in, uint32_t rgb555, int fade) { return oracles_enhanced_faded_pixel(in->colours, rgb555, fade); }
 
+int oracles_enhanced_compose_void(const uint32_t *core, OraclesEnhancedSize size, uint32_t *out, uint32_t *colour)
+{
+    if (!core) return 0;
+    for (size_t i = 1; i < (size_t)ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT; i++) if (core[i] != core[0]) return 0;
+    for (size_t i = 0, n = (size_t)size.width * size.height; i < n; i++) out[i] = core[0];
+    if (colour) *colour = core[0];
+    return 1;
+}
+
 uint16_t oracles_enhanced_bar_tile_pixel(const OraclesEnhancedBar *bar, uint8_t tile_number, uint8_t attr, unsigned x, unsigned y, unsigned *index_out)
 {
     const unsigned tile = (bar->lcdc & 0x10u) ? tile_number : 256u + (uint8_t)(tile_number + 128u) - 128u;
@@ -675,6 +684,36 @@ unsigned oracles_enhanced_outside_lit(const OraclesEnhancedCompose *in, const ui
     }
     if (bare) *bare = uncovered;
     return lit;
+}
+
+unsigned oracles_enhanced_bare_in(const OraclesEnhancedCompose *in, int32_t left, int32_t top, int32_t width, int32_t height)
+{
+    if (in->mode != ORACLES_ENHANCED_WORLD) return 0;
+    const OraclesEnhancedSize size = in->size.width ? in->size : oracles_enhanced_size(0);
+    const unsigned W = size.width, band_h = oracles_enhanced_world_height(size, in->floating);
+    const unsigned shown_w = in->shown_width ? in->shown_width : W, shown_h = in->shown_height ? in->shown_height : band_h;
+    const unsigned x0 = (W - shown_w) / 2u, y0 = (band_h - shown_h) / 2u;
+    unsigned bare = 0;
+    for (unsigned y = y0; y < y0 + shown_h; y++) {
+        int32_t shift_x, shift_y;
+        const int32_t world_y = row_shift(in, y, &shift_x, &shift_y), row_left = in->world_left + shift_x, wy = world_y + shift_y;
+        if (wy < top || wy >= top + height) continue;
+        const int32_t line = world_y - in->window_world_top;
+        const int window_row = line >= 0 && line < (int32_t)AREA_H;
+        for (unsigned x = x0; x < x0 + shown_w; x++) {
+            const int32_t wx = row_left + (int32_t)x, bx = (int32_t)x + in->world_left;
+            if (wx < left || wx >= left + width) continue;
+            if (window_row && bx >= in->window_world_left && bx < in->window_world_left + (int32_t)CORE_W) continue;
+            int covered = 0;
+            for (unsigned n = 0; n < in->neighbour_count && !covered; n++) {
+                const OraclesEnhancedNeighbour *nb = &in->neighbours[n];
+                covered = (nb->game_area || nb->veil >= 256u) && wx >= nb->world_left && wx < nb->world_left + (int32_t)source_width(nb)
+                          && wy >= nb->world_top && wy < nb->world_top + (int32_t)source_height(nb);
+            }
+            bare += !covered;
+        }
+    }
+    return bare;
 }
 
 void oracles_enhanced_compose_hud(const uint32_t *core, const OraclesEnhancedCompose *in, uint32_t *out)

@@ -15,6 +15,12 @@ const char *const oracles_controls_default_pads[ORACLES_HOME_PAD_BUTTONS] = { "a
 const char *const oracles_controls_default_hotkey_keys[ORACLES_HOME_HOTKEY_ROWS] = { "A", "S", "Q", "W", "Left Shift", "Left Ctrl" };
 const char *const oracles_controls_default_hotkey_pads[ORACLES_HOME_SLOTS] = { "x", "y", "leftshoulder", "rightshoulder" };
 const char *const oracles_controls_default_menu_pad = "leftstick";
+const char oracles_controls_turbo_name[] = "Turbo";
+/* The left stick's click opens the menu: the right one's is the turbo's. */
+const char *const oracles_controls_default_turbo_key = "Tab", *const oracles_controls_default_turbo_pad = "rightstick";
+const char *const oracles_controls_turbo_choices[2] = { "Hold", "Toggle" };
+const char *const oracles_controls_turbo_speeds[2] = { "\xc3\x97" "2", "\xc3\x97" "4" };
+const char oracles_controls_turbo_text[] = "Turbo plays at \xc3\x97" "2 or \xc3\x97" "4. Hold: while held. Toggle: one press on, one off.";
 const char *const oracles_controls_tab_names[ORACLES_CONTROLS_TABS] = { "Buttons", "Hotkeys", "In game" };
 const char *const oracles_controls_shortcuts[ORACLES_CONTROLS_SHORTCUTS][2] = {
     { "F2", "Color" }, { "F3", "Wide world or frame" }, { "F5", "Save state" }, { "F7", "Load state" }, { "F11", "Fullscreen" }, { "Esc", "Menu" },
@@ -55,8 +61,12 @@ void oracles_controls_defaults(OraclesHomeControls *controls)
     for (int i = 0; i < ORACLES_HOME_HOTKEY_ROWS; i++) copy_name(controls->hotkey_keys[i], oracles_controls_default_hotkey_keys[i]);
     for (int i = 0; i < ORACLES_HOME_SLOTS; i++) copy_name(controls->hotkey_pads[i], oracles_controls_default_hotkey_pads[i]);
     copy_name(controls->menu_pad, oracles_controls_default_menu_pad);
+    copy_name(controls->turbo_key, oracles_controls_default_turbo_key);
+    copy_name(controls->turbo_pad, oracles_controls_default_turbo_pad);
     memset(controls->items, 0, sizeof controls->items);
     controls->swim_hold = 0;
+    controls->turbo_toggle = 0;
+    controls->turbo_speed = 2;
     controls->touch_vibration = 1;
     controls->menu_tip = controls->hotkeys_tip = 0;
     controls->column = controls->row = 0;
@@ -76,13 +86,16 @@ int oracles_controls_tab(const OraclesHomeNav *nav)
 {
     const OraclesHomeControls *c = &nav->controls;
     if (c->row == ORACLES_CONTROLS_ROW_TAB) return c->tab;
-    if (c->row == ORACLES_CONTROLS_ROW_SWIM || c->row == ORACLES_CONTROLS_ROW_MENU || c->row == ORACLES_CONTROLS_ROW_VIBRATION) return ORACLES_CONTROLS_TAB_IN_GAME;
+    if (c->row == ORACLES_CONTROLS_ROW_SWIM || c->row == ORACLES_CONTROLS_ROW_MENU || c->row == ORACLES_CONTROLS_ROW_VIBRATION
+        || c->row == ORACLES_CONTROLS_ROW_TURBO)
+        return ORACLES_CONTROLS_TAB_IN_GAME;
     return c->column >= 2 ? ORACLES_CONTROLS_TAB_HOTKEYS : ORACLES_CONTROLS_TAB_BUTTONS;
 }
 
 int oracles_controls_cell_exists(int column, int row)
 {
     if (row == ORACLES_CONTROLS_ROW_MENU || row == ORACLES_CONTROLS_ROW_VIBRATION) return column >= 0 && column < ORACLES_CONTROLS_COLUMNS;
+    if (row == ORACLES_CONTROLS_ROW_TURBO) return column >= ORACLES_CONTROLS_TURBO_KEY && column <= ORACLES_CONTROLS_TURBO_SPEED;
     switch (column) {
         case 0:
         case 1: return row >= 0 && row <= ORACLES_CONTROLS_ROW_SWIM;
@@ -98,6 +111,7 @@ int oracles_controls_cell_locked(int column, int row) { return column == 1 && ro
 static char *name_of(OraclesHomeControls *c, int column, int row)
 {
     if (row == ORACLES_CONTROLS_ROW_MENU) return c->menu_pad;
+    if (row == ORACLES_CONTROLS_ROW_TURBO) return column == ORACLES_CONTROLS_TURBO_KEY ? c->turbo_key : column == ORACLES_CONTROLS_TURBO_PAD ? c->turbo_pad : NULL;
     if (row < 0 || row >= ORACLES_CONTROLS_ROW_RESET || oracles_controls_cell_locked(column, row)) return NULL;
     switch (column) {
         case 0: return c->keys[row];
@@ -113,11 +127,13 @@ const char *oracles_controls_cell_text(const OraclesHomeNav *nav, int column, in
     const OraclesHomeControls *c = &nav->controls;
     if (oracles_controls_cell_locked(column, row)) return "D-pad, left stick";
     if (row == ORACLES_CONTROLS_ROW_MENU && c->capturing && c->row == row) return "Press\xe2\x80\xa6";
+    if (row == ORACLES_CONTROLS_ROW_TURBO && c->capturing && c->row == row && c->column == column) return "Press\xe2\x80\xa6";
     if (c->capturing && c->column == column && c->row == row) return column == 0 || column == 2 ? "Press a key\xe2\x80\xa6" : "Press a button\xe2\x80\xa6";
     const char *name = name_of((OraclesHomeControls *)&nav->controls, column, row);
     if (!name) return "";
     if (!name[0]) return "\xe2\x80\x94";   /* — */
-    return column == 1 || column == 3 || row == ORACLES_CONTROLS_ROW_MENU ? oracles_controls_button_label(name) : name;
+    const int pad = row == ORACLES_CONTROLS_ROW_TURBO ? column == ORACLES_CONTROLS_TURBO_PAD : column == 1 || column == 3 || row == ORACLES_CONTROLS_ROW_MENU;
+    return pad ? oracles_controls_button_label(name) : name;
 }
 
 const char *oracles_controls_button_label(const char *name)
@@ -217,6 +233,16 @@ static int hotkey_game(const OraclesHomeNav *nav)
     return oracles_home_hotkey_slots(g) >= 0 ? g : -1;
 }
 
+int oracles_controls_turbo_focused(const OraclesHomeNav *nav)
+{
+    return nav->screen == ORACLES_SCREEN_CONTROLS && nav->controls.row == ORACLES_CONTROLS_ROW_TURBO;
+}
+
+int oracles_controls_turbo_key_shown(const OraclesHomeNav *nav)
+{
+    return oracles_home_keys_shown(nav) && !(nav->android && nav->layout != ORACLES_UI_LAYOUT_4_3);
+}
+
 const char *oracles_controls_item(const OraclesHomeNav *nav, int slot)
 {
     const int g = hotkey_game(nav);
@@ -226,6 +252,15 @@ const char *oracles_controls_item(const OraclesHomeNav *nav, int slot)
 /* The cells the highlight goes to, in order (a tie for the nearest row goes to the first): 16:9's grid, or 4:3's
  * shown tab, its strip first. */
 typedef struct cell { int column, row; } cell;
+
+/* Turbo's places on In game's line, in its order: its key where it shows, its button, Hold or Toggle, x2 or x4. */
+static int turbo_cells(const OraclesHomeNav *nav, cell *out)
+{
+    int n = 0;
+    if (oracles_controls_turbo_key_shown(nav)) out[n++] = (cell){ ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_ROW_TURBO };
+    for (int column = ORACLES_CONTROLS_TURBO_PAD; column <= ORACLES_CONTROLS_TURBO_SPEED; column++) out[n++] = (cell){ column, ORACLES_CONTROLS_ROW_TURBO };
+    return n;
+}
 
 static int cells(const OraclesHomeNav *nav, cell *out)
 {
@@ -251,6 +286,7 @@ static int cells(const OraclesHomeNav *nav, cell *out)
             default:
                 out[n++] = (cell){ 0, ORACLES_CONTROLS_ROW_TAB };
                 out[n++] = (cell){ 0, ORACLES_CONTROLS_ROW_MENU };
+                n += turbo_cells(nav, out + n);
                 out[n++] = (cell){ 0, ORACLES_CONTROLS_ROW_SWIM };
                 if (nav->android) out[n++] = (cell){ 0, ORACLES_CONTROLS_ROW_VIBRATION };
                 break;
@@ -267,7 +303,8 @@ static int cells(const OraclesHomeNav *nav, cell *out)
     for (int r = 0; r < ORACLES_HOME_SLOTS; r++) out[n++] = (cell){ 3, r };
     out[n++] = (cell){ 2, ORACLES_CONTROLS_ROW_MODE };
     out[n++] = (cell){ 3, ORACLES_CONTROLS_ROW_MODE };
-    out[n++] = (cell){ 2, ORACLES_CONTROLS_ROW_MENU };
+    out[n++] = (cell){ 2, ORACLES_CONTROLS_ROW_MENU };   /* before Turbo's key: Menu's the nearest down Bind to A's column */
+    n += turbo_cells(nav, out + n);                      /* Turbo's button before Menu's: the nearest down the slots' buttons */
     out[n++] = (cell){ 3, ORACLES_CONTROLS_ROW_MENU };
     if (nav->android) {
         out[n++] = (cell){ 2, ORACLES_CONTROLS_ROW_VIBRATION };
@@ -278,13 +315,31 @@ static int cells(const OraclesHomeNav *nav, cell *out)
 
 /* Where a row stands among its column's for the moves: Menu's button under the hotkeys' rows, beside Start's (16:9),
  * above the Item hotkeys line on Android, where the In game line sits beside the title, or first in In game's tab
- * (4:3); Touch vibration under Bind to A (16:9), or after Swimming (4:3). */
+ * (4:3); Touch vibration under Turbo (16:9), or after Swimming (4:3). */
 static int place(const OraclesHomeNav *nav, int row)
 {
     const int four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
     if (row == ORACLES_CONTROLS_ROW_VIBRATION) return four_three ? ORACLES_CONTROLS_ROW_VIBRATION : ORACLES_HOME_HOTKEY_ROWS;
-    if (row != ORACLES_CONTROLS_ROW_MENU) return row;
+    if (row == ORACLES_CONTROLS_ROW_TURBO && four_three) return 1;
+    if (row != ORACLES_CONTROLS_ROW_MENU && row != ORACLES_CONTROLS_ROW_TURBO) return row;
     return four_three ? 0 : nav->android ? ORACLES_CONTROLS_ROW_MODE - 1 : ORACLES_HOME_BUTTONS - 1;
+}
+
+/* The column a place moves up and down in: Turbo's key the keyboard's, its other places the controller's (16:9), all
+ * on In game's one column in 4:3; the others' own. */
+static int up_column(const OraclesHomeNav *nav, const cell *x)
+{
+    if (x->row != ORACLES_CONTROLS_ROW_TURBO) return x->column;
+    if (nav->layout == ORACLES_UI_LAYOUT_4_3) return 0;
+    return x->column == ORACLES_CONTROLS_TURBO_KEY ? 2 : 3;
+}
+
+/* In game's line, the places left and right go along: 16:9's Menu then Turbo's, 4:3's Turbo's.  Returns their number. */
+static int line_cells(const OraclesHomeNav *nav, cell *out)
+{
+    int n = 0;
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3) out[n++] = (cell){ 2, ORACLES_CONTROLS_ROW_MENU };
+    return n + turbo_cells(nav, out + n);
 }
 
 /* Reset, Swimming, the Item hotkeys line, Menu's button, Touch vibration and the tabs' strip are one place each,
@@ -295,27 +350,41 @@ static void settle(const OraclesHomeNav *nav, OraclesHomeControls *c)
     if (c->row == ORACLES_CONTROLS_ROW_MODE) c->column = 2;
     if (c->row == ORACLES_CONTROLS_ROW_MENU || c->row == ORACLES_CONTROLS_ROW_VIBRATION) c->column = nav->layout == ORACLES_UI_LAYOUT_4_3 ? 0 : 2;
     if (c->row == ORACLES_CONTROLS_ROW_TAB) c->column = c->tab == ORACLES_CONTROLS_TAB_HOTKEYS ? 2 : 0;
+    if (c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == ORACLES_CONTROLS_TURBO_KEY && !oracles_controls_turbo_key_shown(nav)) c->column = ORACLES_CONTROLS_TURBO_PAD;
 }
 
 static void move(OraclesHomeNav *nav, OraclesHomeAction action)
 {
     OraclesHomeControls *c = &nav->controls;
-    cell list[32];
+    cell list[40];
     const int count = cells(nav, list);
     settle(nav, c);   /* the layout's own place, for a window that turned since */
     c->tab = oracles_controls_tab(nav);   /* the strip, when the move reaches it, holds the tab moved from */
-    const int here = place(nav, c->row);
+    const int lateral = action == ORACLES_HOME_LEFT || action == ORACLES_HOME_RIGHT;
+    if (lateral) {   /* along In game's line, from place to place; from its ends, as from any place */
+        cell line[6];
+        const int n = line_cells(nav, line);
+        for (int i = 0; i < n; i++) {
+            if (line[i].column != c->column || line[i].row != c->row) continue;
+            const int next = i + (action == ORACLES_HOME_LEFT ? -1 : 1);
+            if (next >= 0 && next < n) { c->column = line[next].column; c->row = line[next].row; settle(nav, c); return; }
+            if (c->row == ORACLES_CONTROLS_ROW_TURBO) return;
+        }
+    }
+    const cell self = { c->column, c->row };
+    const int here = place(nav, c->row), column = up_column(nav, &self);
     const cell *best = NULL;
     int best_distance = 0;
     for (int i = 0; i < count; i++) {
         const cell *x = &list[i];
         const int there = place(nav, x->row);
         int distance;
-        if (action == ORACLES_HOME_UP || action == ORACLES_HOME_DOWN) {
+        if (!lateral) {
             const int d = action == ORACLES_HOME_UP ? -1 : 1;
-            if (x->column != c->column || (there - here) * d <= 0) continue;
+            if (up_column(nav, x) != column || (there - here) * d <= 0) continue;
             distance = (there - here) * d;
         } else {
+            if (x->row == ORACLES_CONTROLS_ROW_TURBO) continue;   /* reached along In game's line alone */
             if (x->column != c->column + (action == ORACLES_HOME_LEFT ? -1 : 1)) continue;
             distance = there > here ? there - here : here - there;
         }
@@ -359,27 +428,48 @@ static OraclesHomeCommand set_vibration(OraclesHomeNav *nav, int on)
     return ORACLES_HOME_STORE;
 }
 
-/* The keys and buttons, Touch vibration on, and the reminder and the pause menu's line due again; the slots' items and
- * Swimming kept. */
+/* Turbo: Hold (0) or Toggle (1), for every game, from the pause too. */
+static OraclesHomeCommand set_turbo(OraclesHomeNav *nav, int toggle)
+{
+    if (nav->controls.turbo_toggle == toggle) return ORACLES_HOME_STAY;
+    nav->controls.turbo_toggle = toggle;
+    return ORACLES_HOME_STORE;
+}
+
+/* Turbo's speed: 2 or 4, for every game, from the pause too. */
+static OraclesHomeCommand set_turbo_speed(OraclesHomeNav *nav, int speed)
+{
+    if (nav->controls.turbo_speed == speed) return ORACLES_HOME_STAY;
+    nav->controls.turbo_speed = speed;
+    return ORACLES_HOME_STORE;
+}
+
+/* The keys and buttons, Touch vibration on, and the reminder and the pause menu's line due again; the slots' items,
+ * Swimming and Turbo's Hold or Toggle and its speed kept. */
 static OraclesHomeCommand reset(OraclesHomeNav *nav)
 {
     OraclesHomeControls *c = &nav->controls;
     char items[2][ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];
-    const int column = c->column, row = c->row, tab = c->tab, swim_hold = c->swim_hold;
+    const int column = c->column, row = c->row, tab = c->tab, swim_hold = c->swim_hold, turbo_toggle = c->turbo_toggle, turbo_speed = c->turbo_speed;
     memcpy(items, c->items, sizeof items);
     oracles_controls_defaults(c);
     memcpy(c->items, items, sizeof items);
     c->swim_hold = swim_hold;
+    c->turbo_toggle = turbo_toggle;
+    c->turbo_speed = turbo_speed;
     c->column = column;
     c->row = row;
     c->tab = tab;
     return ORACLES_HOME_STORE;
 }
 
-/* OK on the highlighted place: a cell waits, Reset resets, the Item hotkeys line and Swimming turn. */
+/* OK on the highlighted place: a cell waits, Reset resets, the Item hotkeys line, Swimming, Turbo's Hold or Toggle and
+ * its x2 or x4 turn. */
 static OraclesHomeCommand activate(OraclesHomeNav *nav)
 {
     OraclesHomeControls *c = &nav->controls;
+    if (c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == ORACLES_CONTROLS_TURBO_MODE) return set_turbo(nav, !c->turbo_toggle);
+    if (c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == ORACLES_CONTROLS_TURBO_SPEED) return set_turbo_speed(nav, c->turbo_speed == 4 ? 2 : 4);
     if (c->row == ORACLES_CONTROLS_ROW_MODE) return toggle_hotkeys(nav, !oracles_controls_hotkeys_on(nav));
     if (c->row == ORACLES_CONTROLS_ROW_SWIM) return set_swim(nav, !c->swim_hold);
     if (c->row == ORACLES_CONTROLS_ROW_VIBRATION) return set_vibration(nav, !c->touch_vibration);
@@ -460,6 +550,8 @@ OraclesHomeCommand oracles_controls_click(OraclesHomeNav *nav, int column, int r
     if (row == ORACLES_CONTROLS_ROW_MODE) return option >= 0 ? toggle_hotkeys(nav, option == 1) : ORACLES_HOME_STAY;
     if (row == ORACLES_CONTROLS_ROW_SWIM) return option >= 0 ? set_swim(nav, option == 1) : ORACLES_HOME_STAY;
     if (row == ORACLES_CONTROLS_ROW_VIBRATION) return option >= 0 ? set_vibration(nav, option == 0) : ORACLES_HOME_STAY;
+    if (row == ORACLES_CONTROLS_ROW_TURBO && column == ORACLES_CONTROLS_TURBO_MODE) return option >= 0 ? set_turbo(nav, option == 1) : ORACLES_HOME_STAY;
+    if (row == ORACLES_CONTROLS_ROW_TURBO && column == ORACLES_CONTROLS_TURBO_SPEED) return option >= 0 ? set_turbo_speed(nav, option ? 4 : 2) : ORACLES_HOME_STAY;
     return activate(nav);
 }
 
@@ -474,6 +566,8 @@ static OraclesHomeCommand take(OraclesHomeControls *c, const char *name, int key
             char *other = name_of(c, column, row);
             if (other && other != target && same_name(other, name)) other[0] = 0;
         }
+    char *turbo = keyboard ? c->turbo_key : c->turbo_pad;   /* Turbo's gives way too */
+    if (turbo != target && same_name(turbo, name)) turbo[0] = 0;
     copy_name(target, name);
     c->capturing = 0;
     return ORACLES_HOME_STORE;
@@ -489,6 +583,11 @@ OraclesHomeCommand oracles_controls_capture_key(OraclesHomeNav *nav, const char 
     if (same_name(name, "Escape")) { c->capturing = 0; return ORACLES_HOME_STAY; }
     if ((c->column != 0 && c->column != 2) || c->row == ORACLES_CONTROLS_ROW_MENU || listed(name, fixed_keys, sizeof fixed_keys / sizeof fixed_keys[0]))
         return ORACLES_HOME_STAY;
+    if (c->row == ORACLES_CONTROLS_ROW_TURBO) {   /* only a key the game and the item hotkeys leave free */
+        if (c->column != ORACLES_CONTROLS_TURBO_KEY) return ORACLES_HOME_STAY;
+        for (int i = 0; i < ORACLES_HOME_BUTTONS; i++) if (same_name(c->keys[i], name)) return ORACLES_HOME_STAY;
+        for (int i = 0; i < ORACLES_HOME_HOTKEY_ROWS; i++) if (same_name(c->hotkey_keys[i], name)) return ORACLES_HOME_STAY;
+    }
     return take(c, name, 1);
 }
 
@@ -497,7 +596,15 @@ int oracles_controls_menu_free(const OraclesHomeControls *c, const char *name)
     if (listed(name, moving_buttons, sizeof moving_buttons / sizeof moving_buttons[0]) || same_name(name, "guide")) return 0;
     for (int i = 0; i < ORACLES_HOME_PAD_BUTTONS; i++) if (same_name(c->pads[i], name)) return 0;
     for (int i = 0; i < ORACLES_HOME_SLOTS; i++) if (same_name(c->hotkey_pads[i], name)) return 0;
-    return 1;
+    return !same_name(c->turbo_pad, name);
+}
+
+int oracles_controls_turbo_pad_free(const OraclesHomeControls *c, const char *name)
+{
+    if (listed(name, moving_buttons, sizeof moving_buttons / sizeof moving_buttons[0]) || same_name(name, "guide")) return 0;
+    for (int i = 0; i < ORACLES_HOME_PAD_BUTTONS; i++) if (same_name(c->pads[i], name)) return 0;
+    for (int i = 0; i < ORACLES_HOME_SLOTS; i++) if (same_name(c->hotkey_pads[i], name)) return 0;
+    return !same_name(c->menu_pad, name);
 }
 
 OraclesHomeCommand oracles_controls_capture_button(OraclesHomeNav *nav, const char *name)
@@ -505,6 +612,8 @@ OraclesHomeCommand oracles_controls_capture_button(OraclesHomeNav *nav, const ch
     OraclesHomeControls *c = &nav->controls;
     if (!c->capturing || !name || !name[0]) return ORACLES_HOME_STAY;
     if (c->row == ORACLES_CONTROLS_ROW_MENU) return oracles_controls_menu_free(c, name) ? take(c, name, 0) : ORACLES_HOME_STAY;
+    if (c->row == ORACLES_CONTROLS_ROW_TURBO)
+        return c->column == ORACLES_CONTROLS_TURBO_PAD && oracles_controls_turbo_pad_free(c, name) ? take(c, name, 0) : ORACLES_HOME_STAY;
     if ((c->column != 1 && c->column != 3) || listed(name, moving_buttons, sizeof moving_buttons / sizeof moving_buttons[0])) return ORACLES_HOME_STAY;
     return take(c, name, 0);
 }

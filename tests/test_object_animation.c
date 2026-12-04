@@ -101,6 +101,18 @@ static void event(OraclesObjects *o, OraclesGuestEventType type, uint8_t h)
     oracles_objects_event(o, &e);
 }
 
+/* A creation from an object's code: D holds the running object's slot. */
+static void created_by(OraclesObjects *o, uint8_t h, uint8_t d)
+{
+    OraclesGuestEvent e;
+    memset(&e, 0, sizeof e);
+    e.type = ORACLES_EVENT_INTERACTION_CREATED;
+    e.h = h;
+    e.d = d;
+    e.pc = 0x699fu;
+    oracles_objects_event(o, &e);
+}
+
 static void put_interaction(uint8_t *wram, unsigned slot, uint8_t id, uint8_t subid, uint8_t state)
 {
     uint8_t *p = wram + 0x1000u + (ORACLES_OBJECTS_BASE - 0xd000u) + slot * 0x100u + ORACLES_OBJECT_SIZE;
@@ -173,9 +185,123 @@ static void latched_keys(void)
     oracles_core_destroy(core);
 }
 
+/* The object whose code runs (hActiveObjectType, hActiveObject: Seasons' $ffac, $ffad). */
+static void running(uint8_t *hram, uint8_t type, uint8_t object)
+{
+    hram[0x2cu] = type;
+    hram[0x2du] = object;
+}
+
+static void set_enabled(uint8_t *wram, unsigned slot, uint8_t enabled)
+{
+    wram[0x1000u + (ORACLES_OBJECTS_BASE - 0xd000u) + slot * 0x100u + ORACLES_OBJECT_SIZE + ORACLES_OBJ_ENABLED] = enabled;
+}
+
+/* Seasons' strange brothers ($6d): the event starter ($6d $00), created by
+ * 1:51's list, keeps itself across screens (enabled $83) and spawns the two
+ * hiders ($6d $01, $02) in its first update there, and again in each screen it
+ * leads Link into (1:61), where it was carried in and the room created
+ * nothing.  The hiders of 1:51 are the room's, numbered after their creator;
+ * those of 1:61 belong to no room's list, and like everything created after
+ * the first update they have no number: never shown by a neighbour, never
+ * paired. */
+static void carried_creator(void)
+{
+    static uint8_t image[0x8000];
+    memset(image, 0, sizeof image);
+    image[0x100] = 0x00; image[0x101] = 0xc3; image[0x102] = 0x50; image[0x103] = 0x01;   /* nop ; jp $0150 */
+    image[0x143] = 0xc0;
+    image[0x150] = 0x18; image[0x151] = 0xfe;   /* jr $0150 */
+    const OraclesCoreOptions options = { .sample_rate_hz = 0, .colour_correction = 0, .kind = ORACLES_CORE_SAMEBOY, .no_video = 1 };
+    OraclesCore *core = oracles_core_create(image, sizeof image, &options);
+    const OraclesRomInfo info = { .game = ORACLES_GAME_SEASONS, .revision = ORACLES_ROM_REVISION_SEASONS_US, .known = 1 };
+    OraclesGuest *guest = core ? oracles_guest_attach(core, oracles_compat_find(&info)) : NULL;
+    size_t size = 0;
+    uint16_t bank = 0;
+    uint8_t *wram = core ? oracles_core_memory(core, ORACLES_CORE_WRAM, &size, &bank) : NULL;
+    size_t hram_size = 0;
+    uint8_t *hram = core ? oracles_core_memory(core, ORACLES_CORE_HRAM, &hram_size, &bank) : NULL;
+    OraclesObjects *o = guest ? oracles_objects_create(guest) : NULL;
+    CHECK(o && wram && size >= 0x8000u && hram && hram_size >= 0x7fu);
+    if (!o || !wram || size < 0x8000u || !hram || hram_size < 0x7fu) { oracles_objects_destroy(o); if (guest) oracles_guest_detach(guest); oracles_core_destroy(core); return; }
+    OraclesObjectRecord kept[ORACLES_OBJECT_RECORDS];
+
+    /* 1:51: the starter from the room's list. */
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_INTERACTION_CREATED, 0xd2u);
+    put_interaction(wram, 2, 0x6du, 0x00u, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    put_interaction(wram, 2, 0x6du, 0x00u, 1);
+    set_enabled(wram, 2, 0x83u);
+    running(hram, 0x40u, 0xd2u);
+    created_by(o, 0xd3u, 0xd2u);
+    put_interaction(wram, 3, 0x6du, 0x01u, 1);
+    created_by(o, 0xd4u, 0xd2u);
+    put_interaction(wram, 4, 0x6du, 0x02u, 1);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    unsigned count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
+    const OraclesObjectRecord *first = in_slot(kept, count, 3), *second = in_slot(kept, count, 4);
+    CHECK(count == 3 && first && second);
+    if (first && second) CHECK(first->number == 2 && first->created_subid == 0x01u && second->number == 3 && second->created_subid == 0x02u);
+
+    /* 1:61: the hiders of 1:51 gone off the screen, the starter carried in. */
+    set_enabled(wram, 3, 0);
+    set_enabled(wram, 4, 0);
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    created_by(o, 0xd3u, 0xd2u);
+    put_interaction(wram, 3, 0x6du, 0x01u, 1);
+    created_by(o, 0xd4u, 0xd2u);
+    put_interaction(wram, 4, 0x6du, 0x02u, 1);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    oracles_objects_latch_remaining(o);
+    CHECK(oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS) == 0);
+
+    /* The starter still in interaction slot 2, but the code creating is another object's of the same slot, D pointing
+     * at it as well (Ages' 0:2b: the room's enemy in slot 2 spawning its bush): the room's, numbered. */
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    running(hram, 0x80u, 0xd2u);
+    created_by(o, 0xd3u, 0xd2u);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
+    CHECK(count == 1 && in_slot(kept, count, 3) && in_slot(kept, count, 3)->number == 1);
+
+    /* An interaction of another slot running (the allocator called with D left on the carried one): the room's,
+     * numbered. */
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    running(hram, 0x40u, 0xd5u);
+    created_by(o, 0xd3u, 0xd2u);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
+    CHECK(count == 1 && in_slot(kept, count, 3) && in_slot(kept, count, 3)->number == 1);
+    running(hram, 0x40u, 0xd2u);
+
+    /* The same creations by an object the room did not create but that does not persist across screens (its two low
+     * bits not both set) keep the rule of the first update: numbered. */
+    event(o, ORACLES_EVENT_ROOM_ENTER, 0);
+    event(o, ORACLES_EVENT_ROOM_INITIALIZED, 0);
+    set_enabled(wram, 2, 0x81u);
+    created_by(o, 0xd3u, 0xd2u);
+    event(o, ORACLES_EVENT_OBJECTS_UPDATED, 0);
+    oracles_objects_latch(o);
+    count = oracles_objects_latched(o, kept, ORACLES_OBJECT_RECORDS);
+    CHECK(count == 1 && in_slot(kept, count, 3) && in_slot(kept, count, 3)->number == 1);
+
+    oracles_objects_destroy(o);
+    oracles_guest_detach(guest);
+    oracles_core_destroy(core);
+}
+
 int main(void)
 {
     latched_keys();
+    carried_creator();
     build();
     CHECK(oracles_object_animation_resolved(&tables, ORACLES_OBJECT_KIND_INTERACTION));
     CHECK(oracles_object_animation_resolved(&tables, ORACLES_OBJECT_KIND_ENEMY));

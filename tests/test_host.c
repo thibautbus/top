@@ -306,15 +306,157 @@ static int suspending_poll_event(void *opaque, oracles_host_event *event, int *h
 static oracles_host_pause_result pause_after_store(void *opaque) { (void)opaque; stores_at_pause = stores; pauses_seen++; return ORACLES_HOST_PAUSE_RESUME; }
 static void on_started(void *opaque) { (void)opaque; started_calls++; }
 
-/* Fast forward: the speed asked frame by frame (1 for the first `fast_from` frames, 4 after), the presents and the sound's
- * samples queued, counted. */
-static uint32_t fast_from, fast_frames, fast_presents;
-static size_t fast_audio;
-static int (*fast_base_present)(void *, const oracles_host_video_frame *);
-static int (*fast_base_audio)(void *, const oracles_host_audio_chunk *);
-static unsigned fast_speed(void *opaque) { (void)opaque; return fast_frames++ < fast_from ? 1u : 4u; }
-static int fast_present(void *opaque, const oracles_host_video_frame *frame) { fast_presents++; return fast_base_present(opaque, frame); }
-static int fast_queue(void *opaque, const oracles_host_audio_chunk *chunk) { fast_audio += chunk->sample_count; return fast_base_audio(opaque, chunk); }
+/* The turbo between frames turbo_from and turbo_to: two frames a presentation there.  What the loop does with each frame
+ * is counted: its begin and its end in order, the frame source's calls, the presentations, the samples queued between
+ * two presentations, and with turbo_work_ns the frame source's work on the null backend's clock. */
+static uint32_t turbo_from, turbo_to, turbo_begins, turbo_ends, turbo_sources, turbo_presents, turbo_order_wrong;
+static size_t turbo_samples, turbo_samples_plain, turbo_samples_turbo, turbo_slots_plain, turbo_slots_turbo;
+static uint64_t turbo_work_ns;
+static int turbo_slot;
+static unsigned turbo_speed = ORACLES_HOST_TURBO_FRAMES;   /* the frames it asks a presentation: x2's, or x4's */
+static void *turbo_backend_opaque;
+static uint64_t (*turbo_clock)(void *);
+static uint64_t turbo_last_present_ns, turbo_time_turbo_ns;   /* the turbo's presentations' time, past the first ones */
+static int (*turbo_base_present)(void *, const oracles_host_video_frame *);
+static int (*turbo_base_queue)(void *, const oracles_host_audio_chunk *);
+
+static unsigned turbo_frames(void *opaque, uint32_t frame)
+{
+    (void)opaque;
+    turbo_slot = frame >= turbo_from && frame < turbo_to;
+    return turbo_slot ? turbo_speed : 1u;
+}
+
+static void turbo_begin(void *opaque, uint32_t frame) { (void)opaque; if (frame != turbo_begins++ || frame != turbo_ends) turbo_order_wrong++; }
+static void turbo_end(void *opaque, uint32_t frame) { (void)opaque; if (frame != turbo_ends++ || turbo_begins != turbo_ends) turbo_order_wrong++; }
+
+static const uint32_t *turbo_source(void *opaque)
+{
+    turbo_sources++;
+    if (turbo_work_ns) original_sleep(turbo_backend_opaque, turbo_work_ns);
+    return oracles_core_pixels(opaque);
+}
+
+static int turbo_present(void *opaque, const oracles_host_video_frame *frame)
+{
+    turbo_presents++;
+    const uint64_t now = turbo_clock(opaque);
+    if (turbo_presents > 60u) {   /* past the sound's first frames, whose resampler fills */
+        if (turbo_slot) {
+            if (turbo_slots_turbo >= 16u) { turbo_samples_turbo += turbo_samples; turbo_time_turbo_ns += now - turbo_last_present_ns; }
+            turbo_slots_turbo++;
+        } else { turbo_samples_plain += turbo_samples; turbo_slots_plain++; }
+    }
+    turbo_last_present_ns = now;
+    turbo_samples = 0;
+    return turbo_base_present(opaque, frame);
+}
+
+static int turbo_queue(void *opaque, const oracles_host_audio_chunk *chunk)
+{
+    turbo_samples += chunk->sample_count;
+    return turbo_base_queue(opaque, chunk);
+}
+
+static void turbo_reset(void)
+{
+    turbo_begins = turbo_ends = turbo_sources = turbo_presents = turbo_order_wrong = 0;
+    turbo_samples = turbo_samples_plain = turbo_samples_turbo = turbo_slots_plain = turbo_slots_turbo = 0;
+    turbo_time_turbo_ns = 0;
+}
+
+/* The turbo: two frames a presentation, each run whole and counted, one presented; the sound of the pair one frame's
+ * worth at the device's rate; the pacing and the lateness by presentation. */
+static void turbo(oracles_host_backend *backend, OraclesCore *core)
+{
+    oracles_host_backend b = *backend;
+    turbo_base_present = backend->present_frame;
+    turbo_base_queue = backend->queue_audio;
+    original_sleep = backend->sleep_ns;
+    turbo_backend_opaque = backend->opaque;
+    turbo_clock = backend->monotonic_ns;
+    b.present_frame = turbo_present;
+    b.queue_audio = turbo_queue;
+    oracles_host_run_config config;
+    memset(&config, 0, sizeof config);
+    config.core = core;
+    config.sample_rate_hz = 48000;
+    config.pace_frames = 1;
+    config.turbo_frames = turbo_frames;
+    config.on_frame_begin = turbo_begin;
+    config.on_frame_end = turbo_end;
+    config.frame_source = turbo_source;
+    config.frame_source_opaque = core;
+    config.input_sink = record_sink;
+    oracles_host_run_report report;
+    char error[128];
+
+    turbo_from = 100; turbo_to = 400;
+    config.quit_after_frames = 600;
+    turbo_reset();
+    recorded_count = 0;
+    const uint64_t started = b.monotonic_ns(b.opaque);
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    const uint64_t spent = b.monotonic_ns(b.opaque) - started;
+    CHECK(report.frames_presented == 600 && report.frames_unshown == 150 && turbo_presents == 450);
+    CHECK(turbo_begins == 600 && turbo_ends == 600 && turbo_order_wrong == 0 && turbo_sources == 600 && recorded_count == 64);
+    CHECK(report.frames_late == 0 && report.turbo_late == 0);
+    /* 450 presentations paced at the game's rate, not 600: the frames ran twice as fast between 100 and 400. */
+    CHECK(spent > UINT64_C(449) * 16742706u && spent < UINT64_C(452) * 16742706u);
+    /* Each presentation queues about one frame's samples (48000 / 59.7275 a second, stereo), turbo or not. */
+    const double plain = turbo_slots_plain ? (double)turbo_samples_plain / turbo_slots_plain : 0.0;
+    const double fast = turbo_slots_turbo > 16u ? (double)turbo_samples_turbo / (turbo_slots_turbo - 16u) : 0.0;
+    CHECK(plain > 1590.0 && plain < 1625.0 && fast > 1590.0 && fast < 1625.0);
+    if (!(plain > 1590.0 && plain < 1625.0 && fast > 1590.0 && fast < 1625.0)) fprintf(stderr, "samples a presentation: %.1f, under the turbo %.1f\n", plain, fast);
+
+    /* The run's end inside a pair: its last frame runs alone, presented. */
+    turbo_from = 10; turbo_to = 100;
+    config.quit_after_frames = 21;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_presented == 21 && report.frames_unshown == 5 && turbo_presents == 16 && turbo_order_wrong == 0);
+
+    /* Frames of 12 ms: the game's rate held, twice it not; the turbo's presentations late apart from the game's, and its
+     * sound made at the speed reached, about 1.4 times, the device given as many samples a second as it plays (96000,
+     * stereo at 48 kHz), not half of them. */
+    turbo_from = 100; turbo_to = 300;
+    config.quit_after_frames = 400;
+    turbo_work_ns = 12000000u;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_unshown == 100 && report.turbo_late >= 90 && report.frames_late == 0 && report.pacing_resyncs == 0);
+    const double per_second = turbo_time_turbo_ns ? (double)turbo_samples_turbo * 1e9 / (double)turbo_time_turbo_ns : 0.0;
+    CHECK(per_second > 96000.0 * 0.95 && per_second < 96000.0 * 1.05);
+    if (!(per_second > 96000.0 * 0.95 && per_second < 96000.0 * 1.05)) fprintf(stderr, "samples a second under a slow turbo: %.0f\n", per_second);
+    turbo_work_ns = 0;
+
+    /* x4: four frames a presentation, the sound of the four one frame's worth; the run's end inside a group, its last
+     * frames run as they come, one presented; anything but 2 or 4 asked runs one. */
+    turbo_speed = ORACLES_HOST_TURBO_FRAMES_FAST;
+    turbo_from = 100; turbo_to = 400;
+    config.quit_after_frames = 700;
+    turbo_reset();
+    const uint64_t started4 = b.monotonic_ns(b.opaque);
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    const uint64_t spent4 = b.monotonic_ns(b.opaque) - started4;
+    CHECK(report.frames_presented == 700 && report.frames_unshown == 225 && turbo_presents == 475);
+    CHECK(turbo_begins == 700 && turbo_ends == 700 && turbo_order_wrong == 0 && turbo_sources == 700);
+    CHECK(report.frames_late == 0 && report.turbo_late == 0);
+    CHECK(spent4 > UINT64_C(474) * 16742706u && spent4 < UINT64_C(477) * 16742706u);
+    const double fast4 = turbo_slots_turbo > 16u ? (double)turbo_samples_turbo / (turbo_slots_turbo - 16u) : 0.0;
+    CHECK(fast4 > 1590.0 && fast4 < 1625.0);
+    if (!(fast4 > 1590.0 && fast4 < 1625.0)) fprintf(stderr, "samples a presentation under the x4 turbo: %.1f\n", fast4);
+    turbo_from = 10; turbo_to = 100;
+    config.quit_after_frames = 21;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_presented == 21 && report.frames_unshown == 8 && turbo_presents == 13 && turbo_order_wrong == 0);
+    turbo_speed = 3u;
+    turbo_reset();
+    CHECK(oracles_host_run(&config, &b, &report, error, sizeof error) == ORACLES_HOST_OK);
+    CHECK(report.frames_presented == 21 && report.frames_unshown == 0 && turbo_presents == 21);
+    turbo_speed = ORACLES_HOST_TURBO_FRAMES;
+}
 
 int main(void)
 {
@@ -361,26 +503,6 @@ int main(void)
         CHECK(oracles_host_run(&unpaced, &backend, &untimed, error, sizeof error) == ORACLES_HOST_OK && untimed.frame_ns_total == 0);
         unpaced.measure_frames = 1;
         CHECK(oracles_host_run(&unpaced, &backend, &timed, error, sizeof error) == ORACLES_HOST_OK && timed.frame_ns_total > 0 && timed.frames_late == 0);
-    }
-
-    {   /* Fast forward at 4: every frame run, every fourth presented, and its sound sped up as much, a quarter of its samples. */
-        oracles_host_backend fast = backend;
-        oracles_host_run_config ff = config;
-        oracles_host_run_report fast_report;
-        fast_base_present = backend.present_frame;
-        fast_base_audio = backend.queue_audio;
-        fast.present_frame = fast_present;
-        fast.queue_audio = fast_queue;
-        ff.pace_frames = 0; ff.quit_after_frames = 120; ff.store_save = NULL; ff.save_interval_frames = 0;
-        ff.speed = fast_speed;
-        fast_from = 120;   /* at its own pace first: the sound of 120 frames */
-        CHECK(oracles_host_run(&ff, &fast, &fast_report, error, sizeof error) == ORACLES_HOST_OK);
-        CHECK(fast_report.frames_presented == 120 && fast_presents == 120u);
-        const size_t normal = fast_audio;
-        fast_frames = 0; fast_presents = 0; fast_audio = 0; fast_from = 0;
-        CHECK(oracles_host_run(&ff, &fast, &fast_report, error, sizeof error) == ORACLES_HOST_OK);
-        CHECK(fast_report.frames_presented == 120 && fast_presents == 30u);
-        CHECK(normal > 0 && fast_audio * 4u + 8u >= normal && fast_audio * 4u <= normal + 8u);   /* a quarter, to a sample */
     }
 
     {   /* Under vsync the host checks that the display paces. */
@@ -681,6 +803,8 @@ int main(void)
     memset(&report, 0, sizeof report);
     CHECK(oracles_host_run(&config, &backend, &report, error, sizeof error) == ORACLES_HOST_OK);
     CHECK(stores == 1 && report.saves_written == 1 && report.frames_presented == 40);
+
+    turbo(&backend, core);
 
     oracles_null_backend_release(&backend);
     oracles_core_destroy(core);
