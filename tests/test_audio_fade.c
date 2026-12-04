@@ -1,11 +1,13 @@
 /* The SDL backend's fades without SDL (launcher/audio_fade.c): the fade out starts on the first frame the device has
  * not taken, the ring wrapped or not, falls with no step to silence, and holds the queue's last frame past its end;
- * nothing is faded when nothing is queued or when the queue is older than the frames kept; the fade in rises from
- * silence with no step across the chunks it spans and leaves the frames after it as they were. */
+ * nothing is faded when nothing is queued or when the queue is older than the frames kept, which hold a second at 48 kHz;
+ * the fade in rises from silence, or from the last frame queued before a dropped chunk, with no step across the chunks it
+ * spans and leaves the frames after it as they were. */
 #include "audio_fade.h"
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <string.h>
 
 static int failures;
 #define CHECK(condition) do { if (!(condition)) { failures++; fprintf(stderr, "FAIL %s:%d %s\n", __FILE__, __LINE__, #condition); } } while (0)
@@ -39,7 +41,7 @@ static size_t put_and_fade(size_t total, size_t size, size_t queued)
 
 static void fade_out_from_head(size_t total, size_t size, size_t queued)
 {
-    recent = (OraclesAudioRecent){ { 0 }, 0, 0 };
+    memset(&recent, 0, sizeof recent);
     CHECK(put_and_fade(total, size, queued) == FADE);
     int16_t head[2];
     square(head, total - queued, 1);
@@ -54,6 +56,39 @@ static void fade_out_from_head(size_t total, size_t size, size_t queued)
     CHECK(abs(faded[FADE * 2 - 2]) < 2 && abs(faded[FADE * 2 - 1]) < 2);
 }
 
+/* A fade in from `from` over the wave, across two chunks: no step from `from`, none past the wave's own. */
+static void fade_in_from(const int16_t from[2])
+{
+    size_t done = 0;
+    square(chunk, 0, 1000);
+    oracles_audio_fade_in(chunk, 300, from, &done, FADE);
+    CHECK(done == 300 && chunk[0] == from[0] && chunk[1] == from[1]);
+    oracles_audio_fade_in(chunk + 600, 700, from, &done, FADE);
+    CHECK(done == FADE);
+    int16_t source[2000];
+    square(source, 0, 1000);
+    int step = 0;
+    for (size_t i = 0; i < 1000; i++) {
+        const double t = i < FADE ? (double)i / FADE : 1.0;
+        const double gain = t * t * t;
+        for (int side = 0; side < 2; side++) {
+            CHECK(abs(chunk[i * 2 + side] - (int)(source[i * 2 + side] * gain + from[side] * (1 - gain))) <= 1);
+            const int low = source[i * 2 + side] < from[side] ? source[i * 2 + side] : from[side];
+            const int high = source[i * 2 + side] > from[side] ? source[i * 2 + side] : from[side];
+            CHECK(chunk[i * 2 + side] >= low && chunk[i * 2 + side] <= high);
+        }
+        if (i >= FADE) CHECK(chunk[i * 2] == source[i * 2] && chunk[i * 2 + 1] == source[i * 2 + 1]);
+        if (i && (i % 50 || i < 50)) {   /* the wave's own steps aside */
+            const int d = abs(chunk[i * 2] - chunk[i * 2 - 2]);
+            if (d > step) step = d;
+        }
+    }
+    printf("fade in from %d: step at the join %d, largest step in the fade %d\n", from[0], abs(chunk[0] - from[0]), step);
+    CHECK(step <= (TONE + abs(from[0])) * 3 / FADE + 2);
+    oracles_audio_fade_in(chunk, 1000, from, &done, FADE);
+    CHECK(done == FADE && chunk[FADE * 2] == source[FADE * 2]);
+}
+
 int main(void)
 {
     fade_out_from_head(3000, 800, 3000 - 1234);
@@ -63,28 +98,26 @@ int main(void)
     fade_out_from_head(3000, 800, 100);   /* fewer queued than the fade: the last held */
     fade_out_from_head(ORACLES_AUDIO_RECENT_FRAMES * 2, 1000, ORACLES_AUDIO_RECENT_FRAMES);
 
-    recent = (OraclesAudioRecent){ { 0 }, 0, 0 };
+    memset(&recent, 0, sizeof recent);
     CHECK(put_and_fade(3000, 800, 0) == 0);
     CHECK(oracles_audio_fade_out(&recent, 3001, FADE, faded) == 0);
-    recent = (OraclesAudioRecent){ { 0 }, 0, 0 };
+    memset(&recent, 0, sizeof recent);
     CHECK(put_and_fade(ORACLES_AUDIO_RECENT_FRAMES + 10, 700, ORACLES_AUDIO_RECENT_FRAMES + 1) == 0);
 
-    size_t done = 0;
-    square(chunk, 0, 1000);
-    oracles_audio_fade_in(chunk, 300, &done, FADE);
-    CHECK(done == 300 && chunk[0] == 0 && chunk[1] == 0);
-    oracles_audio_fade_in(chunk + 600, 700, &done, FADE);
-    CHECK(done == FADE);
-    int16_t source[2000];
-    square(source, 0, 1000);
-    for (size_t i = 0; i < 1000; i++) {
-        const double t = i < FADE ? (double)i / FADE : 1.0;
-        CHECK(abs(chunk[i * 2] - (int)(source[i * 2] * t * t * t)) <= 1);
-        CHECK(abs(chunk[i * 2 + 1]) <= abs(source[i * 2 + 1]));
-        if (i >= FADE) CHECK(chunk[i * 2] == source[i * 2] && chunk[i * 2 + 1] == source[i * 2 + 1]);
-    }
-    oracles_audio_fade_in(chunk, 1000, &done, FADE);
-    CHECK(done == FADE && chunk[FADE * 2] == source[FADE * 2]);
+    CHECK(ORACLES_AUDIO_RECENT_FRAMES > 48000 + 4096);
+    int16_t last[2];
+    memset(&recent, 0, sizeof recent);
+    oracles_audio_recent_last(&recent, last);
+    CHECK(last[0] == 0 && last[1] == 0);
+    put_and_fade(ORACLES_AUDIO_RECENT_FRAMES + 75, 800, 1);
+    square(chunk, ORACLES_AUDIO_RECENT_FRAMES + 74, 1);
+    oracles_audio_recent_last(&recent, last);
+    CHECK(last[0] == chunk[0] && last[1] == chunk[1]);
+
+    static const int16_t silence[2] = { 0, 0 };
+    fade_in_from(silence);
+    const int16_t level[2] = { -5000, 7000 };
+    fade_in_from(level);
 
     if (failures) return 1;
     puts("test_audio_fade: ok");

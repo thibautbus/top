@@ -11,6 +11,7 @@
 #include "home_choices.h"
 #include "home_fixture.h"
 #include "profile.h"
+#include "path_separator.h"
 #include "session.h"
 #include "settings.h"
 #include "state_display.h"
@@ -88,6 +89,7 @@ static void unknown_keys(const char *path)
     snprintf(s.path, sizeof s.path, "%s", path);
     oracles_settings_load(&s);
     CHECK(s.profile == ORACLES_PROFILE_FAITHFUL && s.view == 0 && s.quality_hint == ORACLES_QUALITY_LOW);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0 && s.turbo_speed == 2u);   /* the turbo's defaults */
     s.quality_hint = -1;   /* not written: what followed it goes at the end */
     for (int round = 0; round < 2; round++) {
         CHECK(oracles_settings_store(&s) == 1);
@@ -253,6 +255,8 @@ static void relative_paths(const char *path)
     snprintf(s.pl_rom[ORACLES_SETTINGS_AGES], sizeof s.pl_rom[0], "E:\\Oracles\\patches\\Oracle_of_Ages_-_Spolszczenie.zip");
     s.language[ORACLES_SETTINGS_AGES] = ORACLES_SETTINGS_POLISH;
     s.fan_language[ORACLES_HOME_FAN_MOONRISE] = ORACLES_SETTINGS_POLISH;   /* nor Polish */
+    snprintf(s.pt_br_rom[ORACLES_SETTINGS_SEASONS], sizeof s.pt_br_rom[0], "E:\\Oracles\\patches\\Oracle_of_Seasons_PT-BR_v1.0.zip");
+    s.fan_language[ORACLES_HOME_FAN_KINOMI] = ORACLES_SETTINGS_PORTUGUESE_BR;   /* nor Brazilian Portuguese */
     snprintf(s.patch[ORACLES_HOME_FAN_MOONRISE], sizeof s.patch[0], "E:\\Oracles\\patches\\Moonrise Regalia.bps");
     CHECK(oracles_settings_store(&s) == 1);
     unsigned count = read_lines(path, lines, 400);
@@ -260,6 +264,8 @@ static void relative_paths(const char *path)
     CHECK(line_at(lines, count, "language_seasons=ja") >= 0 && line_at(lines, count, "language_temple=en") >= 0);
     CHECK(line_at(lines, count, "pl_rom_ages=patches\\Oracle_of_Ages_-_Spolszczenie.zip") >= 0 && line_at(lines, count, "pl_rom_seasons=") >= 0);
     CHECK(line_at(lines, count, "language_ages=pl") >= 0 && line_at(lines, count, "language_moonrise=en") >= 0);
+    CHECK(line_at(lines, count, "pt_br_rom_seasons=patches\\Oracle_of_Seasons_PT-BR_v1.0.zip") >= 0 && line_at(lines, count, "pt_br_rom_ages=") >= 0
+          && line_at(lines, count, "language_kinomi=en") >= 0);
     CHECK(line_at(lines, count, "rom_ages=roms\\Oracle of Ages.gbc") >= 0 && line_at(lines, count, "rom_seasons=D:\\Games\\Oracle of Seasons.gbc") >= 0);
     CHECK(line_at(lines, count, "eu_rom_ages=roms\\Ages (Europe).gbc") >= 0 && line_at(lines, count, "patch_moonrise=patches\\Moonrise Regalia.bps") >= 0);
     CHECK(line_at(lines, count, "eu_rom_seasons=") >= 0 && line_at(lines, count, "patch_kinomi=") >= 0);
@@ -273,6 +279,8 @@ static void relative_paths(const char *path)
     CHECK(!strcmp(back.jp_rom[ORACLES_SETTINGS_SEASONS], "F:\\Oracles\\roms\\Seasons (Japan).gbc") && back.language[ORACLES_SETTINGS_SEASONS] == ORACLES_SETTINGS_JAPANESE);
     CHECK(!strcmp(back.pl_rom[ORACLES_SETTINGS_AGES], "F:\\Oracles\\patches\\Oracle_of_Ages_-_Spolszczenie.zip") && back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_POLISH
           && !back.pl_rom[ORACLES_SETTINGS_SEASONS][0] && back.fan_language[ORACLES_HOME_FAN_MOONRISE] == 0);
+    CHECK(!strcmp(back.pt_br_rom[ORACLES_SETTINGS_SEASONS], "F:\\Oracles\\patches\\Oracle_of_Seasons_PT-BR_v1.0.zip") && !back.pt_br_rom[ORACLES_SETTINGS_AGES][0]
+          && back.fan_language[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(!strcmp(back.rom[ORACLES_SETTINGS_SEASONS], "D:\\Games\\Oracle of Seasons.gbc"));
     CHECK(!strcmp(back.eu_rom[ORACLES_SETTINGS_AGES], "F:\\Oracles\\roms\\Ages (Europe).gbc") && !back.eu_rom[ORACLES_SETTINGS_SEASONS][0]);
     CHECK(!strcmp(back.patch[ORACLES_HOME_FAN_MOONRISE], "F:\\Oracles\\patches\\Moonrise Regalia.bps") && !back.patch[ORACLES_HOME_FAN_KINOMI][0]);
@@ -284,7 +292,8 @@ static void relative_paths(const char *path)
     /* The games outside the folder, which stay where they are: Seasons' ROM, then Kinomi's patch too. */
     CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 1);
     snprintf(back.patch[ORACLES_HOME_FAN_KINOMI], sizeof back.patch[0], "G:\\Kinomi.bps");
-    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 2 && oracles_settings_games_outside(&back, "") == 7);   /* the Japanese ROM of Seasons and the Polish patch of Ages too */
+    /* the Japanese ROM of Seasons, the Polish patch of Ages and the Brazilian Portuguese patch of Seasons too */
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 2 && oracles_settings_games_outside(&back, "") == 8);
 
     /* Turned: after a copy, settings.txt in the new folder at once, its paths as the mode writes them; after KEPT,
      * nothing. */
@@ -324,6 +333,20 @@ static void spaces_and_case(const char *path)
     write_text(path, "Update_Check=On\n");
     oracles_settings_load(&s);
     CHECK(s.update_check == 1);
+    /* pause_unfocused=: on by default, off read and written back, a value it does not know the default. */
+    oracles_settings_defaults(&s);
+    CHECK(s.pause_unfocused == 1);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "Pause_Unfocused = OFF\n");
+    oracles_settings_load(&s);
+    CHECK(s.pause_unfocused == 0 && s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "pause_unfocused=off\n"));
+    write_text(path, "pause_unfocused=0\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.pause_unfocused == 1);
     /* touch_vibration=: on by default, off read and written back. */
     oracles_settings_defaults(&s);
     CHECK(s.touch_vibration == 1);
@@ -346,6 +369,24 @@ static void spaces_and_case(const char *path)
     controls.touch_vibration = 1;
     oracles_home_store_controls(&controls, &s);
     CHECK(s.touch_vibration == 1);
+    /* flashes=: original by default, written so; soft read and written back; another value leaves the default. */
+    oracles_settings_defaults(&s);
+    CHECK(s.flashes == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "\n");
+    oracles_settings_load(&s);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "flashes=original\n"));
+    write_text(path, "Flashes = Soft\n");
+    oracles_settings_load(&s);
+    CHECK(s.flashes == 1 && s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "flashes=soft\n"));
+    write_text(path, "flashes=gentle\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.flashes == 0);
 }
 
 /* menu_pad= `name` with pad_select= `select` and pad_hotkey1= `hotkey`, read as every screen takes it: the menu's
@@ -379,6 +420,16 @@ static void menu_pad_resolved(void)
     CHECK(menu_pad_is("dpup", "back", "x", "", "Guide opens the menu") && menu_pad_is("guide", "back", "x", "", "Guide opens the menu")
           && menu_pad_is("a", "back", "x", "", "Guide opens the menu"));
     CHECK(menu_pad_is("", "back", "x", "", "Guide opens the menu"));
+    /* The turbo's trigger stays the turbo's: the menu named on it is Guide alone. */
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    snprintf(s.menu_pad, sizeof s.menu_pad, "righttrigger");
+    snprintf(s.turbo_pad, sizeof s.turbo_pad, "righttrigger");
+    oracles_home_resolve_menu_pad(&s);
+    CHECK(s.menu_pad[0] == 0 && !strcmp(s.turbo_pad, "righttrigger"));
+    snprintf(s.menu_pad, sizeof s.menu_pad, "lefttrigger");
+    oracles_home_resolve_menu_pad(&s);
+    CHECK(!strcmp(s.menu_pad, "lefttrigger"));
 }
 
 /* Display's choices written back: from the pause, the running game's core and workers are not; a margin
@@ -398,6 +449,21 @@ static void display_stored(void)
     CHECK(s.screen_margin == ORACLES_SCREEN_MARGIN_OFF && s.hud == 0);
     /* Camera: absent until chosen, then stored as chosen, from the pause too; the platform's threshold given to the page. */
     CHECK(display.camera == -1 && s.subpixel_camera == -1 && display.camera_from == (int)oracles_settings_subpixel_default_from());
+    /* Sound: Clean read from a file without sound=, not written while it stays Clean; Console written, read back, and
+     * Clean then written too, from the pause as well. */
+    CHECK(s.sound_console == -1 && display.sound == 0);
+    oracles_home_store_display(&display, 0, &s);
+    CHECK(s.sound_console == -1);
+    display.sound = 1;
+    oracles_home_store_display(&display, 1, &s);
+    CHECK(s.sound_console == 1);
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.sound == 1);
+    display.sound = 0;
+    oracles_home_store_display(&display, 0, &s);
+    CHECK(s.sound_console == 0);
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.sound == 0);
     display.camera = 0;
     oracles_home_store_display(&display, 1, &s);
     CHECK(s.subpixel_camera == 0);
@@ -493,8 +559,26 @@ static void pause_changes(void)
 {
     oracles_settings s;
     oracles_settings_defaults(&s);
-    OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, -1, -1, 0, -1, 0, -1, -1, s.filter, s.hud_panel };
+    OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, -1, -1, 0, -1, 0, -1, -1, s.filter, s.hud_panel,
+                                      s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
+    /* Floating's look, each at once as the HUD; none without the Enhanced view. */
+    s.hud_layout = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_layout == 1);
+    s.hud_opacity = 60;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_opacity == 60);
+    s.hud_size = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_size == 1);
+    s.hud_size = 2;   /* Medium, from Small */
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_size == 2);
+    s.hud_corner = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_corner == 1);
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
+    applied.hud_layout = applied.hud_opacity = applied.hud_size = applied.hud_corner = -1;
+    s.hud_layout = 0; s.hud_opacity = 100; s.hud_size = 0; s.hud_corner = 0;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0 && applied.hud_opacity == -1);
+    s.hud_opacity = 80;
+    applied.hud_layout = 0; applied.hud_opacity = 80; applied.hud_size = 0; applied.hud_corner = 0;
     /* Floating's panels, at once, as the HUD; none without the Enhanced view. */
     s.hud_panel = 1;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_panel == 1);
@@ -562,7 +646,7 @@ static void pause_live_changes(void)
     oracles_settings_defaults(&s);
     OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, s.swim_hold, ORACLES_SETTINGS_SEASONS,
                                       (int)s.item_hotkeys[ORACLES_SETTINGS_SEASONS], s.text_instant, 0, s.menus_large, s.unvisited_hidden, s.filter,
-                                      s.hud_panel };
+                                      s.hud_panel, s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
     /* Vsync, at once: off, then on, then auto again; it presents in step with a display of 59 to 61 Hz or of 100 Hz or
      * more alone on auto (never on Android), on any but a display slower than the game on on, never on off. */
@@ -880,14 +964,14 @@ static void profile_refusals(void)
     CHECK(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_KINOMI_1_1_2) == SWIM_FAN_REFUSES);
     CHECK(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_MOONRISE_1_0_6) == FAN_REFUSES);
     CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) == SWIM_FAN_REFUSES);
-    /* Oracles Combined's images: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
-     * item hotkeys qualified. */
-    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++)
-        CHECK(oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
+    /* Oracles Combined's images, of both releases: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
+     * item hotkeys and the Advance Shop qualified. */
+    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++)
+        CHECK(oracles_rom_combined_revision(r, NULL) && oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
 }
 
 /* Every image the launcher offers has a profile, so it plays in Enhanced, and its profile has the instant text: Ages and
- * Seasons on their US ROMs, each fan game's image, Oracles Combined's in each of its languages, in both its halves. A
+ * Seasons on their US ROMs, each fan game's image, Oracles Combined's in each of its languages and releases, in both its halves. A
  * game added without them fails here, not with a note on its pages. */
 static void offered_profile(OraclesGame family, OraclesRomRevision revision)
 {
@@ -920,7 +1004,7 @@ static void offered_profiles(void)
         CHECK(oracles_home_fan_revisions[f] != ORACLES_ROM_REVISION_UNKNOWN);
         offered_profile(family, oracles_home_fan_revisions[f]);
         if (fan->joined)
-            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) offered_profile(family, r);
+            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) offered_profile(family, r);
     }
 }
 
@@ -946,7 +1030,7 @@ static void combined_offered(void)
     g->rom = g->patch = g->image = ORACLES_ROM_ORIGINAL;
     g->joined[0].state = g->joined[1].state = ORACLES_ROM_ORIGINAL;
     g->image_language = "English";
-    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_EN);
     CHECK(g->refuses == 0u);
     nav.entry = ORACLES_HOME_FAN;
     nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
@@ -984,7 +1068,7 @@ static void combined_offered(void)
     g->rom = g->patch = ORACLES_ROM_ORIGINAL;
     g->joined[0].state = g->joined[1].state = ORACLES_ROM_ORIGINAL;
     g->image = ORACLES_ROM_UNRECOGNISED;
-    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+    g->refuses = oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_EN);
     nav.entry = ORACLES_HOME_FAN;
     nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
     CHECK(!oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED) && oracles_display_played_profile(&nav) == ORACLES_PROFILE_FAITHFUL);
@@ -1024,6 +1108,118 @@ static void fan_cheats(void)
     CHECK(s.cheats[ORACLES_SETTINGS_AGES] == ORACLES_CHEAT_AMMO && s.fan_cheats[ORACLES_HOME_FAN_KINOMI] == ORACLES_CHEAT_RUPEES);
 }
 
+/* Each game's Advance Shop in the settings: advance_shop_ages=, _seasons=, _combined=, off by default, read whatever the
+ * case and written back, a value it does not know the default; the page's into each game's key, a fan game's but Oracles
+ * Combined's never, nor a game's whose profile refuses it. */
+static void advance_shop_settings(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) CHECK(s.advance_shop[g] == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "Advance_Shop_Ages = ON\nadvance_shop_seasons=yes\nadvance_shop_combined=on\n");
+    oracles_settings_load(&s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_AGES] == 1 && s.advance_shop[ORACLES_SETTINGS_SEASONS] == 0 && s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 1);
+    CHECK(s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "advance_shop_ages=on\n") && file_has_line(path, "advance_shop_seasons=off\n") && file_has_line(path, "advance_shop_combined=on\n"));
+    oracles_settings read_back;
+    oracles_settings_defaults(&read_back);
+    snprintf(read_back.path, sizeof read_back.path, "%s", path);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.advance_shop[ORACLES_SETTINGS_AGES] == 1 && read_back.advance_shop[ORACLES_SETTINGS_SEASONS] == 0
+          && read_back.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 1);
+    /* The page's: Seasons and Oracles Combined changed, Moonrise Regalia told On but refusing it. */
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    fan_profiles(&nav);
+    nav.games[ORACLES_HOME_GAME_COMBINED].refuses = 0;   /* its real profile's */
+    nav.games[ORACLES_HOME_GAME_AGES].advance_shop = 1;
+    nav.games[ORACLES_HOME_GAME_SEASONS].advance_shop = 1;
+    nav.games[ORACLES_HOME_GAME_COMBINED].advance_shop = 0;
+    nav.games[ORACLES_HOME_GAME_MOONRISE].advance_shop = 1;
+    oracles_home_store_advance_shop(&nav, &s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_AGES] == 1 && s.advance_shop[ORACLES_SETTINGS_SEASONS] == 1 && s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 0);
+    nav.games[ORACLES_HOME_GAME_COMBINED].refuses = ORACLES_HOME_REFUSES_ADVANCE_SHOP;
+    nav.games[ORACLES_HOME_GAME_COMBINED].advance_shop = 1;
+    oracles_home_store_advance_shop(&nav, &s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 0);
+    /* The profiles: the Oracles' and Oracles Combined's have it, the other fan games' not. */
+    CHECK(!(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US) & ORACLES_HOME_REFUSES_ADVANCE_SHOP));
+    CHECK(!(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_FR) & ORACLES_HOME_REFUSES_ADVANCE_SHOP));
+    CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) & ORACLES_HOME_REFUSES_ADVANCE_SHOP);
+}
+
+/* Chinese and Korean: language_<game>=zh-cn, zh-tw and ko, their sources zh_cn_rom_<game>=, zh_tw_rom_<game>= and
+ * ko_rom_<game>= (a ROM or a patch), written and read back; a fan game's written back as English; a file of an earlier
+ * version, without these keys, read as before, its sources empty. */
+static void chinese_korean_settings(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(!s.zh_cn_rom[0][0] && !s.zh_tw_rom[1][0] && !s.ko_rom[0][0]);
+    snprintf(s.jp_rom[ORACLES_SETTINGS_AGES], sizeof s.jp_rom[0], "/roms/Oracle of Ages (Japan).gbc");
+    snprintf(s.zh_cn_rom[ORACLES_SETTINGS_AGES], sizeof s.zh_cn_rom[0], "/patches/OoA_JP_to_ZHCN.bps");
+    snprintf(s.zh_tw_rom[ORACLES_SETTINGS_SEASONS], sizeof s.zh_tw_rom[0], "/roms/Oracle of Seasons (ZHTW).gbc");
+    snprintf(s.ko_rom[ORACLES_SETTINGS_SEASONS], sizeof s.ko_rom[0], "/patches/Season_v1.00.ips");
+    s.language[ORACLES_SETTINGS_AGES] = ORACLES_SETTINGS_CHINESE_SIMPLIFIED;
+    s.language[ORACLES_SETTINGS_SEASONS] = ORACLES_SETTINGS_KOREAN;
+    s.fan_language[ORACLES_HOME_FAN_TEMPLE] = ORACLES_SETTINGS_CHINESE_TRADITIONAL;
+    CHECK(oracles_settings_store(&s) == 1);
+    CHECK(file_has_line(path, "language_ages=zh-cn\n") && file_has_line(path, "language_seasons=ko\n") && file_has_line(path, "language_temple=en\n"));
+    CHECK(file_has_line(path, "zh_cn_rom_ages=/patches/OoA_JP_to_ZHCN.bps\n") && file_has_line(path, "zh_cn_rom_seasons=\n"));
+    CHECK(file_has_line(path, "zh_tw_rom_seasons=/roms/Oracle of Seasons (ZHTW).gbc\n") && file_has_line(path, "zh_tw_rom_ages=\n"));
+    CHECK(file_has_line(path, "ko_rom_seasons=/patches/Season_v1.00.ips\n") && file_has_line(path, "ko_rom_ages=\n"));
+    oracles_settings back;
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_CHINESE_SIMPLIFIED && back.language[ORACLES_SETTINGS_SEASONS] == ORACLES_SETTINGS_KOREAN);
+    CHECK(back.fan_language[ORACLES_HOME_FAN_TEMPLE] == 0 && back.unknown[0] == 0);
+    CHECK(!strcmp(back.zh_cn_rom[ORACLES_SETTINGS_AGES], "/patches/OoA_JP_to_ZHCN.bps") && !back.zh_cn_rom[ORACLES_SETTINGS_SEASONS][0]);
+    CHECK(!strcmp(back.zh_tw_rom[ORACLES_SETTINGS_SEASONS], "/roms/Oracle of Seasons (ZHTW).gbc") && !strcmp(back.ko_rom[ORACLES_SETTINGS_SEASONS], "/patches/Season_v1.00.ips"));
+    CHECK(!strcmp(back.jp_rom[ORACLES_SETTINGS_AGES], "/roms/Oracle of Ages (Japan).gbc"));
+    write_text(path, "language_ages=zh-tw\n");
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_CHINESE_TRADITIONAL);
+    /* 1.5.0's file: the keys it knew, read as they were. */
+    write_text(path, "rom_ages=/roms/Ages.gbc\neu_rom_ages=/roms/Ages (Europe).gbc\npt_br_rom_ages=/patches/pt.ips\nlanguage_ages=pt-br\nlanguage_seasons=fr\n");
+    oracles_settings_defaults(&back);
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_PORTUGUESE_BR && back.language[ORACLES_SETTINGS_SEASONS] == 2);
+    CHECK(!strcmp(back.pt_br_rom[ORACLES_SETTINGS_AGES], "/patches/pt.ips") && !back.zh_cn_rom[ORACLES_SETTINGS_AGES][0] && !back.ko_rom[ORACLES_SETTINGS_AGES][0]
+          && back.unknown[0] == 0);
+    /* The sources outside the folder count among the games outside it. */
+    oracles_settings_defaults(&back);
+    snprintf(back.ko_rom[ORACLES_SETTINGS_AGES], sizeof back.ko_rom[0], "G:\\Ages_v1.02.ips");
+    snprintf(back.zh_tw_rom[ORACLES_SETTINGS_AGES], sizeof back.zh_tw_rom[0], "F:\\Oracles\\patches\\OoA_JP_to_ZHTW.bps");
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 1);
+}
+
+/* Whether a session plays the Advance Shop: on a profile that qualifies it, begin's write found, yes; else from the home
+ * screen the game plays with the shop closed and says why, from the command line the session is refused. */
+static void advance_shop_session(void)
+{
+    static uint8_t rom[0x8000];
+    static const uint8_t begin[] = { 0x00, 0xf3, 0xfe, 0x11, 0x3e, 0x00, 0x20, 0x07, 0x3c, 0xcb, 0x40, 0x28, 0x02, 0x3e, 0xff, 0xe0, 0x96 };
+    rom[0x100] = 0x00; rom[0x101] = 0xc3; rom[0x102] = 0x50; rom[0x103] = 0x01;
+    memcpy(rom + 0x150, begin, sizeof begin);
+    const OraclesRomInfo ages_info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_AGES_US, .known = 1 };
+    const OraclesRomInfo moonrise_info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_MOONRISE_1_0_6, .known = 1 };
+    const OraclesCompatProfile *ages = oracles_compat_find(&ages_info), *moonrise = oracles_compat_find(&moonrise_info);
+    char why[192];
+    CHECK(oracles_session_advance_shop(0, ages, rom, sizeof rom, 1, why, sizeof why) == 0 && !why[0]);
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 1, why, sizeof why) == 1 && !why[0]);
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 0, why, sizeof why) == 1);
+    CHECK(oracles_session_advance_shop(1, moonrise, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "plays with the shop closed"));
+    CHECK(oracles_session_advance_shop(1, moonrise, rom, sizeof rom, 0, why, sizeof why) == -1 && strstr(why, "does not support --advance-shop"));
+    CHECK(oracles_session_advance_shop(1, NULL, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "this image"));
+    rom[0x15f] = 0xea;   /* no write found */
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "cannot find begin's write") && strstr(why, "shop closed"));
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 0, why, sizeof why) == -1 && strstr(why, "cannot find begin's write"));
+}
+
 /* About's Portable mode: its row where portable.txt would be read, never with ORACLES_SETTINGS_DIR, without the
  * executable's folder, in a macOS application, nor on macOS at all; each switch's result as the row says it. */
 static void portable_row(void)
@@ -1045,16 +1241,155 @@ static void portable_row(void)
     CHECK(oracles_home_portable_status(ORACLES_PORTABLE_UNAVAILABLE) == ORACLES_PORTABLE_STATUS_FAILED);
 }
 
+/* A file of a version before the turbo: Tab or R3 another action already has stays that action's, the turbo without
+ * it; named in the file, the turbo's are kept as they are; free, the defaults. */
+static void turbo_defaults(const char *path)
+{
+    oracles_settings s;
+    write_text(path, "menu_pad=rightstick\nkey_hotkey1=Tab\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_key[0] == 0 && s.turbo_pad[0] == 0 && !strcmp(s.menu_pad, "rightstick") && !strcmp(s.hotkey_key_names[0], "Tab"));
+    write_text(path, "key_select=tab\npad_start=rightstick\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_key[0] == 0 && s.turbo_pad[0] == 0);
+    write_text(path, "menu_pad=rightstick\nkey_hotkey1=Tab\nkey_turbo=Tab\npad_turbo=rightstick\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick"));
+    write_text(path, "profile=enhanced\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0 && s.turbo_speed == 2u);
+    /* Its speed: x4 read, anything but 2 or 4 leaving the default. */
+    write_text(path, "turbo_speed=4\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_speed == 4u);
+    write_text(path, "turbo_speed=3\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_speed == 2u);
+    /* A trigger, read and written back as it is. */
+    write_text(path, "pad_turbo=lefttrigger\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_pad, "lefttrigger"));
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "pad_turbo=lefttrigger\n"));
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_pad, "lefttrigger"));
+}
+
+/* Settings' Saves folder: saves_folder= empty by default, a folder read and written back as it is, and in the portable
+ * mode below the executable's folder relative to it, read back against the folder the launcher is in now; a game's save
+ * beside its ROM or its patch, or in that folder under the same name, whichever separator the paths use; the session's
+ * save there too, its game with mods' NAME.mods.sav, --save's own always as given. */
+static void saves_folder(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    CHECK(s.saves_folder[0] == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=\n"));
+    write_text(path, "saves_folder =  D:\\Games\\Oracles saves  \n");
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.saves_folder, "D:\\Games\\Oracles saves") && s.unknown[0] == 0);
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=D:\\Games\\Oracles saves\n"));
+    /* Portable: below the executable's folder, relative; read back on another drive letter. */
+    snprintf(s.exe_dir, sizeof s.exe_dir, "E:\\Oracles\\");
+    s.paths_relative = 1;
+    snprintf(s.saves_folder, sizeof s.saves_folder, "E:\\Oracles\\saves");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=saves\n"));
+    oracles_settings back;
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    snprintf(back.exe_dir, sizeof back.exe_dir, "F:\\Oracles\\");
+    back.paths_relative = 1;
+    oracles_settings_load(&back);
+    CHECK(!strcmp(back.saves_folder, "F:\\Oracles\\saves"));
+    /* The game folder itself, without its separator: "." , read back as that folder. */
+    snprintf(s.saves_folder, sizeof s.saves_folder, "E:\\Oracles");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=.\n"));
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    snprintf(back.exe_dir, sizeof back.exe_dir, "F:\\Oracles\\");
+    back.paths_relative = 1;
+    oracles_settings_load(&back);
+    CHECK(!strcmp(back.saves_folder, "F:\\Oracles"));
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 0);
+    /* Elsewhere, as it is, and counted among what stays where it is. */
+    snprintf(s.saves_folder, sizeof s.saves_folder, "D:\\saves");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=D:\\saves\n"));
+    CHECK(oracles_settings_games_outside(&s, "E:\\Oracles\\") == 1);
+
+    char save[ORACLES_SETTINGS_PATH_LENGTH];
+    oracles_session_saves_path(NULL, "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "C:\\Games\\Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("", "/home/sam/roms.v2/Seasons", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms.v2/Seasons.sav"));
+    oracles_session_saves_path("D:\\Games\\saves", "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\saves\\Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("/home/sam/saves/", "/home/sam/roms/Moonrise Regalia 1.0.6.bps", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/saves/Moonrise Regalia 1.0.6.sav"));
+    /* The folder's own separator: '\\' for a folder written with it alone, as Windows' dialog gives it; '/' otherwise. */
+    oracles_session_saves_path("D:\\Games\\sam\\saves", "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\sam\\saves\\Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("D:\\Games\\sam/saves", "/roms/Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\sam/saves/Seasons.sav"));
+    oracles_session_saves_path("C:/Users/sam/saves", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "C:/Users/sam/saves/Seasons.sav"));
+    oracles_session_saves_path("D:", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:/Seasons.sav"));
+    oracles_session_saves_path("E:\\", "C:\\Games\\Seasons.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "E:\\Seasons.sav"));
+    oracles_session_saves_path("/home/sam/we\\ird", "/home/sam/roms/Ages.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/we\\ird/Ages.sav"));
+    /* A path's name, after its last separator of either kind (the saves folder's clash message names it so). */
+    CHECK(!strcmp(oracles_path_name("D:\\Games\\sam\\saves\\Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("D:\\Games/sam\\saves\\Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("D:\\Games\\sam/saves/Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("/home/sam/saves/Ages.sav"), "Ages.sav"));
+    CHECK(!strcmp(oracles_path_name("Ages.sav"), "Ages.sav"));
+    oracles_session_default_save_path("/home/sam/roms/Ages.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms/Ages.sav"));
+    OraclesSessionOptions o;
+    memset(&o, 0, sizeof o);
+    o.rom_path = "/home/sam/roms/Ages.gbc";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms/Ages.sav"));
+    o.saves_folder = "/media/sam/STICK/saves";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Ages.sav"));
+    o.patch_path = "/home/sam/patches/Gifts of Kinomi.bps";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Gifts of Kinomi.sav"));
+    o.patch_path = NULL;
+    o.mods_count = 1;
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Ages.mods.sav"));
+    o.save_path = "/tmp/route.sav";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/tmp/route.sav"));
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-settings TEMPORARY_FILE\n"); return 2; }
     const char *path = argv[1];
     fan_cheats();
+    advance_shop_settings(path);
+    advance_shop_session();
     portable_row();
     profile_refusals();
     offered_profiles();
     combined_offered();
     achievements_sound_line(path);
+    turbo_defaults(path);
+    saves_folder(path);
+    chinese_korean_settings(path);
 
     oracles_settings_defaults(&written);
     CHECK(written.rom[ORACLES_SETTINGS_AGES][0] == 0 && written.rom[ORACLES_SETTINGS_SEASONS][0] == 0);
@@ -1073,6 +1408,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(written.menu_pad, "leftstick"));   /* the left stick's click opens the pause menu */
     CHECK(written.menu_tip == 0 && written.hotkeys_tip == 0);   /* the reminder that names it and the pause menu's line on the hotkeys, due */
     CHECK(written.update_check);   /* the home screen asks GitHub for the latest release */
+    CHECK(written.pause_unfocused);   /* a game's window losing the focus opens its pause menu */
 
     /* Paths as players have them: spaces, an equals sign, backslashes, and as long as the field holds. */
     snprintf(written.path, sizeof written.path, "%s", path);
@@ -1109,9 +1445,15 @@ int main(int argc, char **argv)
     written.menu_tip = 3;
     written.hotkeys_tip = ORACLES_TIP_OFF;
     snprintf(written.hotkey_bind_b, sizeof written.hotkey_bind_b, "Right Shift");
+    /* Turbo's key renamed, its button taken by another cell, Toggle. */
+    snprintf(written.turbo_key, sizeof written.turbo_key, "Right Alt");
+    written.turbo_pad[0] = 0;
+    written.turbo_toggle = 1;
+    written.turbo_speed = 4u;
     written.transitions = 0;
     written.swim_hold = 1;
     written.update_check = 0;
+    written.pause_unfocused = 0;
     written.compact_text = 1;
     written.text_box_wide = 1;
     written.text_size = 2;
@@ -1166,7 +1508,8 @@ int main(int argc, char **argv)
     CHECK(!strcmp(read_back.menu_pad, "righttrigger") && read_back.menu_tip == 3 && read_back.hotkeys_tip == ORACLES_TIP_OFF);
     CHECK(!strcmp(read_back.hotkey_bind_b, "Right Shift") && !strcmp(read_back.hotkey_bind_a, "Left Ctrl"));
     CHECK(read_back.transitions == 0 && read_back.swim_hold == 1 && read_back.update_check == 0 && read_back.compact_text == 1 && read_back.text_box_wide == 1 && read_back.text_size == 2);
-    CHECK(read_back.text_instant == 1);
+    CHECK(read_back.text_instant == 1 && read_back.pause_unfocused == 0);
+    CHECK(!strcmp(read_back.turbo_key, "Right Alt") && read_back.turbo_pad[0] == 0 && read_back.turbo_toggle == 1 && read_back.turbo_speed == 4u);
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == (ORACLES_CHEAT_NO_DAMAGE | ORACLES_CHEAT_RUPEES));
     CHECK(read_back.fan_cheats[ORACLES_HOME_FAN_TEMPLE] == ORACLES_CHEAT_AMMO && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE);
@@ -1217,6 +1560,7 @@ int main(int argc, char **argv)
         if (!strcmp(line, "cheats_ages=\n")) seen |= 1048576;
         if (!strcmp(line, "cheats_seasons=no-damage,rupees\n")) seen |= 2097152;
         if (!strcmp(line, "update_check=off\n")) seen |= 4194304;
+        if (!strcmp(line, "pause_unfocused=off\n")) seen |= 268435456;
         if (!strcmp(line, "cheats_temple=ammo\n")) seen |= 67108864;
         if (!strcmp(line, "cheats_kinomi=\n")) seen |= 134217728;
         if (!strcmp(line, "text=compact\n")) seen |= 8388608;
@@ -1224,7 +1568,7 @@ int main(int argc, char **argv)
     }
     if (f) fclose(f);
     CHECK(seen == (127 | 256 | 512 | 1024 | 2048 | 4096 | 8192 | 16384 | 32768 | 65536 | 131072 | 262144 | 524288 | 1048576 | 2097152 | 4194304 | 8388608
-                   | 16777216 | 33554432 | 67108864 | 134217728));   /* and not 128: no per-game profile or transitions, nor 1.3's menu_toast= */
+                   | 16777216 | 33554432 | 67108864 | 134217728 | 268435456));   /* and not 128: no per-game profile or transitions, nor 1.3's menu_toast= */
 
     /* A file of an earlier version, without the keys: the defaults; the keys it has hold, colour correction off. */
     write_text(path, "colour_correction=0\nvsync=off\n");
@@ -1238,6 +1582,7 @@ int main(int argc, char **argv)
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == 0 && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.launcher_width == 1280 && read_back.launcher_height == 720);
     CHECK(!strcmp(read_back.menu_pad, "leftstick") && read_back.menu_tip == 0 && read_back.hotkeys_tip == 0 && read_back.update_check == 1);
+    CHECK(read_back.pause_unfocused == 1);   /* a file of before the setting: the pause on a focus loss */
     /* 1.3's toast, shown once with a controller: dropped, and not kept as a key unknown; the reminder due again. */
     write_text(path, "menu_pad=leftstick\nmenu_toast=shown\n");
     oracles_settings_defaults(&read_back);
@@ -1278,6 +1623,14 @@ int main(int argc, char **argv)
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-ja.pack"));
     oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_POLISH, folder, sizeof folder);   /* Polish's own */
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-pl.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, folder, sizeof folder);   /* Brazilian Portuguese's own */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-pt-br.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_CHINESE_SIMPLIFIED, folder, sizeof folder);   /* each Chinese its own */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-zh-cn.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_CHINESE_TRADITIONAL, folder, sizeof folder);
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-zh-tw.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_KOREAN, folder, sizeof folder);   /* Korean's own */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-ko.pack"));
     oracles_settings_fan_language_pack(&mods_at, ORACLES_HOME_FAN_KINOMI, folder, sizeof folder);
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-kinomi.pack"));
     snprintf(mods_at.mods_path, sizeof mods_at.mods_path, "/storage/emulated/0/Android/data/org.theoraclesproject/files/mods");
@@ -1639,6 +1992,45 @@ int main(int argc, char **argv)
     CHECK(read_back.hud == 3 && read_back.hud_panel == 1);
     oracles_settings_store(&read_back);
     CHECK(file_has_line(path, "hud_panel=neutral\n"));
+    /* Floating's look: the defaults never written; each value written as chosen and read back; an unknown word leaves
+     * the default. */
+    CHECK(read_back.hud_layout == 0 && read_back.hud_opacity == 80 && read_back.hud_size == 0 && read_back.hud_corner == 0);
+    CHECK(!file_has_line(path, "hud_layout=bayx\n") && !file_has_line(path, "hud_opacity=80\n") && !file_has_line(path, "hud_size=normal\n")
+          && !file_has_line(path, "hud_corner=left\n"));
+    write_text(path, "hud=floating\nhud_layout=abxy\nhud_opacity=60\nhud_size=small\nhud_corner=right\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_layout == 1 && read_back.hud_opacity == 60 && read_back.hud_size == 1 && read_back.hud_corner == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_layout=abxy\n") && file_has_line(path, "hud_opacity=60\n") && file_has_line(path, "hud_size=small\n")
+          && file_has_line(path, "hud_corner=right\n"));
+    /* Medium, added after Small: its own word, written and read back; Small's file keeps meaning Small (1). */
+    write_text(path, "hud=floating\nhud_size=medium\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_size == 2);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_size=medium\n") && !file_has_line(path, "hud_size=small\n"));
+    write_text(path, "hud_size=small\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_size == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_size=small\n") && !file_has_line(path, "hud_size=medium\n"));
+    write_text(path, "hud_size=normal\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    oracles_settings_store(&read_back);
+    CHECK(read_back.hud_size == 0 && !file_has_line(path, "hud_size=normal\n"));
+    write_text(path, "hud_opacity=100\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    oracles_settings_store(&read_back);
+    CHECK(read_back.hud_opacity == 100 && file_has_line(path, "hud_opacity=100\n"));
+    write_text(path, "hud_layout=xyab\nhud_opacity=50\nhud_size=huge\nhud_corner=top\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_layout == 0 && read_back.hud_opacity == 80 && read_back.hud_size == 0 && read_back.hud_corner == 0);
     write_text(path, "hud=split\n");
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);
@@ -1669,6 +2061,37 @@ int main(int argc, char **argv)
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);
     CHECK(read_back.core == -1 && oracles_settings_core(&read_back) == ORACLES_CORE_SAMEBOY);
+    /* The sound: none chosen at the first opening, clean playing and no sound= line written, so that another default
+     * can come; clean and console chosen are written and read back; an unknown value leaves none chosen. */
+    oracles_settings_defaults(&read_back);
+    CHECK(read_back.sound_console == -1);
+    oracles_settings_store(&read_back);
+    {
+        FILE *f = fopen(path, "r");
+        char line[512];
+        int sound_line = 0;
+        while (f && fgets(line, sizeof line, f)) if (!strncmp(line, "sound=", 6)) sound_line = 1;
+        if (f) fclose(f);
+        CHECK(!sound_line);
+    }
+    write_text(path, "sound=console\n");
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "sound=console\n"));
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 1);
+    read_back.sound_console = 0;
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "sound=clean\n"));
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == 0);
+    write_text(path, "sound=loud\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.sound_console == -1);
     /* zoom-out is not a profile, and the per-game keys are not the launcher's: the defaults stay, the profile is written
      * back as it plays, and the per-game keys, which a later version may have, are kept as they were, unread. */
     write_text(path, "profile=zoom-out\nprofile_ages=enhanced\ntransitions_ages=off\nprofile_seasons=enhanced\n");

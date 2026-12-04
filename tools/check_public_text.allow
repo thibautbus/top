@@ -16,6 +16,14 @@ docs/ROM_DATA_FORMATS.md	`\$86` ó
 docs/REFERENCE.md	\(ą ć ę ś ł ń ó ż ź\)
 config/language_corrections_pl.tsv	ą ć ę ś ł ń ó ż ź|^(ages|seasons)\t
 tests/test_language.c	"ąćęśłńóżź Z|ORACLES_LANGUAGE_POLISH, "é"|\\tcé\\t
+# Kl3b1nh0's Brazilian Portuguese: its name as the launcher writes it, its letters listed in the documents that say what
+# its ROM's font draws, the words of the corrections and the tests of their encoding and of each correction served.
+docs/PLAYING.md	Português \(BR\)
+docs/REFERENCE.md	Português \(BR\)|\(Á Ã Í Ó Ô Õ Ú and their small letters\)
+docs/ROM_DATA_FORMATS.md	^The port reads the text only where those 32 bytes are the patch's\.
+config/language_corrections_pt_br.tsv	À Â Ç É Ê Á Ã Í Ó Ô Õ Ú|^(ages|seasons)\t
+tests/test_language.c	"ÁÃÍÓÔÕÚáãíóôõú |"ß"|\\tcß\\t|\\tcã\\t
+tests/test_language_roms.c	^    \{ (AGES|SEASONS), ORACLES_LANGUAGE_PORTUGUESE_BR, 0x
 # A mod's text with an accented letter, the case the glyph table serves.
 tests/test_mods.c	Ô rôdeur
 # The curve's name.
@@ -29,3 +37,6 @@ tests/test_launcher_mods.c	C:\\+Users\\+sam
 tests/test_launcher_save.c	C:\\+Users\\+sam
 # Contributors named in musl's copyright notice, which the AppImage carries.
 launcher/linux/licences/musl-LICENSE.txt	Clément Vasseur|Timo Teräs
+# The turbo's speeds, x2 and x4 written with the multiplication sign as the launcher shows them.
+docs/PLAYING.md	×[24]\b
+docs/REFERENCE.md	×[24]\b

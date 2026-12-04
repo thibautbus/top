@@ -245,6 +245,20 @@ void ev_note_routing(OraclesEnhancedView *v, uint8_t group, uint8_t from_room, O
     if (elsewhere) *byte |= bit; else *byte &= (uint8_t)~bit;
 }
 
+int ev_dungeon_list_holds(const ev_dungeon_frame *list, const ev_dungeon_frame *now)
+{
+    if (list->epoch != now->epoch || list->loop_cols != now->loop_cols || list->loop_rows != now->loop_rows) return 0;
+    return list->frame + 1u == now->frame || (list->ref_group == now->ref_group && list->ref_room == now->ref_room);
+}
+
+int ev_dungeon_place_kept(const ev_dungeon_scene *scene, const ev_dungeon_place *place, int hidden, int stale)
+{
+    if (place->group != scene->group || place->room == scene->room || hidden || stale) return 0;
+    if (place->left == scene->left && place->top == scene->top) return 0;
+    if (scene->arriving && (place->room == scene->arrival_room || (place->left == scene->arrival_left && place->top == scene->arrival_top))) return 0;
+    return 1;
+}
+
 /* The rooms around a room known to route elsewhere are a zone of their own:
  * the band shows what the game would load in each direction, where Link
  * would arrive, and not the grid's neighbours, where he would not. */
@@ -429,6 +443,10 @@ void ev_note_dungeon_answer(OraclesEnhancedView *v, uint8_t group, uint8_t from_
     if ((group & 4u) == 0) return;
     uint8_t *const byte = &v->routes_elsewhere[group & 7u][from_room];
     const uint8_t bit = (uint8_t)(1u << (unsigned)dir);
+    if (elsewhere && !(*byte & bit) && v->dungeon_drawn_count) {   /* a room held from the layout may be one the game never reaches there */
+        v->dungeon_drawn_count = 0;
+        v->dungeon_held_cleared++;
+    }
     if (elsewhere) *byte |= bit; else *byte &= (uint8_t)~bit;
 }
 

@@ -236,6 +236,10 @@ static void forget_frames(OraclesEnhancedView *v)
 {
     v->have_last_ref = 0; v->have_came_from = 0; v->have_last_scroll_dir = 0;
     v->source_valid = 0; v->large_capture_valid = 0; v->large_prev_valid = 0; v->large_was_in_scroll = 0;
+    v->drawn_rects_valid = 0; v->dungeon_drawn_count = 0;
+    v->entry_keys_of = NULL; v->entry_extra_count = 0;
+    v->exits[0].active = v->exits[1].active = 0; v->exit_kept = 1; v->large_record_count = 0; v->exit_seen_scroll = -1; v->exit_seen_count = 0;
+    v->exit_beyond_next_count = 0;
     v->have_ref_collisions = 0; v->ref_maku = 0; v->ref_maku_arrival = 0; v->maku_pending = 0; v->maku_pending_run = 0; v->load_area_held = 0;
     v->blind_mask = 0; v->blind_epoch = 0;
     v->have_live_tiles_prev = 0; v->have_wave = 0; v->shake_history = 0; v->blurb_shown = 0; v->blurb_mask = 0;
@@ -249,6 +253,8 @@ static void forget_frames(OraclesEnhancedView *v)
     oracles_objects_forget(v->live_objects);
     for (unsigned i = 0; i < LARGE_OBJECT_FRAMES; i++) v->large_objects[i].valid = 0;
     v->large_after_scroll = 0; v->large_entry_drawn = NULL;
+    v->entry_poses_of = NULL; v->entry_poses_active = 0;
+    memset(v->entry_live_pose, 0, sizeof v->entry_live_pose);
 }
 
 void ev_half_forget(OraclesEnhancedView *v)

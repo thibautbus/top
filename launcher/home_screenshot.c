@@ -116,6 +116,9 @@ static void pause(OraclesHomeNav *nav, int game, int width)
 {
     const int profile = oracles_page_profile(&nav->games[game], nav->display.profile);
     oracles_home_pause(nav, game, profile < 0 ? ORACLES_PROFILE_FAITHFUL : (OraclesProfile)profile, oracles_ui_layout_narrow(nav->layout, width));
+    /* The game plays in its page's language, as the session's pause has it. */
+    const int language = oracles_page_language(nav, &nav->games[game]);
+    nav->text_cjk = language == ORACLES_PAGE_KOREAN ? 2 : language == ORACLES_PAGE_CHINESE_SIMPLIFIED || language == ORACLES_PAGE_CHINESE_TRADITIONAL;
 }
 
 int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int width, int height, const char *inputs,
@@ -144,22 +147,28 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
      * there, the row's status after an import that kept the save and its savestate in Backups and set the language to
      * English; `mods` before either, the game with mods having a save, a savestate and mods' data of its own, which the
      * import puts in Backups too, and which Mods' Save row (`android`) exports; `reminder`, over a game's frame, the game
-     * in play with the reminder over it that names the menu's key, in place of the pause; `bare`, over a game's frame,
-     * the game's image alone as a game shows it; `basic`, a device that runs no shader filter. */
-    int mods = 0, offline = 0, bare = 0;
+     * in play with the reminder over it that names the menu's key, in place of the pause; `notice`, the same with F7's
+     * refusal over it instead, as a game in a small window shows it; `bare`, over a game's frame,
+     * the game's image alone as a game shows it; `basic`, a device that runs no shader filter; `play`, over a game's
+     * frame, the pause of a game --play started, whose last item is Quit game; `seasons`, there, Seasons' pause rather than
+     * Ages'. */
+    int mods = 0, offline = 0, bare = 0, notice = 0;
     for (const char *p = inputs; p && *p;) {
         const size_t length = strcspn(p, ",");
         OraclesHomeAction action;
         if (length == 4 && !strncmp(p, "slow", 4)) nav.slow = 1;
         else if (length == 3 && !strncmp(p, "key", 3)) oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
         else if (length == 3 && !strncmp(p, "pad", 3)) oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
-        else if (length == 7 && !strncmp(p, "android", 7)) nav.android = nav.display.fullscreen_only = 1;
+        else if (length == 7 && !strncmp(p, "android", 7)) { nav.android = nav.display.fullscreen_only = 1; nav.unfocused_shown = 0; }
         else if (length == 8 && !strncmp(p, "moonrise", 8) && frame) pause(&nav, ORACLES_HOME_GAME_MOONRISE, width);
         else if (length == 8 && !strncmp(p, "combined", 8) && frame) pause(&nav, ORACLES_HOME_GAME_COMBINED, width);
         else if (length == 4 && !strncmp(p, "mods", 4)) mods = nav.games[ORACLES_HOME_GAME_AGES].mods_save = nav.games[ORACLES_HOME_GAME_SEASONS].mods_save = 1;
         else if (length == 8 && !strncmp(p, "reminder", 8) && frame) reminder = 1;
+        else if (length == 6 && !strncmp(p, "notice", 6) && frame) notice = 1;
         else if (length == 4 && !strncmp(p, "bare", 4) && frame) bare = 1;   /* the game's image alone, as a game shows it */
         else if (length == 5 && !strncmp(p, "basic", 5)) nav.display.filters_basic = 1;
+        else if (length == 4 && !strncmp(p, "play", 4) && frame) nav.quit_exits = 1;
+        else if (length == 7 && !strncmp(p, "seasons", 7) && frame) pause(&nav, ORACLES_HOME_GAME_SEASONS, width);
 #ifdef ORACLES_RETROACHIEVEMENTS
         else if (length == 7 && !strncmp(p, "offline", 7) && frame) offline = 1;   /* RetroAchievements' offline toast over the game */
         else if (length == 12 && !strncmp(p, "achievements", 12) && frame) nav.achievements.active = 1;   /* the pause's Achievements */
@@ -182,7 +191,7 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
                                      nav.save_flow.text, nav.save_flow.text2);
         }
         else if (!parse_action(p, length, &action)) {
-            snprintf(error, capacity, "unknown input '%.*s' (up, down, left, right, ok, back, slow, key, pad, android, moonrise, combined, mods, import, imported, reminder, bare, basic%s)",
+            snprintf(error, capacity, "unknown input '%.*s' (up, down, left, right, ok, back, slow, key, pad, android, moonrise, combined, mods, import, imported, reminder, notice, bare, basic, play, seasons%s)",
                      (int)length, p, ORACLES_SCREENSHOT_MORE_INPUTS);
             return 1;
         }
@@ -236,8 +245,8 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
         filtered_image((void *)&filtered, renderer, &at);
         if (capture(renderer, target, surface) && write_ppm(path, surface)) status = 0;
         else snprintf(error, capacity, "cannot write %s", path);
-    } else if (frame && (reminder || offline)) {
-        /* The game's image at its whole scale, centred, as a game in play shows it, and the reminder over it. */
+    } else if (frame && (reminder || offline || notice)) {
+        /* The game's image at its whole scale, centred, as a game in play shows it, and the reminder or the notice over it. */
         SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
         SDL_RenderClear(renderer);
         const OraclesTouchBox box = oracles_touch_frame(width, height, frame_width, frame_height, 0);
@@ -248,6 +257,7 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
         const OraclesPauseFrame shown = { 1, -1, frame_width, frame_height, 0, 0 };
         if (over) {
             if (reminder) oracles_pause_reminder(over, nav.controls.menu_pad);
+            if (notice) oracles_pause_notice(over, "Refused here: Load state in the menu starts the game again with the Display settings it needs");
 #ifdef ORACLES_RETROACHIEVEMENTS
             if (offline) oracles_achievements_toast_offline(oracles_pause_achievements(over, ""));
 #endif

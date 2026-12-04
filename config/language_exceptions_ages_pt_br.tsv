@@ -1,0 +1,12 @@
+# The texts of Ages whose Brazilian Portuguese is not the Brazilian Portuguese text of the same identifier
+# (engine/language/language.h), from Kl3b1nh0's fan translation 1.0 (E4T). Every other US text takes the Brazilian
+# Portuguese text of its identifier, corrected first where its choices run past the box
+# (config/language_corrections_pt_br.tsv), when its commands and lines are the US text's: every one does.
+# The first row pins the Brazilian Portuguese ROM the table was measured on (the image Kl3b1nh0's patch makes of the US
+# ROM), by its SHA-1. A row then: the texts (TX_GGII, four hexadecimal digits each, or a range first-last,
+# space-separated), the language (pt-br), the source of their text, and why. A source is one of:
+#   pt-br:TX_GGII   the Brazilian Portuguese text of that identifier: the Brazilian Portuguese ROM has the text there
+#   rule:NAME       the Brazilian Portuguese text of the same identifier, adapted to the US code by a rule (language_rules.c)
+#   english         the US English, kept
+# texts	languages	source	why
+rom	73b405634120a4ffe596b02b7df1a3d63d583afa

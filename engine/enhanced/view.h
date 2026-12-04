@@ -305,7 +305,7 @@ uint32_t oracles_enhanced_view_band_top(const OraclesEnhancedView *view);
 /* Savestates loaded under the other band, their camera started again from Link rather than the state refused. */
 unsigned oracles_enhanced_view_band_states_dropped(const OraclesEnhancedView *view);
 /* The panels the last composition drew over the world floating, x, y, width and height on the surface; their count. */
-#define ORACLES_ENHANCED_FLOATING_PANELS 8u
+#define ORACLES_ENHANCED_FLOATING_PANELS 9u   /* the floating bar's, and the turbo's mark */
 unsigned oracles_enhanced_view_floating_panels(const OraclesEnhancedView *view, uint32_t rects[ORACLES_ENHANCED_FLOATING_PANELS][4]);
 /* The same panels' blocks of the bar, the core's image's x, y, width and height and the surface's place they stand at
  * whole; width 0 for a hotkey's tile, or a panel fading. */
@@ -318,13 +318,17 @@ const uint32_t *oracles_enhanced_view_floating_layer(const OraclesEnhancedView *
 /* The picture as the presenter shows it, the surface the view's size with that layer laid over it, into `out` (the
  * surface's size; `surface` itself, or a copy of it). */
 void oracles_enhanced_view_fold_floating(const OraclesEnhancedView *view, const uint32_t *surface, uint32_t *out);
-/* In the near view, where the screen shows it twice or more, the panels are all there at half the game's scale: laid
- * out on a surface twice the view's size, in a layer of that size and pitch (whatever the camera), which the presenter
- * draws over the picture through the picture's filter (its pixels read at their unit, Scanlines', CRT's and LCD's masks
- * following the picture's own pixels), at a whole number of the screen's pixels a pixel, each panel kept to its corner
- * (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the layer are then in its pixels.  The
- * layer's pixels a pixel of the surface across: 2 then, else 1. */
-unsigned oracles_enhanced_view_floating_scale(const OraclesEnhancedView *view);
+/* In the near view, where the screen shows it twice or more, the panels are all there at half the game's scale, and so
+ * with Small in any view; with Medium, from two and a half times, at three quarters of it, or at half where that rounds
+ * to Small's whole pixels (oracles_floating_quarters): laid out on a surface twice the view's size, or four thirds of it
+ * (rounded up to an even number), in a layer of that size and pitch (whatever the
+ * camera), which the presenter draws over the picture through the picture's filter (its pixels read at their unit,
+ * every mask on them), at a whole number of the screen's pixels a pixel, each panel kept to its corner
+ * (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the
+ * layer are then in its pixels.  A pixel of the panels in quarters of the game's: 2 or 3 then, else 4. */
+unsigned oracles_enhanced_view_floating_quarters(const OraclesEnhancedView *view);
+/* The layer's size: twice the surface's or four thirds of it (oracles_floating_layer_side); the surface's without one. */
+void oracles_enhanced_view_floating_layer_size(const OraclesEnhancedView *view, uint32_t *width, uint32_t *height);
 /* The corner each panel of the layer keeps to, ORACLES_ENHANCED_FLOATING_RIGHT, _BOTTOM and _CENTRE (the middle across),
  * the left and the top otherwise; their count (0 without a layer). */
 #define ORACLES_ENHANCED_FLOATING_RIGHT 1u
@@ -332,15 +336,40 @@ unsigned oracles_enhanced_view_floating_scale(const OraclesEnhancedView *view);
 #define ORACLES_ENHANCED_FLOATING_CENTRE 4u
 unsigned oracles_enhanced_view_floating_anchors(const OraclesEnhancedView *view, uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS]);
 /* The scale the screen shows the view at (0, the default: unknown, taken as twice), for the next composition: the near
- * view's panels at half the game's scale from twice on, a text box hiding those it meets on that screen and the
+ * view's panels at half the game's scale from twice on (Medium's at three quarters from two and a half), a text box hiding those it meets on that screen and the
  * touch controls' pause kept clear there; under twice B and A alone, in the surface. */
 void oracles_enhanced_view_set_floating_screen(OraclesEnhancedView *view, float scale);
-/* The picture with the panels laid over it at `scale` (1 or 2) times the surface's size, into `out` of that size (not
- * `surface`): the surface's pixels repeated, the layer's taken one for one, or four for one by their mean. */
+/* The picture with the panels laid over it at `scale` (1, 2 or 4) times the surface's size, into `out` of that size (not
+ * `surface`): the surface's pixels repeated, the layer's each kept to its corner, taken one for one or one for several,
+ * four for one by their mean at half the game's scale shown once, the nearest at three quarters shown once. */
 void oracles_enhanced_view_fold_floating_at(const OraclesEnhancedView *view, const uint32_t *surface, uint32_t *out, unsigned scale);
 /* The panels' colour: the bar's own, their edge darker (0, the default), or a light grey (1), the game's dark digits and
  * outlines read on both. */
 void oracles_enhanced_view_set_floating_neutral(OraclesEnhancedView *view, int neutral);
+/* Their look, the drawing alone: `layout` 0 BAYX (a Nintendo pad's places, the default) or 1 ABXY (A below and B right; B
+ * and A alone drawn A first, each letter outside as in BAYX, whatever the hearts, oracles_floating_button_parts; Biggoron's
+ * sword's frame whole, its letters swapped; the keyboard's block of the hotkeys keeps its keys' places); the panels' `opacity` in
+ * percent, 60, 80 (the default) or 100; `size` 1 Small, the panels at half the game's scale in every view as the near view
+ * has them, where the screen shows it twice or more, or 2 Medium, at three quarters of it from two and a half times
+ * (ORACLES_FLOATING_SMALL, _MEDIUM; oracles_floating_quarters); `corner` 1, B, A and the pad at the bottom-right, the group as it
+ * is, but under the hearts while the touch controls show. */
+void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *view, unsigned layout, unsigned opacity, unsigned size, unsigned corner);
+/* The turbo's mark (floating.h's ORACLES_FLOATING_TURBO_*) on the next compositions: at the top's middle, in a panel of
+ * the floating bar's kind, or under the status bar on a dark ground; on a framed screen above the framed core where its
+ * margin holds it, else under its bar but while a menu or a dialogue is open; never where the text box meets it; unmoved
+ * by the sub-pixel camera; its triangles at `speed` (4: x4's three, else x2's two; oracles_floating_turbo_width); 0, none
+ * (the default). */
+void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *view, unsigned speed);
+/* The mark the last composition drew taken off its surface, or its panels' layer, the pixels under it as they were: the
+ * pause's picture and the last one kept without it.  1 when there was one. */
+int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *view);
+/* The rectangle of the surface (x, y, w, h) the last composition drew the mark in, on the surface itself: 1; 0 for none
+ * there (none drawn, or in the panels' layer). */
+int oracles_enhanced_view_turbo_rect(const OraclesEnhancedView *view, int32_t rect[4]);
+/* The floating panels left out of the compositions while `hidden` (the pause's picture: the world alone behind its
+ * menu): set, those the last composition drew are taken off at once, its surface as it was under them and their layer
+ * emptied, 1 when there were some; cleared, the next composition draws them again. */
+int oracles_enhanced_view_hide_floating(OraclesEnhancedView *view, int hidden);
 /* The rectangles of the surface the touch controls take (x, y, width, height), up to four, which the panels keep clear
  * of: B and A alone under the hearts, the money left of the one at the top-right; none, the panels where they stand. */
 void oracles_enhanced_view_set_floating_avoid(OraclesEnhancedView *view, const int32_t (*rects)[4], unsigned count);
@@ -378,6 +407,9 @@ int oracles_enhanced_view_faded(const OraclesEnhancedView *view);
 void oracles_enhanced_view_scene_tint_counts(const OraclesEnhancedView *view, unsigned *frames, uint32_t *first, uint32_t *last);
 /* Frames that drew the fade of objects appearing on entry, and objects that started one. */
 void oracles_enhanced_view_fade_counts(const OraclesEnhancedView *view, unsigned *frames, unsigned *objects);
+/* With oracles_enhanced_view_pose_verify: the objects that faded in on entering a large room though its entry had
+ * drawn them through the scroll, past the ghost's window (a person gone then back). */
+unsigned oracles_enhanced_view_faded_entry_drawn(const OraclesEnhancedView *view);
 /* Frames that drew the fade of objects an image of a room left showed, once replaced, and objects that started one. */
 void oracles_enhanced_view_fade_out_counts(const OraclesEnhancedView *view, unsigned *frames, unsigned *objects);
 /* The hand-off of the objects a capture showed, on the data: objects followed,
@@ -465,6 +497,7 @@ typedef struct OraclesEnhancedPoseCounts {
     unsigned frozen_low;          /* that would animate, frozen: the Low quality */
     unsigned frozen_unplaced;     /* that would animate, frozen: the captured pose, built at their place, is not what the capture drew */
     unsigned frozen_unreadable;   /* their animation's data cannot be read */
+    unsigned frozen_moved;        /* held still where the frame kept draws them: moved between the two frames a capture keeps, the same sprites shifted (view_poses.c) */
     unsigned steps;               /* updates of the live objects the neighbours stepped */
     unsigned changes;             /* pose changes stepped */
     unsigned changes_drawn;       /* pose changes a render drew */
@@ -718,11 +751,16 @@ unsigned oracles_enhanced_view_side_stale_frames(const OraclesEnhancedView *view
  * scroll (wScrollMode neither at its decision nor at its transition): none, the scroll a door at its edge turns into a
  * warp out of the dungeon entering no room. */
 unsigned oracles_enhanced_view_self_beside_frames(const OraclesEnhancedView *view);
+/* World frames, under the harness's check (oracles_enhanced_view_check_dark), that no longer draw a room the frame before drew in clear, in the same epoch, its place still in view and
+ * left black there; the most such pixels in one; and the first of them, "frame:pixels". */
+void oracles_enhanced_view_rooms_dropped(const OraclesEnhancedView *view, unsigned *frames, unsigned *pixels_max, const char **list);
 /* A dungeon's large room in normal play and the rooms of the dungeon it opens onto: the frames one was drawn beside it,
  * those with one kept dark (never visited, Unvisited rooms hidden), the most drawn in one frame, and the frames one the
  * band shows was not drawn yet, the ghost's run of it to come. */
 typedef struct OraclesEnhancedDungeonCounts {
     unsigned neighbour_frames, dark_frames, neighbours_max, waiting_frames;
+    unsigned held_frames;            /* world frames drawing a room the room in play does not open onto, held at its place from the frame before */
+    unsigned held_cleared, held_veiled;   /* those held dropped as a direction was found to lead elsewhere; frames drawing one under a veil */
 } OraclesEnhancedDungeonCounts;
 void oracles_enhanced_view_dungeon_counts(const OraclesEnhancedView *view, OraclesEnhancedDungeonCounts *out);
 /* The sides of a dungeon's large room where the last composition drew a room of the dungeon, a bit by the game's
@@ -757,6 +795,40 @@ void oracles_enhanced_view_large_entry_people(const OraclesEnhancedView *view, u
  * is shown, beyond the ghost's window too), and those of them where one of their sprites was not found at its place in
  * the band (at fewer than half of the pixels the background leaves). */
 void oracles_enhanced_view_large_scroll_people(const OraclesEnhancedView *view, unsigned *frames, unsigned *missing);
+/* With oracles_enhanced_view_pose_verify, on the frame a large room's entry is shown at the end of the scroll into it:
+ * the people of the drawing the game has just made with sprites it did not put on the LCD (beyond its window, or at x
+ * or y 0) that stand where and as the entry's capture has them, and of them those its render, which the band showed
+ * through the scroll, lacks (found at fewer than half of their pixels the entry's background leaves there: a person
+ * absent while Link scrolls in, to appear at once at the scroll's end); and the objects the entry drew past the
+ * ghost's window that no drawing of the game had in the 60 frames after the scroll's end (drawn by the entry, absent
+ * from the game); and the people the entry drew past the ghost's window that the game draws elsewhere or in another
+ * pose than the entry draws them in (in the pose the game created them in during the transition, their capture's
+ * until then: one that moved or turned during the scroll, which changes at once at its end), not judged otherwise. */
+void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *view, unsigned *people, unsigned *missing, unsigned *extra, unsigned *moved);
+/* The frames a transition into a large room showed in the band a person its entry draws (from the ghost's OAM or past
+ * its window) change pose from one render of it to the next: from its capture's to the one the game created it in,
+ * the room in view before the game created it. */
+void oracles_enhanced_view_large_entry_pose_switches(const OraclesEnhancedView *view, unsigned *switches);
+/* With oracles_enhanced_view_pose_verify, through each transition into a small room: the persons its entry drew in
+ * the band past the game's window once the game had created their live twin, which the scroll holds in one pose
+ * (an enemy, an object the scroll does not run), counted once a transition (`people`, in `scrolls` transitions); of
+ * them, those drawn in their capture's pose where the twin shows another (`wrong`, in `wrong_scrolls` transitions,
+ * shown on `wrong_frames` frames): a person that changes pose as it crosses into the window; and the frames a person
+ * shown past the window changed pose in the entry's render (`switches`: from its capture's to the one the game created
+ * it in, the room in view before the game created it). */
+void oracles_enhanced_view_small_entry_poses(const OraclesEnhancedView *view, unsigned *scrolls, unsigned *people, unsigned *wrong, unsigned *wrong_scrolls, unsigned *wrong_frames,
+                                             unsigned *switches);
+/* And the persons, counted once a transition, that the entry draws on every frame and that would show past the window
+ * in the twin's pose, which its render drew in neither the twin's pose nor its capture's: not judged otherwise. */
+unsigned oracles_enhanced_view_small_entry_unjudged(const OraclesEnhancedView *view);
+/* With oracles_enhanced_view_pose_verify, through each scroll out of a large room: the objects of that room the game
+ * froze that the band showed beyond the window, counted once a scroll.  Each is judged at the place the game last drew
+ * each of its sprites in its window, with the tiles and palette it drew it with; one already beyond the window as the
+ * scroll started, at the place the overlay drew it at the last frame of play, for as long as the scroll leaves it there
+ * in the same pose.  Of them, those already beyond the window, and those of these the scroll moved or turned, not
+ * judged; and the frames one of them lacked there (found at fewer than nine tenths of its pixels: a person gone before
+ * the scroll's end, or drawn elsewhere or otherwise). */
+void oracles_enhanced_view_large_exit_people(const OraclesEnhancedView *view, unsigned *people, unsigned *beyond, unsigned *moved, unsigned *missing);
 /* With oracles_enhanced_view_pose_verify, at each render of a large room's entry: its sprites that cross the edge of the
  * ghost's window (its sides, the status bar, its bottom) into the room; and the ghost's OAM rendered again by the PPU
  * with the sprites and the background shifted by 8 pixels or 16 lines, so that what lay past each edge falls on the

@@ -58,10 +58,11 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
     if (r->transition) {
         OraclesRoomTransitionStats stats;
         oracles_room_transition_stats(r->transition, &stats);
-        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
-                stats.transitions, stats.walked_frames, stats.capped_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
+        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, by an object of the room entered (an NPC's box) on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
+                stats.transitions, stats.walked_frames, stats.capped_frames, stats.object_held_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
                 stats.refused_by[3], stats.refused_by[4], stats.refused_by[8], stats.refused_by[9], stats.refused_by[5], stats.refused_by[6], stats.refused_by[7], stats.refused_by[10],
                 stats.unanimated_frames);
+        if (summary) fprintf(summary, "transitions.object_held_frames=%u\n", stats.object_held_frames);
         fprintf(stderr, "continuous transitions: palettes refreshed after a palette transition on %u\n", stats.palette_refreshes);
         fprintf(stderr, "continuous transitions: swimming (--continuous-swim): %u taken over, Link moved on %u frames; %u started by his momentum at an edge, the direction not held\n", stats.swim_transitions, stats.swum_frames, stats.forced_transitions);
         unsigned by_state[8];
@@ -76,6 +77,8 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
             fprintf(stderr, "continuous transitions: on foot on land, scrolls that left Link in a wall of the room entered, where the game's walk never stands him: %u (%d px deep at most); "
                             "frames of a scroll he was so in one, its collisions loaded, the game's own move through it included: %u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
             if (summary) fprintf(summary, "transitions.wall_arrivals=%u\ntransitions.wall_arrival_depth=%d\ntransitions.wall_scroll_frames=%u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
+            fprintf(stderr, "continuous transitions: scrolls taken over that left Link in the box of one of the room entered's interactions, drawn, that the game's own place on the straight path is clear of, whose push then takes him out of it: %u\n", r->object_arrivals);
+            if (summary) fprintf(summary, "transitions.object_arrivals=%u\n", r->object_arrivals);
         }
         fprintf(stderr, "continuous transitions: glides in the water, keys let go until his motion stops, against the game's swim of that motion alone: in a room %u (%u otherwise: a wall), "
                         "across a scroll %u (%u otherwise, by %d/256 px at most)\n", r->glides, r->glides_unlike, r->edge_glides, r->edge_glides_unlike, r->edge_glide_off_max);
@@ -164,6 +167,18 @@ void harness_report_checks(run *r, const harness_options *o, FILE *summary, uint
         fprintf(stderr, "swim's hold: strokes started by a held button: %u with the mermaid suit, %u with the flippers\n", mermaid, flippers);
         if (summary) fprintf(summary, "swim.mermaid_strokes=%u\nswim.flippers_strokes=%u\n", mermaid, flippers);
     }
+    if (o->advance_shop) {
+        const unsigned writes = oracles_guest_advance_shop_writes(r->guest);
+        fprintf(stderr, "advance shop: %u write of hGameboyType answered $fe; %u frames in the door's room, its tile open in %u, closed in %u\n", writes,
+                r->shop_door_frames, r->shop_door_open, r->shop_door_closed);
+        if (summary) fprintf(summary, "advance_shop.writes=%u\nadvance_shop.door_frames=%u\nadvance_shop.door_open=%u\nadvance_shop.door_closed=%u\n", writes,
+                             r->shop_door_frames, r->shop_door_open, r->shop_door_closed);
+    }
+    if (r->flash) {
+        oracles_flash_check_end(r->flash);
+        oracles_flash_check_report(r->flash, stderr);
+        if (summary) oracles_flash_check_summary(r->flash, summary);
+    }
     if (o->text_instant || r->text_speed_changed) {
         oracles_text_speed_check_report(&r->text_speed, r->guest, stderr);
         if (summary) oracles_text_speed_check_summary(&r->text_speed, r->guest, summary);
@@ -213,6 +228,10 @@ void harness_report_checks(run *r, const harness_options *o, FILE *summary, uint
         if (f) { oracles_ghost_check_report(r->ghost, f); fclose(f); }
         if (summary) oracles_ghost_check_summary(r->ghost, summary);
         oracles_ghost_check_stop(r->ghost);
+    }
+    if (r->chain) {
+        if (summary) oracles_ghost_chain_summary(r->chain, summary);
+        oracles_ghost_chain_stop(r->chain);
     }
     if (r->neighbours) {
         oracles_neighbour_check_report(r->neighbours, stdout);
@@ -266,6 +285,24 @@ void harness_report_language(run *r, FILE *summary)
     /* Japanese: the names' letters printed in capitals, and those left as kana, their name without a Latin capital. */
     if (summary && !strcmp(oracles_guest_language(r->guest), "ja"))
         fprintf(summary, "language.name_capitals=%u\nlanguage.name_kana=%u\n", oracles_guest_name_capitals(r->guest), oracles_guest_name_kana(r->guest));
+    /* Chinese: the lines the host drew its characters in, the characters (the second of a pair apart), those past the
+     * line's columns, the lines or glyphs a savestate's load gave back, and the inventory's characters, of its first pass
+     * and its scroll. */
+    OraclesGuestChineseCounts zh;
+    oracles_guest_chinese_counts(r->guest, &zh);
+    if (summary && !strncmp(oracles_guest_language(r->guest), "zh", 2))
+        fprintf(summary, "language.chinese_lines=%u\nlanguage.chinese_characters=%u\nlanguage.chinese_pairs=%u\nlanguage.chinese_clipped=%u\n"
+                         "language.chinese_resumed=%u\nlanguage.chinese_inventory_first=%u\nlanguage.chinese_inventory_scrolled=%u\n",
+                zh.lines, zh.characters, zh.pairs, zh.clipped, zh.resumed, zh.inventory_first, zh.inventory_scrolled);
+    /* Korean: the syllables the host drew in the box's lines, in the inventory's first pass and its scroll, those it
+     * drew at the routine's return, the pairs the first pass counted for a cell, given from another call or left to the game, and the
+     * glyphs a savestate's load gave back. */
+    OraclesGuestKoreanCounts ko;
+    oracles_guest_korean_counts(r->guest, &ko);
+    if (summary && !strcmp(oracles_guest_language(r->guest), "ko"))
+        fprintf(summary, "language.korean_characters=%u\nlanguage.korean_inventory_first=%u\nlanguage.korean_inventory_scrolled=%u\nlanguage.korean_drawn=%u\n"
+                         "language.korean_counted=%u\nlanguage.korean_other_calls=%u\nlanguage.korean_outside=%u\nlanguage.korean_resumed=%u\n",
+                ko.characters, ko.inventory_first, ko.inventory_scrolled, ko.drawn, ko.counted, ko.other_calls, ko.outside, ko.resumed);
     /* The compact text's layout of the language's texts, and those of them the game looked up. */
     const OraclesLanguageReport *c = oracles_language_session_composed(r->language);
     if (summary && c && (c->laid_out || c->layout_kept || c->layout_failed))

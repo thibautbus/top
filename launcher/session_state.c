@@ -144,7 +144,7 @@ static void play_of(void *opaque, const oracles_settings *settings, OraclesState
     if (!out->enhanced) return;
     out->transitions = o.continuous_transitions || o.continuous_swim || o.continuous_diagonal || o.continuous_steps || o.continuous_line;
     out->compact = o.compact_text == 2 && oracles_compat_compact_text(s->profile) && oracles_session_compact_language(s->options->language);
-    out->wide = o.text_box_wide == 2 && oracles_compat_host_text_box(s->profile);
+    out->wide = o.text_box_wide == 2 && oracles_compat_host_text_box(s->profile) && oracles_session_wide_box_language(s->options->language);
     const int level = o.view ? o.view - 1 : o.zoom_out ? ORACLES_ENHANCED_FAR : ORACLES_ENHANCED_NEAR;
     if (level != ORACLES_ENHANCED_NEAR && !oracles_compat_zoom_out(s->profile)) surface = oracles_session_view_size(&o, ORACLES_ENHANCED_NEAR);
     out->width = surface.width;
@@ -251,6 +251,10 @@ static int load_state(session *s, char *message, size_t capacity, int restart)
     int refused = 0;
     if (mods_read
         && oracles_state_transitions_refusal(has_transitions(saved_mods), s->enhanced, s->continuous_transitions, message, capacity, detail, sizeof detail)) {
+        fprintf(stderr, "oracles: %s\n", detail);
+        refused = 1;
+    }
+    if (!refused && mods_read && oracles_state_advance_shop_refusal(saved_mods, s->state_info.mods, message, capacity, detail, sizeof detail)) {
         fprintf(stderr, "oracles: %s\n", detail);
         refused = 1;
     }

@@ -24,6 +24,9 @@
 /* The unknown keys kept, at most this many bytes and lines (oracles_settings.unknown). */
 #define ORACLES_SETTINGS_UNKNOWN_LENGTH 16384
 #define ORACLES_SETTINGS_UNKNOWN_LINES 128
+/* The games Cartridge's Advance Shop is kept for: Ages, Seasons (ORACLES_SETTINGS_AGES, _SEASONS), then Oracles Combined. */
+#define ORACLES_SETTINGS_SHOP_GAMES 3
+#define ORACLES_SETTINGS_SHOP_COMBINED 2
 
 /* The games of the home screen's entries, in settings.txt's order. */
 typedef enum OraclesSettingsGame {
@@ -61,13 +64,20 @@ typedef enum OraclesQuality {
 /* Their names in settings.txt: "low", "medium", "high", "max", "custom". */
 extern const char *const oracles_settings_quality_names[5];
 /* The languages' codes in settings.txt (language.h's), in the order of Cartridge's Language row: "en", "en-eu", "fr",
- * "de", "it", "es"; then "ja", Japanese, from an Oracle's Japanese ROM (jp_rom_<game>=), and "pl", Polish, Kaxus's fan
- * translation, from an Oracle's Polish ROM or his patch (pl_rom_<game>=), which the row does not offer yet and a fan
- * game does not play in. */
-#define ORACLES_SETTINGS_LANGUAGES 8
+ * "de", "it", "es"; then "ja", Japanese, from an Oracle's Japanese ROM (jp_rom_<game>=), "pl", Polish, Kaxus's fan
+ * translation, from an Oracle's Polish ROM or its patch (pl_rom_<game>=), "pt-br", Brazilian Portuguese, Kl3b1nh0's fan
+ * translation, from an Oracle's Brazilian Portuguese ROM or its patch (pt_br_rom_<game>=), "zh-cn" and "zh-tw", Chinese,
+ * simplified and traditional, the Chinese fan translation, from an Oracle's Chinese ROM or the translation's patch on its
+ * Japanese ROM (zh_cn_rom_<game>=, zh_tw_rom_<game>=), and "ko", Korean, Herrero and team's fan translation, from an Oracle's
+ * Korean ROM or its patch (ko_rom_<game>=), which a fan game does not play in. */
+#define ORACLES_SETTINGS_LANGUAGES 12
 #define ORACLES_SETTINGS_EUROPEAN_LANGUAGES 6   /* English (US) and the European ROM's: the row's, and a fan game's */
 #define ORACLES_SETTINGS_JAPANESE 6
 #define ORACLES_SETTINGS_POLISH 7
+#define ORACLES_SETTINGS_PORTUGUESE_BR 8
+#define ORACLES_SETTINGS_CHINESE_SIMPLIFIED 9
+#define ORACLES_SETTINGS_CHINESE_TRADITIONAL 10
+#define ORACLES_SETTINGS_KOREAN 11
 extern const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES];
 
 
@@ -101,6 +111,12 @@ typedef struct oracles_settings {
     char hotkey_pad_names[ORACLES_HOTKEY_SLOTS][ORACLES_SETTINGS_NAME_LENGTH];
     char hotkey_bind_b[ORACLES_SETTINGS_NAME_LENGTH], hotkey_bind_a[ORACLES_SETTINGS_NAME_LENGTH];
     OraclesHotkeySlot hotkeys[ORACLES_HOTKEY_GAMES][ORACLES_HOTKEY_SLOTS];
+    /* The turbo, the game at twice or four times its speed in every game, whatever the item hotkeys: key_turbo= (Tab by
+     * default), pad_turbo= (rightstick, the right stick's click; a trigger, lefttrigger or righttrigger, too), empty for none; turbo=hold|toggle, the key held (the
+     * default) or pressed once to start and once to stop; turbo_speed=2|4, x2 (the default) or x4. */
+    char turbo_key[ORACLES_SETTINGS_NAME_LENGTH], turbo_pad[ORACLES_SETTINGS_NAME_LENGTH];
+    int turbo_toggle;
+    unsigned turbo_speed;
     /* rom_ages=, rom_seasons=: the ROM a game starts from, set by dropping it on the home screen or by hand; empty: none. */
     char rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* patch_kinomi=, patch_moonrise=, patch_temple=: the BPS patch of each fan game, which plays from its Oracle's ROM
@@ -113,12 +129,26 @@ typedef struct oracles_settings {
     char eu_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     int language[ORACLES_SETTINGS_GAMES];
     /* jp_rom_ages=, jp_rom_seasons=: the Japanese ROM of each Oracle, whose Japanese the game plays in with
-     * language_<game>=ja; empty: none.  Set by hand: Cartridge has no row for it yet. */
+     * language_<game>=ja; empty: none.  Cartridge › Editions' Japanese ROM. */
     char jp_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* pl_rom_ages=, pl_rom_seasons=: the Polish ROM of each Oracle, or Kaxus's patch that makes it of the US ROM (a .bps,
-     * or a zip of one), whose Polish the game plays in with language_<game>=pl; empty: none.  Set by hand: Cartridge has
-     * no row for it yet. */
+     * or a zip of one), whose Polish the game plays in with language_<game>=pl; empty: none.  Cartridge › Editions' Polish
+     * ROM or patch. */
     char pl_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    /* pt_br_rom_ages=, pt_br_rom_seasons=: the Brazilian Portuguese ROM of each Oracle, or Kl3b1nh0's patch 1.0 that
+     * makes it of the US ROM (an .ips, or the zip E4T gives it in), whose Brazilian Portuguese the game plays in with
+     * language_<game>=pt-br; empty: none.  Cartridge › Editions' Brazilian Portuguese ROM or patch. */
+    char pt_br_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    /* zh_cn_rom_ages=, zh_cn_rom_seasons=, zh_tw_rom_ages=, zh_tw_rom_seasons=: the simplified and the traditional Chinese
+     * ROM of each Oracle, or the Chinese translation's patch that makes it of the Japanese ROM (jp_rom_<game>=; a .bps, or a
+     * zip of one), whose Chinese the game plays in with language_<game>=zh-cn or zh-tw; empty: none.  Cartridge ›
+     * Editions' Simplified and Traditional Chinese ROM or patch. */
+    char zh_cn_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    char zh_tw_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    /* ko_rom_ages=, ko_rom_seasons=: the Korean ROM of each Oracle, or Herrero and team's patch that makes it of the US ROM (an
+     * .ips, or a zip of one), whose Korean the game plays in with language_<game>=ko; empty: none.  Cartridge ›
+     * Editions' Korean ROM or patch. */
+    char ko_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* language_kinomi=, language_moonrise=, language_temple=: the language each fan game plays in, its texts that are its
      * Oracle's in a language of its Oracle's European ROM (eu_rom_ages or eu_rom_seasons), its own in its
      * English; en by default.  Read and written back as they are, and applied only with the home screen's fan game
@@ -145,6 +175,10 @@ typedef struct oracles_settings {
     int view;                     /* view=near|medium|far, Display's View in Enhanced: an OraclesEnhancedLevel, far by default */
     int core;                     /* an OraclesCoreKind: core=sameboy|mgba, Display's Core; -1 until the player chooses one, the build's default
                                    * (ORACLES_DEFAULT_CORE) then playing, and the file holding no core= line */
+    int sound_console;            /* sound=clean|console: on Accurate (SameBoy), the sound mixed without the pops the console makes
+                                   * when a game turns a channel off and on between two notes (clean, 0), or with them (console, 1);
+                                   * -1 until the player chooses, clean then playing and the file holding no sound= line, so that
+                                   * another default can come; Fast (mGBA) has no such pops either way */
     int menus_large;              /* menus=large|view: the game's menus, its map and its cutscenes, which the Enhanced view shows
                                    * framed, at their own largest whole scale (large) or the view's (view); large on Android */
     int hud;                      /* hud=original|full|wide|floating, 0 to 3 as OraclesEnhancedHud: the status bar in Enhanced as the
@@ -154,6 +188,16 @@ typedef struct oracles_settings {
                                    * whole height (floating) */
     int hud_panel;                /* hud_panel=bar|neutral: the panels of the bar floating in its own colour, its edge darker (bar, 0, the
                                    * default), or light grey (neutral, 1); written when neutral */
+    /* Floating's look, the drawing alone, never the inputs; each written when not its default: */
+    int hud_layout;               /* hud_layout=bayx|abxy: the pad's buttons as drawn, B below and A right (bayx, 0, the default), or A
+                                   * below and B right (abxy, 1) */
+    int hud_opacity;              /* hud_opacity=60|80|100: the panels' opacity in percent, 80 the default */
+    int hud_size;                 /* hud_size=normal|medium|small: the panels at the game's scale (normal, 0, the default), at half of
+                                   * it where the screen shows the view twice or more, as the near view has them (small, 1), or at
+                                   * three quarters of it from two and a half times, as small where that rounds to its pixels (medium,
+                                   * 2: added after small, which keeps its value) */
+    int hud_corner;               /* hud_corner=left|right: B, A and the item hotkeys at the bottom left (left, 0, the default) or the
+                                   * bottom right (right, 1), but under the hearts while the touch controls show */
     int ghosts;                   /* ghosts=auto|1|2: the ghosts that prepare the rooms around, each on its own thread; 0 (auto, the
                                    * default) two on a device of four processor threads or more, else one; Display's Neighbour
                                    * workers, in its Advanced rows */
@@ -176,6 +220,9 @@ typedef struct oracles_settings {
      * each fan game's, its own, not its Oracle's. */
     unsigned cheats[ORACLES_SETTINGS_GAMES];
     unsigned fan_cheats[ORACLES_HOME_FAN_GAMES];
+    /* advance_shop_ages=, advance_shop_seasons=, advance_shop_combined=off|on: Cartridge's Advance Shop, the shop the game
+     * keeps for the Game Boy Advance opened from power on (0 Ages, 1 Seasons, 2 Oracles Combined); off by default. */
+    int advance_shop[ORACLES_SETTINGS_SHOP_GAMES];
     int launcher_width, launcher_height;                      /* launcher_window=WxH: the home screen's window as the player left it */
     int window_scale;             /* window_scale=2|3|4|full, Display's window for the games the home screen starts: 2 to 4, 0 fullscreen (the default) */
     int scaling_fill;             /* scaling=sharp|fill, Display's Scaling: the game in fullscreen at its largest whole scale (sharp, the
@@ -186,6 +233,8 @@ typedef struct oracles_settings {
     int screen_margin;            /* an OraclesScreenMargin: screen_margin=off|auto|small|large, the band of the screen the game, the
                                    * touch controls and the launcher's pages keep to (oracles_touch_band); off, the whole screen, by
                                    * default; a value the launcher does not know is off */
+    int flashes;                  /* flashes=original|soft: the game's flashes as they are (the default), or softened by the presenter
+                                   * (flashes.h), in either profile; Display › Picture's Flashes */
     int touch_vibration;          /* touch_vibration=on|off: on Android, a short tick of the touch feedback as a finger presses a
                                    * touch control, a button or a direction added on the d-pad (oracles_touch_sdl_tick); on by
                                    * default, as the system's touch feedback setting allows; not in Controls */
@@ -197,6 +246,12 @@ typedef struct oracles_settings {
     int menu_tip, hotkeys_tip;
     int update_check;             /* update_check=on|off: when the home screen opens, one request to GitHub for the latest release
                                    * (update_check.h); on by default, off asks nothing */
+    int pause_unfocused;          /* pause_unfocused=on|off: a game the home screen started opens its pause menu when its window
+                                   * loses the focus, on the desktops; on by default */
+    /* saves_folder=: the folder of every game's save and savestates (saves_folder.h), the games the home screen starts;
+     * empty, the default: each beside its ROM, a fan game's beside its patch.  Written as a ROM's path is, relative in the
+     * portable mode below the executable's folder.  Settings' Saves folder; never on Android. */
+    char saves_folder[ORACLES_SETTINGS_PATH_LENGTH];
     int quality_hint;             /* quality_hint=low|medium|high|max|custom: the quality a game that ran slowly was last suggested to leave,
                                    * -1 none: the suggestion is made once a quality, until the view, the core or the workers change */
     int first_run;                /* no settings.txt was read: the first opening, which takes the device's profile */
@@ -288,8 +343,8 @@ void oracles_settings_path_written(const char *base, const char *path, char *out
 /* A ROM's or a patch's path read from settings.txt: a relative one joined to `base` when it is not empty, else as it
  * is. */
 void oracles_settings_path_read(const char *base, const char *value, char *out, size_t capacity);
-/* How many of the ROMs, European ROMs and patches chosen are outside the folder `exe_dir`: the games, and their saves,
- * that stay where they are when the portable mode is turned on. */
+/* How many of the ROMs, European ROMs and patches chosen, and Settings' Saves folder, are outside the folder `exe_dir`:
+ * the games, and their saves, that stay where they are when the portable mode is turned on. */
 unsigned oracles_settings_games_outside(const oracles_settings *settings, const char *exe_dir);
 /* After oracles_portable_switch (portable.h) gave `result`: on COPIED and NOTHING_TO_COPY, the folder of the next
  * launches, `next_dir`, holds what the launcher holds, and settings.txt is written there at once, its ROMs' paths as the
@@ -308,8 +363,9 @@ void oracles_settings_achievements_path(const oracles_settings *settings, const 
 void oracles_settings_last_picture(const oracles_settings *settings, int title, char *out, size_t capacity);
 /* The language pack of game `g` for `language` (an index of oracles_settings_language_names), extracted from its
  * European ROM at its first game in a language and read after: language-ages.pack or language-seasons.pack beside
- * settings.txt; for Japanese, from its Japanese ROM, language-ages-ja.pack or language-seasons-ja.pack; for Polish, from
- * its Polish ROM, language-ages-pl.pack or language-seasons-pl.pack; empty when there is no settings directory. */
+ * settings.txt; for a language of a ROM of its own (Japanese, a fan translation), from that ROM, a pack named by its code:
+ * language-ages-ja.pack, language-seasons-pt-br.pack, language-ages-zh-cn.pack; empty when there is no settings
+ * directory. */
 void oracles_settings_language_pack(const oracles_settings *settings, OraclesSettingsGame g, int language, char *out, size_t capacity);
 /* The language pack of fan game `f` (ORACLES_HOME_FAN_*), made at its first game in a language from its Oracle's:
  * language-kinomi.pack, language-moonrise.pack or language-temple.pack beside settings.txt; empty when there is no

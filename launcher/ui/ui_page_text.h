@@ -46,6 +46,14 @@ const char *const *oracles_display_text_row_choices(unsigned row, unsigned *coun
 int oracles_display_japanese(const OraclesHomeNav *nav);
 extern const char oracles_display_japanese_reason[];
 int oracles_display_text_shown(const OraclesHomeNav *nav);
+/* The game shown plays in Chinese (1) or Korean (2), 0 in another language: from the home screen its page's language,
+ * in the pause the running game's (nav->text_cjk).  Text keeps Classic and Text box Standard, Compact and Wide greyed,
+ * "Chinese keeps the game's text box." or "Korean keeps the game's text box." (oracles_display_cjk_reasons) in both
+ * rows' notes' place; the choices kept stay for the other languages.  The Text box the game takes, so: Standard in
+ * Chinese and Korean, else the one chosen. */
+int oracles_display_cjk(const OraclesHomeNav *nav);
+extern const char *const oracles_display_cjk_reasons[2];
+int oracles_display_text_box_shown(const OraclesHomeNav *nav);
 /* Text, Text box and Text size apply in Enhanced chosen. */
 int oracles_display_text_applies(const OraclesHomeNav *nav);
 /* The Text link applies where one of its rows does: Text speed's everywhere but for a game whose profile has no
@@ -82,9 +90,27 @@ typedef struct OraclesDisplayTextPreview {
     char label[112];             /* the view, its size and the box's, and how large it shows; in Faithful, the game's box */
     const char *note;            /* that the size chosen falls back here, else empty */
     int floating, neutral;       /* HUD on Floating in Enhanced: no band, the panels over the world; in their neutral gray */
+    /* The panels as Display › Panels has them (oracles_display_floating_look): ABXY's places, their opacity in percent, B,
+     * A and the hotkeys at the bottom right, the keyboard's block; the badges' names, X, Y, LB, RB, B and A, or the keys
+     * bound to them; the pad's six tiles (Display › Panels with Item hotkeys on); and on Display › Panels the panels
+     * alone, no box; their pixel in quarters of the game's (oracles_display_panels_quarters): 2 at half scale (Near, or
+     * Small at 2x or more), 3 at three quarters (Medium at 2.5x or more), else 4 (0 taken as 4); and that pixel in the
+     * game's as the screen shows it with Medium or Small, rounded to its whole pixels (oracles_floating_screen_unit over
+     * the picture's scale: 0.75 at 4x, 2/3 at 3x; 0, as in Near, taken as quarters / 4), in double precision as the
+     * mockup's script divides: at 3x the float's 2/3 rounds the preview's half pixels up where the mockup's rounds them down. */
+    int abxy, right, keyboard, pad, panels_page;
+    unsigned quarters;
+    double panels_pixel;
+    unsigned opacity;
+    char badges[6][3];
     uint8_t sample[ORACLES_DISPLAY_SAMPLE_H][ORACLES_DISPLAY_SAMPLE_W];   /* the text's ink, 1, its first `text_w` columns */
 } OraclesDisplayTextPreview;
 void oracles_display_text_preview(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
+/* Display › Panels' preview: the band of the view the game will play in with the panels over it, no box; its label the
+ * view and its size, ", item hotkeys on" after them where the game has them on (the pad's tiles then shown). */
+void oracles_display_panels_preview(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
+/* The panels' look, Display › Panels' settings, in a preview. */
+void oracles_display_floating_look(const OraclesHomeNav *nav, OraclesDisplayTextPreview *out);
 /* The sample laid out in `font` (NULL, or one not read: its words as bars), Classic or `compact`, in two lines of
  * `text_w` pixels. */
 void oracles_display_text_sample(const OraclesHomeFont *font, int compact, unsigned text_w,

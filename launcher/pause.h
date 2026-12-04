@@ -62,6 +62,9 @@ typedef struct OraclesPauseSession {
      * (OraclesAchievementsSuspension), the list the menu's Achievements shows. */
     int achievements, achievements_suspended;
     const OraclesAchievementsList *achievements_list;
+    /* Its language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0 neither; Display › Text greys
+     * Compact and Wide with the reason. */
+    int text_cjk;
 } OraclesPauseSession;
 
 typedef enum OraclesPauseResult {
@@ -103,6 +106,8 @@ int oracles_pause_overlay_pending(const OraclesPause *pause);
 int oracles_pause_reminder_pending(const OraclesPause *pause);
 /* It was drawn over a frame of the game: settings.txt counts it. */
 int oracles_pause_reminder_drawn(const OraclesPause *pause);
+/* It shows over the game now: drawn, not done yet. */
+int oracles_pause_reminder_showing(const OraclesPause *pause);
 /* The frame about to be presented, for the reminder: whether it shows the status bar in play (the session says so once
  * the bar has been in play for two seconds of frames in a row, not for a flash of it before a cutscene), the device used
  * last in the game (an OraclesInputDevice; -1 none yet: the one the pause knows), and the game's image as the session
@@ -115,9 +120,11 @@ typedef struct OraclesPauseFrame {
     int fill;
     int top_lines;
 } OraclesPauseFrame;
-/* Draws the reminder over that frame (the SDL backend's overlay, through the session): 1 while it waits or shows, 0 once
- * it is gone. */
+/* Draws the reminder, a notice and the toasts due over that frame (the SDL backend's overlay, through the session): 1, the
+ * overlay kept for as long as the game runs, a refusal of F7 coming at any time (oracles_pause_notice). */
 int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame);
+/* The same at `now_ms`, on the clock the pause reads (SDL's performance counter in milliseconds): the tests' time. */
+int oracles_pause_overlay_at(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame, double now_ms);
 #ifdef ORACLES_RETROACHIEVEMENTS
 /* RetroAchievements' toasts over this game (ui_achievements.h), their badges' images in `badges`: the queue the session
  * puts them in; the overlay draws them at the image's top left, under its status bar (under the reminder while it shows),

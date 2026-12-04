@@ -21,7 +21,8 @@
  *                                              read as empty
  *   compact text's line: u32 length, bytes     the line the compact text composes when the state is taken within
  *                                              drawLineOfText (engine/game/guest, oracles_guest_compact_save_state),
- *                                              empty outside it or without the compact text; absent from the states
+ *                                              or the Chinese text's line and inventory scroll, or the Korean text's
+ *                                              glyph pending; empty when there is none; absent from the states
  *                                              written before it, which read as empty
  *   text box state: u32 length, bytes          the host's lines of the text box (engine/game/guest,
  *                                              oracles_guest_text_box_save_state), empty without the host's text box;
@@ -58,7 +59,9 @@ typedef struct OraclesStateInfo {
     size_t mods_storage_size;
     const uint8_t *transition_state;   /* written only: read back by oracles_state_transition_state */
     size_t transition_state_size;
-    const uint8_t *compact_text_state;   /* written only: read back by oracles_state_compact_text_state */
+    const uint8_t *compact_text_state;   /* written only: read back by oracles_state_compact_text_state; the compact text's
+                                          * open line, or the Chinese text's line and scroll (first byte 0x81) or the
+                                          * Korean text's glyph pending (0x82), as oracles_guest_compact_save_state gives them */
     size_t compact_text_state_size;
     const uint8_t *text_box_state;     /* written only: read back by oracles_state_text_box_state */
     size_t text_box_state_size;
@@ -99,7 +102,8 @@ int oracles_state_game(const uint8_t *data, size_t size, char *game, size_t game
 int oracles_state_mods_storage(const uint8_t *data, size_t size, const uint8_t **storage, size_t *storage_size);
 /* The transitions' state of a composite savestate, read in place the same way. */
 int oracles_state_transition_state(const uint8_t *data, size_t size, const uint8_t **transition_state, size_t *transition_state_size);
-/* The compact text's open line of a composite savestate, read in place the same way. */
+/* The compact text's open line of a composite savestate (or the Chinese or Korean text's state), read in place the same
+ * way. */
 int oracles_state_compact_text_state(const uint8_t *data, size_t size, const uint8_t **compact_text_state, size_t *compact_text_state_size);
 /* The text box's state of a composite savestate, read in place the same way. */
 int oracles_state_text_box_state(const uint8_t *data, size_t size, const uint8_t **text_box_state, size_t *text_box_state_size);

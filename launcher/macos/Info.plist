@@ -3,7 +3,8 @@
 <!-- the-oracles-project's Info.plist, embedded in the executable (its __TEXT,__info_plist section): a program outside an app bundle
      says there that it draws a Retina display's pixels, without which macOS gives its windows one pixel a point and
      stretches them, text and pixels blurred.  CFBundleIconFile names the icon an app bundle made from the executable
-     carries in its Resources (docs/BUILDING.md, macOS). -->
+     carries in its Resources (docs/BUILDING.md, macOS).  NSMicrophoneUsageDescription is the text under macOS' question
+     about the microphone, which loading Apple's audio driver asks though the game only plays (launcher/audio_warmup.h). -->
 <plist version="1.0">
 <dict>
   <key>CFBundleIconFile</key>
@@ -14,5 +15,7 @@
   <string>The Oracles Project</string>
   <key>NSHighResolutionCapable</key>
   <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>The game never records sound. macOS asks because of the audio driver: you can choose Don't Allow, sound still works.</string>
 </dict>
 </plist>

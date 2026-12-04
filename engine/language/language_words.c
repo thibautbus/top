@@ -78,20 +78,20 @@ void language_wrap_learn(language_wrap *wrap, const uint8_t *text, size_t length
     /* The words written whole, in a language whose hyphens at a line's end are its compounds': but the parts of a word
      * broken at a line's end. */
     for (size_t at = 0; !wrap->syllables && at < length;) {
-        if (!is_letter(text[at])) { at += code_bytes(text[at]); continue; }
+        if (!is_letter_in(wrap, text[at])) { at += code_bytes(text[at]); continue; }
         size_t end = at;
-        while (end < length && is_letter(text[end])) end++;
+        while (end < length && is_letter_in(wrap, text[end])) end++;
         const int broken = (end + 1u < length && text[end] == HYPHEN && text[end + 1u] == CODE_NEWLINE)
             || (at >= 2u && text[at - 1u] == CODE_NEWLINE && text[at - 2u] == HYPHEN);
         if (!broken) language_wrap_write_whole(wrap, text + at, end - at);
         at = end;
     }
     for (size_t at = 0; at < length;) {
-        if (!is_letter(text[at])) { at += code_bytes(text[at]); continue; }
+        if (!is_letter_in(wrap, text[at])) { at += code_bytes(text[at]); continue; }
         size_t end = at;
         int inside = 0;
-        while (end < length && (is_letter(text[end]) || text[end] == HYPHEN)) {
-            if (text[end] == HYPHEN && end + 1u < length && is_letter(text[end + 1u]) && end > at) inside = 1;
+        while (end < length && (is_letter_in(wrap, text[end]) || text[end] == HYPHEN)) {
+            if (text[end] == HYPHEN && end + 1u < length && is_letter_in(wrap, text[end + 1u]) && end > at) inside = 1;
             end++;
         }
         if (inside && end - at < LEARNED_BYTES && !language_wrap_learned(wrap, text + at, end - at)) {

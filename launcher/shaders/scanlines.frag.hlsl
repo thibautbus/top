@@ -1,6 +1,6 @@
 // Scanlines over the game's picture: the bottom of each of the picture's rows darkened, on SDL's GPU renderer.
-// The rows are the drawn texture's own, so they follow each part the sub-pixel camera moves, or the picture's own for a
-// part drawn at another scale (`cell`).  The sampling is
+// The rows are the drawn texture's own, so they follow each part the sub-pixel camera moves, or the picture's own with
+// `cell`; `cell` is no longer set (always 0): its branch goes at the next build of the shaders (tools/build_shaders.sh).  The sampling is
 // SDL's pixel-art sampling (sharp at a whole scale, Fill's smooth edges otherwise).
 
 cbuffer Context : register(b0, space3) {
@@ -8,7 +8,7 @@ cbuffer Context : register(b0, space3) {
     float thickness;    // its share of a row, rounded to whole screen pixels, one at least
     float2 grid;        // the rows moved by so many texels, for a part drawn apart to keep the picture's rows
     float4 image;       // the picture's place in the window's pixels (the filters' common constants)
-    float4 cell;        // xy: the screen pixels of one of the picture's rows, z: the lines drawn on them
+    float4 cell;        // no longer set, always 0 (xy: the screen pixels of one of the picture's rows, z: the lines drawn on them)
 };
 
 Texture2D u_texture : register(t0, space2);
@@ -42,7 +42,7 @@ PSOutput main(PSInput input) {
     const float2 uv = (floor(tx) + 0.5 + smoothstep(1.0 - box, 1.0, frac(tx))) / size;
     float4 colour = u_texture.SampleGrad(u_sampler, uv, ddx(input.v_uv), ddy(input.v_uv)) * input.v_color;
 
-    // The rows the lines stand on: the texture's, or the picture's own for a part drawn at another scale.
+    // The rows the lines stand on: the texture's (`cell` is always 0).
     const float rows = cell.z > 0.0 ? 1.0 / max(cell.y, 1e-5) : per_pixel.y;   // rows per screen pixel
     const float scale = 1.0 / max(rows, 1e-5);   // screen pixels per row
     // A share on half a screen pixel rounds up, whatever the derivative's last bits.

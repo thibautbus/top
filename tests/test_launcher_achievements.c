@@ -73,7 +73,7 @@ static void page_16_9(void)
     /* Logged in with two unlocks waiting: under Account. */
     page(&nav, ORACLES_UI_LAYOUT_16_9, 1, ORACLES_ACHIEVEMENTS_ROW_ACCOUNT, 2);
     oracles_ui_layout_achievements(ORACLES_UI_LAYOUT_16_9, &nav, &l);
-    CHECK(l.status.count == 1 && l.status.lines[0].y > l.rows[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].y && l.status.lines[0].y < l.rows[ORACLES_ACHIEVEMENTS_ROW_ON].y);
+    CHECK(l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].count == 1 && l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].lines[0].y > l.rows[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].y && l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].lines[0].y < l.rows[ORACLES_ACHIEVEMENTS_ROW_ON].y);
     /* With its status, and the state's longest line under the rows, it stays above the hints. */
     OraclesHomeHint h[ORACLES_HOME_MAX_HINTS];
     OraclesUiHintLayout hl[ORACLES_HOME_MAX_HINTS];
@@ -566,12 +566,12 @@ static void toasts_layout(void)
     memset(&q, 0, sizeof q);
     oracles_achievements_toast_unlock(&q, "Ten Hearts", 10, "12345");
     OraclesUiAchievementToastLayout l;
-    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[0], 1, 0.0f, 64.0f, 0, &l);
+    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[0], 1, 0.0f, 64.0f, 0, 0.0f, &l);
     layout_box("toast unlock", "toast", &l.box);
     layout_box("toast unlock", "badge", &l.badge);
     layout_line("toast unlock", "over", &l.over);
     layout_line("toast unlock", "text", &l.text);
-    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_4_3, &q.queue[0], 0, 180.0f, 162.0f, 0, &l);
+    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_4_3, &q.queue[0], 0, 180.0f, 162.0f, 0, 0.0f, &l);
     layout_box("toast 640x480", "toast", &l.box);
     layout_line("toast 640x480", "over", &l.over);
     layout_line("toast 640x480", "text", &l.text);
@@ -586,7 +586,7 @@ static void toasts_layout(void)
     float y = 64.0f;
     for (unsigned i = 0; i < 4; i++) {
         char name[32];
-        oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[i], 0, 0.0f, y, 0, &l);
+        oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[i], 0, 0.0f, y, 0, 0.0f, &l);
         layout_box("toast stack", names[i], &l.box);
         snprintf(name, sizeof name, "%s text", names[i]);
         layout_line("toast stack", name, &l.text);
@@ -603,7 +603,7 @@ static void toasts_layout(void)
     CHECK(!strcmp(q.queue[1].text, "Oracle of Ages \xc2\xb7 Achievements suspended: a cheat is on"));
     CHECK(!strcmp(q.queue[2].text, oracles_achievements_mod_reason));
     /* The reminder over the game shows: the toast under it. */
-    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[0], 0, 0.0f, 64.0f, 1, &l);
+    oracles_ui_layout_achievement_toast(ORACLES_UI_LAYOUT_16_9, &q.queue[0], 0, 0.0f, 64.0f, 1, 0.0f, &l);
     CHECK(l.box.y == 64.0f + 16.0f + 72.0f);
 }
 
@@ -1283,10 +1283,12 @@ static void list_hit_geometry(void)
  * width and height; the keys and hints then the 4:3's; the panel within what shows, and above the hints, however long its text. */
 static void detail_sizes(void)
 {
-    static const struct { int width, height, panel; } sizes[] = {
-        { 1920, 1080, 0 }, { 1280, 720, 0 }, { 960, 540, 0 }, { 1000, 300, 0 }, { 900, 506, 0 }, { 864, 500, 0 },
-        { 863, 500, 1 }, { 864, 499, 1 }, { 800, 450, 1 }, { 640, 360, 1 }, { 480, 432, 1 }, { 320, 288, 1 },
-        { 1440, 1080, 1 }, { 640, 480, 1 },
+    /* The view the reduced menu shows, where the panel takes the column's place: twice the window at its 0.5 floor, the
+     * 960x864 that 480x432 shows under that. */
+    static const struct { int width, height, panel; float view_w, view_h; } sizes[] = {
+        { 1920, 1080, 0, 0, 0 }, { 1280, 720, 0, 0, 0 }, { 960, 540, 0, 0, 0 }, { 1000, 300, 0, 0, 0 }, { 900, 506, 0, 0, 0 }, { 864, 500, 0, 0, 0 },
+        { 863, 500, 1, 1726, 1000 }, { 864, 499, 1, 1728, 998 }, { 800, 450, 1, 1600, 900 }, { 640, 360, 1, 1536, 864 }, { 480, 432, 1, 960, 864 },
+        { 320, 288, 1, 960, 864 }, { 1440, 1080, 1, 0, 0 }, { 640, 480, 1, 0, 0 },
     };
     OraclesHomeNav nav;
     OraclesHomeHint own[ORACLES_HOME_MAX_HINTS];
@@ -1310,10 +1312,10 @@ static void detail_sizes(void)
             oracles_achievements_list_click(&nav, 1u);
             CHECK(!nav.achievements.detail);
         }
+        CHECK(fabsf(nav.achievements.view_w - sizes[i].view_w) < 0.01f && fabsf(nav.achievements.view_h - sizes[i].view_h) < 0.01f);
         if (!nav.achievements.view_w) continue;
         /* What shows: centred, the hints at its foot. */
         const float view_w = nav.achievements.view_w, view_h = nav.achievements.view_h, left = (1920.0f - view_w) * 0.5f, top = (1080.0f - view_h) * 0.5f;
-        CHECK(view_w == (float)sizes[i].width * 2.0f && view_h == (float)sizes[i].height * 2.0f);
         const float hints_top = top + view_h - (1080.0f - layout_reference("40a", "hint 0", "y"));
         static OraclesAchievementsItem item;
         for (unsigned kind = 0; kind < 3u; kind++) {

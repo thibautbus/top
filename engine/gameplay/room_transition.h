@@ -12,7 +12,9 @@
  * one pixel a frame in the direction of the transition, his walking
  * animation advanced from the ROM's animation data, as animateLinkWalking
  * would.  The extra distance is stopped short of any tile of the room being
- * entered that has a collision, so Link never arrives inside a wall.  The
+ * entered that has a collision, so Link never arrives inside a wall, and of the
+ * box of any of its interactions (oracles_room_transition_object_at), whose push
+ * would take him out of it once the scroll is over.  The
  * core and the audio keep their cadence; the guest state of a session with
  * the option differs from a native one by design, and a route recorded
  * without it diverges after the first transition.  Both games, the small
@@ -173,6 +175,8 @@ typedef struct OraclesRoomTransitionStats {
     unsigned line_wall_frames;      /* frames a wall of the room entered held his step along the axis, as the game's walk would */
     unsigned line_unknown_frames;   /* frames its collisions, neither loaded nor predicted, held him at that place */
     unsigned respawns_placed;       /* respawns of a scroll from the line put at the game's own place, the one from the line in a wall */
+    /* Past the game's own place, on foot (room_objects.c): */
+    unsigned object_held_frames;    /* frames one of the room entered's interactions, drawn, held Link's step along the axis or a carry across short of its box */
 } OraclesRoomTransitionStats;
 /* The policy's progress through the transition in progress, for a savestate: ORACLES_ROOM_TRANSITION_STATE_SIZE bytes
  * written into `out`, their count returned; 0 when `capacity` is short. */
@@ -186,6 +190,10 @@ int oracles_room_transition_load_state(OraclesRoomTransition *transition, const 
  * vertical transition, y for a horizontal one; Link's own less this, what the diagonal carried him off it) and its
  * direction; 0 when none was seen since the start or a savestate's load. */
 int oracles_room_transition_straight_cross(const OraclesRoomTransition *transition, unsigned *direction, uint16_t *cross);
+/* For the transition in progress, or the last one, if the policy took it over and Link did not swim it at the line
+ * (where his swim is the game's): its direction, and the place the game's own scroll leaves him along its axis (its 15
+ * or 16 pixels from where the game starts it), whole pixels in the room entered's coordinates; 0 otherwise. */
+int oracles_room_transition_game_place(const OraclesRoomTransition *transition, unsigned *direction, int *place);
 /* The first reason a state is not eligible (the index of refused_by), -1 when eligible; `swim` as at the start. */
 int oracles_room_transition_refusal(const OraclesGuestTransitionState *state, int swim);
 /* Whether the game drives Link with its own keys (wUseSimulatedInput), a scene's walk: its transitions are left to it. */
@@ -268,6 +276,19 @@ int oracles_room_transition_next_walk_frame(const uint8_t *rom, size_t rom_size,
  * be read. */
 int oracles_room_transition_standing_frame(const uint8_t *rom, size_t rom_size, const OraclesGuestTransitionState *state,
                                            OraclesGuestTransitionMutation *mutation);
+/* Whether Link standing at (`x`, `y`), whole pixels in the room left's coordinates through a scroll, would meet one of the
+ * room entered's interactions (WRAM bank 1, enabled 1 and drawn: created by its load) as checkObjectsCollided tests the
+ * two for objectPreventLinkFromPassing, the NPCs' push once the scroll is over: on each axis his coordinate, rebased by
+ * the room's size as finishScrollingTransition rebases it, less the object's, within the sum of their collision radii.
+ * 0 where the objects are not given (a vblank) or not the room entered's yet (wScrollMode not 8). */
+int oracles_room_transition_object_at(const OraclesGuestTransitionState *state, int x, int y);
+/* Whether the object of slot `link_index` (wLinkObjectIndex), standing at (`x`, `y`) of the room in play, meets one of
+ * its interactions (WRAM bank 1 from $d000 in `objects`, enabled 1 and drawn) as checkObjectsCollided tests them. */
+int oracles_room_interaction_meets(const uint8_t *objects, uint8_t link_index, uint8_t x, uint8_t y);
+/* At the frame that ends a scroll in `direction`: whether the object of slot `link_index` meets one of the room's
+ * interactions where the game's own place, `place` along the axis and `cross` across it (whole pixels, the straight
+ * path's), meets none. */
+int oracles_room_arrival_made(const uint8_t *objects, uint8_t link_index, unsigned direction, int place, int cross);
 /* Whether Link, moved by `extra` (8.8) along the transition's axis, stands on
  * collision-free tiles of the room being entered (or still in the room he
  * leaves): the tile the game takes as his own (y+5) and the one his leading

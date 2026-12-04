@@ -126,7 +126,7 @@ static void hooks_on(OraclesCoreKind kind, const uint8_t *image)
 
 static const OraclesCompatProfile *combined_ages_profile(void)
 {
-    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
     return oracles_compat_find(&info);
 }
 

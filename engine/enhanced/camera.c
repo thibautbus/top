@@ -285,6 +285,15 @@ static void place_window(OraclesGuest *guest, const OraclesGuestTables *t, Oracl
     o->drawn_camera_still_y = before && o->before_camera_y == out->drawn_camera_y;
     o->have_before_camera = o->have_last_window && o->last_window_epoch == out->epoch && o->last_window_group == o->ref_group && o->last_window_room == o->ref_room;
     o->before_camera_x = o->last_camera_x; o->before_camera_y = o->last_camera_y;
+    /* A logic still running at the vblank (wVBlankChecker not $ff: a heavy frame of play) leaves the game area's
+     * registers as they were, vblankInterrupt copying wGfxRegs2 to wGfxRegs3 only when the main loop waits for it:
+     * the next frame shows this one's window again, whatever camera the logic has written so far. */
+    if (out->playing && !out->in_transition && oracles_guest_read8(guest, t->vblank_checker) != 0xffu
+        && o->have_last_window && o->last_window_epoch == out->epoch && o->last_window_group == o->ref_group && o->last_window_room == o->ref_room
+        && out->world.origin_x == o->last_origin_x && out->world.origin_y == o->last_origin_y) {
+        out->window_held = 1;
+        return;
+    }
     o->have_last_window = 1;
     o->last_window_left = window_left; o->last_window_top = window_top;
     o->last_origin_x = out->world.origin_x; o->last_origin_y = out->world.origin_y;
