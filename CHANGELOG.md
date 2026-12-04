@@ -4,39 +4,38 @@ What changed in each version of The Oracles Project, the newest first. The relea
 
 ## 1.6.0 (unreleased)
 
-Much of this release comes from players' requests after 1.5.0. Thank you for every report and log.
+Much of this release comes from players' requests and pull requests. Thank you for every report and log.
 
 ### New
 
-- **Oracles Combined 1.6.** Fan games › Oracles Combined now takes the 1.6 patch. Put it where the 1.5 one was, under the same name, and your save carries over. The 1.5 patch still plays as before, marked as an older release.
-- **Brazilian Portuguese.** Ages and Seasons in Kl3b1nh0's fan translation (E4T), chosen in **Cartridge › Editions**, from a ROM, the `.ips` patch or E4T's zip.
-- **Chinese and Korean.** Ages and Seasons in simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, and in Korean, Herrero and team's, chosen in **Cartridge › Editions** from a patched ROM or the patch. The Chinese patch goes on your Japanese ROM.
+- **Oracles Combined 1.6.** Put the 1.6 patch where the 1.5 one was, under the same name: your save carries over. The 1.5 patch still plays.
+- **Brazilian Portuguese.** Kl3b1nh0's fan translation (E4T), from a ROM, the `.ips` patch or E4T's zip.
+- **Chinese and Korean.** Simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean, Herrero and team's. Languages come from **Cartridge › Editions**, which now names each by its language.
 - **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
-- **Display › Panels.** Color, layout (ABXY or BAYX), opacity, size and corner of the Floating panels, with a preview.
+- **Display › Panels.** Color, layout, opacity, size and corner of the Floating panels.
 - **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible.
-- **Saves folder.** **Settings › Saves folder** keeps every game's saves and savestates in one folder of your choice. Nothing is ever deleted: older copies go to `Backups`.
-- **Pause when unfocused.** On desktop, the game pauses when its window loses focus. Turn it off in **Settings**.
-- **Softer flashes.** **Display › Picture › Flashes › Soft** turns sudden white flashes into quick fades, for players sensitive to flashing light.
-- **Log file.** Windows and macOS now write `the-oracles-project.log` beside `settings.txt`: please send it with a report. No more console window on Windows.
+- **Saves folder.** **Settings › Saves folder** keeps all saves and savestates in one folder; older copies go to `Backups`.
+- **Pause when unfocused.** On desktop, the game pauses when its window loses focus.
+- **Softer flashes.** **Display › Picture › Flashes › Soft** turns white flashes into quick fades.
+- **Log file.** Windows and macOS write `the-oracles-project.log` beside `settings.txt`: please send it with a report.
+- **Shortcuts.** `--play ages` or `--play seasons` starts that game straight away, for desktop shortcuts and frontends such as Playnite.
 
 ### Improved
 
-- **Cleaner sound.** The small pops between notes with Accurate (SameBoy) are gone. **Display › Advanced › Sound › Console** keeps the console's own sound.
-- **Blank screens fill the whole view** in Enhanced, instead of a white rectangle in the middle of the world.
-- **Floating panels** stay readable under Scanlines, CRT and LCD, and B and A keep one width.
-- **Why a game will not start.** A "!" on the home screen and in the fan games list points to a refused file, and names the version expected.
-- **The mouse cursor hides** in play once the mouse stays still.
-- **Settings and Cartridge scroll** on 4:3 screens.
+- **Cleaner sound.** No more small pops between notes with Accurate (SameBoy); **Display › Advanced › Sound › Console** keeps the console's own.
+- In Enhanced, **blank screens fill the whole view**, and the **Floating panels** stay readable under the filters.
+- **Why a game will not start:** a "!" points to the refused file and names the version expected.
+- **The mouse cursor hides** in play; **Settings, Cartridge and Display › Picture scroll** when they outgrow the screen.
 
 ### Fixed
 
 - People of a large room now show as Link walks in, and no longer vanish as he walks out (Enhanced).
-- Filter lines on the Floating panels with **Scaling › Fill**.
+- Rooms beside a dungeon room no longer turn black at once as Link leaves it, in the wider views (Enhanced).
 - Clicks in the sound after a stall.
-- macOS: the microphone question no longer freezes the start. The game never records.
+- macOS: the microphone question no longer freezes the start (the game never records).
 - Windows: a failed write can no longer lose `settings.txt`.
-- Holding a direction during the boot logo no longer stops Ages and Seasons on the "only on Game Boy Color" screen.
-- In a small window (Faithful or Near, Window 2x), the pause's title no longer covers its menu, and F7's refusal fits the window and shows again on a second F7.
+- A direction held during the boot logo no longer stops on the "only on Game Boy Color" screen.
+- In a small window, the pause's title no longer covers its menu, and F7's refusal fits.
 
 ### Notes
 
