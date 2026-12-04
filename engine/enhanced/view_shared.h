@@ -18,7 +18,16 @@ uint16_t ev_room_flags_address(const OraclesEnhancedView *v, uint8_t group, uint
 void ev_invalidate_by_reads(OraclesEnhancedView *v);
 int ev_beside_ref(const OraclesEnhancedView *v, uint8_t group, uint8_t room);   /* the room is beside the room in play, in its group */
 int ev_entered_by_other_side(const OraclesEnhancedView *v, const entry *e);   /* beside the room in play, its objects run for another side than the game's */
-int ev_entry_shows_objects(const entry *e);   /* its capture draws objects a neighbour shows (numbered, not placed at random) */
+int ev_entry_shows_objects(const OraclesEnhancedView *v, const entry *e);   /* its capture draws objects a neighbour shows, a large room's past its window included */
+int ev_record_shown(const OraclesObjectRecord *r);   /* an object a neighbour shows: numbered, not placed at random, not the area's blurb */
+int ev_entry_draws(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r);   /* the entry draws that object of its capture: in its OAM, or past a large room's window */
+/* view_objects.c: the live object (kind << 4 | slot) paired with that object of a room's capture, 0xff for none: the
+ * ghost may have created it in another slot than the game did. */
+uint8_t ev_entry_live_key(OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *r);
+/* Once a composition: the room a transition enters (named on its first frame, `start`) and the pose each of its live
+ * objects shows on the first frame of the transition it is created and initialised on, which its entry draws instead
+ * of its capture's (ev_entry_drawn_pose). */
+void ev_entry_live_poses(OraclesEnhancedView *v, int start, uint8_t group, uint8_t room);
 void ev_lift_parent_marks(OraclesEnhancedView *v);
 int ev_room_in_view(const OraclesEnhancedView *v, uint8_t room, int32_t reach);   /* the band of the last composition shows part of the room, or `reach` px wider would */
 void ev_record_object_reads(OraclesEnhancedView *v, entry *e, const OraclesGhostResult *r);
@@ -90,6 +99,20 @@ void ev_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_fade_appearing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
 void ev_keep_left_image(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
 void ev_fade_vanishing(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* The objects of a large room a scroll leaves: kept as it starts, drawn beyond the window, and the harness's check of them. */
+void ev_keep_large_exit(OraclesEnhancedView *v);
+void ev_draw_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+void ev_check_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* With the harness's check, at each drawing of the large room's people by the overlay in play: those it drew. */
+void ev_note_large_beyond(OraclesEnhancedView *v, const large_object_frame *f, unsigned height);
+/* The place and look of a live object (yh, xh, zh, its block's address, its flags), by which an object is the same. */
+void ev_object_place(const uint8_t *object, uint8_t place[6]);
+/* The own sprites of the frozen object `object` in the pose the game drew the entries of `tag` it put on its LCD in:
+ * the block its fields hold or `before`, the one they held on the frame before (the OAM shown lags them a frame), built
+ * where the camera stands and moved onto those entries, in the room's place of the game's screen (its camera at the
+ * room's corner, `window_x`, `window_y` the window's place in it).  Returns how many, 0 when no pose builds them. */
+int ev_exit_pose_sprites(OraclesEnhancedView *v, const uint8_t *object, uint16_t before, const uint8_t *oam, const OraclesSpriteTag *tag, int window_x, int window_y,
+                         OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX]);
 int ev_source_is_scroll_source(const OraclesEnhancedView *v);
 void ev_track_animated_tiles(OraclesEnhancedView *v);
 /* Every frame the game animates: each cached neighbour's own animation, one step. */
@@ -112,6 +135,32 @@ void ev_poses_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_poses_advance(OraclesEnhancedView *v);
 void ev_poses_reset(OraclesEnhancedView *v, entry *entered);
 int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], uint8_t posed[160]);
+/* A large room's entry: the own sprites of one of its objects that its ghost's game did not put on the LCD (beyond
+ * its window, or written at y 0) and that the entry draws all the same, built from the object's record where the
+ * captured frame drew it, the object shown, visible then, and its sprites written in that frame those its record
+ * builds (`before`: in the frame kept before it, which odd frames show); returns how many, 0 for an object the entry
+ * draws nothing of past its window. */
+int ev_entry_unwritten_sprites(const OraclesEnhancedView *v, const entry *e, int before, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX]);
+/* The pose a room's entry draws an object of its capture in: through a transition into it, the pose the live
+ * game created that object in (ev_entry_live_poses, ev_entry_place_poses); otherwise its record's. */
+uint16_t ev_entry_drawn_pose(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *record);
+/* view_poses.c: of the poses the live game created the entered room's objects in (by record, 0 none), those its entry
+ * takes for its capture's: an object whose own entries in each frame kept are those its capture's pose builds inside
+ * the ghost's window, or that stands wholly past it (a large room's). */
+void ev_entry_place_poses(OraclesEnhancedView *v, const entry *e, const uint16_t created[ORACLES_OBJECT_RECORDS]);
+/* Where tag `i` of a large room's entry (of the frame kept, or the one before) stands in the OAM its render drew with,
+ * and how many entries it has there: its own place, or where those created poses moved it. */
+void ev_entry_tag_place(const OraclesEnhancedView *v, const entry *e, int before, unsigned i, const OraclesSpriteTag *tag, unsigned *first, unsigned *count);
+/* view_objects.c: after a render of the entered large room's entry placed at (left, top) in the world, the frame
+ * counted when a record it draws changed pose in it where the band shows it (enhanced.large_entry_pose_switches). */
+void ev_entry_count_switches(OraclesEnhancedView *v, const entry *e, int32_t left, int32_t top, int32_t camera_x, int32_t camera_y);
+/* view_poses.c: with the harness's check, after the entry of the small room a transition enters was placed at (left,
+ * top) in the world: the persons it draws past the game's window whose live twin the scroll holds, judged against the
+ * pose that twin shows (oracles_enhanced_view_small_entry_poses). */
+void ev_check_small_entry_poses(OraclesEnhancedView *v, const entry *e, int32_t left, int32_t top, int32_t camera_x, int32_t camera_y);
+/* The same in the frame kept, or else in the frame before it, which odd frames show: an object the entry draws on one
+ * of the two. */
+int ev_entry_unwritten_either(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX]);
 void ev_poses_drawn(OraclesEnhancedView *v, entry *e, const uint8_t posed[160], int moved);
 void ev_poses_shown(OraclesEnhancedView *v, entry *e, int drawing);
 void ev_poses_check_lines(OraclesEnhancedView *v, entry *e, const OraclesPpuInput *in, unsigned width);
@@ -167,9 +216,15 @@ const uint32_t *ev_neighbour_pixels(OraclesEnhancedView *v, entry *e);
 void ev_lane_serve(OraclesEnhancedView *v, unsigned lane);
 void ev_entry_used_tiles(entry *e);
 void ev_render_large_room(OraclesEnhancedView *v);
+/* Whether a large room's entry, its terrain drawn from `maps` (the room in two passes of the game's window, as the
+ * entry is rendered), hides at its pixel (rx, ry) a sprite's pixel of attribute `attr`. */
+int ev_large_entry_hides(const entry *e, const OraclesPpuMaps *maps, uint8_t lcdc, uint8_t terrain_lcdc, unsigned rx, unsigned ry, uint8_t attr);
 void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+/* Whether what the band shows at world pixel (x, y) hides a sprite's pixel of attribute `attr` there, as the LCD would. */
+int ev_background_hides(const OraclesEnhancedView *v, int32_t x, int32_t y, uint8_t attr);
 void ev_large_objects_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_overlay_large_objects(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
+const large_object_frame *ev_large_drawing_shown(OraclesEnhancedView *v, uint8_t group, uint8_t room);
 void ev_blurb_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 void ev_find_area_blurb(OraclesEnhancedView *v);
 void ev_overlay_area_blurb(OraclesEnhancedView *v, int32_t camera_x, int32_t camera_y);
@@ -215,8 +270,16 @@ int ev_text_box_rect(const OraclesEnhancedView *v, int32_t rect[4]);
  * the pause: lift takes the panels off the surface, the surface under them as they found it; again draws them anew over
  * the box drawn again, as the composition drew them (their fades as it left them, a panel the box now meets gone). */
 void ev_draw_floating(OraclesEnhancedView *v);
+/* The turbo's mark over the composition (oracles_enhanced_view_set_turbo_mark), after the panels and the hotbar; `world`:
+ * a frame of the wide world. */
+void ev_draw_turbo(OraclesEnhancedView *v, int world);
 void ev_floating_lift(OraclesEnhancedView *v);
 void ev_floating_again(OraclesEnhancedView *v);
+/* The panels of `bar` drawn over the band as a composition draws them, without a game: `core` the core's image (160x144)
+ * its blocks are read from, `layout` the one its map signs, Link's `hearts`, the pad's tiles (`pad`, their items left
+ * out) or the keyboard's block; the tests' way to the drawing. */
+void ev_floating_draw_bar(OraclesEnhancedView *v, const OraclesEnhancedBar *bar, const uint32_t *core, OraclesEnhancedBarLayout layout, unsigned hearts,
+                          int pad, int keyboard);
 void ev_hotbar_event(OraclesEnhancedView *v, const OraclesGuestEvent *event);
 /* view_hud.c: the status bar as the game keeps it (0 where the profile binds no map of it), and the gutters beside it
  * this frame (OraclesEnhancedCompose.hud_fill), counted when `counted`; NULL: the border. */

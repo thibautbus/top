@@ -1,6 +1,6 @@
 // SameBoy's CRT filter (Shaders/CRT.fsh, SameBoy 1.0.3) for SDL's GPU renderer (sameboy.hlsli).  Its scanlines,
 // shadow mask and sub-pixels are kept as SameBoy writes them, in the drawn texture's positions moved by `grid` (or on
-// the picture's own pixels, `cell`, for a part drawn at another scale, the curve taking them as the picture's).  Its
+// the picture's own pixels with `cell`, which is no longer set: see sameboy.hlsli).  Its
 // curve is drawn in the picture's place in the window instead (the constants' `image`), so that every part the
 // sub-pixel camera draws bends as one picture, and without SameBoy's 8:7 squeeze of the Game Boy's pixels: the picture
 // keeps its own proportions.

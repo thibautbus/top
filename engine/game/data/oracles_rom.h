@@ -154,7 +154,8 @@ int oracles_rom_read16be(const OraclesRom *rom, size_t offset, unsigned *out);
 #define ORACLES_IMAGE_SIZE (2u * 1024u * 1024u)
 #define ORACLES_IMAGE_LANGUAGE_BANK 0x70u
 /* The language's index: the magic, a version byte, the number of internal text groups, the language's code ("fr",
- * "en-eu": ORACLES_LANGUAGE_INDEX_CODE_BYTES, its characters then zeros);
+ * "en-eu": ORACLES_LANGUAGE_INDEX_CODE_BYTES, its characters then zeros), the first of the banks that hold the glyphs
+ * of its characters of two bytes and their scheme (oracles_text.h: Chinese, Korean; 0 and 0 for another language);
  * from ORACLES_LANGUAGE_INDEX_GROUPS, 4 bytes a group: the offset of its entries from the bank's start and their
  * number (16 bits each); an entry, 3 bytes a text: the bank and the CPU address of the language's text, or bank 0 for
  * a text the game reads in English: address ORACLES_LANGUAGE_KEPT when the language keeps it, 0 when it has none. */
@@ -163,6 +164,8 @@ int oracles_rom_read16be(const OraclesRom *rom, size_t offset, unsigned *out);
 #define ORACLES_LANGUAGE_INDEX_VERSION 2u
 #define ORACLES_LANGUAGE_INDEX_CODE 18u
 #define ORACLES_LANGUAGE_INDEX_CODE_BYTES 8u
+#define ORACLES_LANGUAGE_INDEX_WIDE_FONT 26u
+#define ORACLES_LANGUAGE_INDEX_WIDE_SCHEME 27u
 #define ORACLES_LANGUAGE_INDEX_GROUPS 32u
 #define ORACLES_LANGUAGE_KEPT 1u
 #define ORACLES_LANGUAGE_LAID_OUT 0x8000u   /* in an entry's address: the text laid out again for the compact text */

@@ -72,6 +72,8 @@ struct OraclesRoomTransition {
     int continued;                      /* a savestate loaded with it: the next frame follows the one it was saved after */
     int diagonal;                       /* --continuous-diagonal: a diagonal held carries Link across the axis too */
     int straight_known;                 /* start_cross and direction are the transition in progress's, or the last one's */
+    int place;                          /* the game's own place along the axis of the transition in progress, or the last one, whole pixels in the room entered's coordinates */
+    int place_known;                    /* and that transition was taken over from its first step, not swum at the line */
     unsigned direction;
     int owed_along;                     /* 8.8: what Link went along the axis, a carry asked, while the room entered's collisions were unknown */
     int owed;                           /* 8.8: the carry across that distance, at his own ratio, still to catch up */
@@ -1459,6 +1461,14 @@ static void policy_frame(OraclesRoomTransition *tr, const OraclesGuestTransition
         tr->start_pos = horizontal ? s->link_x : s->link_y;
         tr->start_cross = horizontal ? s->link_y : s->link_x;
         tr->straight_known = 1;
+        tr->place_known = 0;
+        {
+            /* The game's own place: its 15 or 16 pixels from where it starts the scroll, in the room entered. */
+            const int sign = s->transition_direction == 1u || s->transition_direction == 2u ? 1 : -1;
+            const int size = horizontal ? (s->room_is_large ? LARGE_ROOM_W : SMALL_ROOM_W) : (s->room_is_large ? LARGE_ROOM_H : SMALL_ROOM_H);
+            int start = 0;
+            tr->place = ((line_anchor(tr, s, &start) + sign * (horizontal ? NATIVE_TOTAL_X : NATIVE_TOTAL_Y)) >> 8) - sign * size;
+        }
         tr->direction = s->transition_direction;
         tr->doubled = 0;
         tr->owed_along = tr->owed = 0;
@@ -1576,6 +1586,7 @@ static void policy_frame(OraclesRoomTransition *tr, const OraclesGuestTransition
         tr->doubled = 1;
         tr->stats.transitions++;
         if (oracles_room_transition_in_water(s)) tr->stats.swim_transitions++;
+        tr->place_known = !(tr->line && tr->data && oracles_room_transition_in_water(s) && !tr->current);
     }
     tr->first = tr->starting && tr->steps;
     move_link(tr, s, m, camera_moved && in_scroll_substate(s));
@@ -1825,6 +1836,21 @@ static void swim_line_move(OraclesRoomTransition *tr, const OraclesGuestTransiti
 
 /* --continuous-line: where the game would have started the scroll (8.8, the room left's coordinates, unwrapped), its edge
  * or the line's start where that comes first, and the scroll's start, the line's, as `start`. */
+/* Of a move by `amount` (8.8, not below 0) from `from` along x (`on_x`) or y, `other` the other coordinate and `ahead`
+ * counted beyond it, what keeps him short of the box of one of the room entered's interactions: as far as the last
+ * pixel clear of it, never back. */
+static int clear_of_objects(const OraclesGuestTransitionState *s, int on_x, int from, int other, int sign, int amount, int ahead)
+{
+    int kept = amount;
+    while (kept > 0) {
+        const int at = from + sign * (kept + ahead);
+        if (!oracles_room_transition_object_at(s, ((on_x ? at : other) & 0xffff) >> 8, ((on_x ? other : at) & 0xffff) >> 8)) break;
+        const int back = sign > 0 ? (at & ~0xff) - 1 : (at | 0xff) + 1;
+        kept = sign * (back - from) - ahead;
+    }
+    return kept > 0 ? kept : 0;
+}
+
 static int line_anchor(const OraclesRoomTransition *tr, const OraclesGuestTransitionState *s, int *start)
 {
     const unsigned dir = s->transition_direction;
@@ -1857,6 +1883,14 @@ static int line_wall_hold(OraclesRoomTransition *tr, const OraclesGuestTransitio
     if (forward ? to <= from : to >= from) return extra;
     for (int q = from >> 8; q != to >> 8; q += sign) {
         if (forward ? q < place : q > place) continue;
+        /* One of the room entered's interactions on the pixel he would step onto: as far as this one, out of whose box
+         * the NPC's push once the scroll is over would otherwise take him, across if he went into it deeper along than
+         * across. */
+        if (oracles_room_transition_object_at(s, horizontal ? q + sign : cross, horizontal ? cross : q + sign)) {
+            const int stop = forward ? (q << 8) | 0xff : q << 8;
+            tr->stats.object_held_frames++;
+            return sign * (stop - now);
+        }
         int held = !entered->room_collisions;
         for (unsigned i = 0; i < 2u && !held; i++) {
             int ex = 0, ey = 0;
@@ -1964,8 +1998,14 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
     const OraclesGuestTransitionState *entered = tr->steps ? c : s;
     const int beyond = forward ? ((tr->start_pos + travelled + reach) >> 8) > ((tr->start_pos + native_total) >> 8)
                                : ((tr->start_pos - travelled - reach) >> 8) < ((tr->start_pos - native_total) >> 8);
-    if (legacy ? extra > 0 && travelled + extra > native_total && !legacy_walkable(s, extra)
-        : extra > 0 && beyond
+    const int past = legacy ? extra > 0 && travelled + extra > native_total : extra > 0 && beyond;
+    /* Nor where the scroll would leave him in one of the room entered's interactions, an NPC whose push would take him
+     * out of its box once the scroll is over, across if he went into it deeper along than across.  At the line his step
+     * is held so pixel by pixel instead, the machine's own undone (line_wall_hold).  Not with the transitions alone, whose
+     * routes replay with the cap they were played with. */
+    const int object_ahead = !legacy && past && !(keyed && tr->line) && oracles_room_transition_object_at(s, (reach_x & 0xffff) >> 8, (reach_y & 0xffff) >> 8);
+    if (legacy ? past && !legacy_walkable(s, extra)
+        : past
         && (!entered->room_collisions
             || !(swimming ? oracles_room_transition_swimmable(tr->rom, tr->rom_size, entered, machine_rest, reach)
                  : tr->swim ? oracles_room_transition_passable(entered, machine_rest, reach) : oracles_room_transition_walkable(entered, machine_rest, reach))
@@ -1973,6 +2013,11 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
         extra = 0;
         tr->along_owed = 0;
         tr->stats.capped_frames++;
+    } else if (object_ahead) {
+        /* As far as the last pixel short of its box, the machine's steps to come counted. */
+        extra = clear_of_objects(s, horizontal, pos, horizontal ? s->link_y : s->link_x, forward ? 1 : -1, extra, machine_rest);
+        tr->along_owed = 0;
+        tr->stats.object_held_frames++;
     }
     /* On foot he stops when he may not go on; swimming, his animation runs on
      * whether he moves or not, as linkUpdateDiving animates it every frame. */
@@ -2142,6 +2187,21 @@ static void move_link(OraclesRoomTransition *tr, const OraclesGuestTransitionSta
             }
         }
     }
+    /* Nor a carry into one of the room entered's interactions, where the scroll would leave him (the machine's steps to
+     * come included but at the line, where his step undoes them) and his straight path would not: as far as the last
+     * pixel short of its box. */
+    if (carried) {
+        const int along = (forward ? 1 : -1) * (extra + (keyed && tr->line ? 0 : machine_rest));
+        const int x = s->link_x + (horizontal ? along : 0), y = s->link_y + (horizontal ? 0 : along);
+        if (!oracles_room_transition_object_at(s, (x & 0xffff) >> 8, (y & 0xffff) >> 8)) {
+            const int kept = clear_of_objects(s, !horizontal, horizontal ? y : x, horizontal ? x : y, across == 1 || across == 2 ? 1 : -1, carried, 0);
+            if (kept != carried) {
+                carried = kept;
+                tr->owed = 0;
+                tr->stats.object_held_frames++;
+            }
+        }
+    }
     if (carried && beside && edge_room(s, across, 1) < carried) tr->stats.beside_past_frames++;
     /* The transitions disabled since he went past the line (an object of the room entered, which the game creates
      * during the load): the scroll into the room beside will not start, and the game's edge test would put him back on
@@ -2223,6 +2283,7 @@ static void reset(void *opaque)
 {
     OraclesRoomTransition *tr = opaque;
     tr->have_last = 0;
+    tr->place_known = 0;
     tr->armed = 0;
     tr->in_transition = 0;
     tr->doubled = 0;
@@ -2322,6 +2383,7 @@ int oracles_room_transition_load_state(OraclesRoomTransition *tr, const uint8_t 
     at = get_int(at, &tr->palette_pending); at = get_int(at, &tr->forced); at = get_int(at, &tr->straight_known);
     at = get_int(at, &direction); at = get_int(at, &tr->owed_along); at = get_int(at, &tr->owed); at = get_int(at, &tr->owed_across);
     tr->predicted = 0;
+    tr->place_known = 0;
     tr->carrying = tr->last_known = tr->last_asked = 0;
     tr->walk_along = ONE_PIXEL;
     tr->along_owed = 0;
@@ -2462,6 +2524,14 @@ int oracles_room_transition_straight_cross(const OraclesRoomTransition *tr, unsi
     if (!tr || !tr->straight_known) return 0;
     if (direction) *direction = tr->direction;
     if (cross) *cross = (uint16_t)tr->start_cross;
+    return 1;
+}
+
+int oracles_room_transition_game_place(const OraclesRoomTransition *tr, unsigned *direction, int *place)
+{
+    if (!tr || !tr->place_known) return 0;
+    if (direction) *direction = tr->direction;
+    if (place) *place = tr->place;
     return 1;
 }
 

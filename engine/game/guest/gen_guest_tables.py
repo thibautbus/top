@@ -101,6 +101,11 @@ FUNCTIONS = [
     # A Japanese name in capitals: the text's command that prints a name (textbox.s) and the file select's routine that
     # copies characters to the VRAM (bank2.s), where the game prints Link's name and the child's.
     ("text_control_code_name", "handleTextControlCode@controlCodeA"), ("copy_text_characters_from_hl", "copyTextCharactersFromHl"),
+    # A language's characters of two bytes: the routine that copies a character's glyph into the line's graphics (bank0.s),
+    # and the inventory's text, which calls it from its first pass, after the count of a line's characters, and as it
+    # scrolls (textbox.s).
+    ("retrieve_text_character", "retrieveTextCharacter"), ("inventory_text_count", "doInventoryTextFirstPass@notControlCode"),
+    ("inventory_text_first_pass", "doInventoryTextFirstPass@nextCharacter"), ("inventory_text_draw_character", "inventoryTextCode@drawCharacter"),
 ]
 VARIABLES = [
     ("active_group", "wActiveGroup"), ("active_room", "wActiveRoom"), ("loading_room", "wLoadingRoom"),
@@ -304,6 +309,10 @@ VARIABLES = [
     ("text_address", "w7TextAddress"),   # and where the text thread reads the text (its bank in w7ActiveBank)
     # The instant text: the text's flags, whose bit 0 skips the line to its end, and the frames \slow keeps A and B unread.
     ("text_flags", "w7d0c1"), ("text_slowdown_timer", "w7TextSlowdownTimer"),
+    # The Chinese text: what setLineTextBuffers copies into the line's buffers (the character's sound effect, sound, delay
+    # and attribute, WRAM bank 7) and the colour retrieveTextCharacter draws a character in (bank 0).
+    ("text_sound_effect", "w7SoundEffect"), ("text_sound", "w7TextSound"), ("character_display_length", "w7CharacterDisplayLength"),
+    ("text_attribute", "w7TextAttribute"), ("text_gfx_color_index", "wTextGfxColorIndex"),
     # A Japanese name in capitals: the two names, and the file select's copy of the files' names (WRAM bank 4, up to w4SecretBuffer).
     ("link_name", "wLinkName"), ("kid_name", "wKidName"), ("name_buffer", "w4NameBuffer"), ("name_buffer_end", "w4SecretBuffer"),
     ("general_purpose_hram", "hFF8A"), ("general_purpose_hram_end", "hRng1"), ("tmp_cec0", "wTmpcec0"), ("tmp_cec0_end", "wRoomLayout"),

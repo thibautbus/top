@@ -31,6 +31,9 @@ const OraclesUiTextStyle oracles_ui_controls_cell_4_3 = { ORACLES_UI_FONT_SANS_M
 const OraclesUiTextStyle oracles_ui_controls_cell_locked_4_3 = { ORACLES_UI_FONT_SANS_MEDIUM, 27.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_cell_waiting_4_3 = { ORACLES_UI_FONT_SANS_ITALIC, 32.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_shortcut_key_4_3 = { ORACLES_UI_FONT_MONO, 30.0f, 0.0f, 0 };
+const OraclesUiTextStyle oracles_ui_controls_turbo_chip = { ORACLES_UI_FONT_SERIF, 22.0f, 0.0f, 0 };
+const OraclesUiTextStyle oracles_ui_controls_turbo_chip_4_3 = { ORACLES_UI_FONT_SERIF, 34.0f, 0.0f, 0 };
+const OraclesUiTextStyle oracles_ui_controls_turbo_text = { ORACLES_UI_FONT_SANS, 22.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_menu_cell = { ORACLES_UI_FONT_SANS_MEDIUM, 20.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_menu_cell_waiting = { ORACLES_UI_FONT_SANS_ITALIC, 20.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_menu_cell_4_3 = { ORACLES_UI_FONT_SANS_MEDIUM, 30.0f, 0.0f, 0 };
@@ -106,8 +109,18 @@ const char *const oracles_ui_controls_vibration_choices[2] = { "On", "Off" };
 #define SWIM_PAD_Y_LINE 4.0f
 #define SHORTCUTS_X (RIGHT_X + PANEL_PAD_X)
 #define SHORTCUTS_W (RIGHT_W - 2.0f * PANEL_PAD_X)
-#define SHORTCUTS_Y 930.0f
-#define SHORTCUTS_Y_ANDROID 92.0f   /* beside the title, Touch vibration in their place */
+#define SHORTCUTS_Y_ANDROID 40.0f   /* beside the title, Touch vibration in their place, high enough for Turbo's line */
+#define HOT_PANEL_PAD_Y 16.0f       /* the hotkeys' panel on a computer, In game under it */
+#define FIXED_KEYS_Y 92.0f          /* a computer's F keys, beside the title */
+#define IN_GAME_Y 902.0f            /* a computer's In game, under the hotkeys' panel */
+#define IN_GAME_GAP 8.0f            /* between its label, its line and Turbo's explanation */
+#define MENU_TURBO_GAP 18.0f        /* between Menu and Turbo, past the line's gaps */
+#define TURBO_CELL_MIN_W 56.0f      /* Turbo's cells on a computer; on a phone, Menu's width */
+#define TURBO_SPACE 4.0f            /* before Hold and before x2, past the gaps; 6 on a phone */
+#define TURBO_SPACE_ANDROID 6.0f
+#define TURBO_CHIP_PAD_X 12.0f
+#define TURBO_CHIP_PAD_Y 1.0f
+#define TURBO_TEXT_RAISE 4.0f       /* a phone's explanation, closer under its line */
 #define VIBRATION_BOTTOM (1080.0f - 79.0f)
 #define SHORTCUTS_GAP 28.0f
 #define SHORTCUTS_LINE_GAP 10.0f
@@ -155,6 +168,15 @@ const char *const oracles_ui_controls_vibration_choices[2] = { "On", "Off" };
 #define SHORTCUT_GAP_4_3 24.0f
 #define SHORTCUT_H_4_3 72.0f
 #define MENU_CELL_W_4_3 180.0f     /* Menu's controller cell, at least, its column as wide */
+#define TURBO_CELL_W_4_3 160.0f    /* Turbo's cells, at least */
+#define TURBO_GAP_4_3 24.0f
+#define TURBO_CHIP_MIN_W_4_3 96.0f
+#define TURBO_CHIP_PAD_X_4_3 18.0f
+#define TURBO_CHIP_GAP_4_3 10.0f
+#define TURBO_CHIP_LINE_4_3 (34.0f * 1.15f)
+#define TURBO_TEXT_PAD_TOP_4_3 4.0f
+#define TURBO_TEXT_PAD_BOTTOM_4_3 8.0f
+#define FIXED_KEY_W_4_3 110.0f     /* a computer's F keys in two columns: the keys' */
 #define MENU_ROW_H_4_3 90.0f
 #define SWIM_MARGIN_4_3 16.0f      /* above Swimming, under the fixed keys */
 #define SWIM_MARGIN_ANDROID_4_3 8.0f   /* under Menu's row, Touch vibration and the fixed keys under Swimming */
@@ -369,7 +391,8 @@ static void layout_buttons(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
 static void layout_hotkeys(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 {
     const float left = RIGHT_X + BORDER + PANEL_PAD_X, width = RIGHT_W - 2.0f * (BORDER + PANEL_PAD_X);
-    float y = PANEL_Y + BORDER + PANEL_PAD_Y;
+    const float pad_y = nav->android ? PANEL_PAD_Y : HOT_PANEL_PAD_Y;   /* on a computer, room for In game under the panel */
+    float y = PANEL_Y + BORDER + pad_y;
     /* The Item hotkeys line: its title and Off, On on one line; its explanation, its note, and a fan game's line that
      * they stay off, or from its pause why they are dimmed. */
     const float inner_x = left + MODE_PAD_X, inner_y = y + MODE_PAD_Y;
@@ -423,7 +446,7 @@ static void layout_hotkeys(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
         out->hotkeys_off = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_hotkeys_off, left, bottom + PANEL_GAP, 0.0f);
         bottom = out->hotkeys_off.y + out->hotkeys_off.h;
     }
-    out->right_panel = box(RIGHT_X, PANEL_Y, RIGHT_W, bottom + PANEL_PAD_Y + BORDER - PANEL_Y);
+    out->right_panel = box(RIGHT_X, PANEL_Y, RIGHT_W, bottom + pad_y + BORDER - PANEL_Y);
 }
 
 /* Menu's controller cell, `min_w` wide at least and `h` tall, its border 2 px while it waits (within its box): its box
@@ -455,75 +478,162 @@ static void place_key(OraclesUiBox *frame, OraclesUiLine *text, float x, float y
     move_line(text, x + BORDER + KEY_PAD_X, y + BORDER + KEY_PAD_Y);
 }
 
-/* The fixed shortcuts under the right panel: "In game", then Menu (Esc framed, Menu's controller cell, on Android Back
- * framed, its meaning), then each other key framed and its meaning, wrapped in the panel's width as a flex row does,
- * each line centred on its tallest piece; the keys the screen does not recall (oracles_controls_shortcut_shown) take no
- * room, Menu's row then on one line. */
+/* A cell of Turbo's (its key's or its button's), `min_w` wide at least and `h` tall, as Menu's: its box at (x, y) and its
+ * text centred in it. */
+static void turbo_cell(const OraclesHomeNav *nav, int column, const OraclesUiTextStyle *style, const OraclesUiTextStyle *waiting_style, float min_w,
+                       float h, float x, float y, OraclesUiBox *cell, OraclesUiLine *text)
+{
+    const OraclesHomeControls *c = &nav->controls;
+    const int waits = c->capturing && c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == column;
+    const char *s = oracles_controls_cell_text(nav, column, ORACLES_CONTROLS_ROW_TURBO);
+    const float border = waits ? WAITING_BORDER : BORDER;
+    *cell = box(x, y, max_f(min_w, oracles_ui_text_width(waits ? waiting_style : style, s) + 2.0f * (MENU_CELL_PAD_X + border)), h);
+    *text = centred(waits ? waiting_style : style, s, *cell);
+}
+
+/* A chip of Turbo's in 16:9, framed, its left at `x`, centred on `middle`: returns its width. */
+static float turbo_chip(const char *name, float x, float middle, OraclesUiChipLayout *out)
+{
+    out->name = line_at(&oracles_ui_controls_turbo_chip, name, 0.0f, 0.0f, 0.0f);
+    const float w = out->name.w + 2.0f * (TURBO_CHIP_PAD_X + BORDER), h = out->name.h + 2.0f * (TURBO_CHIP_PAD_Y + BORDER);
+    out->box = box(x, middle - h * 0.5f, w, h);
+    move_line(&out->name, x + BORDER + TURBO_CHIP_PAD_X, out->box.y + BORDER + TURBO_CHIP_PAD_Y);
+    return w;
+}
+
+/* Turbo on In game's line in 16:9 from `x`, each piece centred on `middle`, SHORTCUT_GAP apart: its key's cell where it
+ * shows, its button's, its name, a space, Hold and Toggle, a space, x2 and x4.  Returns its width; *height its tallest
+ * piece's. */
+static float turbo_16_9(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, float x, float middle, float *height)
+{
+    const float left = x, space = nav->android ? TURBO_SPACE_ANDROID : TURBO_SPACE, min_w = nav->android ? MENU_CELL_MIN_W : TURBO_CELL_MIN_W;
+    memset(&out->turbo_key, 0, sizeof out->turbo_key);
+    memset(&out->turbo_key_text, 0, sizeof out->turbo_key_text);
+    if (oracles_controls_turbo_key_shown(nav)) {
+        turbo_cell(nav, ORACLES_CONTROLS_TURBO_KEY, &oracles_ui_controls_menu_cell, &oracles_ui_controls_menu_cell_waiting, min_w, MENU_CELL_H, x,
+                   middle - MENU_CELL_H * 0.5f, &out->turbo_key, &out->turbo_key_text);
+        x += out->turbo_key.w + SHORTCUT_GAP;
+    }
+    turbo_cell(nav, ORACLES_CONTROLS_TURBO_PAD, &oracles_ui_controls_menu_cell, &oracles_ui_controls_menu_cell_waiting, min_w, MENU_CELL_H, x,
+               middle - MENU_CELL_H * 0.5f, &out->turbo_pad, &out->turbo_pad_text);
+    x += out->turbo_pad.w + SHORTCUT_GAP;
+    out->turbo_name = line_at(&oracles_ui_controls_shortcut_label, oracles_controls_turbo_name, 0.0f, 0.0f, 0.0f);
+    move_line(&out->turbo_name, x, middle - out->turbo_name.h * 0.5f);
+    x += out->turbo_name.w + SHORTCUT_GAP + space + SHORTCUT_GAP;
+    for (int i = 0; i < 2; i++) x += turbo_chip(oracles_controls_turbo_choices[i], x, middle, &out->turbo_modes[i]) + SHORTCUT_GAP;
+    x += space + SHORTCUT_GAP;
+    for (int i = 0; i < 2; i++) x += turbo_chip(oracles_controls_turbo_speeds[i], x, middle, &out->turbo_speeds[i]) + (i ? 0.0f : SHORTCUT_GAP);
+    *height = max_f(max_f(MENU_CELL_H, out->turbo_name.h), out->turbo_modes[0].box.h);
+    return x - left;
+}
+
+/* The pieces of a line that wraps as a flex row does (`gap` across, `line_gap` down, each line centred on its tallest
+ * piece), from (x, y) in `width`: each piece's left and its line's middle.  Returns the bottom of the last line. */
+static float flow(const float *w, const float *h, int count, float x, float y, float width, float gap, float line_gap, float *left, float *middle)
+{
+    float bottom = y;
+    for (int first = 0; first < count;) {
+        int last = first;
+        float line_w = w[first], line_h = h[first];
+        while (last + 1 < count && line_w + gap + w[last + 1] <= width) {
+            line_w += gap + w[++last];
+            line_h = max_f(line_h, h[last]);
+        }
+        float at = x;
+        for (int p = first; p <= last; at += w[p] + gap, p++) { left[p] = at; middle[p] = y + line_h * 0.5f; }
+        bottom = y + line_h;
+        y += line_h + line_gap;
+        first = last + 1;
+    }
+    return bottom;
+}
+
+/* Menu's piece from `x`, centred on `middle`: Esc framed where the keys show, Menu's controller cell, on Android Back
+ * framed, its meaning, SHORTCUT_GAP apart.  Returns its width. */
+static float menu_16_9(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, float x, float middle)
+{
+    enum { ESC = 5 };
+    const float left = x;
+    OraclesUiBox *k = &out->shortcut_keys[ESC];
+    if (k->w > 0.0f) {
+        place_key(k, &out->shortcut_key_texts[ESC], x, middle - k->h * 0.5f);
+        x += k->w + SHORTCUT_GAP;
+    }
+    menu_cell(nav, out, &oracles_ui_controls_menu_cell, &oracles_ui_controls_menu_cell_waiting, MENU_CELL_MIN_W, MENU_CELL_H, x, middle - MENU_CELL_H * 0.5f);
+    x += out->menu_pad.w + SHORTCUT_GAP;
+    if (out->menu_back.w > 0.0f) {
+        place_key(&out->menu_back, &out->menu_back_text, x, middle - out->menu_back.h * 0.5f);
+        x += out->menu_back.w + SHORTCUT_GAP;
+    }
+    move_line(&out->shortcut_labels[ESC], x, middle - out->shortcut_labels[ESC].h * 0.5f);
+    return x + out->shortcut_labels[ESC].w - left;
+}
+
+/* The fixed shortcuts and Turbo.  On a computer: "Fixed keys" beside the title, each F key framed and its meaning after
+ * it, wrapped in the panel's width as a flex row does; under the right panel "In game", then Menu (Esc framed, Menu's
+ * controller cell, its meaning) and Turbo on one line, Turbo's explanation under it.  On Android: beside the title "In
+ * game", Menu (Back framed after its cell), each other key and its meaning, then Turbo, wrapped, and Turbo's explanation
+ * under them.  The keys the screen does not recall (oracles_controls_shortcut_shown) take no room. */
 static void layout_shortcuts(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 {
-    enum { PIECES = 7, ESC = 5 };   /* the label, Menu, the five other keys with their meanings */
+    enum { PIECES = 8, ESC = 5, LABEL = -1, TURBO = 6 };
     out->shortcuts_text = "In game";
     out->shortcuts_label = line_at(&oracles_ui_controls_heading, out->shortcuts_text, 0.0f, 0.0f, 0.0f);
+    int keys = 0;
     for (int i = 0; i < 6; i++) {
         const int shown = oracles_controls_shortcut_shown(nav, i);
         key_frame(oracles_controls_shortcuts[i][0], shown, &out->shortcut_keys[i], &out->shortcut_key_texts[i]);
         if (shown || i == ESC) out->shortcut_labels[i] = line_at(&oracles_ui_controls_shortcut_label, oracles_controls_shortcuts[i][1], 0.0f, 0.0f, 0.0f);
+        if (shown && i < ESC) keys++;
     }
     key_frame("Back", nav->android, &out->menu_back, &out->menu_back_text);
     menu_cell(nav, out, &oracles_ui_controls_menu_cell, &oracles_ui_controls_menu_cell_waiting, MENU_CELL_MIN_W, MENU_CELL_H, 0.0f, 0.0f);
-    /* The pieces in their order (-1 the label, ESC Menu, else a key; those not recalled left out), their widths and
-     * heights. */
+    /* The pieces of the flowing line in their order (LABEL its label, ESC Menu, TURBO Turbo, else a key), their widths
+     * and heights: on a computer the F keys alone, after "Fixed keys". */
     int which[PIECES], pieces = 0;
-    float w[PIECES], h[PIECES];
-    which[pieces++] = -1;
-    which[pieces++] = ESC;
+    float w[PIECES], h[PIECES], left[PIECES], middle[PIECES];
+    const OraclesUiLine *label = &out->shortcuts_label;
+    if (!nav->android) {
+        out->fixed_label = line_at(&oracles_ui_controls_heading, "Fixed keys", 0.0f, 0.0f, 0.0f);
+        label = &out->fixed_label;
+    }
+    if (nav->android || keys) which[pieces++] = LABEL;
+    if (nav->android) which[pieces++] = ESC;
     for (int i = 0; i < ESC; i++) if (out->shortcut_keys[i].w > 0.0f) which[pieces++] = i;
+    if (nav->android) which[pieces++] = TURBO;
     for (int p = 0; p < pieces; p++) {
         const int i = which[p];
-        if (i < 0) { w[p] = out->shortcuts_label.w; h[p] = out->shortcuts_label.h; continue; }
-        const OraclesUiLine *label = &out->shortcut_labels[i];
-        const float key_w = out->shortcut_keys[i].w;
-        w[p] = (key_w > 0.0f ? key_w + SHORTCUT_GAP : 0.0f) + label->w;
-        h[p] = max_f(out->shortcut_keys[i].h, label->h);
-        if (i == ESC) {
-            w[p] += out->menu_pad.w + SHORTCUT_GAP + (out->menu_back.w > 0.0f ? out->menu_back.w + SHORTCUT_GAP : 0.0f);
-            h[p] = max_f(max_f(h[p], out->menu_pad.h), out->menu_back.h);
-        }
+        if (i == LABEL) { w[p] = label->w; h[p] = label->h; }
+        else if (i == ESC) { w[p] = menu_16_9(nav, out, 0.0f, 0.0f); h[p] = max_f(max_f(MENU_CELL_H, out->shortcut_labels[ESC].h), out->menu_back.h); }
+        else if (i == TURBO) w[p] = turbo_16_9(nav, out, 0.0f, 0.0f, &h[p]);
+        else { w[p] = out->shortcut_keys[i].w + SHORTCUT_GAP + out->shortcut_labels[i].w; h[p] = max_f(out->shortcut_keys[i].h, out->shortcut_labels[i].h); }
     }
-    float y = nav->android ? SHORTCUTS_Y_ANDROID : SHORTCUTS_Y;
-    for (int first = 0; first < pieces;) {
-        int last = first;
-        float line_w = w[first], line_h = h[first];
-        while (last + 1 < pieces && line_w + SHORTCUTS_GAP + w[last + 1] <= SHORTCUTS_W) {
-            line_w += SHORTCUTS_GAP + w[++last];
-            line_h = max_f(line_h, h[last]);
-        }
-        const float middle = y + line_h * 0.5f;
-        float x = SHORTCUTS_X;
-        for (int p = first; p <= last; x += w[p] + SHORTCUTS_GAP, p++) {
-            const int i = which[p];
-            if (i < 0) { move_line(&out->shortcuts_label, x, middle - out->shortcuts_label.h * 0.5f); continue; }
-            OraclesUiBox *k = &out->shortcut_keys[i];
-            OraclesUiLine *label = &out->shortcut_labels[i];
-            float label_x = x;
-            if (k->w > 0.0f) {
-                place_key(k, &out->shortcut_key_texts[i], x, middle - k->h * 0.5f);
-                label_x += k->w + SHORTCUT_GAP;
-            }
-            if (i == ESC) {
-                menu_cell(nav, out, &oracles_ui_controls_menu_cell, &oracles_ui_controls_menu_cell_waiting, MENU_CELL_MIN_W, MENU_CELL_H, label_x,
-                          middle - MENU_CELL_H * 0.5f);
-                label_x += out->menu_pad.w + SHORTCUT_GAP;
-                if (out->menu_back.w > 0.0f) {
-                    place_key(&out->menu_back, &out->menu_back_text, label_x, middle - out->menu_back.h * 0.5f);
-                    label_x += out->menu_back.w + SHORTCUT_GAP;
-                }
-            }
-            move_line(label, label_x, middle - label->h * 0.5f);
-        }
-        y += line_h + SHORTCUTS_LINE_GAP;
-        first = last + 1;
+    if (!nav->android && !keys) memset(&out->fixed_label, 0, sizeof out->fixed_label);
+    const float bottom = flow(w, h, pieces, SHORTCUTS_X, nav->android ? SHORTCUTS_Y_ANDROID : FIXED_KEYS_Y, SHORTCUTS_W, SHORTCUTS_GAP, SHORTCUTS_LINE_GAP,
+                              left, middle);
+    for (int p = 0; p < pieces; p++) {
+        const int i = which[p];
+        if (i == LABEL) { move_line((OraclesUiLine *)label, left[p], middle[p] - label->h * 0.5f); continue; }
+        if (i == ESC) { menu_16_9(nav, out, left[p], middle[p]); continue; }
+        if (i == TURBO) { float turbo_h; turbo_16_9(nav, out, left[p], middle[p], &turbo_h); continue; }
+        place_key(&out->shortcut_keys[i], &out->shortcut_key_texts[i], left[p], middle[p] - out->shortcut_keys[i].h * 0.5f);
+        move_line(&out->shortcut_labels[i], left[p] + out->shortcut_keys[i].w + SHORTCUT_GAP, middle[p] - out->shortcut_labels[i].h * 0.5f);
     }
+    if (nav->android) {   /* Turbo's explanation on a line of its own, a little closer */
+        out->turbo_text = line_at(&oracles_ui_controls_turbo_text, oracles_controls_turbo_text, SHORTCUTS_X, bottom + SHORTCUTS_LINE_GAP - TURBO_TEXT_RAISE, 0.0f);
+        return;
+    }
+    /* A computer's In game under the panel: its label, Menu and Turbo on one line, Turbo's explanation. */
+    move_line(&out->shortcuts_label, SHORTCUTS_X, IN_GAME_Y);
+    const float line_y = IN_GAME_Y + out->shortcuts_label.h + IN_GAME_GAP;
+    float turbo_h;
+    const float menu_h = max_f(max_f(MENU_CELL_H, out->shortcut_labels[ESC].h), out->shortcut_keys[ESC].h);
+    const float menu_w = menu_16_9(nav, out, 0.0f, 0.0f);
+    turbo_16_9(nav, out, 0.0f, 0.0f, &turbo_h);
+    const float line_middle = line_y + max_f(menu_h, turbo_h) * 0.5f;
+    menu_16_9(nav, out, SHORTCUTS_X, line_middle);
+    turbo_16_9(nav, out, SHORTCUTS_X + menu_w + SHORTCUT_GAP + MENU_TURBO_GAP + SHORTCUT_GAP, line_middle, &turbo_h);
+    out->turbo_text = line_at(&oracles_ui_controls_turbo_text, oracles_controls_turbo_text, SHORTCUTS_X, line_y + max_f(menu_h, turbo_h) + IN_GAME_GAP, 0.0f);
 }
 
 /* Touch vibration under the item hotkeys' panel, its bottom 79 above the scene's: its title and On and Off on one line,
@@ -696,10 +806,78 @@ static float fixed_row_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
     return y + height + SHORTCUTS_GAP_4_3;
 }
 
-/* In game: "Fixed keys in game", then Menu's row of 90, Esc framed, Menu's controller cell and its meaning, then a
- * row of 72 for each other key, framed, and its meaning, all centred in their rows; then Swimming, its title and Tap and
- * Hold on a line 90 tall, its explanation and its lines under them.  On Android, Swimming 8 under Menu's row, Touch
- * vibration under it, its title and On and Off on a line 90 tall, its explanation and its note, then the other keys.
+/* A chip of Turbo's in 4:3, framed, 90 tall and 96 wide at least, its name centred, its right at `right`: returns its
+ * width. */
+static float turbo_chip_4_3(const char *name, float right, float y, OraclesUiChipLayout *out)
+{
+    out->name = line_at(&oracles_ui_controls_turbo_chip_4_3, name, 0.0f, 0.0f, TURBO_CHIP_LINE_4_3);
+    const float w = max_f(TURBO_CHIP_MIN_W_4_3, out->name.w + 2.0f * (TURBO_CHIP_PAD_X_4_3 + CHIP_BORDER_4_3));
+    out->box = box(right - w, y, w, CELL_H_4_3);
+    move_line(&out->name, out->box.x + (w - out->name.w) * 0.5f, y + (CELL_H_4_3 - out->name.h) * 0.5f);
+    return w;
+}
+
+/* Turbo's line in In game's tab from `y`: across the page (its highlight), its key's cell where it shows and its
+ * button's, then its name, Hold and Toggle and x2 and x4 framed at the right, all on a line 90 tall; its explanation
+ * under them.  Returns the next row's top. */
+static float turbo_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, float y)
+{
+    const float left = LEFT_4_3 + GRID_PAD_X_4_3, right = LEFT_4_3 + WIDTH_4_3 - GRID_PAD_X_4_3;
+    float x = left;
+    if (oracles_controls_turbo_key_shown(nav)) {
+        turbo_cell(nav, ORACLES_CONTROLS_TURBO_KEY, &oracles_ui_controls_menu_cell_4_3, &oracles_ui_controls_menu_cell_waiting_4_3, TURBO_CELL_W_4_3, CELL_H_4_3,
+                   x, y, &out->turbo_key, &out->turbo_key_text);
+        x += out->turbo_key.w + TURBO_GAP_4_3;
+    }
+    turbo_cell(nav, ORACLES_CONTROLS_TURBO_PAD, &oracles_ui_controls_menu_cell_4_3, &oracles_ui_controls_menu_cell_waiting_4_3, TURBO_CELL_W_4_3, CELL_H_4_3,
+               x, y, &out->turbo_pad, &out->turbo_pad_text);
+    x += out->turbo_pad.w + TURBO_GAP_4_3;
+    out->turbo_name = line_at(&oracles_ui_help_4_3, oracles_controls_turbo_name, x, 0.0f, 0.0f);
+    move_line(&out->turbo_name, x, y + (CELL_H_4_3 - out->turbo_name.h) * 0.5f);
+    float at = right;
+    for (int i = 1; i >= 0; i--) at -= turbo_chip_4_3(oracles_controls_turbo_speeds[i], at, y, &out->turbo_speeds[i]) + (i ? TURBO_CHIP_GAP_4_3 : 0.0f);
+    at -= TURBO_GAP_4_3;
+    for (int i = 1; i >= 0; i--) at -= turbo_chip_4_3(oracles_controls_turbo_choices[i], at, y, &out->turbo_modes[i]) + (i ? TURBO_CHIP_GAP_4_3 : 0.0f);
+    out->turbo_text = line_at(&oracles_ui_row_text_4_3, oracles_controls_turbo_text, left, y + CELL_H_4_3 + TURBO_TEXT_PAD_TOP_4_3, 0.0f);
+    out->turbo = box(LEFT_4_3, y, WIDTH_4_3, out->turbo_text.y + out->turbo_text.h + TURBO_TEXT_PAD_BOTTOM_4_3 - y);
+    return out->turbo.y + out->turbo.h + SHORTCUTS_GAP_4_3;
+}
+
+/* On a computer, In game's F keys in two columns from `y`, in their order across then down: each key framed, its meaning
+ * after it, each line as tall as its tallest, 72 at least.  Returns the next row's top. */
+static float fixed_columns_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, float y)
+{
+    const float left = LEFT_4_3 + GRID_PAD_X_4_3, width = WIDTH_4_3 - 2.0f * GRID_PAD_X_4_3;
+    const float column_w = (width - SHORTCUT_GAP_4_3) * 0.5f;
+    int shown[5], n = 0;
+    for (int i = 0; i < 5; i++) if (oracles_controls_shortcut_shown(nav, i)) shown[n++] = i;
+    for (int first = 0; first < n; first += 2) {
+        float height = SHORTCUT_H_4_3;
+        for (int c = 0; c < 2 && first + c < n; c++) {
+            const int i = shown[first + c];
+            out->shortcut_key_texts[i] = line_at(&oracles_ui_controls_shortcut_key_4_3, oracles_controls_shortcuts[i][0], 0.0f, 0.0f, 0.0f);
+            out->shortcut_labels[i] = line_at(&oracles_ui_help_4_3, oracles_controls_shortcuts[i][1], 0.0f, 0.0f, 0.0f);
+            height = max_f(height, max_f(out->shortcut_key_texts[i].h + 2.0f * (KEY_PAD_Y_4_3 + BORDER), out->shortcut_labels[i].h));
+        }
+        for (int c = 0; c < 2 && first + c < n; c++) {
+            const int i = shown[first + c];
+            const float x = left + (float)c * (column_w + SHORTCUT_GAP_4_3);
+            OraclesUiLine *key = &out->shortcut_key_texts[i], *label = &out->shortcut_labels[i];
+            const float key_w = key->w + 2.0f * (KEY_PAD_X_4_3 + BORDER), key_h = key->h + 2.0f * (KEY_PAD_Y_4_3 + BORDER);
+            out->shortcut_keys[i] = box(x, y + (height - key_h) * 0.5f, key_w, key_h);
+            move_line(key, x + BORDER + KEY_PAD_X_4_3, out->shortcut_keys[i].y + BORDER + KEY_PAD_Y_4_3);
+            move_line(label, x + FIXED_KEY_W_4_3 + SHORTCUT_GAP_4_3, y + (height - label->h) * 0.5f);
+        }
+        y += height + SHORTCUTS_GAP_4_3;
+    }
+    return y;
+}
+
+/* In game: "Fixed keys in game", then Menu's row of 90, Esc framed, Menu's controller cell and its meaning, Turbo's line,
+ * then the other keys, framed, and their meanings in two columns, all centred in their rows; then Swimming, its title
+ * and Tap and Hold on a line 90 tall, its explanation and its lines under them.  On Android, Swimming 8 under Turbo's
+ * line, Touch vibration under it, its title and On and Off on a line 90 tall, its explanation and its note, then a row
+ * of 72 for each other key.
  * Every row of keys has the keys' column, the controller's (Menu's cell) and the meaning's, so that every meaning
  * starts at the same place; the keys the screen does not recall (oracles_controls_shortcut_shown) take no row, Esc's
  * leaving its column empty. */
@@ -710,7 +888,11 @@ static void shortcuts_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *ou
     out->shortcuts_label = line_at(&oracles_ui_controls_heading_4_3, out->shortcuts_text, left, SHORTCUTS_Y_4_3, 0.0f);
     float y = out->shortcuts_label.y + out->shortcuts_label.h + SHORTCUTS_TITLE_PAD_4_3 + SHORTCUTS_GAP_4_3;
     y = fixed_row_4_3(nav, out, 5, y);   /* Esc first */
-    if (!nav->android) for (int i = 0; i < 5; i++) y = fixed_row_4_3(nav, out, i, y);
+    y = turbo_4_3(nav, out, y);
+    if (!nav->android) {   /* the columns' block takes its gap, keys or none */
+        const float columns = fixed_columns_4_3(nav, out, y);
+        y = columns > y ? columns : y + SHORTCUTS_GAP_4_3;
+    }
     out->swim = box(LEFT_4_3, y + (nav->android ? SWIM_MARGIN_ANDROID_4_3 : SWIM_MARGIN_4_3), WIDTH_4_3, MODE_H_4_3);
     chips_4_3(oracles_ui_controls_swim_choices, right, out->swim.y, out->swim_choices);
     out->swim_title = line_at(&oracles_ui_row_title_4_3, "Swimming", left, 0.0f, 0.0f);

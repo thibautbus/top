@@ -31,6 +31,16 @@ int main(void)
     CHECK(oracles_state_transitions_refusal(0, 1, 1, message, sizeof message, detail, sizeof detail) == 1);
     CHECK(!strcmp(message, "Refused: taken with transitions off: choose Off in Display \xe2\x80\xba Advanced \xe2\x80\xba Continuous transitions from the home screen"));
 
+    /* The Advance Shop: a state taken with it on needs it on, one taken with it off needs it off; the same loads. */
+    CHECK(oracles_state_advance_shop_refusal("continuous-transitions,advance-shop", "continuous-transitions", message, sizeof message, detail, sizeof detail) == 1);
+    CHECK(!strcmp(message, "Refused: a savestate taken with Advance Shop On needs it On: choose On in Cartridge from the home screen"));
+    CHECK(strstr(detail, "taken with the Advance Shop on, and this session has it off") && strstr(detail, "--advance-shop"));
+    CHECK(oracles_state_advance_shop_refusal("language-fr@0123", "language-fr@0123,advance-shop", message, sizeof message, detail, sizeof detail) == 1);
+    CHECK(!strcmp(message, "Refused: a savestate taken with Advance Shop Off needs it Off: choose Off in Cartridge from the home screen"));
+    CHECK(oracles_state_advance_shop_refusal("advance-shop", "advance-shop", message, sizeof message, detail, sizeof detail) == 0 && !message[0] && !detail[0]);
+    CHECK(oracles_state_advance_shop_refusal("", "", message, sizeof message, detail, sizeof detail) == 0);
+    CHECK(oracles_state_advance_shop_refusal("mod-advance-shops@ab", "", message, sizeof message, detail, sizeof detail) == 0);   /* a word, not a part */
+
     /* The same transitions: it loads, and says nothing. */
     CHECK(oracles_state_transitions_refusal(1, 1, 1, message, sizeof message, detail, sizeof detail) == 0 && !message[0] && !detail[0]);
     CHECK(oracles_state_transitions_refusal(0, 1, 0, message, sizeof message, detail, sizeof detail) == 0);

@@ -283,6 +283,17 @@ int oracles_enhanced_view_half_passage(const OraclesEnhancedView *v) { return v 
 unsigned oracles_enhanced_view_half_ghosts(const OraclesEnhancedView *v, unsigned *made) { if (made) *made = v ? v->half_ghosts_made : 0; return v ? v->half_ghosts_moved : 0; }
 unsigned oracles_enhanced_view_half_cache_kept(const OraclesEnhancedView *v) { return v ? v->half_cache_kept : 0; }
 
+/* The game's image one colour (a blank between two rooms, the LCD off, a flash): the whole surface takes it, the view's
+ * mode, camera and load going on unchanged under it.  F3's framed core keeps the game's picture as Faithful shows it.
+ * Link's layer apart under the Smooth camera goes with the rest; the floating panels do already, the bar one colour. */
+static void fill_void(OraclesEnhancedView *v)
+{
+    v->void_shown = !v->framed_only && oracles_enhanced_compose_void(oracles_core_pixels(v->core), v->size, v->surface, NULL);
+    if (!v->void_shown) return;
+    v->hotbar_drawn = 0;
+    if (v->sub_layer_w && v->sub_layer_h) { v->sub_layer_w = v->sub_layer_h = 0; v->sub_layer_frames--; }
+}
+
 /* The game between two halves after a state was loaded: the core's image, framed, as F3 shows it, the frame held being of
  * the moment before the load. */
 static const uint32_t *compose_core_framed(OraclesEnhancedView *v, OraclesEnhancedMode *mode_out)
@@ -299,6 +310,7 @@ static const uint32_t *compose_core_framed(OraclesEnhancedView *v, OraclesEnhanc
     v->sub_x = v->sub_y = 0;
     v->sub_layer_w = v->sub_layer_h = 0;
     v->sub_fixed_count = 0;
+    fill_void(v);
     v->uncovered = v->uncovered_edges = 0;
     v->wide_shown = v->scaled_shown = v->enlarged_noted = 0;
     if (mode_out) *mode_out = ORACLES_ENHANCED_FRAMED;
@@ -460,9 +472,11 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
 {
     const int32_t reach = wave_reach(v);
     int plain_shown = 0, side_stale_shown = 0, left_entry_held = 0, self_beside = 0;   /* the room left's entry, drawable, given way to its image */
-    unsigned dungeon_shown = 0, dungeon_dark = 0;
+    unsigned dungeon_shown = 0, dungeon_dark = 0, drawn_count = 0;
+    ev_dungeon_place drawn[DUNGEON_DRAWN];
     memset(v->drawn_places, 0, sizeof v->drawn_places);
     v->large_prev_drawn = 0;
+    v->exits[0].entry_drawn = v->exits[1].entry_drawn = 0;
     v->dungeon_sides = 0;
     ev_hidden_begin(v);
     /* The image of the room left, drawn where no capture of that room is
@@ -493,7 +507,7 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
          * the room in play stays out of date for the side it would be entered
          * by from there, until its run again comes. */
         const int left_room = v->left_valid && !e->routed && e->group == v->left_group && e->room == v->left_room;
-        const int shows_objects = e->entry_side_read && ev_entry_shows_objects(e);
+        const int shows_objects = e->entry_side_read && ev_entry_shows_objects(v, e);
         const int other_side = shows_objects && ev_entered_by_other_side(v, e);
         if (left_room && oracles_enhanced_left_entry_yields(shows_objects, e->entered_side, (int)v->left_entered_side - 1, v->observation.in_transition, other_side)) {
             left_entry_held = 1;
@@ -517,6 +531,8 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
         }
         if (!ev_shown_meets(v, camera_x, camera_y, left, top, w, h, reach)) continue;
         const uint32_t *pixels = ev_neighbour_pixels(v, e);
+        ev_entry_count_switches(v, e, left, top, camera_x, camera_y);
+        ev_check_small_entry_poses(v, e, left, top, camera_x, camera_y);
         if (other_side) side_stale_shown = 1;
         if (v->observation.large_grid && !e->routed && e->room == v->observer.ref_room) {
             const uint8_t mode = oracles_guest_read8(v->guest, oracles_guest_tables(v->guest)->scroll_mode) & 0x7fu;
@@ -528,13 +544,54 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
         if (nbs[count - 1u].veil >= 256u) nbs[count - 1u].edge_veil = ev_room_edge_veil(v, e->room);
         if (v->observation.large_grid && !e->routed && e->room != v->observer.ref_room) {
             if (v->large_prev_valid && e->group == v->large_prev_group && e->room == v->large_prev_room) v->large_prev_drawn = 1;
+            for (unsigned l = 0; l < 2; l++)
+                if (v->exits[l].active && e->group == v->exits[l].group && e->room == v->exits[l].room) v->exits[l].entry_drawn = 1;
             v->dungeon_sides |= 1u << (unsigned)dir;
             dungeon_shown++;
             if (nbs[count - 1u].veil >= 256u) dungeon_dark++;
+            else if (drawn_count < DUNGEON_DRAWN) { drawn[drawn_count].group = e->group; drawn[drawn_count].room = e->room; drawn[drawn_count].left = left; drawn[drawn_count++].top = top; }
         }
         if (!e->routed && !v->observation.large_grid) v->drawn_places[e->room >> 5u] |= 1u << (e->room & 31u);
         if (nbs[count - 1u].veil < 256u && oracles_enhanced_capture_blank(e->bg_palettes, e->base_bg_palettes, e->palette_offset, NULL, 0)) plain_shown = 1;
     }
+    /* The rooms drawn so the frame before that the room in play does not open onto, at their places while the band
+     * shows them: the end of a scroll turns a side room of the room left into a corner of the room entered, and an edge
+     * closing leaves the room beyond it. */
+    const OraclesEnhancedObservation *ob = &v->observation;
+    const ev_dungeon_frame under = { ob->epoch, v->observer.loop_cols, v->observer.loop_rows, v->frame, v->observer.ref_group, v->observer.ref_room };
+    int held = 0;
+    if (ob->large_grid && ev_dungeon_list_holds(&v->dungeon_drawn_under, &under)) {
+        const unsigned sd = ob->scroll_direction & 3u;
+        const int arriving = ev_scroll_enters_room(v);
+        const ev_dungeon_scene scene = { v->observer.ref_group, v->observer.ref_room, ob->world.origin_x, ob->world.origin_y, arriving, ob->room,
+                                         ob->world.origin_x + (sd == 1u ? (int32_t)LARGE_ROOM_W : sd == 3u ? -(int32_t)LARGE_ROOM_W : 0),
+                                         ob->world.origin_y + (sd == 2u ? (int32_t)LARGE_ROOM_H : sd == 0u ? -(int32_t)LARGE_ROOM_H : 0) };
+        for (unsigned i = 0; i < v->dungeon_drawn_count && drawn_count < DUNGEON_DRAWN && count < SLOTS; i++) {
+            const ev_dungeon_place *d = &v->dungeon_drawn[i];
+            int again = 0;
+            for (unsigned k = 0; k < drawn_count && !again; k++) again = drawn[k].room == d->room || (drawn[k].left == d->left && drawn[k].top == d->top);
+            if (again) continue;
+            entry *e = ev_find_entry(v, d->group, d->room);
+            if (!e || !e->large || e->routed || !ev_entry_drawable(v, e)) continue;
+            const int stale = e->refresh_terrain || e->refresh_season || e->terrain_stale_since != 0;
+            if (!ev_dungeon_place_kept(&scene, d, ev_room_hidden(v, d->group, d->room), stale)) continue;
+            if (!ev_shown_meets(v, camera_x, camera_y, d->left, d->top, (int32_t)LARGE_ROOM_W, (int32_t)LARGE_ROOM_H, reach)) continue;
+            e->last_use = v->frame;
+            const uint32_t *pixels = ev_neighbour_pixels(v, e);
+            ev_entry_count_switches(v, e, d->left, d->top, camera_x, camera_y);
+            note_entry_background(v, count, e, pixels);
+            add_source(&nbs[count++], d->left, d->top, pixels, LARGE_ROOM_W, LARGE_ROOM_H, 1);
+            nbs[count - 1u].veil = ev_room_veil(v, d->room);
+            if (nbs[count - 1u].veil) held |= 2;
+            drawn[drawn_count++] = *d;
+            held |= 1;
+        }
+    }
+    if (held) v->dungeon_held_frames++;
+    if (held & 2) v->dungeon_held_veiled++;
+    memcpy(v->dungeon_drawn, drawn, drawn_count * sizeof drawn[0]);
+    v->dungeon_drawn_count = ob->large_grid ? drawn_count : 0u;
+    v->dungeon_drawn_under = under;
     if (plain_shown) v->plain_shown_frames++;
     if (side_stale_shown) v->side_stale_frames++;
     if (self_beside) v->self_beside_frames++;
@@ -637,6 +694,8 @@ static int dungeon_room_waiting(OraclesEnhancedView *v, int32_t camera_x, int32_
 static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbour *nbs, unsigned count)
 {
     const OraclesEnhancedObservation *ob = &v->observation;
+    v->large_room_bare = 0;
+    v->exits[0].terrain_drawn = v->exits[1].terrain_drawn = 0;
     if (ob->grid || !ob->large) return count;
     const int capture_is_this_room = v->large_capture_valid && v->large_capture_group == v->observer.ref_group && v->large_capture_room == v->observer.ref_room;
     if (v->large_capture_valid && !capture_is_this_room) {
@@ -651,7 +710,8 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
     if (ob->in_scroll && v->large_capture_valid && v->large_capture_epoch == ob->epoch && v->large_capture_pipeline == v->colours_pipeline) {
         add_source(&nbs[count++], v->large_capture_left, v->large_capture_top, v->large_capture, LARGE_ROOM_W, LARGE_ROOM_H, 0);
     } else if (!ob->in_scroll) {
-        entry *entered = v->large_was_in_scroll && v->large_scroll_epoch == ob->epoch ? ev_find_entry(v, ob->group, ob->room) : NULL;
+        const int scroll_ended = v->large_was_in_scroll && v->large_scroll_epoch == ob->epoch;
+        entry *entered = scroll_ended ? ev_find_entry(v, ob->group, ob->room) : NULL;
         const int from_ghost = entered && entered->valid && entered->large;
         if (from_ghost) {
             v->large_after_scroll = 1;
@@ -661,7 +721,9 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
             const uint32_t *pixels = ev_neighbour_pixels(v, entered);
             note_entry_background(v, count, entered, pixels);
             add_source(&nbs[count++], ob->world.origin_x, ob->world.origin_y, pixels, LARGE_ROOM_W, LARGE_ROOM_H, 1);
-        } else ev_render_large_room(v);
+        } else if (scroll_ended) v->strip_valid = 0;   /* the game's map past its window still holds the room left's rows: none of it */
+        else ev_render_large_room(v);
+        v->large_room_bare = scroll_ended && !from_ghost;
         if (!from_ghost && v->strip_valid) {
             const OraclesGuestTables *t = oracles_guest_tables(v->guest);
             const uint8_t *regs = oracles_guest_ptr(v->guest, t->gfx_regs3, 6), *vram0 = oracles_guest_vram(v->guest, 0), *vram1 = oracles_guest_vram(v->guest, 1);
@@ -682,8 +744,47 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
     if (v->large_prev_valid && !v->large_prev_drawn && v->large_prev_epoch == ob->epoch && v->large_prev_pipeline == v->colours_pipeline) {
         add_source(&nbs[count++], v->large_prev_left, v->large_prev_top, v->large_prev, LARGE_ROOM_W, LARGE_ROOM_H, 0);
         if (v->room_only && ev_room_hidden(v, v->large_prev_group, v->large_prev_room)) nbs[count - 1u].veil = 256u;
+        for (unsigned l = 0; l < 2; l++)
+            if (v->exits[l].active && v->exits[l].group == v->large_prev_group && v->exits[l].room == v->large_prev_room) v->exits[l].terrain_drawn = 1;
     }
     return count;
+}
+
+/* A room the frame before drew in clear that this one no longer draws, its place still shown and now black: counted by
+ * frame, with the most such pixels in one, for the harness.  Then this frame's rooms, for the next. */
+static void note_dropped_rooms(OraclesEnhancedView *v, const OraclesEnhancedCompose *in)
+{
+    if (in->mode != ORACLES_ENHANCED_WORLD) { v->drawn_rects_valid = 0; return; }
+    unsigned dropped = 0;
+    if (v->drawn_rects_valid && v->drawn_rects_epoch == v->observation.epoch) {
+        for (unsigned i = 0; i < v->drawn_rect_count; i++) {
+            int kept = 0;
+            for (unsigned n = 0; n < in->neighbour_count && !kept; n++) {
+                const OraclesEnhancedNeighbour *nb = &in->neighbours[n];
+                kept = nb->world_left == v->drawn_rects[i].left && nb->world_top == v->drawn_rects[i].top
+                    && (int32_t)(nb->width ? nb->width : ORACLES_GHOST_AREA_WIDTH) == v->drawn_rects[i].width
+                    && (int32_t)(nb->height ? nb->height : ORACLES_GHOST_AREA_HEIGHT) == v->drawn_rects[i].height;
+            }
+            if (!kept) dropped += oracles_enhanced_bare_in(in, v->drawn_rects[i].left, v->drawn_rects[i].top, v->drawn_rects[i].width, v->drawn_rects[i].height);
+        }
+    }
+    if (dropped) {
+        v->rooms_dropped_frames++;
+        if (dropped > v->rooms_dropped_max) v->rooms_dropped_max = dropped;
+        const size_t used = strlen(v->rooms_dropped_list);
+        if (used + 24u < sizeof v->rooms_dropped_list) snprintf(v->rooms_dropped_list + used, sizeof v->rooms_dropped_list - used, "%s%u:%u", used ? " " : "", v->frame, dropped);
+    }
+    v->drawn_rect_count = 0;
+    for (unsigned n = 0; n < in->neighbour_count && v->drawn_rect_count < sizeof v->drawn_rects / sizeof v->drawn_rects[0]; n++) {
+        const OraclesEnhancedNeighbour *nb = &in->neighbours[n];
+        if (!nb->game_area || nb->veil >= 256u) continue;
+        v->drawn_rects[v->drawn_rect_count].left = nb->world_left;
+        v->drawn_rects[v->drawn_rect_count].top = nb->world_top;
+        v->drawn_rects[v->drawn_rect_count].width = (int32_t)(nb->width ? nb->width : ORACLES_GHOST_AREA_WIDTH);
+        v->drawn_rects[v->drawn_rect_count++].height = (int32_t)(nb->height ? nb->height : ORACLES_GHOST_AREA_HEIGHT);
+    }
+    v->drawn_rects_valid = 1;
+    v->drawn_rects_epoch = v->observation.epoch;
 }
 
 const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnhancedMode *mode_out, int32_t *camera_x_out, int32_t *camera_y_out)
@@ -759,6 +860,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
     }
     if (v->neighbour_objects && v->observation.in_transition && !v->was_in_transition && v->source_valid && !v->observation.large_grid)
         ev_keep_left_image(v, camera_x, camera_y);
+    ev_keep_large_exit(v);   /* the room in play's own objects, which the large room's overlay draws whatever the neighbours' setting */
     /* What the live game itself showed: Link scrolled out of a room and
      * arrived somewhere.  When the room he left is one the game may route,
      * the arrival says whether it routed, and no ghost run had to ask --
@@ -784,12 +886,14 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         /* The objects of the room entered in the poses the game freezes them in during the scroll; the game has
          * already made it its active room on this frame (getNextActiveRoom). */
         const OraclesGuestTables *t = oracles_guest_tables(v->guest);
-        ev_poses_reset(v, ev_find_entry(v, oracles_guest_read8(v->guest, t->active_group), oracles_guest_read8(v->guest, t->active_room)));
+        const uint8_t group = oracles_guest_read8(v->guest, t->active_group), room = oracles_guest_read8(v->guest, t->active_room);
+        ev_poses_reset(v, ev_find_entry(v, group, room));
+        ev_entry_live_poses(v, 1, group, room);
         v->scroll_from_valid = v->source_valid;   /* the capture of the room in play: the room being left */
         v->scroll_from_group = v->source_group;
         v->scroll_from_room = v->source_room;
         v->scroll_saw_scroll = 0;                 /* a warp is not a scroll: it teaches nothing about a direction */
-    }
+    } else ev_entry_live_poses(v, 0, 0, 0);
     v->was_in_transition = v->observation.in_transition;
     ev_capture_source_terrain(v);
 
@@ -930,6 +1034,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         if (lit > v->room_only_scroll_lit_max) v->room_only_scroll_lit_max = lit;
     }
     if (load_band) { in.mode = ORACLES_ENHANCED_FRAMED; v->uncovered = 0; v->uncovered_edges = 0; }
+    if (v->dark_check) note_dropped_rooms(v, &in);
     v->hotbar_framed = in.mode == ORACLES_ENHANCED_FRAMED && !load_band;   /* this frame's, which the floating pad reads too */
     v->wide_shown = v->scaled_shown = v->enlarged_noted = 0;
     ev_find_area_blurb(v);
@@ -938,9 +1043,11 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         ev_hold_note(v, camera_x, camera_y);
         ev_subpixel_layer(v, reducer_tracking, camera_x, camera_y);
         ev_fade_vanishing(v, camera_x, camera_y);
+        ev_draw_large_exit(v, camera_x, camera_y);
         const unsigned hidden = v->sprite_hidden_pixels;
         ev_overlay_large_objects(v, camera_x, camera_y);
         ev_overlay_edge_sprites(v, camera_x, camera_y);
+        ev_check_large_exit(v, camera_x, camera_y);
         if (v->sprite_hidden_pixels != hidden) v->sprite_hidden_frames++;
         ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_fade_appearing(v, camera_x, camera_y);
@@ -958,6 +1065,8 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
      * in the drawn-back surface). */
     v->hud_top = in.mode == ORACLES_ENHANCED_FRAMED && !load_band ? (v->size.height - ORACLES_PPU_HEIGHT) / 2u : 0u;
     ev_draw_hotbar(v);
+    fill_void(v);
+    ev_draw_turbo(v, in.mode == ORACLES_ENHANCED_WORLD);
     ev_measure_black(v, in.mode, camera_x, camera_y);
     /* A menu opens and closes through a fade to white (fastFadeoutToWhite): not a scene's end, the world comes back
      * as it was. */
@@ -1081,6 +1190,11 @@ void oracles_enhanced_view_dungeon_counts(const OraclesEnhancedView *v, OraclesE
 {
     out->neighbour_frames = v->dungeon_neighbour_frames; out->dark_frames = v->dungeon_dark_frames;
     out->neighbours_max = v->dungeon_neighbours_max; out->waiting_frames = v->dungeon_waiting_frames;
+    out->held_frames = v->dungeon_held_frames; out->held_cleared = v->dungeon_held_cleared; out->held_veiled = v->dungeon_held_veiled;
+}
+void oracles_enhanced_view_rooms_dropped(const OraclesEnhancedView *v, unsigned *frames, unsigned *pixels_max, const char **list)
+{
+    *frames = v->rooms_dropped_frames; *pixels_max = v->rooms_dropped_max; *list = v->rooms_dropped_list;
 }
 void oracles_enhanced_view_left_image_counts(const OraclesEnhancedView *v, unsigned *frames, unsigned *longest) { *frames = v->left_image_frames; *longest = v->left_image_longest; }
 unsigned oracles_enhanced_view_objects_refresh_put_off(const OraclesEnhancedView *v) { return v->objects_refresh_put_off; }
@@ -1101,6 +1215,13 @@ void oracles_enhanced_view_large_scroll_people(const OraclesEnhancedView *v, uns
 {
     *frames = v->large_scroll_people_frames; *missing = v->large_scroll_people_missing;
 }
+
+void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *v, unsigned *people, unsigned *missing, unsigned *extra, unsigned *moved)
+{
+    *people = v->large_entry_beyond_people; *missing = v->large_entry_beyond_missing; *extra = v->large_entry_extra; *moved = v->large_entry_beyond_moved;
+}
+
+void oracles_enhanced_view_large_entry_pose_switches(const OraclesEnhancedView *v, unsigned *switches) { *switches = v->large_entry_pose_switches; }
 
 void oracles_enhanced_view_large_entry_edges(const OraclesEnhancedView *v, unsigned *sprites, unsigned *object_pixels, unsigned *object_wrong, unsigned *background_wrong)
 {

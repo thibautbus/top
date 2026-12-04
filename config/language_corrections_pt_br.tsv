@@ -1,0 +1,21 @@
+# Mistakes of Kl3b1nh0's Brazilian Portuguese translation 1.0 (E4T), corrected when the pack is extracted, before the
+# text is checked (engine/language/language_corrections.c). A row: the game (ages, seasons), the texts (TX_GGII, four
+# hexadecimal digits each, or a range first-last, space-separated), the language (pt-br), a word or a phrase as the
+# text writes it, what it should be, and why. Both are written in config/language_own.tsv's syntax, in the Brazilian
+# Portuguese ROM's letters: ASCII, À Â Ç É Ê Á Ã Í Ó Ô Õ Ú and their small letters in UTF-8, \n a line break, \stop the
+# end of a box, \col(N) a colour, \\ a backslash, \xNN any other byte; a phrase may so run over a line break or a
+# colour, and its correction break the line again. Every occurrence is replaced, a whole word where it starts or ends
+# with a letter, the rows in their order; the text must then fit its lines and keep the US text's commands, else it
+# stays in English. Only the words and their correction: the texts themselves stay in the user's Brazilian Portuguese
+# ROM.
+# game	texts	languages	from	to	why
+seasons	0b58 0d01 0d05 0d0a 0e02-0e04 0e09-0e0b 0e0d-0e0f 0e12 0e14-0e17 0e1b-0e1e 0e22-0e23 0e25 0e29-0e2a 4509-450d 4c34 4c46	pt-br	  \x0c\x10OK \x0c\x10Não, valeu	 \x0c\x10OK \x0c\x10Não, valeu	the choices run a cell past the box's sixteen (each choice's cursor takes one): one of their two leading spaces dropped
+seasons	4c26	pt-br	  \x0c\x10OK \x0c\x10Talvez não	 \x0c\x10OK \x0c\x10Talvez não	the choices run a cell past the box's sixteen: one of their two leading spaces dropped
+seasons	4401-4407	pt-br	\n \x0c\x10Sim \x0c\x10Talvez não	\n\x0c\x10Sim \x0c\x10Talvez não	the choices run a cell past the box's sixteen: their leading space dropped
+seasons	4c17	pt-br	  \x0c\x10\col(01)Vermelho	 \x0c\x10\col(01)Vermelho	the choices run a cell past the box's sixteen: one of their two leading spaces dropped
+seasons	0b49 4c0c	pt-br	Claro \x0c\x10	Sim \x0c\x10	the choices run two cells past the box's sixteen, without a space to drop: Sure as Yes, the translation's own Sim of the other choices
+seasons	300a	pt-br	Avaliação \x0c\x10Caixa	Avaliação\x0c\x10Caixa	the choices run a cell past the box's sixteen: the space between them dropped, the second's cursor parting them
+ages	0a11-0a12 0a19 0d01 0d05 0d0a 0e09-0e0a 0e0c-0e0f 0e12 0e14-0e17 0e29-0e2b 2401 2419 2421 2496 24a2	pt-br	  \x0c\x10OK \x0c\x10Não, valeu	 \x0c\x10OK \x0c\x10Não, valeu	the choices run a cell past the box's sixteen (each choice's cursor takes one): one of their two leading spaces dropped
+ages	24cf 24d4 24df 2c08 4509-450d 4d00	pt-br	  \x0c\x10OK \x0c\x10Não, valeu	 \x0c\x10OK \x0c\x10Não, valeu	the same, the row before's texts going on
+ages	300a	pt-br	Avaliação \x0c\x10Caixa	Avaliação\x0c\x10Caixa	the choices run a cell past the box's sixteen: the space between them dropped, the second's cursor parting them
+ages	2477	pt-br	Esquerda \x0c\x10Direita	Esq. \x0c\x10Dir.	the choices run two cells past the box's sixteen, with no space to drop: both words shortened alike, Left and Right of the two chests

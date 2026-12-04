@@ -3,7 +3,7 @@
 # its headers.
 add_library(oracles_core STATIC
     core/core.c core/core_sameboy.c core/core_mgba.c core/colour.c core/state.c core/cgb_boot_rom.c core/cgb_boot_rom_mgba.c
-    rom/rom.c rom/sha1.c rom/bps.c rom/zip.c rom/save.c)
+    rom/rom.c rom/sha1.c rom/bps.c rom/ips.c rom/zip.c rom/save.c)
 target_include_directories(oracles_core PUBLIC core rom)
 string(SUBSTRING ${ORACLES_MGBA_COMMIT} 0 8 ORACLES_MGBA_VERSION)
 target_compile_definitions(oracles_core PRIVATE ORACLES_SAMEBOY_VERSION="${ORACLES_SAMEBOY_VERSION}" ORACLES_MGBA_VERSION="${ORACLES_MGBA_VERSION}")
@@ -13,13 +13,16 @@ if(NOT WIN32)
 endif()
 oracles_set_warnings(oracles_core)
 
-add_library(oracles_host STATIC host/host.c)
+add_library(oracles_host STATIC host/host.c host/flashes.c)
 target_include_directories(oracles_host PUBLIC host)
 target_link_libraries(oracles_host PUBLIC oracles_core)
+if(NOT WIN32)
+    target_link_libraries(oracles_host PRIVATE m)   # flashes.c
+endif()
 oracles_set_warnings(oracles_host)
 
 # Guest bus, hooks and register journal; the tables are generated per game.
-add_library(oracles_guest STATIC game/guest/guest.c game/guest/guest_transaction.c game/guest/guest_call.c game/guest/guest_inventory.c game/guest/guest_item_buttons.c game/guest/guest_text.c game/guest/guest_swim.c game/guest/guest_swim_press.c game/guest/guest_line.c game/guest/guest_cheats.c game/guest/guest_compact_text.c game/guest/guest_text_box.c game/guest/guest_text_speed.c game/guest/guest_fingerprint.c game/guest/guest_tables_ages.c game/guest/guest_tables_seasons.c game/profiles/profile.c game/profiles/moonrise-regalia/tables.c game/profiles/temple-of-seasons/tables.c game/profiles/gifts-of-kinomi/tables.c game/profiles/oracles-combined/ages/tables.c game/profiles/oracles-combined/seasons/tables.c)
+add_library(oracles_guest STATIC game/guest/guest.c game/guest/guest_transaction.c game/guest/guest_call.c game/guest/guest_inventory.c game/guest/guest_item_buttons.c game/guest/guest_text.c game/guest/guest_swim.c game/guest/guest_swim_press.c game/guest/guest_line.c game/guest/guest_cheats.c game/guest/guest_compact_text.c game/guest/guest_chinese.c game/guest/guest_korean.c game/guest/guest_text_box.c game/guest/guest_text_speed.c game/guest/guest_advance_shop.c game/guest/guest_fingerprint.c game/guest/guest_tables_ages.c game/guest/guest_tables_seasons.c game/profiles/profile.c game/profiles/moonrise-regalia/tables.c game/profiles/temple-of-seasons/tables.c game/profiles/gifts-of-kinomi/tables.c game/profiles/oracles-combined/ages/tables.c game/profiles/oracles-combined/seasons/tables.c game/profiles/oracles-combined-1.5/ages/tables.c game/profiles/oracles-combined-1.5/seasons/tables.c)
 target_include_directories(oracles_guest PUBLIC game/guest game/profiles game/data)
 target_link_libraries(oracles_guest PUBLIC oracles_core)
 oracles_set_warnings(oracles_guest)
@@ -52,7 +55,7 @@ target_link_libraries(oracles_ghost PUBLIC oracles_guest oracles_render oracles_
 oracles_set_warnings(oracles_ghost)
 
 # Enhanced presentation: the smooth camera reducer fed from the guest bus.
-add_library(oracles_enhanced STATIC enhanced/camera.c enhanced/compositor.c enhanced/view.c enhanced/view_state.c enhanced/view_mode.c enhanced/view_black.c enhanced/view_cache.c enhanced/view_map.c enhanced/view_ghost.c enhanced/view_schedule.c enhanced/view_render.c enhanced/view_tint.c enhanced/view_overlay.c enhanced/view_objects.c enhanced/view_poses.c enhanced/view_textbox.c enhanced/text_box.c enhanced/view_hotbar.c enhanced/view_hud.c enhanced/view_scroll.c enhanced/view_phase.c enhanced/hotbar.c enhanced/floating.c enhanced/view_floating.c)
+add_library(oracles_enhanced STATIC enhanced/camera.c enhanced/compositor.c enhanced/view.c enhanced/view_state.c enhanced/view_mode.c enhanced/view_black.c enhanced/view_cache.c enhanced/view_map.c enhanced/view_ghost.c enhanced/view_schedule.c enhanced/view_render.c enhanced/view_tint.c enhanced/view_overlay.c enhanced/view_objects.c enhanced/view_exit_check.c enhanced/view_poses.c enhanced/view_textbox.c enhanced/text_box.c enhanced/view_hotbar.c enhanced/view_hud.c enhanced/view_scroll.c enhanced/view_phase.c enhanced/hotbar.c enhanced/floating.c enhanced/view_floating.c)
 target_include_directories(oracles_enhanced PUBLIC enhanced)
 target_link_libraries(oracles_enhanced PUBLIC oracles_guest oracles_core oracles_ghost)
 oracles_set_warnings(oracles_enhanced)
@@ -94,13 +97,15 @@ target_include_directories(oracles_mods PUBLIC mods)
 target_link_libraries(oracles_mods PUBLIC oracles_guest oracles_data oracles_lua)
 oracles_set_warnings(oracles_mods)
 
-# The official translations, from the user's European or Japanese ROM, and Kaxus's Polish, from the user's Polish ROM,
-# composed into the US image.  The tables of exceptions and the port's own texts are config/language_exceptions_*.tsv,
-# config/language_own.tsv and config/language_own_ja.tsv, and the corrections of the translations
-# config/language_corrections.tsv and config/language_corrections_pl.tsv, embedded as C strings.
+# The official translations, from the user's European or Japanese ROM, Kaxus's Polish, from the user's Polish ROM, and
+# Kl3b1nh0's Brazilian Portuguese, from the user's Brazilian Portuguese ROM, and Herrero and team's Korean, from the user's Korean
+# ROM, composed into the US image.  The tables of
+# exceptions and the port's own texts are config/language_exceptions_*.tsv, config/language_own.tsv,
+# config/language_own_ja.tsv and config/language_own_zh.tsv, and the corrections of the translations config/language_corrections.tsv,
+# config/language_corrections_pl.tsv and config/language_corrections_pt_br.tsv, embedded as C strings.
 set(ORACLES_LANGUAGE_CONFIG_C "/* Generated from config/language_*.tsv at configure; do not edit. */\n")
-foreach(ORACLES_LANGUAGE_CONFIG exceptions_ages exceptions_seasons exceptions_ages_ja exceptions_seasons_ja exceptions_ages_pl exceptions_seasons_pl own_texts
-        own_texts_ja corrections corrections_pl)
+foreach(ORACLES_LANGUAGE_CONFIG exceptions_ages exceptions_seasons exceptions_ages_ja exceptions_seasons_ja exceptions_ages_pl exceptions_seasons_pl
+        exceptions_ages_pt_br exceptions_seasons_pt_br exceptions_ages_ko exceptions_seasons_ko exceptions_ages_zh exceptions_seasons_zh own_texts own_texts_ja own_texts_zh corrections corrections_pl corrections_pt_br)
     string(REPLACE "own_texts" "own" ORACLES_LANGUAGE_CONFIG_FILE ${ORACLES_LANGUAGE_CONFIG})
     set(ORACLES_LANGUAGE_CONFIG_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../config/language_${ORACLES_LANGUAGE_CONFIG_FILE}.tsv)
     file(READ ${ORACLES_LANGUAGE_CONFIG_PATH} ORACLES_LANGUAGE_CONFIG_HEX HEX)
@@ -118,13 +123,13 @@ foreach(ORACLES_VWF_KEEP ages seasons moonrise kinomi temple)
 endforeach()
 file(WRITE ${CMAKE_CURRENT_BINARY_DIR}/language_config.c "${ORACLES_LANGUAGE_CONFIG_C}")
 add_library(oracles_language STATIC language/language_rom.c language/language_pack.c language/language_table.c language/language_rules.c
-            language/language_own.c language/language_corrections.c language/language_extract.c language/language_fan.c language/language_compose.c language/language_gfx.c language/language_kana.c
+            language/language_own.c language/language_corrections.c language/language_extract.c language/language_fan.c language/language_compose.c language/language_chinese.c language/language_gfx.c language/language_kana.c
             language/language_wrap.c language/language_keep.c language/language_words.c ${CMAKE_CURRENT_BINARY_DIR}/language_config.c)
 target_include_directories(oracles_language PUBLIC language)
 target_link_libraries(oracles_language PUBLIC oracles_guest oracles_data oracles_core)
 oracles_set_warnings(oracles_language)
 
-add_library(oracles_gameplay STATIC gameplay/room_transition.c gameplay/room_predict.c gameplay/room_scenes.c gameplay/item_hotkeys.c gameplay/item_hotkeys_policy.c)
+add_library(oracles_gameplay STATIC gameplay/room_transition.c gameplay/room_objects.c gameplay/room_predict.c gameplay/room_scenes.c gameplay/item_hotkeys.c gameplay/item_hotkeys_policy.c)
 target_include_directories(oracles_gameplay PUBLIC gameplay)
 target_link_libraries(oracles_gameplay PUBLIC oracles_guest)
 oracles_set_warnings(oracles_gameplay)

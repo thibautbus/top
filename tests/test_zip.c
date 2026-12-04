@@ -535,6 +535,10 @@ int main(int argc, char **argv)
         const entry ips = { "Moonrise Regalia 1.0.6.ips", 0, 0, bps, sizeof bps, sizeof bps, oracles_crc32(bps, sizeof bps) };
         zip(&a, &ips, 1);
         CHECK(write_file(argv[1], a.data, a.size));
+        CHECK(oracles_zip_is_patch_file(argv[1]) == 1);
+        const entry text = { "LEIA-ME.txt", 0, 0, bps, sizeof bps, sizeof bps, oracles_crc32(bps, sizeof bps) };
+        zip(&a, &text, 1);
+        CHECK(write_file(argv[1], a.data, a.size));
         CHECK(oracles_zip_is_patch_file(argv[1]) == -1);
         remove(argv[1]);
         CHECK(oracles_zip_is_patch_file(argv[1]) == -1);

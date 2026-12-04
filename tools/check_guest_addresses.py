@@ -24,7 +24,9 @@ GENERATED = {"engine/game/guest/guest_tables_ages.c", "engine/game/guest/guest_t
              "engine/game/profiles/temple-of-seasons/tables.c", "engine/game/profiles/temple-of-seasons/identity.h",
              "engine/game/profiles/gifts-of-kinomi/tables.c", "engine/game/profiles/gifts-of-kinomi/identity.h",
              "engine/game/profiles/oracles-combined/ages/tables.c", "engine/game/profiles/oracles-combined/ages/identity.h",
-             "engine/game/profiles/oracles-combined/seasons/tables.c", "engine/game/profiles/oracles-combined/seasons/identity.h"}
+             "engine/game/profiles/oracles-combined/seasons/tables.c", "engine/game/profiles/oracles-combined/seasons/identity.h",
+             "engine/game/profiles/oracles-combined-1.5/ages/tables.c", "engine/game/profiles/oracles-combined-1.5/ages/identity.h",
+             "engine/game/profiles/oracles-combined-1.5/seasons/tables.c", "engine/game/profiles/oracles-combined-1.5/seasons/identity.h"}
 # The Game Boy memory map and cartridge header, not game data.
 HARDWARE = {
     0x0100, 0x0104, 0x0134, 0x0143, 0x0144, 0x0147, 0x0148, 0x0149, 0x014a, 0x0150,
@@ -32,7 +34,7 @@ HARDWARE = {
     0xc000, 0xcfff, 0xd000, 0xdfff, 0xe000, 0xfe00, 0xfea0,
     0xff00, 0xff7f, 0xff80, 0xfffe, 0xffff,
     0xff40, 0xff41, 0xff42, 0xff43, 0xff44, 0xff45, 0xff46, 0xff47, 0xff48, 0xff49, 0xff4a, 0xff4b,
-    0xff4f, 0xff51, 0xff52, 0xff53, 0xff54, 0xff55, 0xff68, 0xff69, 0xff6a, 0xff6b, 0xff70,
+    0xff4f, 0xff50, 0xff51, 0xff52, 0xff53, 0xff54, 0xff55, 0xff68, 0xff69, 0xff6a, 0xff6b, 0xff70,
 }
 LITERAL = re.compile(r"\b0x([0-9a-fA-F]{4})\b")
 
