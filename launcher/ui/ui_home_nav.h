@@ -115,7 +115,7 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_RESUME,
     ORACLES_HOME_SAVE_STATE,
     ORACLES_HOME_LOAD_STATE,
-    ORACLES_HOME_QUIT_GAME       /* Quit to launcher: the session ends as Escape ended it before the pause */
+    ORACLES_HOME_QUIT_GAME       /* Quit to launcher (Quit game after --play): the session ends as Escape ended it before the pause */
 } OraclesHomeCommand;
 
 typedef enum OraclesScreen {
@@ -529,6 +529,9 @@ typedef struct OraclesHomeNav {
      * ("from 22:14"), empty while there is no savestate: Load state is then greyed, "No savestate yet". */
     int in_game, narrow;
     OraclesProfile playing;
+    /* The game was started by --play, without the home screen: the pause's last item is Quit game, which ends the
+     * launcher. */
+    int quit_exits;
     char load_note[ORACLES_HOME_NAME_LENGTH];
     /* The pause menu's line on the item hotkeys under its list, due as the pause opened (oracles_controls_hotkeys_tip_due):
      * shown there while they stay off (oracles_home_hotkeys_line). */

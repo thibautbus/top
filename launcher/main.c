@@ -1,6 +1,7 @@
 /* The Oracles Project launcher: the home screen, or a game straight from the command line.
  *
  *   the-oracles-project [game options]             the home screen
+ *   the-oracles-project --play ages|seasons [game options] [--scale N] [--fullscreen] [--frames N] [--screenshot PATH.ppm]
  *   the-oracles-project --rom PATH [--save PATH] [--scale N] [--fullscreen]
  *                       [--colour-correction on|off] [--vsync auto|on|off] [--camera 1|2]
  *                       [--mute] [--frames N] [--no-window]
@@ -15,7 +16,10 @@
  * it.  Without, the home screen opens (--record then records the first game
  * it starts), and the game options given
  * there (a view, the transitions, the item hotkeys) win over Display's and
- * the settings' choices for the games it starts.
+ * the settings' choices for the games it starts.  --play ages or seasons, without
+ * --rom, starts that game as the home screen's Start game does, its ROM, save,
+ * settings and pause menu included, for a desktop shortcut or a frontend: the
+ * launcher ends with the game, and --frames and --screenshot hold for it.
  * The game itself is session.c.
  *
  * Player choices (colour correction, vsync, the Enhanced camera profile,
@@ -40,10 +44,15 @@
 #include <SDL3/SDL_cpuinfo.h>
 #include <SDL3/SDL_filesystem.h>
 #include <SDL3/SDL_hints.h>
+#include <SDL3/SDL_messagebox.h>
+#include <SDL3/SDL_stdinc.h>
 
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#if defined(__linux__) && !defined(__ANDROID__)
+#include <unistd.h>
+#endif
 
 #ifdef __ANDROID__
 #include <SDL3/SDL_system.h>
@@ -103,6 +112,9 @@ JNIEXPORT void JNICALL Java_org_theoraclesproject_OraclesActivity_nativeLog(JNIE
 
 /* Whether log_stderr moved the standard error, to the log file or a console: SDL's own log then follows it. */
 static int log_moved;
+#if defined(_WIN32) || defined(__APPLE__)
+static int log_to_file;   /* moved to the log file, where no one reads it as it comes */
+#endif
 
 #if defined(_WIN32) || defined(__APPLE__)
 #ifdef _WIN32
@@ -158,17 +170,32 @@ static void log_stderr(void)
     const int rotated = oracles_sdl_user_dir(dir, sizeof dir) ? oracles_log_rotate(dir, id, path, sizeof path) : 0;
     if (!rotated || !freopen(path, "w", stderr)) return;
     setvbuf(stderr, NULL, _IONBF, 0);   /* the Windows C library has no line buffering */
-    log_moved = 1;
+    log_moved = log_to_file = 1;
     if (rotated == 2) fprintf(stderr, "oracles: %s" ORACLES_LOG_FILE " cannot be kept as the previous run's (another launcher writing it?): this run's log is %s\n", dir, path);
 }
 #endif
+
+/* Whether why --play's game did not start is shown in a window too: where no one reads the standard error as it comes,
+ * the log file's on Windows and macOS (a shortcut, a frontend), on Linux one that is not a terminal (a .desktop entry, a
+ * frontend), but for SDL's drivers that show nothing (offscreen, dummy: the tests'). */
+static int refusal_in_window(void)
+{
+#if defined(__linux__) && !defined(__ANDROID__)
+    const char *driver = getenv("SDL_VIDEO_DRIVER");
+    return !isatty(STDERR_FILENO) && !(driver && (!strcmp(driver, "offscreen") || !strcmp(driver, "dummy")));
+#elif defined(_WIN32) || defined(__APPLE__)
+    return log_to_file;
+#else
+    return 0;
+#endif
+}
 
 #define SCREENSHOT_WIDTH 1920
 #define SCREENSHOT_HEIGHT 1080
 
 static int usage(void)
 {
-    fprintf(stderr, "usage: the-oracles-project [--rom PATH [--patch PATCH.bps [--joined-rom PATH]]] [--save PATH] [--scale N] [--fullscreen] [--colour-correction on|off]\n"
+    fprintf(stderr, "usage: the-oracles-project [--rom PATH [--patch PATCH.bps [--joined-rom PATH]] | --play ages|seasons] [--save PATH] [--scale N] [--fullscreen] [--colour-correction on|off]\n"
                     "                           [--vsync auto|on|off] [--camera 1|2] [--mute] [--frames N] [--no-window] [--screenshot PATH.ppm]\n"
                     "                           [--record ROUTE] [--play ROUTE] [--diagnostics] [--native-renderer] [--enhanced] [--neighbours off|static (static)] [--continuous-transitions]\n"
                     "                           [--continuous-swim]   (the continuous transitions with Link swimming at the surface too; implies --continuous-transitions)\n"
@@ -209,9 +236,11 @@ static int usage(void)
                     "       --patch: a fan game, the BPS patch applied to --rom in memory at each start; its save beside the patch\n"
                     "       --joined-rom: with --patch, a ROM joined after --rom before the patch applies (Oracles Combined: --rom Ages' European ROM,\n"
                     "       --joined-rom Seasons')\n"
+                    "       --play ages|seasons, without --rom: the game as the home screen's Start game starts it (its ROM, save, Display, Controls,\n"
+                    "       pause menu), the launcher ending with it; --scale and --fullscreen for this run, --frames and --screenshot too\n"
                     "       without --rom, the home screen opens; the game options apply to the games it starts, --record to the first,\n"
                     "       --language-pack to none: each game keeps its pack beside settings.txt\n");
-    fprintf(stderr, "       the-oracles-project --launcher-screenshot PATH.ppm [--launcher-size WxH] [--launcher-input up,down,left,right,ok,back,slow,key,pad,android,moonrise,combined,mods,import,imported,reminder,notice]\n"
+    fprintf(stderr, "       the-oracles-project --launcher-screenshot PATH.ppm [--launcher-size WxH] [--launcher-input up,down,left,right,ok,back,slow,key,pad,android,moonrise,combined,mods,import,imported,reminder,notice,play,seasons]\n"
                     "                           [--launcher-frame GAME.ppm]\n"
                     "                           (the home screen drawn offscreen, 1920x1080 by default, and written as a PPM, Display's sizes those\n"
                     "                           of a screen that size; with a game's image\n"
@@ -221,7 +250,8 @@ static int usage(void)
                     "                           game that ran slowly, its toast suggesting something lighter; key, pad: the device used last,\n"
                     "                           which the key hints follow; android: the screens as Android has them; moonrise, combined: over the\n"
                     "                           game's image, the pause of that fan game rather than Ages'; reminder: over the game's\n"
-                    "                           image, the reminder that names the menu's key in place of the pause)\n");
+                    "                           image, the reminder that names the menu's key in place of the pause; play: the pause of a game --play\n"
+                    "                           started, Quit game in place of Quit to launcher; seasons: Seasons' pause rather than Ages')\n");
     return 2;
 }
 
@@ -231,7 +261,14 @@ typedef struct launcher_options {
     int width, height;
     const char *update_source;       /* --update-check-url: the update check's answer read from a file, or asked of another address */
     const char *achievements_login;  /* --achievements-login: the RetroAchievements account to log in, for the developer */
+    OraclesHomeCommand game;         /* --play ages|seasons without --rom: the game started as the home screen would */
 } launcher_options;
+
+/* --play's game, whatever the case of its letters: ORACLES_HOME_STAY for none. */
+static OraclesHomeCommand play_game(const char *name)
+{
+    return !SDL_strcasecmp(name, "ages") ? ORACLES_HOME_START_AGES : !SDL_strcasecmp(name, "seasons") ? ORACLES_HOME_START_SEASONS : ORACLES_HOME_STAY;
+}
 
 /* Returns 0 when the arguments are understood. */
 static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_options *l)
@@ -360,6 +397,18 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
         else if (!strcmp(argv[i], "--achievements-offline") && more) o->achievements_offline = argv[++i];
         else return 1;
     }
+    /* --play names a route to replay with --rom, a game without it. */
+    if (o->play_path && !o->rom_path) {
+        l->game = play_game(o->play_path);
+        if (l->game == ORACLES_HOME_STAY) {
+            fprintf(stderr, "oracles: --play %s: the game is ages or seasons (a route replays with --rom)\n", o->play_path);
+            return 1;
+        }
+        o->play_path = NULL;
+    } else if (o->play_path && play_game(o->play_path) != ORACLES_HOME_STAY) {
+        fprintf(stderr, "oracles: --play %s starts the game the launcher has chosen for it: not with --rom\n", o->play_path);
+        return 1;
+    }
     if (o->sdl.scale == 0 || o->sdl.scale > 16) return 1;
     if (o->colour_option && strcmp(o->colour_option, "on") != 0 && strcmp(o->colour_option, "off") != 0) return 1;
     if (o->vsync_option && strcmp(o->vsync_option, "on") != 0 && strcmp(o->vsync_option, "off") != 0 && strcmp(o->vsync_option, "auto") != 0) return 1;
@@ -368,12 +417,14 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
     if (l->width <= 0 || l->height <= 0 || l->width > 16384 || l->height > 16384) return 1;
     /* Without a window there is no home screen, and a save, a route to play, a frame count or a screenshot belong to
      * the game --rom starts: the home screen's games have their own save and no end.  The view and gameplay options
-     * stay, and --record records the first game the home screen starts. */
-    if (!o->rom_path && (o->no_window || o->save_path || o->play_path || o->frames || o->screenshot || o->patch_path)) return 1;
+     * stay, and --record records the first game the home screen starts.  The one game --play starts ends the launcher:
+     * a frame count and a screenshot hold for it. */
+    if (!o->rom_path && (o->no_window || o->save_path || o->patch_path || ((o->frames || o->screenshot) && l->game == ORACLES_HOME_STAY))) return 1;
     if (o->joined_path && !o->patch_path) return 1;
-    /* The update check is the home screen's: a game --rom starts asks nothing. */
-    if (o->rom_path && l->update_source) return 1;
-    if (l->achievements_login && (o->rom_path || o->no_window || l->screenshot)) return 1;
+    /* The update check is the home screen's: a game --rom or --play starts asks nothing. */
+    if ((o->rom_path || l->game != ORACLES_HOME_STAY) && l->update_source) return 1;
+    if (l->achievements_login && (o->rom_path || o->no_window || l->screenshot || l->game != ORACLES_HOME_STAY)) return 1;
+    if (l->game != ORACLES_HOME_STAY && l->screenshot) return 1;
     return 0;
 }
 
@@ -432,7 +483,7 @@ int main(int argc, char **argv)
 #endif
     OraclesSessionOptions options;
     oracles_session_defaults(&options);
-    launcher_options launcher = { 0, NULL, NULL, NULL, SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, NULL, NULL };
+    launcher_options launcher = { 0, NULL, NULL, NULL, SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, NULL, NULL, ORACLES_HOME_STAY };
     if (parse(argc, argv, &options, &launcher) != 0) return usage();
 
     /* The settings are allocated: they hold a path per game. */
@@ -468,6 +519,15 @@ int main(int argc, char **argv)
         }
         OraclesSessionResult result;
         status = oracles_session_run(&options, prefs, &result);
+    } else if (launcher.game != ORACLES_HOME_STAY) {
+        /* The home screen's game without it, and without the update check, whose answer no screen would show. */
+        oracles_settings_store(prefs);
+        char error[512];
+        status = oracles_home_play(&host, launcher.game, &prefs->launcher_width, &prefs->launcher_height, error, sizeof error);
+        /* The standard error says why already (SDL's failure, without a reason here). */
+        if (status && refusal_in_window())
+            SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "The Oracles Project", error[0] ? error : "The game did not start: the log says why.", NULL);
+        oracles_settings_store(prefs);
     } else {
         oracles_settings_store(prefs);
         /* Asked once a run, in the background: the home screen never waits for it. */

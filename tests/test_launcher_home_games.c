@@ -289,7 +289,7 @@ static void saves_folder(const char *work)
     snprintf(settings.saves_folder, sizeof settings.saves_folder, "%s", folder);
     int clash_slow = 0;
     message[0] = 0;
-    CHECK(host.start(host.opaque, ORACLES_HOME_START_KINOMI, &nav, NULL, NULL, NULL, message, sizeof message, &clash_slow) == 0);
+    CHECK(host.start(host.opaque, ORACLES_HOME_START_KINOMI, &nav, NULL, NULL, NULL, message, sizeof message, &clash_slow) == 3);
     CHECK(strstr(message, "Gifts of Kinomi") && strstr(message, "Oracle of Ages") && strstr(message, "share one save") && strstr(message, "did not start"));
     settings.saves_folder[0] = 0;
     /* Cancelled: nothing said. */
@@ -305,7 +305,7 @@ static void saves_folder(const char *work)
     CHECK(nav.saves_missing && oracles_about_saves_status(&nav, &tone) && tone == ORACLES_TONE_ERROR);
     int slow = 0;
     message[0] = 0;
-    CHECK(host.start(host.opaque, ORACLES_HOME_START_AGES, &nav, NULL, NULL, NULL, message, sizeof message, &slow) == 0 && strstr(message, "did not start"));
+    CHECK(host.start(host.opaque, ORACLES_HOME_START_AGES, &nav, NULL, NULL, NULL, message, sizeof message, &slow) == 3 && strstr(message, "did not start"));
     nav.save_flow.state = ORACLES_SAVE_FLOW_CONFIRM;
     games.import.game = ORACLES_HOME_GAME_AGES;
     host.replace_save(host.opaque, ORACLES_HOME_GAME_AGES, &nav);

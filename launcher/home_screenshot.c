@@ -146,7 +146,9 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
      * import puts in Backups too, and which Mods' Save row (`android`) exports; `reminder`, over a game's frame, the game
      * in play with the reminder over it that names the menu's key, in place of the pause; `notice`, the same with F7's
      * refusal over it instead, as a game in a small window shows it; `bare`, over a game's frame,
-     * the game's image alone as a game shows it; `basic`, a device that runs no shader filter. */
+     * the game's image alone as a game shows it; `basic`, a device that runs no shader filter; `play`, over a game's
+     * frame, the pause of a game --play started, whose last item is Quit game; `seasons`, there, Seasons' pause rather than
+     * Ages'. */
     int mods = 0, offline = 0, bare = 0, notice = 0;
     for (const char *p = inputs; p && *p;) {
         const size_t length = strcspn(p, ",");
@@ -162,6 +164,8 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
         else if (length == 6 && !strncmp(p, "notice", 6) && frame) notice = 1;
         else if (length == 4 && !strncmp(p, "bare", 4) && frame) bare = 1;   /* the game's image alone, as a game shows it */
         else if (length == 5 && !strncmp(p, "basic", 5)) nav.display.filters_basic = 1;
+        else if (length == 4 && !strncmp(p, "play", 4) && frame) nav.quit_exits = 1;
+        else if (length == 7 && !strncmp(p, "seasons", 7) && frame) pause(&nav, ORACLES_HOME_GAME_SEASONS, width);
 #ifdef ORACLES_RETROACHIEVEMENTS
         else if (length == 7 && !strncmp(p, "offline", 7) && frame) offline = 1;   /* RetroAchievements' offline toast over the game */
         else if (length == 12 && !strncmp(p, "achievements", 12) && frame) nav.achievements.active = 1;   /* the pause's Achievements */
@@ -184,7 +188,7 @@ int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int w
                                      nav.save_flow.text, nav.save_flow.text2);
         }
         else if (!parse_action(p, length, &action)) {
-            snprintf(error, capacity, "unknown input '%.*s' (up, down, left, right, ok, back, slow, key, pad, android, moonrise, combined, mods, import, imported, reminder, notice, bare, basic%s)",
+            snprintf(error, capacity, "unknown input '%.*s' (up, down, left, right, ok, back, slow, key, pad, android, moonrise, combined, mods, import, imported, reminder, notice, bare, basic, play, seasons%s)",
                      (int)length, p, ORACLES_SCREENSHOT_MORE_INPUTS);
             return 1;
         }

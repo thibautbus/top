@@ -58,6 +58,7 @@ struct OraclesPause {
     OraclesInputDevice device;  /* used last, from the home screen to the session's last pause; a key pressed there */
     int keyboard_used;
     int android;
+    int quit_exits;             /* a game --play started: Quit game ends the launcher */
 #ifdef ORACLES_RETROACHIEVEMENTS
     int achievements;           /* RetroAchievements' toasts may come: the overlay stays */
     OraclesAchievementsToasts toasts;
@@ -116,6 +117,7 @@ OraclesPause *oracles_pause_create(OraclesUiDraw *draw, const OraclesHomeHost *h
     pause->device = input->device;
     pause->keyboard_used = input->keyboard_used;
     pause->android = input->android;
+    pause->quit_exits = input->quit_exits;
     return pause;
 }
 
@@ -766,6 +768,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
     if (pause->host && pause->host->refresh) pause->host->refresh(pause->host->opaque, &p.nav, window);
     p.nav.layout = oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect);
     oracles_home_pause(&p.nav, pause->game, pause->playing, oracles_ui_layout_narrow(p.nav.layout, out_w));
+    p.nav.quit_exits = pause->quit_exits;
     p.nav.display.core = session->core;
     p.nav.display.game_margin = pause->started_margin + 1;
     p.nav.display.workers = session->ghosts;

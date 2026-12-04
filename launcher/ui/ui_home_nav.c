@@ -176,7 +176,7 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
         /* The session's own: the reduced menu keeps it too. */
         if (nav->achievements.active) items[n++] = item(ORACLES_HOME_ITEM_ACHIEVEMENTS, "Achievements", NULL, 0, NULL);
 #endif
-        items[n++] = item(ORACLES_HOME_ITEM_QUIT_GAME, "Quit to launcher", NULL, 0, NULL);
+        items[n++] = item(ORACLES_HOME_ITEM_QUIT_GAME, nav->quit_exits ? "Quit game" : "Quit to launcher", NULL, 0, NULL);
         return n;
     }
     if (hero == ORACLES_HOME_HERO_FAN) {

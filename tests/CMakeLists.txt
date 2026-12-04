@@ -519,6 +519,13 @@ if(BUILD_TESTING)
             COMMAND ${CMAKE_COMMAND} -D LAUNCHER=$<TARGET_FILE:oracles> -D WORK=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-mods-refused
                     -P ${CMAKE_CURRENT_SOURCE_DIR}/mods_refused_before_copy.cmake)
         set_tests_properties(oracles-launcher-mods-refused-before-copy PROPERTIES SKIP_REGULAR_EXPRESSION "skipped" TIMEOUT 120)
+        # --play ages|seasons: the game started as the home screen's Start game starts it, in the profile settings.txt
+        # chooses, with its pause menu, the launcher ending with it; refused values and ROMs (skipped without the user's
+        # US ROMs in ORACLES_ROM_DIR).
+        add_test(NAME oracles-launcher-play-flag
+            COMMAND ${CMAKE_COMMAND} -D LAUNCHER=$<TARGET_FILE:oracles> -D WORK=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-play-flag
+                    -P ${CMAKE_CURRENT_SOURCE_DIR}/play_flag.cmake)
+        set_tests_properties(oracles-launcher-play-flag PROPERTIES SKIP_REGULAR_EXPRESSION "skipped" TIMEOUT 600)
         # The home screen shows it above the version at a handheld's 640x480, highlighted by Up from Start game past the
         # version number, after a controller's button (the layout reference's frame 24d).
         add_test(NAME oracles-launcher-screenshot-update-draw

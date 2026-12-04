@@ -1376,32 +1376,39 @@ static int dropped(void *opaque, const char *path, int page_game, char *message,
     return g == ORACLES_SETTINGS_AGES ? ORACLES_HOME_AGES : ORACLES_HOME_SEASONS;
 }
 
+/* Settings' Saves folder gone (a drive unplugged): no game starts, rather than one that would begin a new save there or
+ * beside its ROM; nor one whose save would be another game's. */
+static int start_refused(void *opaque, OraclesHomeCommand game, char *message, size_t capacity)
+{
+    OraclesHomeGames *games = opaque;
+    const OraclesHomeFanGame *fan = oracles_home_fan_game_started(game);
+    const int home_index = fan ? fan->game : game == ORACLES_HOME_START_SEASONS || game == ORACLES_HOME_START_SEASONS_MODS ? ORACLES_HOME_GAME_SEASONS
+                                                                                                                           : ORACLES_HOME_GAME_AGES;
+    if (oracles_home_games_saves_missing(games)) {
+        snprintf(message, capacity, "The saves folder is not there (%s): plug its drive in, or change it in Settings. The game did not start.",
+                 oracles_home_games_saves_folder(games));
+        return 1;
+    }
+    const int clash = saves_clash(games, home_index);
+    if (clash < 0) return 0;
+    char save[ORACLES_SETTINGS_PATH_LENGTH];
+    oracles_home_games_save_path(games, home_index, save, sizeof save);
+    const char *slash = strrchr(save, '/'), *backslash = strrchr(save, '\\');
+    if (backslash && (!slash || backslash > slash)) slash = backslash;
+    snprintf(message, capacity, "%s and %s would share one save, %.80s: rename one of their files. The game did not start.", game_title(home_index),
+             game_title(clash), slash ? slash + 1 : save);
+    return 1;
+}
+
 static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, struct SDL_Window *window, struct SDL_Renderer *renderer,
                  OraclesUiDraw *draw, char *message, size_t capacity, int *slow)
 {
     OraclesHomeGames *games = opaque;
     /* A fan game plays from its Oracle's ROM and its patch, the image built by the session. */
     const OraclesHomeFanGame *fan = oracles_home_fan_game_started(game);
-    /* Settings' Saves folder gone (a drive unplugged): no game starts, rather than one that would begin a new save
-     * there or beside its ROM; nor one whose save would be another game's. */
-    const int home_index = fan ? fan->game : game == ORACLES_HOME_START_SEASONS || game == ORACLES_HOME_START_SEASONS_MODS ? ORACLES_HOME_GAME_SEASONS
-                                                                                                                           : ORACLES_HOME_GAME_AGES;
-    if (oracles_home_games_saves_missing(games)) {
-        snprintf(message, capacity, "The saves folder is not there (%s): plug its drive in, or change it in Settings. The game did not start.",
-                 oracles_home_games_saves_folder(games));
+    if (start_refused(opaque, game, message, capacity)) {
         fprintf(stderr, "oracles: %s\n", message);
-        return 0;
-    }
-    const int clash = saves_clash(games, home_index);
-    if (clash >= 0) {
-        char save[ORACLES_SETTINGS_PATH_LENGTH];
-        oracles_home_games_save_path(games, home_index, save, sizeof save);
-        const char *slash = strrchr(save, '/'), *backslash = strrchr(save, '\\');
-        if (backslash && (!slash || backslash > slash)) slash = backslash;
-        snprintf(message, capacity, "%s and %s would share one save, %.80s: rename one of their files. The game did not start.", game_title(home_index),
-                 game_title(clash), slash ? slash + 1 : save);
-        fprintf(stderr, "oracles: %s\n", message);
-        return 0;
+        return 3;
     }
     const int with_mods = game == ORACLES_HOME_START_AGES_MODS || game == ORACLES_HOME_START_SEASONS_MODS;
     const OraclesSettingsGame g = fan ? rom_setting(fan->base)
@@ -1564,8 +1571,9 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
     else if (result.route_written) snprintf(message, capacity, "Route written to %s", o.record_path);
     if (!result.error[0] && language_note[0]) oracles_ui_append_middle(message, capacity, language_note);
     if (!result.error[0] && result.language_note[0]) oracles_ui_append_middle(message, capacity, result.language_note);
-    /* A game that ran slowly: the home screen suggests something lighter, once for the quality it ran at. */
-    *slow = !result.error[0] && oracles_settings_slow_hint(games->settings, result.enhanced, result.frames_played, result.frames_late);
+    /* A game that ran slowly: the home screen suggests something lighter, once for the quality it ran at; after a game
+     * --play started, none shows it, and it waits for the next game the home screen starts. */
+    *slow = !result.error[0] && !nav->quit_exits && oracles_settings_slow_hint(games->settings, result.enhanced, result.frames_played, result.frames_late);
     if (*slow) oracles_settings_store(games->settings);
     /* Its savestate taken with other Display settings, which the pause's Load state chose: the game again with them, the
      * savestate loaded at its start, once the home screen has taken the window back. */
@@ -1576,7 +1584,7 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
         message[0] = 0;
         return 2;
     }
-    return result.window_closed;
+    return result.window_closed ? 1 : result.error[0] ? 3 : 0;
 }
 
 void oracles_home_games_host(OraclesHomeGames *games, OraclesHomeHost *host)
@@ -1604,5 +1612,6 @@ void oracles_home_games_host(OraclesHomeGames *games, OraclesHomeHost *host)
     host->achievements_list = achievements_list;
 #endif
     host->start = start;
+    host->start_refused = start_refused;
     oracles_home_save_host(games, host);
 }

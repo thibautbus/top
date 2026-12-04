@@ -83,6 +83,9 @@ typedef struct home_app {
     int achievements_waiting;   /* RetroAchievements' login sent, its answer looked for */
     int secure;                 /* Android: the window kept out of screenshots and the recents while the login is open */
     OraclesUiDisplayDrag display_drag;   /* Display in 4:3, its rows scrolled by a press held */
+    /* --play: the game started at once, the launcher ending with it; why it did not start or stopped, empty otherwise. */
+    int direct;
+    char direct_error[256];
 #ifdef ORACLES_RETROACHIEVEMENTS
     OraclesAchievementsDrag drag;   /* a press held over their page's list */
     double badges_until_ms;         /* their page's last badges looked for until then */
@@ -181,6 +184,23 @@ static int play(home_app *app, OraclesHomeCommand game)
     const int ended = app->host->start(app->host->opaque, game, &app->nav, app->window, app->renderer, app->draw, message, sizeof message, &slow);
     oracles_ui_draw_freeze(app->draw, 0);   /* the pause held the rasters at the game's scale; the home screen redoes its own */
     if (ended == 1) { app->running = 0; return ended; }
+    /* A game --play started: no home screen to go back to.  The launcher ends with it, what the toast would say being in
+     * the log already; started again for its savestate, it goes on in the game's window. */
+    if (app->direct) {
+        if (ended == 2) {
+            /* The window as the home screen hands it to a game, fullscreen or not (F11 there), its size left to the game. */
+            SDL_SetWindowFullscreen(app->window, app->fullscreen != 0);
+            SDL_SyncWindow(app->window);
+            read_edges(app);
+            oracles_sdl_pads_close(&app->pads);
+            oracles_sdl_pads_open(&app->pads);
+            SDL_FlushEvents(SDL_EVENT_KEY_DOWN, SDL_EVENT_GAMEPAD_REMAPPED);
+            return ended;
+        }
+        app->running = 0;
+        if (ended == 3) snprintf(app->direct_error, sizeof app->direct_error, "%s", message[0] ? message : "The game did not start.");
+        return ended;
+    }
     restore_window(app);
     read_edges(app);   /* the game may have seen them change */
     /* The session had the controllers' plugs and unplugs: every controller is opened again from scratch, so that one the
@@ -857,7 +877,29 @@ static int open_window(home_app *app)
     return app->draw != NULL;
 }
 
-int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
+/* --play's game as the home screen finds it: Start game there would be grayed, or the game would not start (the saves
+ * folder gone, its save another game's); the reason in `error`, said once on the standard error. */
+static int direct_ready(home_app *app, OraclesHomeCommand game, char *error, size_t capacity)
+{
+    oracles_home_init(&app->nav);
+    if (app->host->refresh) app->host->refresh(app->host->opaque, &app->nav, NULL);
+    const OraclesHomeGame *state = &app->nav.games[game == ORACLES_HOME_START_SEASONS ? ORACLES_HOME_GAME_SEASONS : ORACLES_HOME_GAME_AGES];
+    const char *name = game == ORACLES_HOME_START_SEASONS ? "Oracle of Seasons" : "Oracle of Ages";
+    if (!state->usable && state->rom == ORACLES_ROM_NONE)
+        snprintf(error, capacity, "No ROM of %s is chosen: choose it in its Cartridge, on the launcher's home screen. The game did not start.", name);
+    else if (!state->usable) {
+        snprintf(error, capacity, "The ROM of %s is refused (%s): %s. Choose another in its Cartridge, on the launcher's home screen. The game did not start.",
+                 name, state->rom_file, state->rom_reason);
+        /* The refresh said the ROM refused, and why. */
+        fprintf(stderr, "oracles: %s did not start: its ROM is refused\n", name);
+        return 0;
+    }
+    else if (!app->host->start_refused || !app->host->start_refused(app->host->opaque, game, error, capacity)) return 1;
+    fprintf(stderr, "oracles: %s\n", error);
+    return 0;
+}
+
+static int run(const OraclesHomeHost *host, int *width, int *height, OraclesHomeCommand game, char *error, size_t capacity)
 {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { fprintf(stderr, "oracles: %s\n", SDL_GetError()); return 1; }
     oracles_update_check_events(1);
@@ -867,8 +909,11 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
     app.host = host;
     app.width = *width;
     app.height = *height;
+    app.direct = game != ORACLES_HOME_STAY;
     int status = 0;
-    if (!open_window(&app)) {
+    /* --play: refused before any window, as the home screen grays Start game. */
+    if (app.direct && !direct_ready(&app, game, error, capacity)) status = 1;
+    else if (!open_window(&app)) {
         fprintf(stderr, "oracles: the launcher's window cannot open: %s\n", SDL_GetError());
         status = 1;
     } else {
@@ -881,6 +926,17 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
         app.dirty = 1;
         app.redraws = ANDROID_REDRAWS;
         app.running = 1;
+        if (app.direct) {
+            app.nav.quit_exits = 1;
+            /* macOS' microphone question, as the home screen asks it: the game's audio still waits for its answer the
+             * first time. */
+            oracles_audio_warmup_start();
+            start(&app, game);
+            if (app.direct_error[0]) {
+                snprintf(error, capacity, "%s", app.direct_error);
+                status = 1;
+            }
+        }
         while (app.running) {
             SDL_Event e;
             const int wait = wait_ms(&app, now_ms());
@@ -944,4 +1000,12 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
     oracles_update_check_close();   /* no event pushed past SDL_Quit */
     SDL_Quit();
     return status;
+}
+
+int oracles_home_run(const OraclesHomeHost *host, int *width, int *height) { return run(host, width, height, ORACLES_HOME_STAY, NULL, 0); }
+
+int oracles_home_play(const OraclesHomeHost *host, OraclesHomeCommand game, int *width, int *height, char *error, size_t capacity)
+{
+    error[0] = 0;
+    return run(host, width, height, game, error, capacity);
 }

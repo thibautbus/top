@@ -44,6 +44,8 @@ The manual of The Oracles Project: what each page of the launcher does, and how 
 
 The game starts in Enhanced, the wide view, in fullscreen; [Display](#display) changes the view, the window and the quality. Its save is written beside the ROM, under the same name: `Oracle of Ages.sav` for `Oracle of Ages.gbc`, in the format other emulators use; **Settings › Saves folder** can put every save in a folder of your choice instead ([Saves](#saves)).
 
+To start a game without the home screen, from a desktop shortcut or a frontend such as Playnite, LaunchBox or ES-DE, run the launcher with `--play ages` or `--play seasons`: the game starts with its ROM, its save and your settings, as **Start game** starts it, and **Quit game** in its pause menu closes the launcher. What the pause grays, "from the home screen", you change by opening the launcher without `--play` ([`REFERENCE.md`](REFERENCE.md#command-line)).
+
 ## The home screen
 
 The home screen has three entries: **Oracle of Ages**, **Oracle of Seasons** and **Fan games**. The chosen entry shows its title, its state and its menu. The state is **Ready** (with the date of the last session), **ROM not found**, or for a fan game whose Oracle's ROM is chosen, **Patch not found**. A file there but refused says which, with the red icon beside **Cartridge**: **ROM refused** (another game's ROM), **Base ROM refused** (a fan game's Oracle on a ROM it cannot take), **Patch refused** (not a BPS patch, another fan game's, or one its base cannot take), **European ROM refused** (Oracles Combined, a ROM that is not the European ROM of its game); **Start game** is then grayed, "ROM refused: see Cartridge" (or Base ROM, Patch, European ROM), and the Cartridge page's status line says why. The list of fan games says the same beside each.
@@ -509,7 +511,7 @@ Any other version of Oracles Combined, such as the image its author's web page b
 
 ### The pause menu
 
-Escape pauses a game the home screen started, as the controller's menu button and Guide do; on Android, Back does too. The menu lies over the game's last image, darkened: **Resume**, **Save state**, **Load state** (with the time of the savestate, or grayed with "No savestate yet"), **Controls**, **Display**, **Cheats** for Ages and Seasons on their original ROMs and the fan games, [**Achievements**](#retroachievements) once the game's achievements are loaded, and **Quit to launcher**, which writes the save and goes back to the home screen. In a 16:9 window under 960 pixels wide, Controls, Display and Cheats are left out; the 4:3 layout keeps them at every size. Escape, B, the menu's button or Guide resumes.
+Escape pauses a game the home screen started, as the controller's menu button and Guide do; on Android, Back does too. The menu lies over the game's last image, darkened: **Resume**, **Save state**, **Load state** (with the time of the savestate, or grayed with "No savestate yet"), **Controls**, **Display**, **Cheats** for Ages and Seasons on their original ROMs and the fan games, [**Achievements**](#retroachievements) once the game's achievements are loaded, and **Quit to launcher**, which writes the save and goes back to the home screen (**Quit game** in a game started with `--play`, which closes the launcher). In a 16:9 window under 960 pixels wide, Controls, Display and Cheats are left out; the 4:3 layout keeps them at every size. Escape, B, the menu's button or Guide resumes.
 
 From the pause, a row applies at once, or when the game resumes, or not at all: the tables above say which. The rows a running game keeps are grayed, each saying "Change it from the home screen.", and a note under Display's title says it once. The window changes while the menu shows; the sizes that would leave the pause too narrow change from the home screen only ("Smaller windows change from the home screen.").
 
@@ -639,7 +641,7 @@ The **Settings** button at the bottom left of the home screen opens **Settings**
 - **On**, the default: when the game's window loses the focus, as when you switch to another window with Alt-Tab or click another window or another screen, the game opens its pause menu and its sound stops; resume from the menu when you come back.
 - **Off**: the game keeps playing behind other windows.
 
-Android has no such row: a game sent to the background is always in its pause menu on return. A game started from the command line is never paused.
+Android has no such row: a game sent to the background is always in its pause menu on return. A game started with `--rom` is never paused.
 
 **Saves folder**, from the next game: where every game's save and savestates go ([Saves](#saves)). **Beside each ROM.**, the default, with **Choose…**; once a folder is chosen, its path, with **Change…** and **Default**, which goes back beside each ROM. On Android the row is grayed: the saves stay beside each ROM, in the launcher's own folder.
 

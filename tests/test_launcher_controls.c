@@ -250,6 +250,10 @@ static void pause_menu(void)
     CHECK(oracles_home_items(&nav, items) == 4);
     CHECK(!strcmp(items[2].label, "Load state") && !strcmp(items[3].label, "Quit to launcher"));
     CHECK(oracles_home_click(&nav, 3) == ORACLES_HOME_QUIT_GAME);
+    /* A game --play started: Quit game, which ends the launcher, the same command. */
+    nav.quit_exits = 1;
+    CHECK(oracles_home_items(&nav, items) == 4 && !strcmp(items[3].label, "Quit game") && oracles_home_click(&nav, 3) == ORACLES_HOME_QUIT_GAME);
+    nav.quit_exits = 0;
     oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
     CHECK(!strcmp(state, "Paused \xc2\xb7 Profile: Faithful"));
     OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
