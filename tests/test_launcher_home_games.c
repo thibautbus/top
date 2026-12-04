@@ -24,6 +24,7 @@ static int failures;
 
 typedef struct found_files {
     char eu_ages[1024], eu_seasons[1024], us_seasons[1024], combined[1024], other[1024], older[1024];
+    char older_sha1[41];   /* the image `older` makes of the two joined */
     char us_ages[1024], jp_ages[1024], jp_seasons[1024], pl_ages[1024], pl_seasons[1024];   /* the editions' test: Kaxus's patches, found by name */
 } found_files;
 
@@ -73,11 +74,25 @@ static void find_files(const char *dir, found_files *f)
         OraclesRomInfo info;
         const int identified = image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0;
         if (identified && info.revision == ORACLES_ROM_REVISION_COMBINED_1_6_EN) snprintf(f->combined, sizeof f->combined, "%s", path);
-        else if (identified && oracles_rom_combined_older(&info)) snprintf(f->older, sizeof f->older, "%s", path);
+        else if (identified && oracles_rom_combined_older(&info)) {
+            snprintf(f->older, sizeof f->older, "%s", path);
+            snprintf(f->older_sha1, sizeof f->older_sha1, "%s", info.sha1);
+        }
         else if (!image && !strcmp(error, oracles_bps_other_base)) snprintf(f->other, sizeof f->other, "%s", path);
         free(image);
     }
     if (listing) closedir(listing);
+}
+
+/* The language of an image of Oracles Combined 1.5, by its SHA-1, as the release's five patches make them. */
+static const char *older_language(const char *sha1)
+{
+    static const struct { const char *sha1, *language; } images[] = {
+        { "9158458fe61ccba2ed35d4ce7e567865a2accd4a", "English" }, { "1406167e50fb4c023c07c4577dd4aee26bda9c75", "French" },
+        { "55df7c3449b7b6b8d9eddc4676f82dbe37d85b91", "German" }, { "8ef71e0daadc15939fd4db89bf92a9ab28f89ab9", "Spanish" },
+        { "679d616ef28c9f6608b85efade8536ba1f42d5c7", "Italian" } };
+    for (size_t i = 0; i < sizeof images / sizeof images[0]; i++) if (!strcmp(sha1, images[i].sha1)) return images[i].language;
+    return "?";
 }
 
 static int copy_file(const char *from, const char *to)
@@ -195,8 +210,8 @@ int main(int argc, char **argv)
         snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.older);
         for (int again = 0; again < 2; again++) {   /* read, then kept while the files are the same */
             game = refresh();
-            CHECK(game->image == ORACLES_ROM_UNRECOGNISED && game->usable && !game->image_language && game->image_older
-                  && !strcmp(game->image_older, "1.5"));
+            CHECK(game->image == ORACLES_ROM_UNRECOGNISED && game->usable && game->image_older && !strcmp(game->image_older, "1.5"));
+            CHECK(game->image_language && !strcmp(game->image_language, older_language(f.older_sha1)));
             oracles_page_image_status(game, text, sizeof text, &tone);
             CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release.") && tone == ORACLES_TONE_WARN);
             CHECK(oracles_page_profile(game, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);

@@ -260,7 +260,7 @@ typedef struct OraclesHomeGame {
     char patch_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char patch_reason[ORACLES_HOME_TEXT_LENGTH];
     char image_reason[ORACLES_HOME_TEXT_LENGTH];
-    const char *image_language;                  /* a recognised image's language, its patch coming in several (Oracles Combined's), or NULL */
+    const char *image_language;                  /* the image's language, its patch coming in several (Oracles Combined's, an older release's too), or NULL */
     const char *image_older;                     /* an UNRECOGNISED image of an older release of Oracles Combined: its version ("1.5"), or NULL */
     char save_file[ORACLES_HOME_TEXT_LENGTH];    /* the save's name, empty when it does not exist yet */
     char save_written[32];                       /* "21 Sep 2026, 22:14" */
@@ -545,6 +545,14 @@ typedef struct OraclesHomeNav {
     OraclesHomeAchievements achievements;
 } OraclesHomeNav;
 
+/* The icon beside Cartridge and beside a fan game in the list: the worst status of the game's Cartridge page, to watch
+ * (orange) or refused (red), none while every status is fine or a file is only missing (oracles_page_alert). */
+typedef enum OraclesHomeAlert {
+    ORACLES_HOME_ALERT_NONE,
+    ORACLES_HOME_ALERT_WARN,
+    ORACLES_HOME_ALERT_ERROR
+} OraclesHomeAlert;
+
 typedef struct OraclesHomeItem {
     OraclesHomeItemId id;
     const char *label;
@@ -552,6 +560,7 @@ typedef struct OraclesHomeItem {
     int disabled;
     const char *reason;     /* shown in place of the note while a disabled item is highlighted */
     char text[ORACLES_HOME_STATE_LENGTH];   /* a note made for the item (a fan game's state in the list), which `note` then points to */
+    OraclesHomeAlert alert; /* drawn between the note and the label */
 } OraclesHomeItem;
 
 typedef struct OraclesHomeHint {

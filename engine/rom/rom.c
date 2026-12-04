@@ -37,8 +37,8 @@ static const struct {
 #define COMBINED_TITLE "ZELDA CROSS"
 static const char *const combined_languages[] = { "English", "French", "German", "Spanish", "Italian" };
 
-/* Oracles Combined's older releases, their images in the five languages: not recognised, only named.  A newer release
- * moves the one it replaces here. */
+/* Oracles Combined's older releases, their images in the five languages in combined_languages' order: not recognised,
+ * only named.  A newer release moves the one it replaces here. */
 static const struct {
     const char *version;
     const char *sha1[5];
@@ -46,6 +46,8 @@ static const struct {
     { "1.5", { "9158458fe61ccba2ed35d4ce7e567865a2accd4a", "1406167e50fb4c023c07c4577dd4aee26bda9c75", "55df7c3449b7b6b8d9eddc4676f82dbe37d85b91",
                "8ef71e0daadc15939fd4db89bf92a9ab28f89ab9", "679d616ef28c9f6608b85efade8536ba1f42d5c7" } },
 };
+_Static_assert(sizeof combined_older[0].sha1 / sizeof combined_older[0].sha1[0] == sizeof combined_languages / sizeof combined_languages[0],
+               "an older release has an image in each language");
 
 #define HEADER_TITLE 0x134u
 #define HEADER_CGB_FLAG 0x143u
@@ -124,13 +126,29 @@ const char *oracles_rom_combined_language(const OraclesRomInfo *info)
     return combined_languages[info->revision - ORACLES_ROM_REVISION_COMBINED_1_6_EN];
 }
 
-const char *oracles_rom_combined_older(const OraclesRomInfo *info)
+/* The older release `info`'s image is of, and its language's place in combined_languages; NULL for any other image. */
+static const char *older_release(const OraclesRomInfo *info, size_t *language)
 {
     if (!info || info->known) return NULL;
     for (size_t r = 0; r < sizeof combined_older / sizeof combined_older[0]; r++)
         for (size_t l = 0; l < sizeof combined_older[r].sha1 / sizeof combined_older[r].sha1[0]; l++)
-            if (!strcmp(info->sha1, combined_older[r].sha1[l])) return combined_older[r].version;
+            if (!strcmp(info->sha1, combined_older[r].sha1[l])) {
+                *language = l;
+                return combined_older[r].version;
+            }
     return NULL;
+}
+
+const char *oracles_rom_combined_older(const OraclesRomInfo *info)
+{
+    size_t language;
+    return older_release(info, &language);
+}
+
+const char *oracles_rom_combined_older_language(const OraclesRomInfo *info)
+{
+    size_t language;
+    return older_release(info, &language) ? combined_languages[language] : NULL;
 }
 
 int oracles_rom_is_original(const OraclesRomInfo *info)

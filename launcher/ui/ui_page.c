@@ -75,7 +75,6 @@
 #define MODS_KNOB_OFF 0x8a8793u
 #define MODS_REFUSED 0.4f
 
-static const uint32_t tone_dots[4] = { 0x76cf8au, 0xebbd57u, 0xf97770u, 0x6f6c78u };
 static const uint32_t tone_texts[4] = { 0xd6d3dcu, 0xecd198u, 0xf9aea7u, 0xa19eaau };
 
 /* The tones of the page's status lines: the ROM's, a fan game's patch's and image's, an Oracle's European ROM's, the
@@ -102,7 +101,7 @@ static void wrapped(OraclesUiDraw *draw, const OraclesUiTextStyle *style, const 
 
 static void dot(OraclesUiDraw *draw, const OraclesUiBox *b, OraclesTone tone)
 {
-    oracles_ui_fill_round_rect(draw, b->x, b->y, b->w, b->h, b->w * 0.5f, oracles_ui_rgb(tone_dots[tone]));
+    oracles_ui_fill_round_rect(draw, b->x, b->y, b->w, b->h, b->w * 0.5f, oracles_ui_rgb(oracles_page_tone_rgb(tone)));
 }
 
 /* A framed option: its frame, its name, its size when it has one; `profile`, a profile's or a window's frame, which
@@ -231,6 +230,7 @@ void oracles_ui_page_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracle
         const float arrow[6] = { a->x, a->y, a->x + a->w, a->y + a->h * 0.5f, a->x, a->y + a->h };
         text(draw, st->row_label, &l.label_editions, "Editions", oracles_ui_rgb(LABEL));
         wrapped(draw, st->row_text, &l.editions_explanation, oracles_ui_rgb(NOTE));
+        if (t.editions_dot) dot(draw, &l.editions_dot, tones.editions_worst);
         text(draw, nav->layout == ORACLES_UI_LAYOUT_4_3 ? st->row_button : st->choice, &l.editions_summary, t.editions_summary, link_color);
         oracles_ui_fill_polygon(draw, arrow, 3, link_color);
     }

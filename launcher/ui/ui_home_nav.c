@@ -153,7 +153,7 @@ void oracles_home_state(const OraclesHomeNav *nav, OraclesHomeHero hero, char ou
 
 static OraclesHomeItem item(OraclesHomeItemId id, const char *label, const char *note, int disabled, const char *reason)
 {
-    const OraclesHomeItem it = { id, label, note, disabled, reason, "" };
+    const OraclesHomeItem it = { id, label, note, disabled, reason, "", ORACLES_HOME_ALERT_NONE };
     return it;
 }
 
@@ -189,6 +189,7 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
             items[n] = item(fan->item, titles[fan->hero], NULL, 0, NULL);
             oracles_home_state(nav, fan->hero, items[n].text);
             items[n].note = items[n].text;
+            items[n].alert = oracles_page_alert(nav, fan->game);
         }
         items[n++] = item(ORACLES_HOME_ITEM_EXIT, "Exit", NULL, 0, NULL);
         return n;
@@ -198,9 +199,11 @@ unsigned oracles_home_items(const OraclesHomeNav *nav, OraclesHomeItem items[ORA
     const OraclesHomeGame *game = &nav->games[g];
     const int fan = oracles_home_fan_game(g) != NULL;
     items[0] = item(ORACLES_HOME_ITEM_START, "Start game", NULL, !game->usable, fan ? "Choose both files in Cartridge first" : "Choose a ROM in Cartridge first");
-    /* Beside Cartridge, the language the game plays in when it is not English. */
+    /* Beside Cartridge, the language the game plays in when it is not English (Oracles Combined's, its image's), and the
+     * icon of its page's worst status. */
     const int language = oracles_page_language(nav, game);
-    items[1] = item(ORACLES_HOME_ITEM_GAME, "Cartridge", language ? oracles_page_language_names[language] : NULL, 0, NULL);
+    items[1] = item(ORACLES_HOME_ITEM_GAME, "Cartridge", language ? oracles_page_language_names[language] : oracles_page_image_language(game), 0, NULL);
+    items[1].alert = oracles_page_alert(nav, g);
     /* Controls and Display hold for every game: open from every entry, a fan game's included. */
     items[2] = item(ORACLES_HOME_ITEM_CONTROLS, "Controls", NULL, 0, NULL);
     /* Beside Display, the profile the game plays in: Display's, or Faithful for a ROM that allows nothing else. */

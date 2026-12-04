@@ -100,6 +100,13 @@ void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t ca
     }
 }
 
+const char *oracles_page_image_language(const OraclesHomeGame *game)
+{
+    const int built = game->image == ORACLES_ROM_ORIGINAL || game->image == ORACLES_ROM_UNRECOGNISED;
+    if (!game->fan || !game->fan->joined || !built || !game->image_language || !strcmp(game->image_language, "English")) return NULL;
+    return own_language_name(game->image_language);
+}
+
 unsigned oracles_page_image_notes(const OraclesHomeGame *game, int four_three, char out[ORACLES_PAGE_IMAGE_NOTES][ORACLES_HOME_TEXT_LENGTH])
 {
     if (!game->fan || !game->fan->joined) return 0;
@@ -370,12 +377,14 @@ const char *oracles_page_edition_folder(const OraclesHomeGame *game, int edition
     return game->editions[edition - 1].state != ORACLES_ROM_NONE ? game->editions[edition - 1].folder : "";
 }
 
-void oracles_page_edition_status(const OraclesHomeNav *nav, int edition, char *out, size_t capacity, OraclesTone *tone)
+static void eu_status(const OraclesHomeGame *game, int g, char *out, size_t capacity, OraclesTone *tone);
+
+/* An edition's status, of the game `game` at its place `g` in nav->games. */
+static void edition_status(const OraclesHomeGame *game, int g, int edition, char *out, size_t capacity, OraclesTone *tone)
 {
-    if (edition == 0) { oracles_page_eu_status(nav, out, capacity, tone); return; }
-    const OraclesHomeGame *game = oracles_page_game_const(nav);
+    if (edition == 0) { eu_status(game, g, out, capacity, tone); return; }
     const OraclesHomeEdition *e = &game->editions[edition - 1];
-    const char *name = page_game(nav) == ORACLES_HOME_GAME_SEASONS ? "Seasons" : "Ages";
+    const char *name = g == ORACLES_HOME_GAME_SEASONS ? "Seasons" : "Ages";
     const int polish = edition == 2;
     switch (e->state) {
         case ORACLES_ROM_ORIGINAL:
@@ -395,6 +404,11 @@ void oracles_page_edition_status(const OraclesHomeNav *nav, int edition, char *o
             *tone = ORACLES_TONE_NONE;
             break;
     }
+}
+
+void oracles_page_edition_status(const OraclesHomeNav *nav, int edition, char *out, size_t capacity, OraclesTone *tone)
+{
+    edition_status(oracles_page_game_const(nav), page_game(nav), edition, out, capacity, tone);
 }
 
 unsigned oracles_page_edition_buttons(const OraclesHomeGame *game, int edition, const char *labels[2])
@@ -420,9 +434,8 @@ int oracles_page_language(const OraclesHomeNav *nav, const OraclesHomeGame *game
 
 const char *oracles_page_eu_file(const OraclesHomeGame *game) { return game->eu != ORACLES_ROM_NONE && game->eu_file[0] ? game->eu_file : "None"; }
 
-void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacity, OraclesTone *tone)
+static void eu_status(const OraclesHomeGame *game, int g, char *out, size_t capacity, OraclesTone *tone)
 {
-    const OraclesHomeGame *game = oracles_page_game_const(nav);
     switch (game->eu) {
         case ORACLES_ROM_ORIGINAL: {
             size_t used = (size_t)snprintf(out, capacity, "Recognized: ");
@@ -432,7 +445,7 @@ void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacit
             break;
         }
         case ORACLES_ROM_UNRECOGNISED:
-            snprintf(out, capacity, "Not the European ROM of Oracle of %s", page_game(nav) == ORACLES_HOME_GAME_SEASONS ? "Seasons" : "Ages");
+            snprintf(out, capacity, "Not the European ROM of Oracle of %s", g == ORACLES_HOME_GAME_SEASONS ? "Seasons" : "Ages");
             *tone = ORACLES_TONE_ERROR;
             break;
         case ORACLES_ROM_REFUSED: snprintf(out, capacity, "Refused: %s.", game->eu_reason); *tone = ORACLES_TONE_ERROR; break;
@@ -444,6 +457,49 @@ void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacit
             break;
         }
     }
+}
+
+void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacity, OraclesTone *tone)
+{
+    eu_status(oracles_page_game_const(nav), page_game(nav), out, capacity, tone);
+}
+
+static const uint32_t tone_dots[4] = { 0x76cf8au, 0xebbd57u, 0xf97770u, 0x6f6c78u };
+
+uint32_t oracles_page_tone_rgb(OraclesTone tone) { return tone_dots[tone]; }
+
+OraclesTone oracles_page_alert_tone(OraclesHomeAlert alert)
+{
+    return alert == ORACLES_HOME_ALERT_ERROR ? ORACLES_TONE_ERROR : alert == ORACLES_HOME_ALERT_WARN ? ORACLES_TONE_WARN : ORACLES_TONE_NONE;
+}
+
+OraclesTone oracles_page_worst_tone(const OraclesTone *tones, unsigned count)
+{
+    OraclesTone worst = ORACLES_TONE_NONE;
+    for (unsigned i = 0; i < count; i++)
+        if (tones[i] == ORACLES_TONE_ERROR) worst = ORACLES_TONE_ERROR;
+        else if (tones[i] == ORACLES_TONE_WARN && worst != ORACLES_TONE_ERROR) worst = ORACLES_TONE_WARN;
+    return worst;
+}
+
+OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int g)
+{
+    /* The tones of the status lines the page shows, from the functions that write them there: its ROM's or Oracles
+     * Combined's two, a fan game's patch's and image's, and with the Editions row its three editions'. */
+    const OraclesHomeGame *game = &nav->games[g];
+    OraclesTone tones[4 + ORACLES_PAGE_EDITIONS];
+    unsigned n = 0;
+    char text[ORACLES_HOME_TEXT_LENGTH];
+    if (game->fan && game->fan->joined)
+        for (int h = 0; h < 2; h++) oracles_page_joined_status(game, h, 0, text, sizeof text, &tones[n++]);
+    else oracles_page_rom_status(game, text, sizeof text, &tones[n++]);
+    if (game->fan) {
+        oracles_page_patch_status(game, text, sizeof text, &tones[n++]);
+        oracles_page_image_status(game, text, sizeof text, &tones[n++]);
+    }
+    for (int e = 0; oracles_page_eu_shown(game) && e < ORACLES_PAGE_EDITIONS; e++) edition_status(game, g, e, text, sizeof text, &tones[n++]);
+    const OraclesTone worst = oracles_page_worst_tone(tones, n);
+    return worst == ORACLES_TONE_ERROR ? ORACLES_HOME_ALERT_ERROR : worst == ORACLES_TONE_WARN ? ORACLES_HOME_ALERT_WARN : ORACLES_HOME_ALERT_NONE;
 }
 
 unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels[2])

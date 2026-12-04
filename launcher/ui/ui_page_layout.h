@@ -65,6 +65,7 @@ typedef struct OraclesUiGameTexts {
     const char *section;
     const char *editions_explanation;
     char editions_summary[64];
+    int editions_dot;          /* an edition orange or red: the Editions row's dot before the summary, in its worst tone */
     char edition_file[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH], edition_folder[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH * 4];
     char edition_status[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH];
     unsigned edition_buttons[ORACLES_PAGE_EDITIONS];
@@ -104,6 +105,7 @@ typedef struct OraclesUiGameLayout {
     OraclesUiWrapped editions_explanation;
     OraclesUiLine editions_summary;
     OraclesUiBox editions_arrow, editions_link;
+    OraclesUiBox editions_dot;   /* zero without texts' editions_dot: 16:9 left of the summary, 4:3 at the values' column, the summary after it */
     OraclesUiWrapped edition_labels[ORACLES_PAGE_EDITIONS];
     OraclesUiLine edition_files[ORACLES_PAGE_EDITIONS], edition_folders[ORACLES_PAGE_EDITIONS], edition_statuses[ORACLES_PAGE_EDITIONS];
     OraclesUiLine edition_buttons[ORACLES_PAGE_EDITIONS][2], edition_button_dots[ORACLES_PAGE_EDITIONS][2];
@@ -170,6 +172,7 @@ extern const char *const oracles_ui_transition_choices[2];
  * (ORACLES_HOME_STATE_LENGTH bytes). */
 typedef struct OraclesUiGameTones {
     OraclesTone rom, patch, image, save, joined[2], editions[ORACLES_PAGE_EDITIONS];
+    OraclesTone editions_worst;   /* the worst of `editions`: the Editions row's dot */
 } OraclesUiGameTones;
 void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, char *state, OraclesUiGameTones *tones);
 

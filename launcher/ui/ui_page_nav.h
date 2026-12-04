@@ -92,6 +92,11 @@ typedef enum OraclesTone {
     ORACLES_TONE_ERROR,
     ORACLES_TONE_NONE
 } OraclesTone;
+/* The worst of `count` tones: ERROR over WARN over the others, which come back as NONE. */
+OraclesTone oracles_page_worst_tone(const OraclesTone *tones, unsigned count);
+/* A status dot's colour, 0xRRGGBB: green, orange, red, grey; the alert icon's, its tone's (NONE for none). */
+uint32_t oracles_page_tone_rgb(OraclesTone tone);
+OraclesTone oracles_page_alert_tone(OraclesHomeAlert alert);
 
 /* The game of the page (the right half must show a game, not the list of fan games). */
 OraclesHomeGame *oracles_page_game(OraclesHomeNav *nav);
@@ -114,6 +119,9 @@ void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t ca
  * with the patch, shorter in 4:3. Returns how many. */
 #define ORACLES_PAGE_IMAGE_NOTES 1
 unsigned oracles_page_image_notes(const OraclesHomeGame *game, int four_three, char out[ORACLES_PAGE_IMAGE_NOTES][ORACLES_HOME_TEXT_LENGTH]);
+/* The language of the image a fan game made on the two European ROMs joined plays, its patch's, in its own name as the
+ * Language rows write it, an older release's too; NULL in English or without an image. */
+const char *oracles_page_image_language(const OraclesHomeGame *game);
 /* Oracles Combined's rows, Ages' European ROM (`half` 0) and Seasons' (1): the file ("None" without one); its status,
  * in 4:3 where a recognized one is set too; and, recognized, where it is set ("Set in Oracle of Ages’s Cartridge"), the
  * row then read-only, else empty, the row's Choose… picking one. */
@@ -225,6 +233,10 @@ const char *oracles_page_eu_file(const OraclesHomeGame *game);
 void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacity, OraclesTone *tone);
 /* Its buttons: "Choose…" without a file, else "Change…" and "Remove". Returns their number. */
 unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels[2]);
+/* The icon of the game at `game` in nav->games, beside Cartridge and in the list of fan games: the worst tone of the
+ * status lines its page shows (oracles_ui_game_texts' but the save's, which an import or an export leaves for a moment),
+ * the Editions' among them while that row shows; none for a file only missing. */
+OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int game);
 /* Language's explanation, and its note, empty in English (US): an Oracle's corrections, the share of a fan game's texts
  * the language translates; in Japanese the edition's text and font, in Polish the fan translation's credit ("Polish fan
  * translation by Kaxus, from your Polish ROM or patch."), neither with a note.  With the focus on a language whose

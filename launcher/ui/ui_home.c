@@ -65,6 +65,15 @@
 #define TAB_OTHER 0x8a8793u
 #define MENU_LINE 0xa19eaau
 #define MENU_LINE_PATH 0xd6d3dcu
+#define ALERT_MARK 0x141318u           /* the alert icon's "!", on its triangle in the colour of Cartridge's dot of its tone */
+/* Its "!", in parts of its height, as the mockup's glyph draws it (Alegreya Sans 800, 21 px in 27): a bar from 0.355 to
+ * 0.725, 0.107 wide at its top and 0.074 at its bottom, and a dot 0.113 wide from 0.787. */
+#define ALERT_BAR_TOP 0.355f
+#define ALERT_BAR_BOTTOM 0.725f
+#define ALERT_BAR_TOP_W 0.107f
+#define ALERT_BAR_BOTTOM_W 0.074f
+#define ALERT_DOT_TOP 0.787f
+#define ALERT_DOT 0.113f
 
 /* What differs between the layouts in the drawing: corners, the help bar's background, the pause's notes. */
 typedef struct look {
@@ -243,17 +252,32 @@ static int draw_heroes(OraclesUiDraw *draw, const OraclesUiHome *home, const Ora
 static unsigned menu_layout(const OraclesHomeNav *nav, OraclesHomeItem *items, const char **notes, const char **labels, OraclesUiItemLayout *layout,
                             OraclesUiMenuLineLayout *line, int *shown)
 {
-    int reasons[ORACLES_HOME_MAX_ITEMS];
+    int reasons[ORACLES_HOME_MAX_ITEMS], alerts[ORACLES_HOME_MAX_ITEMS];
     const unsigned count = oracles_home_items(nav, items), focus = oracles_home_focus(nav);
     for (unsigned i = 0; i < count; i++) {
         reasons[i] = !items[i].note && i == focus && items[i].disabled;
         notes[i] = items[i].note ? items[i].note : reasons[i] ? items[i].reason : NULL;
         labels[i] = items[i].label;
+        alerts[i] = items[i].alert != ORACLES_HOME_ALERT_NONE;
     }
     *shown = oracles_controls_hotkeys_line(nav);
-    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(oracles_ui_home_scene(nav), notes, reasons, labels, count, layout);
+    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(oracles_ui_home_scene(nav), notes, reasons, labels, alerts, count, layout);
     else oracles_ui_layout_menu(oracles_ui_home_scene(nav), notes, reasons, labels, count, *shown ? line : NULL, layout);
     return count;
+}
+
+/* The alert icon: a triangle in the status' colour, its "!" dark, a bar narrowing downwards over a dot. */
+static void draw_alert(OraclesUiDraw *draw, const OraclesUiBox *b, OraclesHomeAlert alert)
+{
+    const float triangle[6] = { b->x + b->w * 0.5f, b->y, b->x + b->w, b->y + b->h, b->x, b->y + b->h };
+    oracles_ui_fill_polygon(draw, triangle, 3, oracles_ui_rgb(oracles_page_tone_rgb(oracles_page_alert_tone(alert))));
+    const float u = b->h, cx = b->x + b->w * 0.5f;
+    const float top = b->y + u * ALERT_BAR_TOP, bottom = b->y + u * ALERT_BAR_BOTTOM;
+    const float bar[8] = { cx - u * ALERT_BAR_TOP_W * 0.5f, top, cx + u * ALERT_BAR_TOP_W * 0.5f, top,
+                           cx + u * ALERT_BAR_BOTTOM_W * 0.5f, bottom, cx - u * ALERT_BAR_BOTTOM_W * 0.5f, bottom };
+    oracles_ui_fill_polygon(draw, bar, 4, oracles_ui_rgb(ALERT_MARK));
+    const float dot = u * ALERT_DOT;
+    oracles_ui_fill_round_rect(draw, cx - dot * 0.5f, b->y + u * ALERT_DOT_TOP, dot, dot, dot * 0.5f, oracles_ui_rgb(ALERT_MARK));
 }
 
 static int draw_menu(OraclesUiDraw *draw, const OraclesUiHome *home, const OraclesHomeNav *nav, OraclesUiLayout scene, double now_ms)
@@ -279,6 +303,7 @@ static int draw_menu(OraclesUiDraw *draw, const OraclesUiHome *home, const Oracl
         if (l->note_box.w > 0.0f)
             oracles_ui_fill_round_rect(draw, l->note_box.x, l->note_box.y, l->note_box.w, l->note_box.h, lk->reason_radius, oracles_ui_rgba(ITEM_HIGHLIGHT, ITEM_HIGHLIGHT_OPACITY));
         draw_line(draw, st->item_note, &l->note, notes[i], 0.0f, oracles_ui_rgb(nav->in_game ? lk->paused_note : ITEM_NOTE));
+        if (l->alert.w > 0.0f) draw_alert(draw, &l->alert, items[i].alert);
         draw_line(draw, st->item_label, &l->label, labels[i], 0.0f, color);
         draw_line(draw, st->item_label, &l->dot, oracles_ui_item_dot, 0.0f, color);
     }

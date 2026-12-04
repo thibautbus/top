@@ -29,6 +29,7 @@ typedef struct OraclesUiItemLayout {
     OraclesUiBox box;
     OraclesUiLine note, label, dot;
     OraclesUiBox note_box;      /* a reason's background (zero for another note) */
+    OraclesUiBox alert;         /* the alert icon's box, between the note and the label (zero without one) */
 } OraclesUiItemLayout;
 
 /* The pause menu's line under its list: what it says, then where ("Controls › Item hotkeys"), brighter, in its box. */
@@ -138,8 +139,10 @@ void oracles_ui_layout_tabs(const char *const labels[ORACLES_HOME_ENTRIES], Orac
 void oracles_ui_layout_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, unsigned count,
                             OraclesUiMenuLineLayout *line, OraclesUiItemLayout *out);
 /* The home screen's menu: as oracles_ui_layout_menu lays it out, but for 4:3's items, 86 tall when there are
- * ORACLES_UI_MENU_CROWDED, so that it starts under the longest title at the top left. */
-void oracles_ui_layout_home_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, unsigned count, OraclesUiItemLayout *out);
+ * ORACLES_UI_MENU_CROWDED, so that it starts under the longest title at the top left; an item whose `alerts[i]` is
+ * not zero (NULL: none) has the alert icon between its note and its label, 30x27 (36x32 in 4:3), a gap from each. */
+void oracles_ui_layout_home_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, const int *alerts,
+                                 unsigned count, OraclesUiItemLayout *out);
 /* The help bar, centred at the bottom. */
 void oracles_ui_layout_hints(OraclesUiLayout layout, const OraclesHomeHint *hints, unsigned count, OraclesUiHintLayout *out);
 /* The help bar of the screen `nav` shows in `layout`: oracles_ui_layout_hints', except on the home screen in 4:3, where it

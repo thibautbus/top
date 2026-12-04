@@ -453,11 +453,15 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
         if (image && oracles_rom_identify(image, size, &info, state->image_reason, sizeof state->image_reason) == 0) {
             state->image = fan_made(f, &info) ? ORACLES_ROM_ORIGINAL : ORACLES_ROM_UNRECOGNISED;
             if (state->image == ORACLES_ROM_ORIGINAL) state->image_language = oracles_rom_combined_language(&info);
-            else state->image_older = oracles_rom_combined_older(&info);
+            else {
+                state->image_older = oracles_rom_combined_older(&info);
+                state->image_language = oracles_rom_combined_older_language(&info);
+            }
             /* Another fan game's patch (written so in settings.txt): refused, the game it makes named. */
             for (unsigned o = 0; o < ORACLES_HOME_FAN_GAMES; o++)
                 if (o != f && fan_made(o, &info)) {
                     state->image = ORACLES_ROM_REFUSED;
+                    state->image_language = state->image_older = NULL;
                     snprintf(state->image_reason, sizeof state->image_reason, "the patch of %s, not of %s", fan_title(&oracles_home_fan_games[o]), fan_title(fan));
                 }
         }
@@ -466,7 +470,7 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
             snprintf(state->image_reason, sizeof state->image_reason, "this patch is not made for the European ROMs of Ages and Seasons");
         free(image);
         keep_found(found, base_path, &file, there, state->image, state->image == ORACLES_ROM_REFUSED ? state->image_reason : "");
-        found->language = state->image == ORACLES_ROM_ORIGINAL ? state->image_language : NULL;
+        found->language = state->image != ORACLES_ROM_REFUSED ? state->image_language : NULL;
         found->older = state->image == ORACLES_ROM_UNRECOGNISED ? state->image_older : NULL;
         if (joined) keep_found(&games->joined_found, joined, &second, second_there, state->image, "");
     } else {

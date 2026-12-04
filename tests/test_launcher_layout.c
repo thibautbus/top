@@ -12,7 +12,8 @@
  * Display (21g, 21h); Cheats in the menus, 22g, 22k, 22q and 22r, and a fan game's menu without it as the mockup draws it, 23g; the newer
  * Settings button beside the version, the newer version's notice after them in 16:9 and above them in 4:3, the help bar
  * right of them in 4:3, 39r, 39r 640x480 and 39r moonrise 640x480, the button highlighted, 39t and 39t 640x480; a fan game's credit under its state in 16:9 (1d, 1m, 1p), on its line in 4:3 (credit home 640x480 kinomi
- * and temple); the menu of eight entries, 39a to 39d: a text is
+ * and temple); the menu of eight entries, 39a to 39d; the alert icon beside Cartridge and beside the fan games, 50k, 50l
+ * and 50 fan list, in 16:9 and at 640x480: a text is
  * compared by its left edge, its width, the top and height of its line box,
  * and its baseline; an element by its box.  And the choice of the layout by the
  * window's shape. */
@@ -34,14 +35,15 @@ static unsigned menu_with(const OraclesHomeNav *nav, OraclesUiItemLayout *out, O
 {
     OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
     const char *notes[ORACLES_HOME_MAX_ITEMS], *labels[ORACLES_HOME_MAX_ITEMS];
-    int reasons[ORACLES_HOME_MAX_ITEMS];
+    int reasons[ORACLES_HOME_MAX_ITEMS], alerts[ORACLES_HOME_MAX_ITEMS];
     const unsigned count = oracles_home_items(nav, items), focus = oracles_home_focus(nav);
     for (unsigned i = 0; i < count; i++) {
         reasons[i] = !items[i].note && i == focus && items[i].disabled;
         notes[i] = items[i].note ? items[i].note : reasons[i] ? items[i].reason : NULL;
         labels[i] = items[i].label;
+        alerts[i] = items[i].alert != ORACLES_HOME_ALERT_NONE;
     }
-    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(nav->layout, notes, reasons, labels, count, out);
+    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(nav->layout, notes, reasons, labels, alerts, count, out);
     else oracles_ui_layout_menu(nav->layout, notes, reasons, labels, count, oracles_controls_hotkeys_line(nav) ? line : NULL, out);
     return count;
 }
@@ -1141,6 +1143,106 @@ static void eight_entries(void)
     eight_entries_of("39d no ra", &nav, 7);
 }
 
+/* The alert icon between an item's note and its label, a gap from each, the item wider by both: beside Cartridge,
+ * orange, Oracles Combined on a patch of release 1.5 with its language (50k, 50k 640x480), and red without a note, Ages
+ * on a refused ROM (50l, 50l 640x480); beside each fan game in the list, Gifts of Kinomi and Moonrise Regalia red on a
+ * refused ROM of Ages, Oracles Combined orange, Temple of Seasons without (50 fan list, 50 fan list 640x480). */
+static void alert_frames(void)
+{
+    for (int f = 0; f < 2; f++) {
+        const OraclesUiLayout layout = f ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        OraclesHomeNav nav;
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.achievements.shown = 1;
+        nav.layout = layout;
+        nav.android = f;
+        nav.focus = 1;
+        nav.entry = ORACLES_HOME_FAN;
+        nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
+        OraclesHomeGame *comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
+        comb->fan = oracles_home_fan_game(ORACLES_HOME_GAME_COMBINED);
+        comb->refuses |= ORACLES_HOME_REFUSES_CHEATS;   /* the mockup's: no Cheats */
+        comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
+        comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
+        comb->image = ORACLES_ROM_UNRECOGNISED;
+        comb->image_older = "1.5";
+        comb->image_language = "French";
+        comb->usable = 1;
+        const char *frame = f ? "50k 640x480" : "50k";
+        OraclesUiItemLayout items[ORACLES_HOME_MAX_ITEMS];
+        if (menu(&nav, items) != 7) { fprintf(stderr, "FAIL %s: seven items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 7; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "item %d", i); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "item %d label", i); layout_line(frame, name, &items[i].label);
+            if (i != 1) CHECK(items[i].alert.w == 0.0f);
+        }
+        layout_line(frame, "item 1 dot", &items[1].dot);
+        layout_line(frame, "item 1 note", &items[1].note);
+        layout_box(frame, "item 1 alert", &items[1].alert);
+
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.achievements.shown = 1;
+        nav.layout = layout;
+        nav.android = f;
+        nav.focus = 1;
+        OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES];
+        ages->rom = ORACLES_ROM_REFUSED;
+        snprintf(ages->rom_reason, sizeof ages->rom_reason, "the header says Oracle of Seasons, not Oracle of Ages");
+        frame = f ? "50l 640x480" : "50l";
+        if (menu(&nav, items) != 8) { fprintf(stderr, "FAIL %s: eight items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 8; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "item %d", i); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "item %d label", i); layout_line(frame, name, &items[i].label);
+            snprintf(name, sizeof name, "item %d dot", i); layout_line(frame, name, &items[i].dot);
+        }
+        layout_box(frame, "item 1 alert", &items[1].alert);
+        /* Without a note, the empty note keeps its gap left of the icon, as the mockup's flex item. */
+        CHECK(items[1].note.w == 0.0f && items[1].alert.w > 0.0f);
+
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.layout = layout;
+        nav.android = f;
+        nav.entry = ORACLES_HOME_FAN;
+        nav.focus = 2;
+        static const struct { int game; const char *name; } rows[4] = {
+            { ORACLES_HOME_GAME_KINOMI, "kinomi" }, { ORACLES_HOME_GAME_MOONRISE, "moonrise" }, { ORACLES_HOME_GAME_COMBINED, "combined" },
+            { ORACLES_HOME_GAME_TEMPLE, "temple" },
+        };
+        for (int i = 0; i < 4; i++) nav.games[rows[i].game].fan = oracles_home_fan_game(rows[i].game);
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_REFUSED;
+        comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
+        comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
+        comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
+        comb->image = ORACLES_ROM_UNRECOGNISED;
+        comb->image_older = "1.5";
+        comb->image_language = "English";
+        comb->usable = 1;
+        snprintf(comb->last_session, sizeof comb->last_session, "1 Nov 2026");
+        OraclesHomeGame *temple = &nav.games[ORACLES_HOME_GAME_TEMPLE];
+        temple->rom = temple->patch = temple->image = ORACLES_ROM_ORIGINAL;
+        temple->usable = 1;
+        snprintf(temple->last_session, sizeof temple->last_session, "27 Sep 2026");
+        frame = f ? "50 fan list 640x480" : "50 fan list";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+            snprintf(name, sizeof name, "%s alert", rows[i].name);
+            if (i < 3) layout_box(frame, name, &items[i].alert);
+        }
+        layout_line(frame, "combined note", &items[2].note);
+        layout_line(frame, "temple note", &items[3].note);
+        layout_box(frame, "exit", &items[4].box);
+        CHECK(items[3].alert.w == 0.0f && items[4].alert.w == 0.0f);
+    }
+}
+
 /* The layout of a window's shape: the nearer of 4:3 and 16:9 by their ratio, unless aspect= names one; the narrow
  * pause menu in 16:9 only, and the pause in 4:3 from 640x480 only. */
 static void layout_choice(void)
@@ -1211,6 +1313,7 @@ int main(int argc, char **argv)
     cheats_entry();
     settings_button();
     eight_entries();
+    alert_frames();
     layout_choice();
     if (layout_failures()) { fprintf(stderr, "%d failure(s)\n", layout_failures()); return 1; }
     printf("launcher layout: the home screen matches the layout reference within %.1f px\n", (double)LAYOUT_TOLERANCE);

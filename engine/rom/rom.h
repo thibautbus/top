@@ -77,6 +77,8 @@ const char *oracles_rom_combined_language(const OraclesRomInfo *info);
  * image.  Such an image is not recognised: it plays as any other version of Oracles Combined, and is named only so
  * that the launcher can point to the release recognised. */
 const char *oracles_rom_combined_older(const OraclesRomInfo *info);
+/* The language of that older image, "English" to "Italian"; NULL for any other image. */
+const char *oracles_rom_combined_older_language(const OraclesRomInfo *info);
 /* One of the two original US ROMs, not another authenticated image of their family (a fan game's). */
 int oracles_rom_is_original(const OraclesRomInfo *info);
 

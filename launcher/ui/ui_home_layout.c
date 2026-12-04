@@ -65,6 +65,7 @@ typedef struct metrics {
     float menu_line_pad;                 /* above the pause menu's line under its list */
     float item_min_width, item_min_height, item_pad_y, item_pad_right, item_pad_left, item_gap;
     float label_line;                    /* the items' line height, 0: normal */
+    float alert_w, alert_h;              /* an item's alert icon, a triangle, between its note and its label */
     float hints_bottom, hints_gap, hint_min_height, hint_pad_x, hint_pad_y, hint_gap, key_pad_x, key_pad_y;
     float version_left, version_bottom;
     /* The home screen's Settings button and version: their line's left and bottom, the gap between the two, their line
@@ -91,6 +92,7 @@ static const metrics metrics_16_9 = {
     .menu_right = 1920.0f - 32.0f, .menu_bottom = 1080.0f - 76.0f, .menu_gap = 4.0f, .menu_line_pad = 6.0f,
     .item_min_width = 720.0f, .item_min_height = 0.0f, .item_pad_y = 6.0f, .item_pad_right = 36.0f, .item_pad_left = 40.0f, .item_gap = 28.0f,
     .label_line = 0.0f,
+    .alert_w = 30.0f, .alert_h = 27.0f,
     .hints_bottom = 1080.0f - 18.0f, .hints_gap = 36.0f, .hint_min_height = 0.0f, .hint_pad_x = 10.0f, .hint_pad_y = 4.0f, .hint_gap = 10.0f,
     .key_pad_x = 9.0f, .key_pad_y = 1.0f,
     .version_left = 24.0f, .version_bottom = 1080.0f - 20.0f,
@@ -113,6 +115,7 @@ static const metrics metrics_4_3 = {
     .menu_right = 1440.0f - 36.0f, .menu_bottom = 1080.0f - 110.0f, .menu_gap = 4.0f, .menu_line_pad = 4.0f,
     .item_min_width = 640.0f, .item_min_height = 90.0f, .item_pad_y = 0.0f, .item_pad_right = 28.0f, .item_pad_left = 36.0f, .item_gap = 24.0f,
     .label_line = 58.0f * 1.1f,
+    .alert_w = 36.0f, .alert_h = 32.0f,
     .hints_bottom = 1080.0f - 8.0f, .hints_gap = 16.0f, .hint_min_height = 90.0f, .hint_pad_x = 20.0f, .hint_pad_y = 0.0f, .hint_gap = 12.0f,
     .key_pad_x = 10.0f, .key_pad_y = 0.0f,
     .version_left = 28.0f, .version_bottom = 1080.0f - 38.0f,
@@ -293,8 +296,8 @@ void oracles_ui_layout_tabs(const char *const labels[ORACLES_HOME_ENTRIES], Orac
 }
 
 /* The menu, its items `least` tall at least. */
-static void menu_at(OraclesUiLayout layout, float least, const char *const *notes, const int *reasons, const char *const *labels, unsigned count,
-                    OraclesUiMenuLineLayout *line, OraclesUiItemLayout *out)
+static void menu_at(OraclesUiLayout layout, float least, const char *const *notes, const int *reasons, const char *const *labels, const int *alerts,
+                    unsigned count, OraclesUiMenuLineLayout *line, OraclesUiItemLayout *out)
 {
     const metrics *m = metrics_of(layout);
     const OraclesUiHomeStyles *st = oracles_ui_home_styles(layout);
@@ -327,7 +330,16 @@ static void menu_at(OraclesUiLayout layout, float least, const char *const *note
         /* justify-content: flex-end, the empty note still a flex item between its two gaps. */
         item->dot.x = m->menu_right - m->item_pad_right - item->dot.w;
         item->label.x = item->dot.x - m->item_gap - item->label.w;
-        item->note.x = item->label.x - m->item_gap - pad - item->note.w;
+        /* The alert, a flex item of its own between the note and the label, centred on the row. */
+        const int alert = alerts && alerts[i];
+        memset(&item->alert, 0, sizeof item->alert);
+        if (alert) {
+            item->alert.w = m->alert_w;
+            item->alert.h = m->alert_h;
+            item->alert.x = item->label.x - m->item_gap - m->alert_w;
+            item->alert.y = middle - m->alert_h * 0.5f;
+        }
+        item->note.x = (alert ? item->alert.x : item->label.x) - m->item_gap - pad - item->note.w;
         memset(&item->note_box, 0, sizeof item->note_box);
         if (pad > 0.0f) {
             item->note_box.x = item->note.x - pad;
@@ -335,7 +347,8 @@ static void menu_at(OraclesUiLayout layout, float least, const char *const *note
             item->note_box.h = item->note.h + 2.0f * REASON_PAD_Y;
             item->note_box.y = middle - item->note_box.h * 0.5f;
         }
-        float width = m->item_pad_left + item->note.w + 2.0f * pad + m->item_gap + item->label.w + m->item_gap + item->dot.w + m->item_pad_right;
+        float width = m->item_pad_left + item->note.w + 2.0f * pad + m->item_gap + item->label.w + m->item_gap + item->dot.w + m->item_pad_right
+                    + (alert ? m->alert_w + m->item_gap : 0.0f);
         if (width < m->item_min_width) width = m->item_min_width;
         item->box.x = m->menu_right - width;
         item->box.y = y;
@@ -347,13 +360,14 @@ static void menu_at(OraclesUiLayout layout, float least, const char *const *note
 void oracles_ui_layout_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, unsigned count,
                             OraclesUiMenuLineLayout *line, OraclesUiItemLayout *out)
 {
-    menu_at(layout, metrics_of(layout)->item_min_height, notes, reasons, labels, count, line, out);
+    menu_at(layout, metrics_of(layout)->item_min_height, notes, reasons, labels, NULL, count, line, out);
 }
 
-void oracles_ui_layout_home_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, unsigned count, OraclesUiItemLayout *out)
+void oracles_ui_layout_home_menu(OraclesUiLayout layout, const char *const *notes, const int *reasons, const char *const *labels, const int *alerts,
+                                 unsigned count, OraclesUiItemLayout *out)
 {
     const int crowded = layout == ORACLES_UI_LAYOUT_4_3 && count >= ORACLES_UI_MENU_CROWDED;
-    menu_at(layout, crowded ? CROWDED_ITEM_4_3 : metrics_of(layout)->item_min_height, notes, reasons, labels, count, NULL, out);
+    menu_at(layout, crowded ? CROWDED_ITEM_4_3 : metrics_of(layout)->item_min_height, notes, reasons, labels, alerts, count, NULL, out);
 }
 
 /* The hints centred between `left` and the scene's right edge, `gap` apart. */

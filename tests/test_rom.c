@@ -89,10 +89,12 @@ int main(void)
         CHECK(oracles_rom_combined_language(&known) && strcmp(oracles_rom_combined_language(&known), releases[i].language) == 0);
         CHECK(!oracles_rom_is_original(&known));
     }
-    /* Release 1.5's five images: not recognised, an image of both games as any other version, named as that release. */
+    /* Release 1.5's five images: not recognised, an image of both games as any other version, named as that release and by
+     * their language. */
     static const char *const older[] = { "9158458fe61ccba2ed35d4ce7e567865a2accd4a", "1406167e50fb4c023c07c4577dd4aee26bda9c75",
                                          "55df7c3449b7b6b8d9eddc4676f82dbe37d85b91", "8ef71e0daadc15939fd4db89bf92a9ab28f89ab9",
                                          "679d616ef28c9f6608b85efade8536ba1f42d5c7" };
+    static const char *const older_languages[] = { "English", "French", "German", "Spanish", "Italian" };
     for (size_t i = 0; i < sizeof older / sizeof older[0]; i++) {
         OraclesRomInfo former = { 0 };
         CHECK(oracles_rom_known(older[i], &former) == -1 && !former.known && former.revision == ORACLES_ROM_REVISION_UNKNOWN);
@@ -101,13 +103,14 @@ int main(void)
         memcpy(former.title, "ZELDA CROSS", 12);
         snprintf(former.sha1, sizeof former.sha1, "%s", older[i]);
         CHECK(oracles_rom_combined_older(&former) && strcmp(oracles_rom_combined_older(&former), "1.5") == 0);
+        CHECK(oracles_rom_combined_older_language(&former) && strcmp(oracles_rom_combined_older_language(&former), older_languages[i]) == 0);
         CHECK(oracles_rom_is_combined(&former) && oracles_rom_combined_language(&former) == NULL && !oracles_rom_is_original(&former));
     }
     /* No other image is: a recognised one, the release's included, nor another image of both games. */
     OraclesRomInfo current = { 0 };
     CHECK(oracles_rom_known("7b5289ed5b1f02d3743152b47eecec86e72b37d6", &current) == 0);
     snprintf(current.sha1, sizeof current.sha1, "%s", "7b5289ed5b1f02d3743152b47eecec86e72b37d6");
-    CHECK(oracles_rom_combined_older(&current) == NULL);
+    CHECK(oracles_rom_combined_older(&current) == NULL && oracles_rom_combined_older_language(&current) == NULL);
     write_header(rom, "ZELDA CROSS");
     CHECK(oracles_rom_identify(rom, size, &info, error, sizeof error) == 0 && oracles_rom_combined_older(&info) == NULL);
     CHECK(oracles_rom_combined_older(NULL) == NULL);
