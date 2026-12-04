@@ -205,8 +205,8 @@ int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp
 /* The last frame's move (`shown`) drawn into `to`, in the window's pixels, placed at its whole pixels and cut to it. */
 int sb_draw_subpixel_cut(sdl_backend *backend, const SDL_FRect *to);
 /* `to` at its whole pixels, where sb_draw_subpixel_cut and the logical presentation's viewport draw the frame (SDL
- * centres it at a half pixel where the margin is odd): the place the filter takes for it, so that the masks drawn on the
- * picture's own pixels (sb_draw_half_panels) and CRT's curve stand on the texels drawn. */
+ * centres it at a half pixel where the margin is odd): the place the filter takes for it, so that CRT's curve stands on
+ * the texels drawn, the panels at half or three quarters of the game's scale (sb_draw_half_panels) with them. */
 static inline SDL_FRect sb_whole_place(const SDL_FRect *to) { return (SDL_FRect){ SDL_floorf(to->x), SDL_floorf(to->y), to->w, to->h }; }
 /* Link's layer and the patch under him, placed as `at` places them, into the layer's texture, with the frame's pixels
  * around them (`frame`, `frame_pitch` bytes a line; NULL: none), made or made again as their pitch needs: 1 when done. */
@@ -218,10 +218,10 @@ int sb_upload_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp
 void sb_take_subpixel(sdl_backend *backend, const oracles_host_video_frame *frame);
 int sb_draw_shown_box(sdl_backend *backend, const SDL_FRect *to);
 /* The panels at half or three quarters of the game's scale last uploaded, over the picture drawn at `to` (the frame's
- * place, in the window's pixels), at the unit oracles_floating_screen_unit gives, through the filter the picture was drawn through (their
- * texels read at that unit, Scanlines', CRT's and LCD's masks running on from the picture's pixels, xBR, HQ2x and
- * OmniScale on their own texels, CRT's curve over the picture's place), the filter set aside after them; `direct` when the window's
- * pixels are drawn to already, else the logical presentation is set aside for them.  1 when none are to draw. */
+ * place, in the window's pixels), at the unit oracles_floating_screen_unit gives, through the filter the picture was
+ * drawn through (every mask on their own texels, at that unit, as at the game's scale; CRT's curve over the picture's
+ * place), or crisp where that unit is too small for the filter, the filter set aside after them; `direct` when the window's pixels are drawn to already, else the logical
+ * presentation is set aside for them.  1 when none are to draw. */
 int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct);
 /* The pause's image of the last frame shown alone at `rect` (x, y, w, h in the frame) from now on, or whole (NULL). */
 void sb_show_crop(sdl_backend *backend, const uint32_t rect[4]);

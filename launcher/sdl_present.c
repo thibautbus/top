@@ -148,8 +148,9 @@ static int make_panels(sdl_backend *backend, int w, int h, int exact)
 /* The panels at half or three quarters of the game's scale, in their layer w x h: each kept to a corner of its own, so each alone in the
  * texture, side by side, with as much around it as the filter reads where it draws it (Smooth's half texel, the
  * shaders' reach and CRT's curve), transparent but for its own texels: none of a neighbour's read, which the screen puts
- * elsewhere.  None around them without a filter: drawn at a whole number of screen pixels a pixel, nothing read around
- * them. */
+ * elsewhere.  Each at the same parity as in the layer, which CRT's alternating columns follow, as they follow the layer's
+ * texels for panels at the game's scale.  None around them without a filter: drawn at a whole number of screen pixels a
+ * pixel, nothing read around them. */
 static int upload_half_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp, int w, int h)
 {
     /* A shader filter's ring whether the picture is large enough for it or not, as the pause may draw it larger. */
@@ -166,7 +167,7 @@ static int upload_half_panels(sdl_backend *backend, const oracles_host_video_sub
         const int x = (int)r[0] - ring, y = (int)r[1] - ring;
         parts[n][0] = x; parts[n][1] = y; parts[n][2] = (int)r[2] + 2 * ring; parts[n][3] = (int)r[3] + 2 * ring;
         keep[n][0] = (int)r[0]; keep[n][1] = (int)r[1]; keep[n][2] = (int)(r[0] + r[2]); keep[n][3] = (int)(r[1] + r[3]);
-        at[n][0] = across; at[n][1] = 0;
+        at[n][0] = across + ((x - across) & 1); at[n][1] = y & 1;
         across = at[n][0] + parts[n][2];
         down = SDL_max(down, at[n][1] + parts[n][3]);
         int *d = backend->panels_draw[n];
@@ -326,6 +327,21 @@ int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp
     return draw_panels(backend, to, sx, sy);
 }
 
+/* A panel drawn crisp at `dst` over a picture CRT bends: moved flat, by whole screen pixels, as far as the curve moves
+ * the picture under its corner that moves most, so that it stays inside the curved picture, its pixels whole. */
+static void into_curve(const OraclesSdlFilter *filter, SDL_FRect *dst)
+{
+    float move[2] = { 0.0f, 0.0f };
+    for (int k = 0; k < 4; k++) {
+        const float corner[2] = { dst->x + (k & 1 ? dst->w : 0.0f), dst->y + (k & 2 ? dst->h : 0.0f) };
+        float shown[2];
+        if (!oracles_sdl_filter_unbend(filter, corner[0], corner[1], shown)) return;
+        for (int i = 0; i < 2; i++) if (SDL_fabsf(shown[i] - corner[i]) > SDL_fabsf(move[i])) move[i] = shown[i] - corner[i];
+    }
+    dst->x += move[0] > 0.0f ? SDL_ceilf(move[0]) : SDL_floorf(move[0]);
+    dst->y += move[1] > 0.0f ? SDL_ceilf(move[1]) : SDL_floorf(move[1]);
+}
+
 int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
 {
     if (!backend->shown_subpixel || backend->shown_cropped || !backend->panels_half || !backend->panels_shown || !backend->panels || to->w <= 0.0f || to->h <= 0.0f)
@@ -336,18 +352,19 @@ int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
         SDL_GetRenderLogicalPresentation(backend->renderer, &logical_w, &logical_h, &mode);
         SDL_SetRenderLogicalPresentation(backend->renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);   /* the screen's pixels */
     }
-    /* Through the filter as Link's layer goes, as far around each as CRT's curve takes it, Scanlines', CRT's and LCD's
-     * masks on the picture's own pixels, the others on the panels' texels; without one, straight texels blended
-     * straight. */
-    const int apart = oracles_sdl_filter_layer(backend->filter) != ORACLES_SDL_LAYER_ALONE;
+    const float unit = oracles_floating_screen_unit(to->w / (float)backend->frame_width, backend->panels_quarters);
+    /* Through the filter as Link's layer goes and as the panels at the game's scale go, every mask on the panels' own
+     * texels, as far around each as CRT's curve takes it (the picture's curve), where their unit is large enough for
+     * the filter, as the picture's scale must be for it; else crisp, the picture keeping it, and moved flat inside CRT's
+     * curve.  Without one, straight texels blended straight. */
+    const int apart = oracles_sdl_filter_layer(backend->filter) != ORACLES_SDL_LAYER_ALONE && oracles_sdl_filter_fits_scale(backend->filter, unit);
     SDL_SetTextureScaleMode(backend->panels, oracles_sdl_filter_smooth() ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
     SDL_SetTextureBlendMode(backend->panels, backend->panels_straight && !apart ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_BLEND_PREMULTIPLIED);
-    if (apart) oracles_sdl_filter_part_cells(backend->filter, 1);   /* the screen's masks run on from the picture into them */
+    if (apart) oracles_sdl_filter_part(backend->filter, 1, 0.0f, 0.0f);
     const SDL_FRect whole = sb_whole_place(to);   /* the picture's whole place, as the band's */
     const float x0 = whole.x, y0 = whole.y;
     const uint32_t layer_w = oracles_floating_layer_side((uint32_t)backend->frame_width, backend->panels_quarters);
     const uint32_t layer_h = oracles_floating_layer_side((uint32_t)backend->frame_height, backend->panels_quarters);
-    const float unit = oracles_floating_screen_unit(to->w / (float)backend->frame_width, backend->panels_quarters);
     const float bend = apart ? (float)backend->panels_bend : 0.0f;
     int drawn = 1;
     for (unsigned g = 0; g < backend->panels_groups && drawn; g++) {
@@ -356,7 +373,8 @@ int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
         float place[4];
         oracles_floating_screen_place(rect, backend->panels_anchor[g], layer_w, layer_h, to->w, to->h, unit, place);
         const SDL_FRect src = { (float)backend->panels_at[g][0] - bend, (float)backend->panels_at[g][1] - bend, (float)d[2] + 2.0f * bend, (float)d[3] + 2.0f * bend };
-        const SDL_FRect dst = { x0 + place[0] - bend * unit, y0 + place[1] - bend * unit, place[2] + 2.0f * bend * unit, place[3] + 2.0f * bend * unit };
+        SDL_FRect dst = { x0 + place[0] - bend * unit, y0 + place[1] - bend * unit, place[2] + 2.0f * bend * unit, place[3] + 2.0f * bend * unit };
+        if (!apart) into_curve(backend->filter, &dst);
         drawn = SDL_RenderTexture(backend->renderer, backend->panels, &src, &dst);
     }
     if (apart) {

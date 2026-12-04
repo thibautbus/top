@@ -323,8 +323,8 @@ void oracles_enhanced_view_fold_floating(const OraclesEnhancedView *view, const 
  * to Small's whole pixels (oracles_floating_quarters): laid out on a surface twice the view's size, or four thirds of it
  * (rounded up to an even number), in a layer of that size and pitch (whatever the
  * camera), which the presenter draws over the picture through the picture's filter (its pixels read at their unit,
- * Scanlines', CRT's and LCD's masks following the picture's own pixels), at a whole number of the screen's pixels a
- * pixel, each panel kept to its corner (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the
+ * every mask on them), at a whole number of the screen's pixels a pixel, each panel kept to its corner
+ * (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the
  * layer are then in its pixels.  A pixel of the panels in quarters of the game's: 2 or 3 then, else 4. */
 unsigned oracles_enhanced_view_floating_quarters(const OraclesEnhancedView *view);
 /* The layer's size: twice the surface's or four thirds of it (oracles_floating_layer_side); the surface's without one. */
