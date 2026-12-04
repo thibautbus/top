@@ -265,6 +265,13 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.dungeon_neighbour_frames=%u\nenhanced.dungeon_dark_frames=%u\nenhanced.dungeon_neighbours_max=%u\nenhanced.dungeon_waiting_frames=%u\n",
                 d.neighbour_frames, d.dark_frames, d.neighbours_max, d.waiting_frames);   /* the rooms a dungeon's large room opens onto, at rest */
         fprintf(out, "enhanced.dungeon_neighbours_off_floor=%u\n", c->dungeon_neighbours_off_floor);   /* and never another floor's */
+        fprintf(out, "enhanced.dungeon_held_frames=%u\nenhanced.dungeon_held_cleared=%u\nenhanced.dungeon_held_veiled=%u\n", d.held_frames, d.held_cleared, d.held_veiled);   /* and one it no longer opens onto, held at its place while in view */
+    }
+    {   /* a room drawn the frame before, dropped while its place stays in view */
+        unsigned frames = 0, most = 0;
+        const char *list = "";
+        oracles_enhanced_view_rooms_dropped(c->view, &frames, &most, &list);
+        fprintf(out, "enhanced.rooms_dropped_frames=%u\nenhanced.rooms_dropped_max=%u\n", frames, most);
     }
     fprintf(out, "enhanced.sea_runs=%u\n", oracles_enhanced_view_sea_runs(c->view));   /* runs across the sea's surface, ahead of a dive or a return (Ages) */
     fprintf(out, "enhanced.uncovered_frames=%u\nenhanced.uncovered_max=%u\nenhanced.live_diff_max=%u\nenhanced.plain_renders=%u\nenhanced.stale_results=%u\nenhanced.season_rejected=%u\nenhanced.coarse_drops=%u\n",
@@ -401,6 +408,13 @@ static void report_the_band(OraclesEnhancedCheck *c, FILE *out)
             c->void_whole_frames, c->void_partial_frames, c->void_enlarged_frames, c->void_partial_frames ? ": frame:pixels " : "", c->void_list);
     fprintf(out, "  area blurb taken out of the window: %u world frames showing it, %u left in the window%s%s\n",
             c->blurb_frames, c->blurb_frames_in_window, c->blurb_frames_in_window ? ": frames " : "", c->blurb_list);
+    {
+        unsigned frames = 0, most = 0;
+        const char *list = "";
+        oracles_enhanced_view_rooms_dropped(c->view, &frames, &most, &list);
+        fprintf(out, "  rooms dropped in view (drawn the frame before, their place still shown and left black): %u frames, %u pixels at most%s%s\n",
+                frames, most, frames ? ": frame:pixels " : "", list);
+    }
     fprintf(out, "  coverage: world frames with pixels no source covered %u (%" PRIu64 " pixels, %u at most in a frame)%s%s\n",
             c->uncovered_frames, c->uncovered_pixels, c->uncovered_max, c->uncovered_frames ? ": frame:pixels " : "", c->uncovered_list);
     OraclesEnhancedBlack black;

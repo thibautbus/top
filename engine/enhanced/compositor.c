@@ -686,6 +686,36 @@ unsigned oracles_enhanced_outside_lit(const OraclesEnhancedCompose *in, const ui
     return lit;
 }
 
+unsigned oracles_enhanced_bare_in(const OraclesEnhancedCompose *in, int32_t left, int32_t top, int32_t width, int32_t height)
+{
+    if (in->mode != ORACLES_ENHANCED_WORLD) return 0;
+    const OraclesEnhancedSize size = in->size.width ? in->size : oracles_enhanced_size(0);
+    const unsigned W = size.width, band_h = oracles_enhanced_world_height(size, in->floating);
+    const unsigned shown_w = in->shown_width ? in->shown_width : W, shown_h = in->shown_height ? in->shown_height : band_h;
+    const unsigned x0 = (W - shown_w) / 2u, y0 = (band_h - shown_h) / 2u;
+    unsigned bare = 0;
+    for (unsigned y = y0; y < y0 + shown_h; y++) {
+        int32_t shift_x, shift_y;
+        const int32_t world_y = row_shift(in, y, &shift_x, &shift_y), row_left = in->world_left + shift_x, wy = world_y + shift_y;
+        if (wy < top || wy >= top + height) continue;
+        const int32_t line = world_y - in->window_world_top;
+        const int window_row = line >= 0 && line < (int32_t)AREA_H;
+        for (unsigned x = x0; x < x0 + shown_w; x++) {
+            const int32_t wx = row_left + (int32_t)x, bx = (int32_t)x + in->world_left;
+            if (wx < left || wx >= left + width) continue;
+            if (window_row && bx >= in->window_world_left && bx < in->window_world_left + (int32_t)CORE_W) continue;
+            int covered = 0;
+            for (unsigned n = 0; n < in->neighbour_count && !covered; n++) {
+                const OraclesEnhancedNeighbour *nb = &in->neighbours[n];
+                covered = (nb->game_area || nb->veil >= 256u) && wx >= nb->world_left && wx < nb->world_left + (int32_t)source_width(nb)
+                          && wy >= nb->world_top && wy < nb->world_top + (int32_t)source_height(nb);
+            }
+            bare += !covered;
+        }
+    }
+    return bare;
+}
+
 void oracles_enhanced_compose_hud(const uint32_t *core, const OraclesEnhancedCompose *in, uint32_t *out)
 {
     if (!in->floating) compose_hud(core, in, in->size.width ? in->size : oracles_enhanced_size(0), out);

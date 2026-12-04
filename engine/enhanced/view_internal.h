@@ -67,6 +67,7 @@
 #define SLOTS 56u
 #define EV_LANES 2u                  /* ghosts at most, each with a run in flight */
 #define NORMAL_SLOTS 48u
+#define DUNGEON_DRAWN 12u            /* the rooms of a dungeon drawn around a large room, held for the frame after */
 #define PLAN_ROOMS 25u               /* the rooms a plan wants at most */
 #define SEA_LEVEL_GROUPS 2u          /* the sea under a group of the surface is two groups on (checkForUnderwaterTransition) */
 #define FAILED_RETRY_FRAMES 300u     /* a run that failed is tried again after five seconds */
@@ -113,6 +114,36 @@ typedef struct ev_pose {
     uint16_t shown[2];
     uint16_t drawn;
 } ev_pose;
+
+/* A room of a dungeon drawn around a large room, and its place in the world. */
+typedef struct ev_dungeon_place {
+    uint8_t group, room;
+    int32_t left, top;
+} ev_dungeon_place;
+
+/* What a list of such rooms was drawn under, and what the frame draws under: the list holds while the epoch and the
+ * loops of the camera's world are the same, and the reference room too unless the frame follows the list's at once
+ * (a scroll's end changes it; frames shown otherwise, a map or the framed core, may hide a change that is no scroll). */
+typedef struct ev_dungeon_frame {
+    uint64_t epoch;
+    int loop_cols, loop_rows;
+    uint32_t frame;
+    uint8_t ref_group, ref_room;
+} ev_dungeon_frame;
+int ev_dungeon_list_holds(const ev_dungeon_frame *list, const ev_dungeon_frame *now);
+
+/* The frame's places that a room held from the list may not take: the room in play's, and during a scroll the room it
+ * enters (`arriving`), by index and by place. */
+typedef struct ev_dungeon_scene {
+    uint8_t group, room;
+    int32_t left, top;
+    int arriving;
+    uint8_t arrival_room;
+    int32_t arrival_left, arrival_top;
+} ev_dungeon_scene;
+/* Whether a room of the list is drawn again at its place: of the reference group, not a room or a place of the scene,
+ * not kept dark, its terrain current (`stale`: a run again asked for a byte it read, or its terrain out of date). */
+int ev_dungeon_place_kept(const ev_dungeon_scene *scene, const ev_dungeon_place *place, int hidden, int stale);
 
 /* One room's terrain in the cache. */
 typedef struct entry {
@@ -609,7 +640,7 @@ struct OraclesEnhancedView {
     unsigned room_only_scroll_lit_frames;   /* those showing a pixel outside the room left and the room entered, the game's window aside */
     unsigned room_only_scroll_lit_max;      /* the most such pixels in one frame */
     int unvisited_hard;               /* their edge toward the rooms drawn in clear cut hard (the Low quality) */
-    int dark_check;                   /* the harness's check of the rooms kept dark past their edge */
+    int dark_check;                   /* the harness's check of the rooms kept dark past their edge, and of the rooms dropped in view */
     unsigned dark_lit;                /* the rooms the last composition kept dark and showed in clear past their edge */
     unsigned dark_stray;              /* and those it lit on a side where nothing in clear stands beyond */
     int have_hidden_places;
@@ -864,6 +895,15 @@ struct OraclesEnhancedView {
     int large_prev_valid;
     uint8_t large_prev_group, large_prev_room;
     int large_prev_drawn;            /* the composition under way drew the ghost's room there */
+    /* The rooms of a dungeon the band drew around a large room the frame before, at their places: one the room in play
+     * no longer opens onto (a scroll's end made a side room of the room left a corner) stays drawn there while the band
+     * shows it, instead of leaving black at once. */
+    ev_dungeon_place dungeon_drawn[DUNGEON_DRAWN];
+    unsigned dungeon_drawn_count;
+    ev_dungeon_frame dungeon_drawn_under;
+    unsigned dungeon_held_frames;    /* world frames that drew one so */
+    unsigned dungeon_held_cleared;   /* the list dropped as a direction of the dungeon was found to lead elsewhere */
+    unsigned dungeon_held_veiled;    /* world frames that drew one so under a veil (Unvisited rooms) */
     uint32_t popup_frame[ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT];   /* the LCD frame rendered again by the software PPU: without the blurb's sprites, those that appear, or a text box */
     blurb_drawing blurb_drawings[BLURB_DRAWINGS];
     unsigned blurb_drawings_head;
@@ -988,6 +1028,14 @@ struct OraclesEnhancedView {
     int source_pipeline;
     unsigned uncovered;              /* world-band pixels without a source in the last composed frame */
     unsigned uncovered_edges;        /* and the sides of the part shown whose edge had some (OraclesEnhancedCompose) */
+    /* The rooms the last world frame drew in clear, by their place in the world, and its epoch: one of them the next
+     * frame no longer draws, leaving its place shown black, was dropped in view (oracles_enhanced_view_rooms_dropped). */
+    struct { int32_t left, top, width, height; } drawn_rects[SLOTS + 4u];
+    unsigned drawn_rect_count;
+    int drawn_rects_valid;
+    uint64_t drawn_rects_epoch;
+    unsigned rooms_dropped_frames, rooms_dropped_max;
+    char rooms_dropped_list[160];
     unsigned off_camera_frames;      /* frames the game drew its area elsewhere than its camera: framed */
     unsigned world_off_camera_frames;   /* world frames a cutscene drew elsewhere than its camera (oracles_enhanced_view_world_off_camera_frames) */
     unsigned wave_frames;            /* frames the game scrolled its area line by line (under water, the strange force): shown in the band, waves and all */

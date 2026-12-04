@@ -748,11 +748,16 @@ unsigned oracles_enhanced_view_side_stale_frames(const OraclesEnhancedView *view
  * scroll (wScrollMode neither at its decision nor at its transition): none, the scroll a door at its edge turns into a
  * warp out of the dungeon entering no room. */
 unsigned oracles_enhanced_view_self_beside_frames(const OraclesEnhancedView *view);
+/* World frames, under the harness's check (oracles_enhanced_view_check_dark), that no longer draw a room the frame before drew in clear, in the same epoch, its place still in view and
+ * left black there; the most such pixels in one; and the first of them, "frame:pixels". */
+void oracles_enhanced_view_rooms_dropped(const OraclesEnhancedView *view, unsigned *frames, unsigned *pixels_max, const char **list);
 /* A dungeon's large room in normal play and the rooms of the dungeon it opens onto: the frames one was drawn beside it,
  * those with one kept dark (never visited, Unvisited rooms hidden), the most drawn in one frame, and the frames one the
  * band shows was not drawn yet, the ghost's run of it to come. */
 typedef struct OraclesEnhancedDungeonCounts {
     unsigned neighbour_frames, dark_frames, neighbours_max, waiting_frames;
+    unsigned held_frames;            /* world frames drawing a room the room in play does not open onto, held at its place from the frame before */
+    unsigned held_cleared, held_veiled;   /* those held dropped as a direction was found to lead elsewhere; frames drawing one under a veil */
 } OraclesEnhancedDungeonCounts;
 void oracles_enhanced_view_dungeon_counts(const OraclesEnhancedView *view, OraclesEnhancedDungeonCounts *out);
 /* The sides of a dungeon's large room where the last composition drew a room of the dungeon, a bit by the game's

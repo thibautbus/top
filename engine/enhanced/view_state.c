@@ -236,6 +236,7 @@ static void forget_frames(OraclesEnhancedView *v)
 {
     v->have_last_ref = 0; v->have_came_from = 0; v->have_last_scroll_dir = 0;
     v->source_valid = 0; v->large_capture_valid = 0; v->large_prev_valid = 0; v->large_was_in_scroll = 0;
+    v->drawn_rects_valid = 0; v->dungeon_drawn_count = 0;
     v->entry_keys_of = NULL; v->entry_extra_count = 0;
     v->exits[0].active = v->exits[1].active = 0; v->exit_kept = 1; v->large_record_count = 0; v->exit_seen_scroll = -1; v->exit_seen_count = 0;
     v->exit_beyond_next_count = 0;
