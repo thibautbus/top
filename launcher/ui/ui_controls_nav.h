@@ -1,6 +1,10 @@
 /* Controls, without SDL: its cells, what the keys and the pointer do there,
  * and the capture of a key or a button.
  *
+ * Under Bind to A, Turbo, for every game whatever the item hotkeys: its key (column 2) and its controller's button
+ * (column 3), row ORACLES_CONTROLS_ROW_TURBO, and Hold or Toggle in the item column, a place of its own right of its
+ * button (ORACLES_CONTROLS_COLUMN_TURBO_MODE), which OK and a click change and left and right leave.
+ *
  * Two panels.  Game buttons: Right, Left, Up, Down, A, B, Select, Start, a
  * keyboard column (column 0) and a controller column (column 1), whose four
  * first rows are the d-pad and the left stick and do not bind; Reset to
@@ -51,6 +55,8 @@
 #define ORACLES_CONTROLS_ROW_TAB (-2)      /* 4:3: the tabs' strip, on the shown tab's columns */
 #define ORACLES_CONTROLS_ROW_MENU 10       /* Menu's controller button: on columns 2 and 3, in 4:3 In game's on column 0 */
 #define ORACLES_CONTROLS_ROW_VIBRATION 11  /* Android's Touch vibration: on columns 2 and 3, in 4:3 In game's on column 0 */
+#define ORACLES_CONTROLS_ROW_TURBO 6       /* Turbo's key and button, on columns 2 and 3 under Bind to A, and its Hold or Toggle */
+#define ORACLES_CONTROLS_COLUMN_TURBO_MODE 4   /* Turbo's Hold or Toggle, in the item column of its row */
 
 /* 4:3's tabs, in their order. */
 enum { ORACLES_CONTROLS_TAB_BUTTONS, ORACLES_CONTROLS_TAB_HOTKEYS, ORACLES_CONTROLS_TAB_IN_GAME, ORACLES_CONTROLS_TABS };
@@ -64,6 +70,14 @@ extern const char *const oracles_controls_default_pads[ORACLES_HOME_PAD_BUTTONS]
 extern const char *const oracles_controls_default_hotkey_keys[ORACLES_HOME_HOTKEY_ROWS];
 extern const char *const oracles_controls_default_hotkey_pads[ORACLES_HOME_SLOTS];
 extern const char *const oracles_controls_default_menu_pad;   /* the left stick's click, which the game does not use */
+/* Turbo's row: its name, its default key and button (Tab, the right stick's click), its choices, and its explanation. */
+extern const char oracles_controls_turbo_name[];
+extern const char *const oracles_controls_default_turbo_key, *const oracles_controls_default_turbo_pad;
+extern const char *const oracles_controls_turbo_choices[2];   /* "Hold", "Toggle" */
+extern const char oracles_controls_turbo_text[];
+/* Turbo has the highlight (its key, its button or its Hold or Toggle): its explanation in place of the line under the
+ * grid. */
+int oracles_controls_turbo_focused(const OraclesHomeNav *nav);
 /* The fixed shortcuts in game, key and meaning, as the screen recalls them. */
 extern const char *const oracles_controls_shortcuts[6][2];
 /* Whether the screen recalls fixed shortcut `i` (Esc's is 5): the keys once one was pressed, or on a desktop until a

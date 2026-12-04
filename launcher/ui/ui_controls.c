@@ -144,7 +144,7 @@ static void mode_line(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Orac
     choice_line(draw, &l->mode, &l->mode_title, "Item hotkeys", l->mode_choices, oracles_ui_controls_mode_choices, oracles_controls_hotkeys_on(nav),
                 nav->controls.row == ORACLES_CONTROLS_ROW_MODE, st, lk, accent, opacity);
     text(draw, st->mode_text, &l->mode_text, oracles_ui_controls_mode_text, oracles_ui_rgba(TEXT, opacity));
-    text(draw, st->note, &l->mode_note, oracles_ui_controls_mode_note, oracles_ui_rgba(NOTE, opacity));
+    text(draw, st->note, &l->mode_note, l->mode_note_text ? l->mode_note_text : oracles_ui_controls_mode_note, oracles_ui_rgba(NOTE, opacity));
     if (l->mode_fan.h > 0.0f) text(draw, st->mode_text, &l->mode_fan, l->mode_fan_text, oracles_ui_rgb(WARN));
     if (l->mode_later.h > 0.0f) text(draw, st->note, &l->mode_later, l->mode_later_text, oracles_ui_rgba(NOTE, opacity));
 }
@@ -174,7 +174,25 @@ static void vibration(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Orac
     if (four_three) text(draw, st->note, &l->vibration_note, oracles_ui_controls_vibration_note_4_3, oracles_ui_rgb(NOTE));
 }
 
-/* The item hotkeys: their line, then the grid, dimmed while they are off. */
+/* Turbo's row: its name, its cells, and Hold and Toggle framed, the one chosen brighter, in the accent while focused. */
+static void turbo(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUiControlsLayout *l, const OraclesUiControlsStyles *st, const look *lk,
+                  OraclesUiColor accent)
+{
+    text(draw, st->name, &l->turbo_name, oracles_controls_turbo_name, oracles_ui_rgb(NAME));
+    cell(draw, nav, l, st, lk, 2, ORACLES_CONTROLS_ROW_TURBO, accent, 1.0f);
+    cell(draw, nav, l, st, lk, 3, ORACLES_CONTROLS_ROW_TURBO, accent, 1.0f);
+    const int focused = nav->controls.column == ORACLES_CONTROLS_COLUMN_TURBO_MODE && nav->controls.row == ORACLES_CONTROLS_ROW_TURBO;
+    const int chosen = nav->controls.turbo_toggle != 0;
+    const OraclesUiTextStyle *chip = nav->layout == ORACLES_UI_LAYOUT_4_3 ? &oracles_ui_controls_turbo_chip_4_3 : st->chip;
+    for (int i = 0; i < 2; i++) {
+        const OraclesUiChipLayout *c = &l->turbo_choices[i];
+        const OraclesUiColor frame = i == chosen ? (focused ? accent : oracles_ui_rgba(0xffffffu, 0.4f)) : oracles_ui_rgba(0xffffffu, 0.1f);
+        oracles_ui_stroke_round_rect(draw, c->box.x, c->box.y, c->box.w, c->box.h, lk->chip_radius, lk->chip_border, frame);
+        text(draw, chip, &c->name, oracles_controls_turbo_choices[i], i == chosen ? (focused ? accent : oracles_ui_rgb(NAME)) : oracles_ui_rgb(CHOICE_OFF));
+    }
+}
+
+/* The item hotkeys: their line, then the grid, its headings and its rows dimmed while they are off; Turbo's row live. */
 static void hotkeys(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUiControlsLayout *l, const OraclesUiControlsStyles *st, const look *lk,
                     OraclesUiColor accent)
 {
@@ -192,7 +210,8 @@ static void hotkeys(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Oracle
         const int empty = !oracles_controls_item(nav, row)[0];
         text(draw, empty ? st->item_empty : st->item, &l->items[row], oracles_ui_controls_item_text(nav, row), oracles_ui_rgba(empty ? ITEM_EMPTY : ITEM, grid));
     }
-    if (st->slots_note) text(draw, st->slots_note, &l->slots_note, oracles_ui_controls_slots, oracles_ui_rgba(TEXT, grid));
+    turbo(draw, nav, l, st, lk, accent);
+    if (st->slots_note && l->slots_note_text) text(draw, st->slots_note, &l->slots_note, l->slots_note_text, oracles_ui_rgb(TEXT));
     if (l->hotkeys_off.h > 0.0f) text(draw, st->mode_text, &l->hotkeys_off, oracles_ui_controls_hotkeys_off, oracles_ui_rgb(TEXT));
 }
 
@@ -280,6 +299,9 @@ int oracles_ui_controls_hit(const OraclesHomeNav *nav, float x, float y, int *co
     *option = -1;
     for (int i = 0; i < ORACLES_CONTROLS_TABS; i++)
         if (inside(&l.tabs[i], x, y)) { *column = i == ORACLES_CONTROLS_TAB_HOTKEYS ? 2 : 0; *row = ORACLES_CONTROLS_ROW_TAB; *option = i; return 1; }
+    for (int i = 0; i < 2; i++)
+        if (inside(&l.turbo_choices[i].box, x, y)) { *column = ORACLES_CONTROLS_COLUMN_TURBO_MODE; *row = ORACLES_CONTROLS_ROW_TURBO; *option = i; return 1; }
+    if (inside(&l.turbo, x, y)) { *column = ORACLES_CONTROLS_COLUMN_TURBO_MODE; *row = ORACLES_CONTROLS_ROW_TURBO; return 1; }
     for (int c = 0; c < ORACLES_CONTROLS_COLUMNS; c++)
         for (int r = 0; r < ORACLES_HOME_BUTTONS; r++)
             if (l.cells[c][r].w > 0.0f && inside(&l.cells[c][r], x, y) && !oracles_controls_cell_locked(c, r)) { *column = c; *row = r; return 1; }

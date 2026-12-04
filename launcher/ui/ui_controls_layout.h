@@ -40,8 +40,20 @@ typedef struct OraclesUiControlsLayout {
     const char *heading_items_text;             /* heading_items' (oracles_controls_item_heading) */
     OraclesUiLine hotkey_names[ORACLES_HOME_HOTKEY_ROWS];
     OraclesUiLine items[ORACLES_HOME_SLOTS];
+    /* Under the grid in 16:9, while the item hotkeys are on (not on Android, where Touch vibration takes its room): the
+     * slots' note, or Turbo's explanation while Turbo has the highlight; zero otherwise, its text NULL. */
     OraclesUiLine slots_note;
-    OraclesUiLine hotkeys_off;                  /* under the grid while the hotkeys are off (oracles_controls_hotkeys_off_line), else zero */
+    const char *slots_note_text;
+    /* 4:3: the line under the Item hotkeys' explanation (mode_note): its note, the sentence on the hotkeys off
+     * (oracles_controls_hotkeys_off_line), or Turbo's explanation while Turbo has the highlight. */
+    const char *mode_note_text;
+    OraclesUiLine hotkeys_off;                  /* 16:9: under the grid while the hotkeys are off (oracles_controls_hotkeys_off_line), else zero */
+    /* Turbo's row under Bind to A, live whatever the item hotkeys: its name, its key's and button's cells
+     * (cells[2][ORACLES_CONTROLS_ROW_TURBO], cells[3][...]), and Hold and Toggle framed in the item column from its
+     * left, `turbo` the item column across the row's choices (the pointer's target). */
+    OraclesUiLine turbo_name;
+    OraclesUiChipLayout turbo_choices[2];
+    OraclesUiBox turbo;
     OraclesUiLine shortcuts_label;
     const char *shortcuts_text;                 /* the label's: "In game", 4:3's "Fixed keys in game" */
     /* The fixed keys, framed, and their meanings, F2 to F11 then Esc, whose Menu comes first, after Esc's frame and
@@ -90,6 +102,8 @@ extern const OraclesUiTextStyle oracles_ui_controls_cell_locked_4_3, oracles_ui_
 /* Menu's controller cell, smaller than the grids' (20 px in 16:9, 30 in 4:3), italic while it waits. */
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell, oracles_ui_controls_menu_cell_waiting;
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell_4_3, oracles_ui_controls_menu_cell_waiting_4_3;
+/* Turbo's Hold and Toggle in 4:3, 32 px. */
+extern const OraclesUiTextStyle oracles_ui_controls_turbo_chip_4_3;
 extern const char oracles_ui_controls_mode_text[], oracles_ui_controls_mode_note[], oracles_ui_controls_slots[], oracles_ui_controls_hotkeys_off[];
 extern const char *const oracles_ui_controls_mode_choices[2];
 extern const char oracles_ui_controls_swim_text[];

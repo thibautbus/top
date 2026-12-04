@@ -88,6 +88,7 @@ static void unknown_keys(const char *path)
     snprintf(s.path, sizeof s.path, "%s", path);
     oracles_settings_load(&s);
     CHECK(s.profile == ORACLES_PROFILE_FAITHFUL && s.view == 0 && s.quality_hint == ORACLES_QUALITY_LOW);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0);   /* the turbo's defaults */
     s.quality_hint = -1;   /* not written: what followed it goes at the end */
     for (int round = 0; round < 2; round++) {
         CHECK(oracles_settings_store(&s) == 1);
@@ -1075,6 +1076,30 @@ static void portable_row(void)
     CHECK(oracles_home_portable_status(ORACLES_PORTABLE_UNAVAILABLE) == ORACLES_PORTABLE_STATUS_FAILED);
 }
 
+/* A file of a version before the turbo: Tab or R3 another action already has stays that action's, the turbo without
+ * it; named in the file, the turbo's are kept as they are; free, the defaults. */
+static void turbo_defaults(const char *path)
+{
+    oracles_settings s;
+    write_text(path, "menu_pad=rightstick\nkey_hotkey1=Tab\n");
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_key[0] == 0 && s.turbo_pad[0] == 0 && !strcmp(s.menu_pad, "rightstick") && !strcmp(s.hotkey_key_names[0], "Tab"));
+    write_text(path, "key_select=tab\npad_start=rightstick\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(s.turbo_key[0] == 0 && s.turbo_pad[0] == 0);
+    write_text(path, "menu_pad=rightstick\nkey_hotkey1=Tab\nkey_turbo=Tab\npad_turbo=rightstick\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick"));
+    write_text(path, "profile=enhanced\n");
+    oracles_settings_defaults(&s);
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0);
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-settings TEMPORARY_FILE\n"); return 2; }
@@ -1085,6 +1110,7 @@ int main(int argc, char **argv)
     offered_profiles();
     combined_offered();
     achievements_sound_line(path);
+    turbo_defaults(path);
 
     oracles_settings_defaults(&written);
     CHECK(written.rom[ORACLES_SETTINGS_AGES][0] == 0 && written.rom[ORACLES_SETTINGS_SEASONS][0] == 0);
@@ -1140,6 +1166,10 @@ int main(int argc, char **argv)
     written.menu_tip = 3;
     written.hotkeys_tip = ORACLES_TIP_OFF;
     snprintf(written.hotkey_bind_b, sizeof written.hotkey_bind_b, "Right Shift");
+    /* Turbo's key renamed, its button taken by another cell, Toggle. */
+    snprintf(written.turbo_key, sizeof written.turbo_key, "Right Alt");
+    written.turbo_pad[0] = 0;
+    written.turbo_toggle = 1;
     written.transitions = 0;
     written.swim_hold = 1;
     written.update_check = 0;
@@ -1199,6 +1229,7 @@ int main(int argc, char **argv)
     CHECK(!strcmp(read_back.hotkey_bind_b, "Right Shift") && !strcmp(read_back.hotkey_bind_a, "Left Ctrl"));
     CHECK(read_back.transitions == 0 && read_back.swim_hold == 1 && read_back.update_check == 0 && read_back.compact_text == 1 && read_back.text_box_wide == 1 && read_back.text_size == 2);
     CHECK(read_back.text_instant == 1 && read_back.pause_unfocused == 0);
+    CHECK(!strcmp(read_back.turbo_key, "Right Alt") && read_back.turbo_pad[0] == 0 && read_back.turbo_toggle == 1);
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == (ORACLES_CHEAT_NO_DAMAGE | ORACLES_CHEAT_RUPEES));
     CHECK(read_back.fan_cheats[ORACLES_HOME_FAN_TEMPLE] == ORACLES_CHEAT_AMMO && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE);

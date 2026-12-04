@@ -125,6 +125,9 @@ void oracles_home_inspect_controls(const oracles_settings *settings, OraclesHome
     snprintf(c->menu_pad, sizeof c->menu_pad, "%s", settings->menu_pad);
     snprintf(c->hotkey_keys[ORACLES_HOME_SLOTS], sizeof c->hotkey_keys[0], "%s", settings->hotkey_bind_b);
     snprintf(c->hotkey_keys[ORACLES_HOME_SLOTS + 1], sizeof c->hotkey_keys[0], "%s", settings->hotkey_bind_a);
+    snprintf(c->turbo_key, sizeof c->turbo_key, "%s", settings->turbo_key);
+    snprintf(c->turbo_pad, sizeof c->turbo_pad, "%s", settings->turbo_pad);
+    c->turbo_toggle = settings->turbo_toggle;
     c->swim_hold = settings->swim_hold;
     c->touch_vibration = settings->touch_vibration;
     c->menu_tip = settings->menu_tip;
@@ -166,6 +169,9 @@ void oracles_home_store_controls(const OraclesHomeControls *c, oracles_settings 
     snprintf(settings->menu_pad, sizeof settings->menu_pad, "%s", c->menu_pad);
     snprintf(settings->hotkey_bind_b, sizeof settings->hotkey_bind_b, "%s", c->hotkey_keys[ORACLES_HOME_SLOTS]);
     snprintf(settings->hotkey_bind_a, sizeof settings->hotkey_bind_a, "%s", c->hotkey_keys[ORACLES_HOME_SLOTS + 1]);
+    snprintf(settings->turbo_key, sizeof settings->turbo_key, "%s", c->turbo_key);
+    snprintf(settings->turbo_pad, sizeof settings->turbo_pad, "%s", c->turbo_pad);
+    settings->turbo_toggle = c->turbo_toggle;   /* a running game takes it at once, from its pause too */
     settings->swim_hold = c->swim_hold;   /* a game started next takes it; a running one keeps its own */
     settings->touch_vibration = c->touch_vibration;   /* a running game takes it at once, from its pause too */
     settings->menu_tip = c->menu_tip;

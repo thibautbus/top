@@ -4512,7 +4512,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    },
    "Game buttons": {
     "x": 129,
@@ -4891,13 +4891,13 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
    },
@@ -4950,11 +4950,11 @@
    "slots note": {
     "x": 969,
     "w": 413.531,
-    "glyph_top": 814,
+    "glyph_top": 876,
     "glyph_h": 23,
-    "top": 812,
+    "top": 874,
     "h": 28,
-    "baseline": 832,
+    "baseline": 894,
     "width": 413.531,
     "lines": 1
    },
@@ -10144,192 +10144,192 @@
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    },
    "In Ages": {
     "x": 872,
     "w": 139.484,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 139.484,
     "lines": 1
    },
    "Seed Shooter": {
     "x": 872,
     "w": 153.313,
-    "glyph_top": 365,
+    "glyph_top": 359,
     "glyph_h": 30,
-    "top": 362,
+    "top": 356,
     "h": 36,
-    "baseline": 389,
+    "baseline": 383,
     "width": 153.313,
     "lines": 1
    },
    "Empty": {
     "x": 872,
     "w": 70.453,
-    "glyph_top": 635,
+    "glyph_top": 629,
     "glyph_h": 30,
-    "top": 632,
+    "top": 626,
     "h": 36,
-    "baseline": 659,
+    "baseline": 653,
     "width": 70.453,
     "lines": 1
    },
@@ -10546,159 +10546,159 @@
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 328,
+    "glyph_top": 322,
     "glyph_h": 37,
-    "top": 328,
+    "top": 322,
     "h": 37,
-    "baseline": 357,
+    "baseline": 351,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 328,
+    "glyph_top": 322,
     "glyph_h": 37,
-    "top": 328,
+    "top": 322,
     "h": 37,
-    "baseline": 357,
+    "baseline": 351,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 328,
+    "glyph_top": 322,
     "glyph_h": 37,
-    "top": 328,
+    "top": 322,
     "h": 37,
-    "baseline": 357,
+    "baseline": 351,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 369,
+    "y": 363,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 459,
+    "y": 453,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 549,
+    "y": 543,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 639,
+    "y": 633,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 737,
+    "y": 723,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 827,
+    "y": 813,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 369,
+    "y": 363,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 459,
+    "y": 453,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 549,
+    "y": 543,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 639,
+    "y": 633,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 395.5,
+    "glyph_top": 389.5,
     "glyph_h": 36,
-    "top": 392.5,
+    "top": 386.5,
     "h": 43,
-    "baseline": 424.5,
+    "baseline": 418.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 485.5,
+    "glyph_top": 479.5,
     "glyph_h": 36,
-    "top": 482.5,
+    "top": 476.5,
     "h": 43,
-    "baseline": 514.5,
+    "baseline": 508.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 575.5,
+    "glyph_top": 569.5,
     "glyph_h": 36,
-    "top": 572.5,
+    "top": 566.5,
     "h": 43,
-    "baseline": 604.5,
+    "baseline": 598.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 665.5,
+    "glyph_top": 659.5,
     "glyph_h": 36,
-    "top": 662.5,
+    "top": 656.5,
     "h": 43,
-    "baseline": 694.5,
+    "baseline": 688.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 763.5,
+    "glyph_top": 749.5,
     "glyph_h": 36,
-    "top": 760.5,
+    "top": 746.5,
     "h": 43,
-    "baseline": 792.5,
+    "baseline": 778.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 853.5,
+    "glyph_top": 839.5,
     "glyph_h": 36,
-    "top": 850.5,
+    "top": 836.5,
     "h": 43,
-    "baseline": 882.5,
+    "baseline": 868.5,
     "width": 128.203,
     "lines": 1
    },
@@ -10716,11 +10716,11 @@
    "Empty": {
     "x": 872,
     "w": 70.453,
-    "glyph_top": 399,
+    "glyph_top": 393,
     "glyph_h": 30,
-    "top": 396,
+    "top": 390,
     "h": 36,
-    "baseline": 423,
+    "baseline": 417,
     "width": 70.453,
     "lines": 1
    }
@@ -11192,7 +11192,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    },
    "Reset": {
     "x": 129,
@@ -11879,7 +11879,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 703
+    "h": 723
    },
    "Item hotkeys": {
     "x": 969,
@@ -11914,17 +11914,6 @@
     "y": 424,
     "w": 180,
     "h": 56
-   },
-   "slots note": {
-    "x": 969,
-    "w": 413.531,
-    "glyph_top": 842,
-    "glyph_h": 23,
-    "top": 840,
-    "h": 28,
-    "baseline": 860,
-    "width": 413.531,
-    "lines": 1
    },
    "hint 0": {
     "x": 651.938,
@@ -12296,7 +12285,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    }
   },
   "18b": {
@@ -44599,7 +44588,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 712
+    "h": 732
    },
    "Item hotkeys": {
     "x": 969,
@@ -44644,26 +44633,15 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
-   },
-   "slots note": {
-    "x": 969,
-    "w": 413.531,
-    "glyph_top": 814,
-    "glyph_h": 23,
-    "top": 812,
-    "h": 28,
-    "baseline": 832,
-    "width": 413.531,
-    "lines": 1
    },
    "In game row": {
     "x": 968,
@@ -44673,18 +44651,18 @@
    },
    "off line": {
     "x": 969,
-    "y": 848,
+    "y": 868,
     "w": 822,
     "h": 29
    },
    "off text": {
     "x": 969,
     "w": 672.891,
-    "glyph_top": 850,
+    "glyph_top": 870,
     "glyph_h": 24,
-    "top": 848,
+    "top": 868,
     "h": 29,
-    "baseline": 869,
+    "baseline": 889,
     "width": 672.891,
     "lines": 1
    }
@@ -44803,191 +44781,180 @@
     "width": 668.141,
     "lines": 1
    },
-   "note": {
-    "x": 84,
-    "w": 691.578,
-    "glyph_top": 254,
-    "glyph_h": 27,
-    "top": 252,
-    "h": 32,
-    "baseline": 276,
-    "width": 691.578,
-    "lines": 1
-   },
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    },
    "off line": {
-    "x": 64,
-    "y": 883,
-    "w": 1312,
-    "h": 46
+    "x": 84,
+    "y": 252,
+    "w": 1272,
+    "h": 32
    },
    "off text": {
     "x": 84,
-    "w": 841.109,
-    "glyph_top": 896,
-    "glyph_h": 30,
-    "top": 893,
-    "h": 36,
-    "baseline": 920,
-    "width": 841.109,
+    "w": 694.063,
+    "glyph_top": 254,
+    "glyph_h": 27,
+    "top": 252,
+    "h": 32,
+    "baseline": 276,
+    "width": 694.063,
     "lines": 1
    }
   },
@@ -44996,7 +44963,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    },
    "Item hotkeys": {
     "x": 969,
@@ -45041,24 +45008,24 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
    },
    "slots note": {
     "x": 969,
     "w": 413.531,
-    "glyph_top": 814,
+    "glyph_top": 876,
     "glyph_h": 23,
-    "top": 812,
+    "top": 874,
     "h": 28,
-    "baseline": 832,
+    "baseline": 894,
     "width": 413.531,
     "lines": 1
    },
@@ -45197,159 +45164,159 @@
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    }
@@ -47076,7 +47043,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 695
    },
    "title": {
     "x": 96,
@@ -59426,7 +59393,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    },
    "Item hotkeys": {
     "x": 969,
@@ -59471,24 +59438,24 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
    },
    "slots note": {
     "x": 969,
     "w": 413.531,
-    "glyph_top": 814,
+    "glyph_top": 876,
     "glyph_h": 23,
-    "top": 812,
+    "top": 874,
     "h": 28,
-    "baseline": 832,
+    "baseline": 894,
     "width": 413.531,
     "lines": 1
    },
@@ -59751,214 +59718,214 @@
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    },
    "In Oracles Combined": {
     "x": 872,
     "w": 410.734,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 410.734,
     "lines": 1
    },
    "item 0": {
     "x": 872,
     "w": 153.313,
-    "glyph_top": 365,
+    "glyph_top": 359,
     "glyph_h": 30,
-    "top": 362,
+    "top": 356,
     "h": 36,
-    "baseline": 389,
+    "baseline": 383,
     "width": 153.313,
     "lines": 1
    },
    "item 1": {
     "x": 872,
     "w": 172.328,
-    "glyph_top": 455,
+    "glyph_top": 449,
     "glyph_h": 30,
-    "top": 452,
+    "top": 446,
     "h": 36,
-    "baseline": 479,
+    "baseline": 473,
     "width": 172.328,
     "lines": 1
    },
    "item 2": {
     "x": 872,
     "w": 145.359,
-    "glyph_top": 545,
+    "glyph_top": 539,
     "glyph_h": 30,
-    "top": 542,
+    "top": 536,
     "h": 36,
-    "baseline": 569,
+    "baseline": 563,
     "width": 145.359,
     "lines": 1
    },
    "Empty": {
     "x": 872,
     "w": 70.453,
-    "glyph_top": 635,
+    "glyph_top": 629,
     "glyph_h": 30,
-    "top": 632,
+    "top": 626,
     "h": 36,
-    "baseline": 659,
+    "baseline": 653,
     "width": 70.453,
     "lines": 1
    }
@@ -59968,7 +59935,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 712
+    "h": 732
    },
    "Item hotkeys": {
     "x": 969,
@@ -60013,26 +59980,15 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
-   },
-   "slots note": {
-    "x": 969,
-    "w": 413.531,
-    "glyph_top": 814,
-    "glyph_h": 23,
-    "top": 812,
-    "h": 28,
-    "baseline": 832,
-    "width": 413.531,
-    "lines": 1
    },
    "In game row": {
     "x": 968,
@@ -60166,18 +60122,18 @@
    },
    "off line": {
     "x": 969,
-    "y": 848,
+    "y": 868,
     "w": 822,
     "h": 29
    },
    "off text": {
     "x": 969,
     "w": 672.891,
-    "glyph_top": 850,
+    "glyph_top": 870,
     "glyph_h": 24,
-    "top": 848,
+    "top": 868,
     "h": 29,
-    "baseline": 869,
+    "baseline": 889,
     "width": 672.891,
     "lines": 1
    }
@@ -60296,246 +60252,235 @@
     "width": 668.141,
     "lines": 1
    },
-   "note": {
-    "x": 84,
-    "w": 691.578,
-    "glyph_top": 254,
-    "glyph_h": 27,
-    "top": 252,
-    "h": 32,
-    "baseline": 276,
-    "width": 691.578,
-    "lines": 1
-   },
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    },
    "In Oracles Combined": {
     "x": 872,
     "w": 410.734,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 410.734,
     "lines": 1
    },
    "item 0": {
     "x": 872,
     "w": 153.313,
-    "glyph_top": 365,
+    "glyph_top": 359,
     "glyph_h": 30,
-    "top": 362,
+    "top": 356,
     "h": 36,
-    "baseline": 389,
+    "baseline": 383,
     "width": 153.313,
     "lines": 1
    },
    "item 1": {
     "x": 872,
     "w": 172.328,
-    "glyph_top": 455,
+    "glyph_top": 449,
     "glyph_h": 30,
-    "top": 452,
+    "top": 446,
     "h": 36,
-    "baseline": 479,
+    "baseline": 473,
     "width": 172.328,
     "lines": 1
    },
    "item 2": {
     "x": 872,
     "w": 145.359,
-    "glyph_top": 545,
+    "glyph_top": 539,
     "glyph_h": 30,
-    "top": 542,
+    "top": 536,
     "h": 36,
-    "baseline": 569,
+    "baseline": 563,
     "width": 145.359,
     "lines": 1
    },
    "Empty": {
     "x": 872,
     "w": 70.453,
-    "glyph_top": 635,
+    "glyph_top": 629,
     "glyph_h": 30,
-    "top": 632,
+    "top": 626,
     "h": 36,
-    "baseline": 659,
+    "baseline": 653,
     "width": 70.453,
     "lines": 1
    },
    "off line": {
-    "x": 64,
-    "y": 883,
-    "w": 1312,
-    "h": 46
+    "x": 84,
+    "y": 252,
+    "w": 1272,
+    "h": 32
    },
    "off text": {
     "x": 84,
-    "w": 841.109,
-    "glyph_top": 896,
-    "glyph_h": 30,
-    "top": 893,
-    "h": 36,
-    "baseline": 920,
-    "width": 841.109,
+    "w": 694.063,
+    "glyph_top": 254,
+    "glyph_h": 27,
+    "top": 252,
+    "h": 32,
+    "baseline": 276,
+    "width": 694.063,
     "lines": 1
    }
   },
@@ -60544,7 +60489,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 675
+    "h": 737
    },
    "Item hotkeys": {
     "x": 969,
@@ -60589,24 +60534,24 @@
    },
    "slot 4 key": {
     "x": 1155,
-    "y": 672,
+    "y": 656,
     "w": 180,
     "h": 56
    },
    "slot 5 key": {
     "x": 1155,
-    "y": 736,
+    "y": 720,
     "w": 180,
     "h": 56
    },
    "slots note": {
     "x": 969,
     "w": 413.531,
-    "glyph_top": 814,
+    "glyph_top": 876,
     "glyph_h": 23,
-    "top": 812,
+    "top": 874,
     "h": 28,
-    "baseline": 832,
+    "baseline": 894,
     "width": 413.531,
     "lines": 1
    },
@@ -60923,246 +60868,235 @@
     "width": 668.141,
     "lines": 1
    },
-   "note": {
-    "x": 84,
-    "w": 691.578,
-    "glyph_top": 254,
-    "glyph_h": 27,
-    "top": 252,
-    "h": 32,
-    "baseline": 276,
-    "width": 691.578,
-    "lines": 1
-   },
    "Hotkeys": {
     "x": 84,
     "w": 159.094,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 159.094,
     "lines": 1
    },
    "Keyboard": {
     "x": 356.578,
     "w": 186.828,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 186.828,
     "lines": 1
    },
    "Gamepad": {
     "x": 639.391,
     "w": 173.203,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 173.203,
     "lines": 1
    },
    "slot 0 key": {
     "x": 320,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 key": {
     "x": 320,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 key": {
     "x": 320,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 key": {
     "x": 320,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 4 key": {
     "x": 320,
-    "y": 703,
+    "y": 689,
     "w": 260,
     "h": 90
    },
    "slot 5 key": {
     "x": 320,
-    "y": 793,
+    "y": 779,
     "w": 260,
     "h": 90
    },
    "slot 0 button": {
     "x": 596,
-    "y": 335,
+    "y": 329,
     "w": 260,
     "h": 90
    },
    "slot 1 button": {
     "x": 596,
-    "y": 425,
+    "y": 419,
     "w": 260,
     "h": 90
    },
    "slot 2 button": {
     "x": 596,
-    "y": 515,
+    "y": 509,
     "w": 260,
     "h": 90
    },
    "slot 3 button": {
     "x": 596,
-    "y": 605,
+    "y": 599,
     "w": 260,
     "h": 90
    },
    "slot 0 name": {
     "x": 84,
     "w": 74.125,
-    "glyph_top": 361.5,
+    "glyph_top": 355.5,
     "glyph_h": 36,
-    "top": 358.5,
+    "top": 352.5,
     "h": 43,
-    "baseline": 390.5,
+    "baseline": 384.5,
     "width": 74.125,
     "lines": 1
    },
    "slot 1 name": {
     "x": 84,
     "w": 78.125,
-    "glyph_top": 451.5,
+    "glyph_top": 445.5,
     "glyph_h": 36,
-    "top": 448.5,
+    "top": 442.5,
     "h": 43,
-    "baseline": 480.5,
+    "baseline": 474.5,
     "width": 78.125,
     "lines": 1
    },
    "slot 2 name": {
     "x": 84,
     "w": 76.609,
-    "glyph_top": 541.5,
+    "glyph_top": 535.5,
     "glyph_h": 36,
-    "top": 538.5,
+    "top": 532.5,
     "h": 43,
-    "baseline": 570.5,
+    "baseline": 564.5,
     "width": 76.609,
     "lines": 1
    },
    "slot 3 name": {
     "x": 84,
     "w": 79.141,
-    "glyph_top": 631.5,
+    "glyph_top": 625.5,
     "glyph_h": 36,
-    "top": 628.5,
+    "top": 622.5,
     "h": 43,
-    "baseline": 660.5,
+    "baseline": 654.5,
     "width": 79.141,
     "lines": 1
    },
    "slot 4 name": {
     "x": 84,
     "w": 127.016,
-    "glyph_top": 729.5,
+    "glyph_top": 715.5,
     "glyph_h": 36,
-    "top": 726.5,
+    "top": 712.5,
     "h": 43,
-    "baseline": 758.5,
+    "baseline": 744.5,
     "width": 127.016,
     "lines": 1
    },
    "slot 5 name": {
     "x": 84,
     "w": 128.203,
-    "glyph_top": 819.5,
+    "glyph_top": 805.5,
     "glyph_h": 36,
-    "top": 816.5,
+    "top": 802.5,
     "h": 43,
-    "baseline": 848.5,
+    "baseline": 834.5,
     "width": 128.203,
     "lines": 1
    },
    "In Oracles Combined": {
     "x": 872,
     "w": 410.734,
-    "glyph_top": 294,
+    "glyph_top": 288,
     "glyph_h": 37,
-    "top": 294,
+    "top": 288,
     "h": 37,
-    "baseline": 323,
+    "baseline": 317,
     "width": 410.734,
     "lines": 1
    },
    "item 0": {
     "x": 872,
     "w": 153.313,
-    "glyph_top": 365,
+    "glyph_top": 359,
     "glyph_h": 30,
-    "top": 362,
+    "top": 356,
     "h": 36,
-    "baseline": 389,
+    "baseline": 383,
     "width": 153.313,
     "lines": 1
    },
    "item 1": {
     "x": 872,
     "w": 172.328,
-    "glyph_top": 455,
+    "glyph_top": 449,
     "glyph_h": 30,
-    "top": 452,
+    "top": 446,
     "h": 36,
-    "baseline": 479,
+    "baseline": 473,
     "width": 172.328,
     "lines": 1
    },
    "item 2": {
     "x": 872,
     "w": 145.359,
-    "glyph_top": 545,
+    "glyph_top": 539,
     "glyph_h": 30,
-    "top": 542,
+    "top": 536,
     "h": 36,
-    "baseline": 569,
+    "baseline": 563,
     "width": 145.359,
     "lines": 1
    },
    "Empty": {
     "x": 872,
     "w": 70.453,
-    "glyph_top": 635,
+    "glyph_top": 629,
     "glyph_h": 30,
-    "top": 632,
+    "top": 626,
     "h": 36,
-    "baseline": 659,
+    "baseline": 653,
     "width": 70.453,
     "lines": 1
    },
    "off line": {
-    "x": 64,
-    "y": 883,
-    "w": 1312,
-    "h": 46
+    "x": 84,
+    "y": 252,
+    "w": 1272,
+    "h": 32
    },
    "off text": {
     "x": 84,
-    "w": 841.109,
-    "glyph_top": 896,
-    "glyph_h": 30,
-    "top": 893,
-    "h": 36,
-    "baseline": 920,
-    "width": 841.109,
+    "w": 694.063,
+    "glyph_top": 254,
+    "glyph_h": 27,
+    "top": 252,
+    "h": 32,
+    "baseline": 276,
+    "width": 694.063,
     "lines": 1
    }
   },
@@ -61372,7 +61306,7 @@
     "x": 936,
     "y": 190,
     "w": 888,
-    "h": 706
+    "h": 726
    }
   },
   "42d pause": {
@@ -74560,6 +74494,388 @@
     "h": 34,
     "baseline": 735,
     "width": 256.5,
+    "lines": 1
+   }
+  },
+  "50o": {
+   "Turbo": {
+    "x": 969,
+    "w": 63.625,
+    "glyph_top": 802,
+    "glyph_h": 28,
+    "top": 799,
+    "h": 34,
+    "baseline": 824,
+    "width": 63.625,
+    "lines": 1
+   },
+   "turbo key": {
+    "x": 1155,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo button": {
+    "x": 1351,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 244,
+    "h": 41
+   },
+   "Hold": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 84.344,
+    "h": 41
+   },
+   "Toggle": {
+    "x": 1639.344,
+    "y": 795.5,
+    "w": 106.5,
+    "h": 41
+   },
+   "Hold text": {
+    "x": 1562,
+    "w": 54.344,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 54.344,
+    "lines": 1
+   },
+   "Toggle text": {
+    "x": 1654.344,
+    "w": 76.5,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 76.5,
+    "lines": 1
+   },
+   "slot 4 key": {
+    "x": 1155,
+    "y": 656,
+    "w": 180,
+    "h": 56
+   },
+   "slot 5 key": {
+    "x": 1155,
+    "y": 720,
+    "w": 180,
+    "h": 56
+   },
+   "right panel": {
+    "x": 936,
+    "y": 190,
+    "w": 888,
+    "h": 737
+   },
+   "note": {
+    "x": 969,
+    "y": 874,
+    "w": 822,
+    "h": 28
+   },
+   "note text": {
+    "x": 969,
+    "w": 567.969,
+    "glyph_top": 876,
+    "glyph_h": 23,
+    "top": 874,
+    "h": 28,
+    "baseline": 894,
+    "width": 567.969,
+    "lines": 1
+   }
+  },
+  "50o key": {
+   "Turbo": {
+    "x": 969,
+    "w": 63.625,
+    "glyph_top": 802,
+    "glyph_h": 28,
+    "top": 799,
+    "h": 34,
+    "baseline": 824,
+    "width": 63.625,
+    "lines": 1
+   },
+   "turbo key": {
+    "x": 1155,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo button": {
+    "x": 1351,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 244,
+    "h": 41
+   },
+   "Hold": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 84.344,
+    "h": 41
+   },
+   "Toggle": {
+    "x": 1639.344,
+    "y": 795.5,
+    "w": 106.5,
+    "h": 41
+   },
+   "Hold text": {
+    "x": 1562,
+    "w": 54.344,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 54.344,
+    "lines": 1
+   },
+   "Toggle text": {
+    "x": 1654.344,
+    "w": 76.5,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 76.5,
+    "lines": 1
+   },
+   "slot 4 key": {
+    "x": 1155,
+    "y": 656,
+    "w": 180,
+    "h": 56
+   },
+   "slot 5 key": {
+    "x": 1155,
+    "y": 720,
+    "w": 180,
+    "h": 56
+   },
+   "right panel": {
+    "x": 936,
+    "y": 190,
+    "w": 888,
+    "h": 737
+   },
+   "note text": {
+    "x": 969,
+    "w": 567.969,
+    "glyph_top": 876,
+    "glyph_h": 23,
+    "top": 874,
+    "h": 28,
+    "baseline": 894,
+    "width": 567.969,
+    "lines": 1
+   }
+  },
+  "50o android": {
+   "Turbo": {
+    "x": 969,
+    "w": 63.625,
+    "glyph_top": 802,
+    "glyph_h": 28,
+    "top": 799,
+    "h": 34,
+    "baseline": 824,
+    "width": 63.625,
+    "lines": 1
+   },
+   "turbo key": {
+    "x": 1155,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo button": {
+    "x": 1351,
+    "y": 788,
+    "w": 180,
+    "h": 56
+   },
+   "turbo": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 244,
+    "h": 41
+   },
+   "Hold": {
+    "x": 1547,
+    "y": 795.5,
+    "w": 84.344,
+    "h": 41
+   },
+   "Toggle": {
+    "x": 1639.344,
+    "y": 795.5,
+    "w": 106.5,
+    "h": 41
+   },
+   "Hold text": {
+    "x": 1562,
+    "w": 54.344,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 54.344,
+    "lines": 1
+   },
+   "Toggle text": {
+    "x": 1654.344,
+    "w": 76.5,
+    "glyph_top": 800.5,
+    "glyph_h": 31,
+    "top": 800.5,
+    "h": 31,
+    "baseline": 824.5,
+    "width": 76.5,
+    "lines": 1
+   },
+   "slot 4 key": {
+    "x": 1155,
+    "y": 656,
+    "w": 180,
+    "h": 56
+   },
+   "slot 5 key": {
+    "x": 1155,
+    "y": 720,
+    "w": 180,
+    "h": 56
+   },
+   "right panel": {
+    "x": 936,
+    "y": 190,
+    "w": 888,
+    "h": 695
+   },
+   "vibration": {
+    "x": 968,
+    "y": 905,
+    "w": 824,
+    "h": 96
+   }
+  },
+  "50o 640x480": {
+   "Turbo": {
+    "x": 84,
+    "w": 81.797,
+    "glyph_top": 895.5,
+    "glyph_h": 36,
+    "top": 892.5,
+    "h": 43,
+    "baseline": 924.5,
+    "width": 81.797,
+    "lines": 1
+   },
+   "turbo key": {
+    "x": 320,
+    "y": 869,
+    "w": 260,
+    "h": 90
+   },
+   "turbo button": {
+    "x": 596,
+    "y": 869,
+    "w": 260,
+    "h": 90
+   },
+   "turbo": {
+    "x": 872,
+    "y": 869,
+    "w": 484,
+    "h": 90
+   },
+   "Hold": {
+    "x": 872,
+    "y": 869,
+    "w": 109.547,
+    "h": 90
+   },
+   "Toggle": {
+    "x": 991.547,
+    "y": 869,
+    "w": 137.906,
+    "h": 90
+   },
+   "Hold text": {
+    "x": 892,
+    "w": 69.547,
+    "glyph_top": 894,
+    "glyph_h": 40,
+    "top": 894,
+    "h": 40,
+    "baseline": 925,
+    "width": 69.547,
+    "lines": 1
+   },
+   "Toggle text": {
+    "x": 1011.547,
+    "w": 97.906,
+    "glyph_top": 894,
+    "glyph_h": 40,
+    "top": 894,
+    "h": 40,
+    "baseline": 925,
+    "width": 97.906,
+    "lines": 1
+   },
+   "slot 5 key": {
+    "x": 320,
+    "y": 779,
+    "w": 260,
+    "h": 90
+   },
+   "sub": {
+    "x": 84,
+    "y": 252,
+    "w": 1272,
+    "h": 32
+   },
+   "sub text": {
+    "x": 84,
+    "w": 602.703,
+    "glyph_top": 254,
+    "glyph_h": 27,
+    "top": 252,
+    "h": 32,
+    "baseline": 276,
+    "width": 602.703,
+    "lines": 1
+   },
+   "Hotkeys": {
+    "x": 84,
+    "w": 159.094,
+    "glyph_top": 288,
+    "glyph_h": 37,
+    "top": 288,
+    "h": 37,
+    "baseline": 317,
+    "width": 159.094,
     "lines": 1
    }
   }

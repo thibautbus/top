@@ -146,6 +146,9 @@ pad_hotkey1=x
 pad_hotkey2=y
 pad_hotkey3=leftshoulder
 pad_hotkey4=rightshoulder
+key_turbo=Tab
+pad_turbo=rightstick
+turbo=hold
 hotkey_ages_1=b:0a:--
 hotkey_ages_2=-
 hotkey_ages_3=-
@@ -228,6 +231,8 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `key_hotkey1` to `key_hotkey4` | an SDL key name | `A`, `S`, `Q`, `W` | Controls › Hotkeys, Slot 1 to Slot 4 | at once, from the pause too |
 | `key_hotkey_bind_b`, `key_hotkey_bind_a` | an SDL key name | `Left Shift`, `Left Ctrl` | Controls › Hotkeys, Bind to B, Bind to A | at once, from the pause too |
 | `pad_hotkey1` to `pad_hotkey4` | an SDL controller button name | `x`, `y`, `leftshoulder`, `rightshoulder` | Controls › Hotkeys, Slot 1 to Slot 4, Gamepad | at once, from the pause too |
+| `key_turbo`, `pad_turbo` | an SDL key name, an SDL controller button name, or empty for none | `Tab`, `rightstick` | Controls › Hotkeys, Turbo: the game at twice its speed ([The turbo](#the-turbo)), in every game whatever the item hotkeys | at once, from the pause too |
+| `turbo` | `hold`, `toggle` | `hold` | Controls › Hotkeys, Turbo's Hold or Toggle | at once, from the pause too |
 | `hotkey_ages_1` to `hotkey_ages_4`, `hotkey_seasons_1` to `hotkey_seasons_4`, `hotkey_combined_1` to `hotkey_combined_4` | `-` for an empty slot, else `<b or a>:<item>:<variant or -->` in hexadecimal, the ROM's own identifiers (`b:0a:--`) | `-` | the slots, filled in game | written by the launcher |
 | `update_check` | `on`, `off` | `on` | Settings › Update check | `off` at once; `on` at the next launch |
 | `pause_unfocused` | `on`, `off` | `on` | Settings › Pause when unfocused, on Windows, macOS and Linux | at the next Play |
@@ -656,6 +661,20 @@ The slots and the keys are remembered; the Controls line of a game turns them on
 
 In Oracles Combined one set of slots (`hotkey_combined_1` to `4`) and one mode (`item_hotkeys_combined`) serve both halves, whose items have the same identifiers. Each half holds both games' items: its inventory has twenty storage slots (routes name them `s0` to `s19`), the slingshot its own seeds apart from the shooter's (a route's `slingshot=` beside `satchel=`, `shooter=` and `harp=`), the harp a song in Seasons' half too. The hotbar draws each item as that half's status bar does: the harp moved right with its notes in both halves, the rod's seasons, the gloves' own icon and their S or N, the level 1 of an item held at level 0. At Vasu's door, and when a file of Seasons is loaded, a request waiting and a press under way stop (a key held is pressed again in the other half), while a button's item waiting to come back comes back there and the `equip` mode's previous item is still known: the game copies the inventory across as it was. A reset out of Seasons' half starts from a file without that copy: everything under way is dropped, as after loading a savestate.
 
+### The turbo
+
+The turbo plays the game at twice its speed while its key is held (`turbo=hold`, the default) or from one press to the next (`turbo=toggle`): `key_turbo=` (Tab) and `pad_turbo=` (the right stick's click), in every game, Faithful and Enhanced, whatever the item hotkeys; a key or a button the game's buttons or the item hotkeys have stays theirs, and the menu's button is never the turbo's. With `--rom` too, in a window; never with `--no-window`. The log says each start and stop (`turbo on at frame 1200`) and at the end the frames it ran unshown.
+
+The host runs two frames of the game for each presentation: each whole, as without it (its keys, from the same poll of the events, its callbacks, the Enhanced view's composition, which advances its camera and its neighbours with each frame, the achievements' frame), numbered and counted as ever, the first not presented. A route recorded under it holds every frame and replays the same game without it; a savestate is the game's. The pacing paces the presentations: a device that cannot run two frames in one runs as fast as it can, its presentations late counted apart (`turbo_late`), not as a game that ran slowly, and the pacing starts again from the clock after each, catching up nothing when the turbo stops. The sound follows the speed reached, the presentations' period on average against the game's: made at that fraction of the rate, half of it where the device keeps up, more where it does not, so that it plays that much faster and higher with the queue it holds without the turbo: no growing queue at its start, no gap at its end, and no starved sound on a device that reaches less than twice the speed.
+
+It stops when the pause menu opens, so when the window loses the focus with `pause_unfocused=on` too, and at the session's end; a hold ends when the window loses the focus (its key's release goes to another window), and a key still held after any of them starts nothing until it is pressed again. The key does nothing with Alt or the system's key held (Alt+Tab leaves the window). A change of the key, the button or Hold or Toggle in the pause's Controls applies as the game resumes, the turbo stopped.
+
+A settings file of a version before the turbo, without `key_turbo=` or `pad_turbo=`, whose Tab or right stick's click another action already has (a game's button, an item hotkey's slot or bind key, `menu_pad=`), leaves it to that action: the turbo is without one, its cell in Controls showing none, until it is given one there. A `key_turbo=` or `pad_turbo=` written keeps its value.
+
+While it runs, its mark, two triangles pointing right on a ground of 19 by 11 of the game's pixels, stands at the top's middle of the picture: with the Floating HUD, a panel of theirs (their color, edge, opacity and scale, Small and Medium included) as far under the top as they are (6 pixels, 4 in Near under twice its size), under the whole bar's panel where that one stands there; under a status bar, 4 lines under it, on a dark ground at 60 % with rounded corners, its triangles light. On a framed screen (a menu, the map, a framed scene) it stands above the framed core where the margin holds it, else under its bar; in Faithful under the bar. It gives way where a text box meets it, as the panels at the top do, over a menu or a dialogue the game opens under the bar (where the margin cannot hold it, and in Faithful), and while the reminder of the menu's key shows under the bar. The sub-pixel camera leaves it still. The pause's picture, the last picture kept for Display › Picture and `--screenshot` show the game without it. Android's touch controls have no Turbo button.
+
+RetroAchievements plays in its casual mode, which allows the turbo; rcheevos counts the emulated frames, each of them.
+
 ## Files, saves and savestates
 
 ### ROMs, patches and zips
@@ -777,15 +796,17 @@ Advanced, under the diagram (beside it in the 4:3 layout) and after Picture for 
 
 ### Controls
 
-**Controls** sets the keys and buttons for every game: the eight buttons of the game on the keyboard and on a controller (A, B, Select and Start; the d-pad and the left stick always move), the four item hotkey slots and their two modifiers, and the item hotkeys line of the game shown. How a cell is bound: [Controls](PLAYING.md#controls).
+**Controls** sets the keys and buttons for every game: the eight buttons of the game on the keyboard and on a controller (A, B, Select and Start; the d-pad and the left stick always move), the four item hotkey slots and their two modifiers, Turbo's key and button with its Hold or Toggle, and the item hotkeys line of the game shown. How a cell is bound: [Controls](PLAYING.md#controls).
 
-Under them, the fixed keys in game begin with Menu: Escape, and the controller's button that opens the menu too (`menu_pad=`, below, L3 by default), whose cell takes only a button the game's buttons and the item hotkeys leave free, or a trigger (with the defaults: LT, RT, L3 or R3); B gives up waiting there. A cell of the grid never takes the menu's button, which gives up its waiting: change Menu first to give its button to another action.
+Under them, the fixed keys in game begin with Menu: Escape, and the controller's button that opens the menu too (`menu_pad=`, below, L3 by default), whose cell takes only a button the game's buttons, the item hotkeys and Turbo leave free, or a trigger (with the defaults: LT, RT or L3); B gives up waiting there. A cell of the grid never takes the menu's button, which gives up its waiting: change Menu first to give its button to another action.
 
 Escape and F2 to F11 show once a key has been pressed, and on a desktop until a controller is used; after a controller's input with no key pressed yet, the menu's cell stands alone, the row on one line (in the 4:3 layout, Swimming moves up under it). On Android they show only once a key is pressed, never F11, and Back stands beside the menu's cell ("Menu · also Back" in the 4:3 layout). A controller's buttons are shown by their short names (A, B, X, Y, Back, Start, LB, RB, LT, RT, L3, R3).
 
-**Reset to defaults** restores the grid, the hotkeys and the menu's button, and brings back the reminder and the pause menu's line below (`menu_tip=0`, `hotkeys_tip=0`).
+**Reset to defaults** restores the grid, the hotkeys, Turbo's key and button (its Hold or Toggle kept) and the menu's button, and brings back the reminder and the pause menu's line below (`menu_tip=0`, `hotkeys_tip=0`).
 
-With the item hotkeys of Ages or Seasons Off, their grid (Bind to B and Bind to A included) is drawn at half opacity, and a sentence under it says what On does: "Off: turn it on to use an item with one key, without opening the inventory."; a fan game, and an unrecognized ROM's pause, have none.
+Turbo's row stands under Bind to A in the Hotkeys grid: its name, its key (Tab) and its button (R3), and in the item column Hold and Toggle, which the highlight reaches right of its button, OK and a click turning it, left leaving it. Bind to B and Turbo stand 4 pixels below the rows above them (none in the 4:3 layout).
+
+With the item hotkeys of Ages or Seasons Off, their headings and rows (Bind to B and Bind to A included) are drawn at half opacity, Turbo's row live, and a sentence under the grid says what On does: "Off: turn it on to use an item with one key, without opening the inventory."; a fan game, and an unrecognized ROM's pause, have none. Under the grid, the note "Slots fill in game; the item column is read-only." shows only while the hotkeys are on, and not on Android, where Touch vibration takes the room; while Turbo's key, its button or its Hold or Toggle has the highlight, Turbo's explanation stands there whatever the hotkeys, in place of the note or of the sentence on them off: that it plays at twice the speed, while held with Hold, from one press to the next with Toggle (on Android, in place of the line under the Item hotkeys' explanation, the others under it left out meanwhile). In the 4:3 layout, and on Android in 16:9, the line under the Item hotkeys' explanation says what On does while they are off (on Android in 16:9, a fan game's line and the reason from its pause take its place too), and in the 4:3 layout Turbo's explanation while Turbo has the highlight, in place of "Loading a savestate drops an exchange under way; hotkeys keep working.".
 
 Each game started from the home screen shows a reminder naming the key that opens the menu, centered under the status bar whatever the HUD (16 lines of the game's image from its top, then a gap):
 

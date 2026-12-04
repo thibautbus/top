@@ -690,6 +690,14 @@ struct OraclesEnhancedView {
     /* Their look (oracles_enhanced_view_set_floating_look): the pad drawn ABXY, the opacity in percent (0: the default 80),
      * B and A and the pad at the bottom-right; their size, ORACLES_FLOATING_NORMAL, _SMALL or _MEDIUM. */
     int floating_abxy, floating_right;
+    int turbo_mark;                  /* oracles_enhanced_view_set_turbo_mark */
+    /* The mark the last composition drew: 0 none, 1 in the surface, 2 in the panels' layer (its rect the drawn one at
+     * turbo_drawn_index); the pixels it covered there, x, y, w, h, to lift it again. */
+    int turbo_drawn;
+    unsigned turbo_drawn_index;
+    int32_t turbo_rect[4];
+#define ORACLES_ENHANCED_TURBO_UNDER 209u
+    uint32_t turbo_under[ORACLES_ENHANCED_TURBO_UNDER];
     unsigned floating_size;
     unsigned floating_opacity;
     uint32_t *floating_layer;        /* with the sub-pixel camera: the panels apart, premultiplied, the size of the surface */

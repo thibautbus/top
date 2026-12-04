@@ -218,6 +218,7 @@ static int meets(const OraclesEnhancedView *v, const OraclesFloatingPanel *p, co
 }
 
 void oracles_enhanced_view_set_floating_neutral(OraclesEnhancedView *v, int neutral) { v->floating_neutral = neutral != 0; }
+void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *v, int on) { v->turbo_mark = on != 0; }
 
 void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *v, unsigned layout, unsigned opacity, unsigned size, unsigned corner)
 {
@@ -578,6 +579,84 @@ static void draw_panels(OraclesEnhancedView *v, const struct ev_floating_frame *
     if (f->pad) v->floating_pad_frames++;
     if (faded) v->floating_faded_frames++;
     if (labelled) v->floating_label_frames++;
+}
+
+_Static_assert(ORACLES_FLOATING_TURBO_W * ORACLES_FLOATING_TURBO_H <= ORACLES_ENHANCED_TURBO_UNDER, "the pixels under the turbo's mark");
+
+/* The pixels the mark is about to cover in `buffer` (`width` x `height`), kept to be lifted again. */
+static void turbo_keep(OraclesEnhancedView *v, const uint32_t *buffer, uint32_t width, uint32_t height, int32_t x, int32_t y, int where)
+{
+    const int32_t x0 = x < 0 ? 0 : x, y0 = y < 0 ? 0 : y;
+    const int32_t x1 = x + (int32_t)ORACLES_FLOATING_TURBO_W > (int32_t)width ? (int32_t)width : x + (int32_t)ORACLES_FLOATING_TURBO_W;
+    const int32_t y1 = y + (int32_t)ORACLES_FLOATING_TURBO_H > (int32_t)height ? (int32_t)height : y + (int32_t)ORACLES_FLOATING_TURBO_H;
+    if (x1 <= x0 || y1 <= y0) return;
+    for (int32_t r = y0; r < y1; r++) memcpy(v->turbo_under + (size_t)(r - y0) * (size_t)(x1 - x0), buffer + (size_t)r * width + (size_t)x0, (size_t)(x1 - x0) * sizeof *buffer);
+    v->turbo_rect[0] = x0; v->turbo_rect[1] = y0; v->turbo_rect[2] = x1 - x0; v->turbo_rect[3] = y1 - y0;
+    v->turbo_drawn = where;
+}
+
+void ev_draw_turbo(OraclesEnhancedView *v, int world)
+{
+    v->turbo_drawn = 0;
+    if (!v->turbo_mark) return;
+    const int32_t w = (int32_t)ORACLES_FLOATING_TURBO_W, h = (int32_t)ORACLES_FLOATING_TURBO_H;
+    int32_t box[4];
+    const int text = ev_text_box_rect(v, box);
+    if (v->floating_count && v->floating_frame && !v->band_top) {
+        /* In a panel of the floating bar's, on the panels' own surface: the layer at their scale, or the view's, as far
+         * from the top as the panels; it goes, as a panel at the top does, where a text box meets it. */
+        const struct ev_floating_frame *f = v->floating_frame;
+        const uint32_t width = v->floating_layered ? v->floating_layer_w : v->size.width, height = v->floating_layered ? v->floating_layer_h : v->size.height;
+        const int near = v->size.width <= ORACLES_ENHANCED_NARROW_WIDTH && v->floating_quarters == 4u;
+        OraclesFloatingPanel p;
+        memset(&p, 0, sizeof p);
+        p.x = ((int32_t)width - w) / 2; p.y = (int32_t)(near ? ORACLES_FLOATING_MARGIN_NEAR : ORACLES_FLOATING_MARGIN); p.w = w; p.h = h;
+        p.top = 1;
+        p.anchor = ORACLES_FLOATING_CENTRE;
+        for (unsigned i = 0; i < f->layout.count; i++) {   /* the whole bar's panel stands at the top's middle: under it */
+            const OraclesFloatingPanel *bar = &f->layout.panels[i];
+            if (bar->kind == ORACLES_FLOATING_BAR && bar->y + bar->h + 4 > p.y) p.y = bar->y + bar->h + 4;
+        }
+        if (text && meets(v, &p, box)) return;
+        v->floating_put_half = 0;
+        turbo_keep(v, v->floating_layered ? v->floating_layer : v->surface, width, height, p.x, p.y, v->floating_layered ? 2 : 1);
+        v->turbo_drawn_index = v->floating_drawn_count;
+        note_drawn(v, &p);
+        ground(v, &p, f->layout.radius, f->fill, f->edge, oracles_floating_alpha(v->floating_opacity));
+        for (int32_t y = 0; y < h; y++)
+            for (int32_t x = 0; x < w; x++)
+                if (oracles_floating_turbo_ink((unsigned)x, (unsigned)y)) put(v, p.x + x, p.y + y, ORACLES_FLOATING_TURBO_INK, 256u);
+        return;
+    }
+    /* Under the status bar: the band's; on a framed screen, above the framed core where its margin holds it, else under
+     * its bar unless a menu or a dialogue is open there; floating without panels, as far from the top as they. */
+    const int32_t x = ((int32_t)v->size.width - w) / 2;
+    int32_t top;
+    if (world) top = !v->band_top ? (int32_t)ORACLES_FLOATING_MARGIN : (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR;
+    else if (v->hud_top >= (uint32_t)h + 4u) top = ((int32_t)v->hud_top - h) / 2;
+    else {
+        const OraclesGuestTables *t = oracles_guest_tables(v->guest);
+        if (oracles_guest_read8(v->guest, t->opened_menu_type) || oracles_guest_read8(v->guest, t->text_is_active)) return;
+        top = (int32_t)v->hud_top + (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR;
+    }
+    if (text && x < box[0] + box[2] && box[0] < x + w && top < box[1] + box[3] && box[1] < top + h) return;
+    turbo_keep(v, v->surface, v->size.width, v->size.height, x, top, 1);
+    oracles_floating_turbo_draw_dark(v->surface, v->size.width, v->size.height, v->size.width, x, top);
+    if (world && top >= (int32_t)v->band_top) ev_subpixel_fixed(v, x, top - (int32_t)v->band_top, w, h);
+}
+
+int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *v)
+{
+    if (!v->turbo_drawn) return 0;
+    const int layer = v->turbo_drawn == 2;
+    uint32_t *buffer = layer ? v->floating_layer : v->surface;
+    const uint32_t width = layer ? v->floating_layer_w : v->size.width;
+    const int32_t *r = v->turbo_rect;
+    for (int32_t y = 0; y < r[3]; y++)
+        memcpy(buffer + (size_t)(r[1] + y) * width + (size_t)r[0], v->turbo_under + (size_t)y * (size_t)r[2], (size_t)r[2] * sizeof *buffer);
+    if (layer && v->floating_drawn_count == v->turbo_drawn_index + 1u) v->floating_drawn_count--;
+    v->turbo_drawn = 0;
+    return 1;
 }
 
 void ev_floating_again(OraclesEnhancedView *v)

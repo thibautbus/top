@@ -305,7 +305,7 @@ uint32_t oracles_enhanced_view_band_top(const OraclesEnhancedView *view);
 /* Savestates loaded under the other band, their camera started again from Link rather than the state refused. */
 unsigned oracles_enhanced_view_band_states_dropped(const OraclesEnhancedView *view);
 /* The panels the last composition drew over the world floating, x, y, width and height on the surface; their count. */
-#define ORACLES_ENHANCED_FLOATING_PANELS 8u
+#define ORACLES_ENHANCED_FLOATING_PANELS 9u   /* the floating bar's, and the turbo's mark */
 unsigned oracles_enhanced_view_floating_panels(const OraclesEnhancedView *view, uint32_t rects[ORACLES_ENHANCED_FLOATING_PANELS][4]);
 /* The same panels' blocks of the bar, the core's image's x, y, width and height and the surface's place they stand at
  * whole; width 0 for a hotkey's tile, or a panel fading. */
@@ -354,6 +354,14 @@ void oracles_enhanced_view_set_floating_neutral(OraclesEnhancedView *view, int n
  * (ORACLES_FLOATING_SMALL, _MEDIUM; oracles_floating_quarters); `corner` 1, B, A and the pad at the bottom-right, the group as it
  * is, but under the hearts while the touch controls show. */
 void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *view, unsigned layout, unsigned opacity, unsigned size, unsigned corner);
+/* The turbo's mark (floating.h's ORACLES_FLOATING_TURBO_*) on the next compositions: at the top's middle, in a panel of
+ * the floating bar's kind, or under the status bar on a dark ground; on a framed screen above the framed core where its
+ * margin holds it, else under its bar but while a menu or a dialogue is open; never where the text box meets it; unmoved
+ * by the sub-pixel camera; 0, none (the default). */
+void oracles_enhanced_view_set_turbo_mark(OraclesEnhancedView *view, int on);
+/* The mark the last composition drew taken off its surface, or its panels' layer, the pixels under it as they were: the
+ * pause's picture and the last one kept without it.  1 when there was one. */
+int oracles_enhanced_view_lift_turbo_mark(OraclesEnhancedView *view);
 /* The rectangles of the surface the touch controls take (x, y, width, height), up to four, which the panels keep clear
  * of: B and A alone under the hearts, the money left of the one at the top-right; none, the panels where they stand. */
 void oracles_enhanced_view_set_floating_avoid(OraclesEnhancedView *view, const int32_t (*rects)[4], unsigned count);

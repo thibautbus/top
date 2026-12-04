@@ -494,6 +494,9 @@ static void window_options(session *s, const OraclesSessionOptions *o)
     for (unsigned i = 0; i < ORACLES_BINDINGS; i++) s->sdl.key_names[i] = prefs->key_names[i];
     for (unsigned i = 0; i < 4; i++) s->sdl.pad_names[i] = prefs->pad_names[i];
     s->sdl.menu_pad_name = prefs->menu_pad;
+    s->sdl.turbo_key_name = prefs->turbo_key;
+    s->sdl.turbo_pad_name = prefs->turbo_pad;
+    s->sdl.turbo_toggle = prefs->turbo_toggle;
     if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF) oracles_session_hotkey_keys(s, 1);
 }
 
@@ -605,7 +608,7 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         else if (!s->guest) return failed(result, "cannot arm the hooks for this game");
     }
     /* A reminder over the game waits for its status bar, read without hooks where no guest is attached. */
-    if (!s->guest && s->sdl.pause_menu && oracles_pause_reminder_pending(s->pause)) s->bar_reader = oracles_guest_reader(s->core, s->profile);
+    if (!s->guest && s->sdl.pause_menu && s->profile && (oracles_pause_reminder_pending(s->pause) || !s->enhanced)) s->bar_reader = oracles_guest_reader(s->core, s->profile);
     if (o->diagnostics) s->diag = oracles_diagnostics_start(s->guest, stderr);
     if (o->native_renderer) {
         s->check = oracles_frame_check_start(s->guest, s->core, NULL, 0);
@@ -786,6 +789,37 @@ static int menus_crop(void *opaque, uint32_t rect[4])
     return s->menus_large && oracles_enhanced_view_framed_crop(s->view, rect);
 }
 
+/* The host's turbo_frames: two frames a presentation while the turbo's key says so, its mark over the picture. */
+static unsigned turbo_frames(void *opaque, uint32_t frame)
+{
+    session *s = opaque;
+    const int on = oracles_sdl_backend_turbo(&s->backend);
+    if (on != s->turbo) fprintf(stderr, "oracles: turbo %s at frame %u\n", on ? "on" : "off", frame);
+    s->turbo = on;
+    s->turbo_mark = on && !oracles_pause_reminder_showing(s->pause);   /* the reminder under the bar: the mark gives way */
+    if (s->view) oracles_enhanced_view_set_turbo_mark(s->view, s->turbo_mark);
+    return on ? ORACLES_HOST_TURBO_FRAMES : 1u;
+}
+
+/* Without the Enhanced view, the frame shown with the turbo's mark under the status bar while it runs. */
+static const uint32_t *turbo_marked(void *opaque)
+{
+    session *s = opaque;
+    const uint32_t *pixels = s->turbo_source ? s->turbo_source(s->turbo_source_opaque) : oracles_core_pixels(s->core);
+    s->turbo_unmarked = pixels;
+    if (!s->turbo_mark || !pixels) return pixels;
+    /* Under the bar, but over a menu or a dialogue the game opens there. */
+    OraclesGuest *reader = s->guest ? s->guest : s->bar_reader;
+    if (reader) {
+        const OraclesGuestTables *t = oracles_guest_tables(reader);
+        if (oracles_guest_read8(reader, t->opened_menu_type) || oracles_guest_read8(reader, t->text_is_active)) return pixels;
+    }
+    memcpy(s->turbo_frame, pixels, sizeof s->turbo_frame);
+    oracles_floating_turbo_draw_dark(s->turbo_frame, ORACLES_SCREEN_WIDTH, ORACLES_SCREEN_HEIGHT, ORACLES_SCREEN_WIDTH,
+                                     (int32_t)(ORACLES_SCREEN_WIDTH - ORACLES_FLOATING_TURBO_W) / 2, (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR);
+    return s->turbo_frame;
+}
+
 static void configure(session *s, const OraclesSessionOptions *o, oracles_host_run_config *config)
 {
     memset(config, 0, sizeof *config);
@@ -836,6 +870,16 @@ static void configure(session *s, const OraclesSessionOptions *o, oracles_host_r
         config->frame_height = oracles_enhanced_view_height(s->view);
     }
     if (s->mod) oracles_mod_session_configure(s->mod, config);   /* over whichever frame source is set */
+    if (!o->no_window) {   /* the turbo, everywhere a game runs in a window; its mark over the frame without the view */
+        config->turbo_frames = turbo_frames;
+        config->turbo_opaque = s;
+        if (!s->view && (!config->frame_width || config->frame_width == ORACLES_SCREEN_WIDTH) && (!config->frame_height || config->frame_height == ORACLES_SCREEN_HEIGHT)) {
+            s->turbo_source = config->frame_source;
+            s->turbo_source_opaque = config->frame_source_opaque;
+            config->frame_source = turbo_marked;
+            config->frame_source_opaque = s;
+        }
+    }
     fprintf(stderr, "oracles: colour correction %s (F2 to change); settings in %s; F5/F7 save and load %s\n",
             s->colour_applied ? "on" : "off", s->settings->path[0] ? s->settings->path : "(no settings directory)", s->state_path);
     if (!o->no_window)

@@ -376,7 +376,7 @@ static void medium(OraclesEnhancedView *v, const OraclesEnhancedBar *bar, const 
     free(small_copy);
     oracles_enhanced_view_set_floating_screen(v, 2.4f);
     ev_floating_draw_bar(v, bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
-    CHECK(oracles_enhanced_view_floating_quarters(v) == 4u && oracles_enhanced_view_floating_panels(v, rects) == 8u && !memcmp(rects, normal, sizeof normal));
+    CHECK(oracles_enhanced_view_floating_quarters(v) == 4u && oracles_enhanced_view_floating_panels(v, rects) == 8u && !memcmp(rects, normal, 8u * sizeof *normal));
     oracles_enhanced_view_set_floating_screen(v, 2.5f);
     ev_floating_draw_bar(v, bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
     CHECK(oracles_enhanced_view_floating_quarters(v) == 3u);
@@ -478,7 +478,7 @@ static void drawn(void)
         CHECK(oracles_enhanced_view_floating_panels(v, keys) == 8u);
         oracles_enhanced_view_set_floating_look(v, 1u, 80u, 0u, 0u);
         ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 1);
-        CHECK(oracles_enhanced_view_floating_panels(v, rects) == 8u && !memcmp(rects, keys, sizeof keys));
+        CHECK(oracles_enhanced_view_floating_panels(v, rects) == 8u && !memcmp(rects, keys, 8u * sizeof *keys));
         /* The ground over the surface's black: the panel's white at its opacity, a pixel inside its edge and the bar's. */
         static const unsigned opacities[3] = { 60u, 80u, 100u }, channels[3] = { 153u, 204u, 255u };
         for (unsigned o = 0; o < 3u; o++) {
@@ -511,11 +511,55 @@ static void drawn(void)
         CHECK(oracles_enhanced_view_floating_panels(v, rects) == 3u && rects[2][0] == W - 6u - 76u);
         ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
         CHECK(oracles_enhanced_view_floating_panels(v, rects) == 8u && rects[2][0] == W - 6u - 107u + 37u && rects[5][0] == W - 6u - 33u);
+        /* The turbo's mark: a panel of theirs at the top's middle, 6 down, its two triangles in the dark ink on the panel's
+         * ground; with Small in their layer, at the middle of the twice-as-large layout, its rect the ninth handed over. */
+        const uint32_t mx = (W - ORACLES_FLOATING_TURBO_W) / 2u, my = 6u;
+        oracles_enhanced_view_set_floating_look(v, 0u, 100u, 0u, 0u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 0, 0);
+        oracles_enhanced_view_set_turbo_mark(v, 1);
+        ev_draw_turbo(v, 1);
+        const uint32_t *marked = oracles_enhanced_view_surface(v);
+        CHECK(marked[(size_t)(my + 5u) * W + mx + 4u] == ORACLES_FLOATING_TURBO_INK && marked[(size_t)(my + 5u) * W + mx + 15u] == ORACLES_FLOATING_TURBO_INK);
+        CHECK(marked[(size_t)(my + 2u) * W + mx + 4u] == ORACLES_FLOATING_TURBO_INK && marked[(size_t)(my + 2u) * W + mx + 5u] != ORACLES_FLOATING_TURBO_INK);
+        CHECK(((marked[(size_t)(my + 5u) * W + mx + 2u] >> 16) & 0xffu) == ((white >> 16) & 0xffu));   /* the panel's white, at 100 % */
+        /* Lifted (the pause's picture, the last one kept): the surface as the panels left it. */
+        CHECK(oracles_enhanced_view_lift_turbo_mark(v) && marked[(size_t)(my + 5u) * W + mx + 4u] != ORACLES_FLOATING_TURBO_INK);
+        CHECK(!oracles_enhanced_view_lift_turbo_mark(v));
+        oracles_enhanced_view_set_floating_look(v, 0u, 80u, 1u, 0u);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
+        ev_draw_turbo(v, 1);
+        CHECK(oracles_enhanced_view_floating_layer(v, rects, &drawn_count) != NULL && drawn_count == 9u && oracles_enhanced_view_floating_anchors(v, anchors) == 9u);
+        CHECK(rects[8][0] == (2u * W - ORACLES_FLOATING_TURBO_W) / 2u && rects[8][1] == 6u && rects[8][2] == ORACLES_FLOATING_TURBO_W && rects[8][3] == ORACLES_FLOATING_TURBO_H);
+        CHECK(anchors[8] == ORACLES_FLOATING_CENTRE);
+        CHECK(oracles_enhanced_view_lift_turbo_mark(v) && oracles_enhanced_view_floating_layer(v, rects, &drawn_count) != NULL && drawn_count == 8u);
+        oracles_enhanced_view_set_turbo_mark(v, 0);
+        ev_floating_draw_bar(v, &bar, image, ORACLES_ENHANCED_BAR_NORMAL, 3u, 1, 0);
+        ev_draw_turbo(v, 1);
+        CHECK(oracles_enhanced_view_floating_layer(v, rects, &drawn_count) != NULL && drawn_count == 8u);
         oracles_enhanced_view_stop(v);
     }
     if (guest) oracles_guest_detach(guest);
     oracles_core_destroy(core);
     free(rom);
+}
+
+/* The turbo's mark under a status bar, on a frame without the view: two triangles of 6 x 7 in the light ink, the dark
+ * ground at 60 % over the frame within its corners of 2, the frame's pixels outside them untouched. */
+static void turbo_mark(void)
+{
+    unsigned ink = 0;
+    for (unsigned y = 0; y < ORACLES_FLOATING_TURBO_H; y++)
+        for (unsigned x = 0; x < ORACLES_FLOATING_TURBO_W; x++) ink += (unsigned)oracles_floating_turbo_ink(x, y);
+    CHECK(ink == 2u * (1u + 3u + 5u + 6u + 5u + 3u + 1u));
+    CHECK(oracles_floating_turbo_ink(4u, 2u) && oracles_floating_turbo_ink(9u, 5u) && !oracles_floating_turbo_ink(9u, 4u) && oracles_floating_turbo_ink(15u, 5u));
+    static uint32_t frame[160u * 144u];
+    for (unsigned i = 0; i < 160u * 144u; i++) frame[i] = 0xffffffffu;
+    oracles_floating_turbo_draw_dark(frame, 160u, 144u, 160u, 70, 20);
+    CHECK(frame[25u * 160u + 74u] == ORACLES_FLOATING_TURBO_LIGHT && frame[25u * 160u + 80u] == ORACLES_FLOATING_TURBO_LIGHT);
+    CHECK(frame[20u * 160u + 70u] == 0xffffffffu && frame[19u * 160u + 79u] == 0xffffffffu && frame[31u * 160u + 79u] == 0xffffffffu);
+    CHECK(frame[25u * 160u + 71u] == 0xff69696bu);   /* white under 154 of 256 of 06 06 09 */
+    oracles_floating_turbo_draw_dark(frame, 160u, 144u, 160u, 150, 140);   /* cut at the frame's edges */
+    CHECK(frame[143u * 160u + 159u] != 0xffffffffu);
 }
 
 int main(void)
@@ -529,6 +573,7 @@ int main(void)
     composed(384u, 216u);
     composed(480u, 360u);
     dark();
+    turbo_mark();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("test_hud_floating: ok\n");
     return 0;

@@ -374,6 +374,8 @@ typedef struct OraclesHomeControls {
     char hotkey_keys[ORACLES_HOME_HOTKEY_ROWS][ORACLES_HOME_NAME_LENGTH];
     char hotkey_pads[ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];
     char menu_pad[ORACLES_HOME_NAME_LENGTH];   /* the controller's Escape: the pause menu in a game, Back here (settings.txt's menu_pad=) */
+    char turbo_key[ORACLES_HOME_NAME_LENGTH], turbo_pad[ORACLES_HOME_NAME_LENGTH];   /* the turbo's (key_turbo=, pad_turbo=) */
+    int turbo_toggle;            /* Turbo: 0 Hold, 1 Toggle (settings.txt's turbo=) */
     char items[3][ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];   /* the item in each slot, empty when none: Ages', Seasons', Oracles Combined's */
     int swim_hold;               /* Swimming, for every game: 0 Tap, 1 Hold (settings.txt's swim_hold=) */
     int touch_vibration;         /* Touch vibration, Android's: 1 On, 0 Off (settings.txt's touch_vibration=) */

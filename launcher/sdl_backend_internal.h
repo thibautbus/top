@@ -9,6 +9,7 @@
 #include "safe_area.h"
 #include "text_box_enlarge.h"
 #include "touch_sdl.h"
+#include "turbo.h"
 #include "window_icon.h"
 
 #include <SDL3/SDL.h>
@@ -36,6 +37,9 @@ typedef struct sdl_backend {
     SDL_GamepadButton menu_pad;   /* Escape's on a controller, besides Guide; SDL_GAMEPAD_BUTTON_INVALID: none */
     SDL_GamepadAxis menu_trigger; /* or a trigger's (SDL_GAMEPAD_AXIS_INVALID: none), pressed as oracles_sdl_trigger_pressed says */
     int menu_trigger_held;
+    SDL_Keycode turbo_key;          /* SDLK_UNKNOWN: none */
+    SDL_GamepadButton turbo_pad;    /* SDL_GAMEPAD_BUTTON_INVALID: none */
+    OraclesTurbo turbo;
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;
@@ -180,6 +184,7 @@ int oracles_sdl_backend_audio_plays(const oracles_host_backend *backend);
 void sb_resolve_bindings(sdl_backend *backend, const oracles_sdl_options *options);
 void sb_resolve_hotkeys(sdl_backend *backend, const oracles_sdl_options *options);
 void sb_resolve_menu(sdl_backend *backend, const oracles_sdl_options *options);
+void sb_resolve_turbo(sdl_backend *backend, const oracles_sdl_options *options);
 int sb_sdl_poll_event(void *opaque, oracles_host_event *event, int *has_event);
 /* sdl_present.c: a texture's part drawn at a place of the frame; the band moved by the sub-pixel camera; the last
  * frame's text box shown again larger over the whole frame drawn at `to`, in the window's pixels; a frame presented. */

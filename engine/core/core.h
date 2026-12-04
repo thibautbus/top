@@ -153,7 +153,7 @@ typedef enum OraclesVblankType {
                                       * vblank: it ends a frame there, in the middle of the instruction */
     ORACLES_VBLANK_REPEAT = 3,       /* the first frame scanned after the LCD turns on, which a CGB does not show: the
                                       * screen keeps the previous image */
-    ORACLES_VBLANK_SKIPPED = 4       /* a frame skipped (unused: no turbo) */
+    ORACLES_VBLANK_SKIPPED = 4       /* a frame skipped (unused: the turbo runs every frame whole) */
 } OraclesVblankType;
 
 /* What the core calls while it runs, each with the opaque pointer given with

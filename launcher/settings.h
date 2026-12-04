@@ -101,6 +101,11 @@ typedef struct oracles_settings {
     char hotkey_pad_names[ORACLES_HOTKEY_SLOTS][ORACLES_SETTINGS_NAME_LENGTH];
     char hotkey_bind_b[ORACLES_SETTINGS_NAME_LENGTH], hotkey_bind_a[ORACLES_SETTINGS_NAME_LENGTH];
     OraclesHotkeySlot hotkeys[ORACLES_HOTKEY_GAMES][ORACLES_HOTKEY_SLOTS];
+    /* The turbo, the game at twice its speed in every game, whatever the item hotkeys: key_turbo= (Tab by default),
+     * pad_turbo= (rightstick, the right stick's click), empty for none; turbo=hold|toggle, the key held (the default) or
+     * pressed once to start and once to stop. */
+    char turbo_key[ORACLES_SETTINGS_NAME_LENGTH], turbo_pad[ORACLES_SETTINGS_NAME_LENGTH];
+    int turbo_toggle;
     /* rom_ages=, rom_seasons=: the ROM a game starts from, set by dropping it on the home screen or by hand; empty: none. */
     char rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* patch_kinomi=, patch_moonrise=, patch_temple=: the BPS patch of each fan game, which plays from its Oracle's ROM

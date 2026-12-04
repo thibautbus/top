@@ -376,8 +376,13 @@ static void menu_in_launcher(void)
     e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_EAST, 0);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && !nav.controls.capturing);
     CHECK(!strcmp(nav.controls.menu_pad, "righttrigger"));
+    /* R3 is the turbo's: Menu leaves it to it, and takes it once the turbo has none. */
     oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_MENU, -1);
     e = pad_event(SDL_EVENT_GAMEPAD_BUTTON_DOWN, SDL_GAMEPAD_BUTTON_RIGHT_STICK, 0);
+    CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STAY && nav.controls.capturing && !strcmp(nav.controls.menu_pad, "righttrigger"));
+    oracles_controls_cancel(&nav);
+    nav.controls.turbo_pad[0] = 0;
+    oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_MENU, -1);
     CHECK(oracles_home_capture(&nav, &e, &command) && command == ORACLES_HOME_STORE && !strcmp(nav.controls.menu_pad, "rightstick"));
 
     /* A slot's button waiting: the controller's Escape, the menu's button or Guide, gives up as the hint says ("R3

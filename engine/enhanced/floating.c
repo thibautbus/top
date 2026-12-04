@@ -48,6 +48,35 @@ unsigned oracles_floating_panel_pixel(unsigned w, unsigned h, unsigned radius, u
     return inside(w, h, radius, px - 1, py) && inside(w, h, radius, px + 1, py) && inside(w, h, radius, px, py - 1) && inside(w, h, radius, px, py + 1) ? 2u : 1u;
 }
 
+int oracles_floating_turbo_ink(unsigned x, unsigned y)
+{
+    /* A triangle's rows, 7 high: the columns from its left that each fills, its point at the middle row. */
+    static const uint8_t widths[7] = { 1, 3, 5, 6, 5, 3, 1 };
+    if (y < 2u || y >= 9u || x < 4u || x >= 16u) return 0;
+    return (x - 4u) % 6u < widths[y - 2u];
+}
+
+/* `over` at `alpha` of 256 over `under`, opaque. */
+static uint32_t blend(uint32_t under, uint32_t over, unsigned alpha)
+{
+    uint32_t out = 0xff000000u;
+    for (unsigned shift = 0; shift < 24u; shift += 8u)
+        out |= ((((under >> shift) & 0xffu) * (256u - alpha) + ((over >> shift) & 0xffu) * alpha) >> 8) << shift;
+    return out;
+}
+
+void oracles_floating_turbo_draw_dark(uint32_t *pixels, uint32_t width, uint32_t height, size_t pitch, int32_t left, int32_t top)
+{
+    for (unsigned y = 0; y < ORACLES_FLOATING_TURBO_H; y++)
+        for (unsigned x = 0; x < ORACLES_FLOATING_TURBO_W; x++) {
+            const int32_t px = left + (int32_t)x, py = top + (int32_t)y;
+            if (px < 0 || py < 0 || px >= (int32_t)width || py >= (int32_t)height
+                || !oracles_floating_panel_pixel(ORACLES_FLOATING_TURBO_W, ORACLES_FLOATING_TURBO_H, ORACLES_FLOATING_RADIUS, x, y)) continue;
+            uint32_t *at = &pixels[(size_t)py * pitch + (size_t)px];
+            *at = oracles_floating_turbo_ink(x, y) ? ORACLES_FLOATING_TURBO_LIGHT : blend(*at, ORACLES_FLOATING_TURBO_DARK, ORACLES_FLOATING_TURBO_DARK_ALPHA);
+        }
+}
+
 static void add(OraclesFloatingLayout *out, OraclesFloatingKind kind, unsigned slot, int32_t x, int32_t y, int32_t w, int32_t h, int top)
 {
     if (out->count >= ORACLES_FLOATING_PANELS) return;

@@ -590,17 +590,17 @@ def view_free(options: list) -> list:
     """The options less the view's level and shape (--view, --aspect), the screen far is fitted to (--screen), the
     status bar's width or its panels floating (--hud, --hud-panel, --hud-layout, --hud-opacity, --hud-size, --hud-corner, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
     the rooms never visited kept dark (--unvisited-rooms), the hotbar's icons forgotten (--hotbar-forget-at) and the
-    large menus (--menus-large), which do not change the game, and the checks that only read: a row of a size, of the
-    bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of the icons forgotten, or
-    of such a check, is compared with the faithful row of its route, or without a faithful row (the compact text, the
-    wide box) with its row without them."""
+    large menus (--menus-large) and the turbo (--turbo-at), which do not change the game, and the checks that only read:
+    a row of a size, of the bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of
+    the icons forgotten, of the turbo, or of such a check, is compared with the faithful row of its route, or without a
+    faithful row (the compact text, the wide box) with its row without them."""
     out, skip = [], False
     for option in options:
         if skip:
             skip = False
         elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-layout", "--hud-opacity", "--hud-size", "--hud-corner",
                         "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
-                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at"):
+                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at", "--turbo-at"):
             skip = True
         elif option == "--menus-large" or option in READING_CHECKS:
             pass

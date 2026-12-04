@@ -29,6 +29,9 @@ typedef struct harness_options {
     unsigned dumps;
     harness_poke pokes[HARNESS_MAX_POKES];
     unsigned poke_count;
+    uint32_t turbo_at[8][2];                  /* --turbo-at: the turbo's spans, first frame and frames, two frames a presentation there */
+    unsigned turbo_spans;
+    int turbo_mark;                           /* --turbo-mark: with --enhanced-check, the turbo's mark drawn in its spans, to look at */
     uint32_t surface_at[16];                  /* --surface-at, with the Enhanced check */
     const char *surface_path[16];
     unsigned surfaces;

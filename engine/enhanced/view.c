@@ -958,6 +958,7 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
      * in the drawn-back surface). */
     v->hud_top = in.mode == ORACLES_ENHANCED_FRAMED && !load_band ? (v->size.height - ORACLES_PPU_HEIGHT) / 2u : 0u;
     ev_draw_hotbar(v);
+    ev_draw_turbo(v, in.mode == ORACLES_ENHANCED_WORLD);
     ev_measure_black(v, in.mode, camera_x, camera_y);
     /* A menu opens and closes through a fade to white (fastFadeoutToWhite): not a scene's end, the world comes back
      * as it was. */

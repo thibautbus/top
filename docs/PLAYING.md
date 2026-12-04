@@ -8,7 +8,7 @@ The manual of The Oracles Project: what each page of the launcher does, and how 
 - [Cartridge](#cartridge)
 - [Display](#display): [Faithful and Enhanced](#faithful-and-enhanced), [View](#view), [HUD](#hud), [The camera](#the-camera), [Display › Text](#display--text), [Display › Picture](#display--picture), [Unvisited rooms](#unvisited-rooms), [Display › Advanced](#display--advanced)
 - [Controls](#controls)
-- [Gameplay options](#gameplay-options): [Continuous transitions](#continuous-transitions), [Hold to swim](#hold-to-swim), [Item hotkeys](#item-hotkeys)
+- [Gameplay options](#gameplay-options): [Continuous transitions](#continuous-transitions), [Hold to swim](#hold-to-swim), [Item hotkeys](#item-hotkeys), [Turbo](#turbo)
 - [Cheats](#cheats)
 - [RetroAchievements](#retroachievements)
 - [Languages](#languages)
@@ -228,25 +228,27 @@ Dungeons and Hidden change only the picture, never the game or its savestates. F
 | Buttons | A, B, Select, Start | X, Z, Backspace, Enter | A, B, Back, Start | The game's buttons. |
 | Hotkeys | Slot 1 to Slot 4 | A, S, Q, W | X, Y, LB, RB | Each key acts on the item in its slot ([Item hotkeys](#item-hotkeys)). |
 | Hotkeys | Bind to B, Bind to A | Left Shift, Left Ctrl | | Held with a slot's key, puts the item of B or of A in that slot. |
+| Hotkeys | Turbo | Tab | R3 | Plays the game at twice its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. |
 | In game | Menu | Esc | L3 | Opens the pause menu, as the controller's Guide button does. The controller's button may be any button the game leaves free, or a trigger. |
 | In game | F2, F3, F5, F7, F11 | | | Color correction, wide world or frame, save state, load state, fullscreen. These keys do not change. |
 
 | Row | Choices | Default | What it does | Plays in | From the pause |
 | --- | --- | --- | --- | --- | --- |
 | **Item hotkeys** (Hotkeys) | Off, On | Off | The item hotkeys of the game shown. | both; Ages and Seasons, original ROMs, and Oracles Combined | when the game resumes |
+| **Turbo** (Hotkeys, in Turbo's row) | Hold, Toggle | Hold | Turbo plays the game at twice its speed. Hold: while the key is held. Toggle: one press on, one off. | both; every game | at once |
 | **Swimming** (In game) | Tap, Hold | Tap | Hold: a direction held swims at full speed, instead of tapping A with the flippers or the direction with the mermaid suit. | both; Ages and Seasons, original ROMs, and the fan games but Moonrise Regalia | when the game resumes |
 | **Touch vibration** (In game; Android only) | On, Off | On | A short vibration with each press of the touch controls, while Android's touch feedback is on. Off: no vibration, whatever Android's setting. | both | at once |
-| **Reset to defaults** (Buttons) | | | Puts back the default keys and buttons, the hotkeys' and the menu's included, turns **Touch vibration** back on, and brings back the reminder of the menu's key and the pause menu's line on the item hotkeys; the items in the slots, **Item hotkeys** and **Swimming** stay as they are. | | |
+| **Reset to defaults** (Buttons) | | | Puts back the default keys and buttons, the hotkeys' and the menu's included, turns **Touch vibration** back on, and brings back the reminder of the menu's key and the pause menu's line on the item hotkeys; the items in the slots, **Item hotkeys**, **Turbo**'s Hold or Toggle and **Swimming** stay as they are. | | |
 
 The keys and buttons hold for every game; **Item hotkeys** and the items in the slots belong to the game shown. Each change is written at once. Choose a cell and press the key or the button to bind; Escape cancels, as do the menu's button and Guide on a controller. A key already bound elsewhere on the same device moves to the new cell, and the other cell stays empty. From the pause, keys and buttons change at once.
 
-The menu's controller button is L3, the left stick's click, by default. Its cell takes only a button that the game's buttons and the item hotkeys leave free, or a trigger: with the default buttons, LT, RT, L3 or R3. The other cells never take the menu's button: to give it to another action, change Menu first. On a handheld without sticks, a trigger is often the only free input.
+The menu's controller button is L3, the left stick's click, by default. Its cell takes only a button that the game's buttons, the item hotkeys and Turbo leave free, or a trigger: with the default buttons, LT, RT or L3. The other cells never take the menu's button: to give it to another action, change Menu first. On a handheld without sticks, a trigger is often the only free input.
 
 The fixed keys, Escape and F2 to F11, show once you have pressed a key, and on a computer until you use a controller. On Android, F11 never shows, and Back stands beside Menu ("Menu · also Back" in the 4:3 layout).
 
 Each game you start reminds you how to open the menu, in a short notice under the status bar: it starts only in play, a moment after the status bar shows, never over a title, a menu, a dialogue or a cutscene. It says "L3 opens the menu" with a controller, naming the menu's button ("Guide opens the menu" when none is set), "Esc opens the menu" with the keyboard, "The pause button opens the menu" by touch, and "L3 or Back opens the menu" with a controller on Android. It names the device you used last and fades after a few seconds. Once you open the menu with its key it stops; otherwise it comes back for ten games at most.
 
-With **Item hotkeys** Off, **Controls › Hotkeys** grays the slots and says under them what On does: "Off: turn it on to use an item with one key, without opening the inventory." A game without them, a fan game other than Oracles Combined, says "Not available for this game." under the row, which stays Off; Moonrise Regalia says the same under **Swimming**, which stays live: it is one setting for every game.
+With **Item hotkeys** Off, **Controls › Hotkeys** grays the slots, Turbo's row staying live, and says under them what On does: "Off: turn it on to use an item with one key, without opening the inventory." (in the 4:3 layout, and on Android, under the row's explanation). While Turbo's key, its button or its Hold or Toggle is highlighted, a line explains it, under the grid (in the 4:3 layout and on Android, under the row's explanation), whatever **Item hotkeys** says. A game without them, a fan game other than Oracles Combined, says "Not available for this game." under the row, which stays Off; Moonrise Regalia says the same under **Swimming**, which stays live: it is one setting for every game.
 
 ## Gameplay options
 
@@ -293,6 +295,12 @@ Taking an item into a slot, and equipping one in that other mode, plays the game
 In Enhanced, a hotbar beside the status bar shows the four slots: each item's icon, from the start of play, its key and the button it is on. In Medium and Far each slot looks like the game's own B and A, the key's letter then the item between brackets, drawn where B and A draw it with its count or level as they show it (bombs and seeds counted, a sword's "L-3") ("LB" shows a big L with a small B under it, which the button's badge replaces while the item is on B or A); in Near it is more compact. An empty slot has dotted brackets or frame, an item Link does not have a faded icon; a slot blinks while it waits, and turns red when the game refuses. The hotbar comes and goes with the status bar, and never shows on the game's own screen that F3 switches to. In Near on a 4:3 screen there is no room for it, but the keys work all the same, and **Controls › Hotkeys** shows the slots' items. With **HUD** on Floating there is no bar: the slots float as tiles beside B and A, as [HUD](#hud) says.
 
 The keys hold for every game, and each game keeps its own slots, Oracles Combined one set for both its games. Loading a savestate cancels an exchange under way, and the hotkeys go on working after it. Item hotkeys play in Faithful and Enhanced, in Ages and Seasons on their original ROMs and in [Oracles Combined](#oracles-combined); the other fan games do not have them yet. From the pause, a change applies when the game resumes.
+
+### Turbo
+
+The game plays at twice its speed while you hold **Tab** on the keyboard or the right stick's click (**R3**) on a controller: cutscenes, long walks and the waits go by faster. With **Controls › Hotkeys › Turbo** on **Toggle**, one press starts it and the next stops it. While it runs, a small ▶▶ shows at the top of the picture, in the middle: in a panel like the others with the Floating HUD, under the status bar on a dark ground otherwise. The sound plays faster too, and higher.
+
+The key, the button and Hold or Toggle hold for every game, in Faithful and Enhanced, whatever **Item hotkeys** says; the key and the button can be changed in **Controls › Hotkeys** as the others can. The turbo stops when the pause menu opens (when the window loses the focus with **Pause when unfocused**, too) and when the game ends; a key still held when the game resumes does nothing until it is pressed again. The game itself is the same: each frame plays as it would, two of them for each one shown, so a savestate, a recorded route and the achievements count the game's time, not yours. A device that cannot run the game twice as fast runs it as fast as it can, the sound following the speed it reaches. Updating from a version without the turbo, if Tab or R3 already does something for you (a game's button, an item hotkey, the menu's button), it keeps doing it and Turbo's cell shows none: give the turbo a key or a button in **Controls › Hotkeys**. With Alt or the Windows key held, Tab does not start the turbo, so that Alt+Tab only leaves the window. Some keyboards lose a third key held at once: if the turbo stops working while walking diagonally (Tab with Up and Left, say), give it another key and try it with two arrows held. Android's touch controls have no Turbo button for now: a controller's or a keyboard's works. RetroAchievements plays in its casual mode, which allows it.
 
 ## Cheats
 
@@ -500,6 +508,7 @@ In Ages, Seasons and Oracles Combined with the item hotkeys off, a discreet line
 | Save state, load state | F5, F7 | |
 | Fullscreen | F11 | |
 | Item hotkeys | A, S, Q, W | X, Y, LB, RB |
+| Turbo, the game at twice its speed ([Turbo](#turbo)) | Tab | R3 (the right stick's click) |
 
 [Controls](#controls) changes them, but for the F keys and Escape. Every controller plugged in plays, several at once too, such as a handheld's own controls and a Bluetooth pad. On a Nintendo controller, A is the button labeled A. On Android, Back opens the pause menu ([Android](#android)).
 

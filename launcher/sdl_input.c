@@ -103,6 +103,21 @@ static int translate_hotkey_button(const sdl_backend *backend, SDL_GamepadButton
     return 0;
 }
 
+/* The turbo's key and button, after the game's and the hotkeys': one of theirs stays theirs; an unknown name, none. */
+void sb_resolve_turbo(sdl_backend *backend, const oracles_sdl_options *options)
+{
+    const char *key = options ? options->turbo_key_name : NULL, *pad = options ? options->turbo_pad_name : NULL;
+    unsigned taken;
+    backend->turbo_key = key && key[0] ? SDL_GetKeyFromName(key) : SDLK_UNKNOWN;
+    backend->turbo_pad = pad && pad[0] ? SDL_GetGamepadButtonFromString(pad) : SDL_GAMEPAD_BUTTON_INVALID;
+    if (backend->turbo_key != SDLK_UNKNOWN && (translate_key(backend, backend->turbo_key, &taken) || translate_hotkey(backend, backend->turbo_key, &taken)))
+        backend->turbo_key = SDLK_UNKNOWN;
+    if (backend->turbo_pad != SDL_GAMEPAD_BUTTON_INVALID
+        && (translate_controller_button(backend, backend->turbo_pad, &taken) || translate_hotkey_button(backend, backend->turbo_pad, &taken)))
+        backend->turbo_pad = SDL_GAMEPAD_BUTTON_INVALID;
+    oracles_turbo_set_mode(&backend->turbo, options && options->turbo_toggle);
+}
+
 int oracles_sdl_menu_input(const char *name, int *button, int *axis)
 {
     *button = SDL_GAMEPAD_BUTTON_INVALID;
@@ -164,6 +179,7 @@ void sb_resolve_menu(sdl_backend *backend, const oracles_sdl_options *options)
     if (button >= SDL_GAMEPAD_BUTTON_DPAD_UP && button <= SDL_GAMEPAD_BUTTON_DPAD_RIGHT) owner = "the d-pad's";
     else if (button != SDL_GAMEPAD_BUTTON_INVALID && translate_controller_button(backend, (SDL_GamepadButton)button, &taken)) owner = "the game's";
     else if (button != SDL_GAMEPAD_BUTTON_INVALID && translate_hotkey_button(backend, (SDL_GamepadButton)button, &taken)) owner = "an item hotkey's";
+    else if (button != SDL_GAMEPAD_BUTTON_INVALID && button == backend->turbo_pad) owner = "the turbo's";
     if (owner && backend->pause_menu) {
         fprintf(stderr, "oracles: menu_pad=%s is %s already and stays so: Guide alone opens the menu\n",
                 SDL_GetGamepadStringForButton((SDL_GamepadButton)button), owner);
@@ -295,7 +311,10 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
     if (e->type == SDL_EVENT_WINDOW_FOCUS_GAINED || e->type == SDL_EVENT_WINDOW_FOCUS_LOST || e->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED)
         fprintf(stderr, "oracles: game window: %s\n", e->type == SDL_EVENT_WINDOW_FOCUS_GAINED ? "focus gained"
                 : e->type == SDL_EVENT_WINDOW_FOCUS_LOST ? "focus lost" : "moved to another display");
-    if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) focus_lost(backend, e);
+    if (e->type == SDL_EVENT_WINDOW_FOCUS_LOST) {
+        oracles_turbo_unfocused(&backend->turbo);   /* a key held when the focus went: its release goes elsewhere */
+        focus_lost(backend, e);
+    }
     switch (e->type) {
         case SDL_EVENT_QUIT: backend->window_closed = 1; sb_push_quit(backend); break;
         case SDL_EVENT_KEY_DOWN:
@@ -314,16 +333,21 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
             if (e->key.key == SDLK_F7) { sb_push_command(backend, ORACLES_COMMAND_LOAD_STATE); break; }
             if (translate_key(backend, e->key.key, &button)) sb_push_button(backend, button, 1);
             else if (translate_hotkey(backend, e->key.key, &button)) push_hotkey(backend, button, 1, 1);
+            /* Not with Alt or the system's key: Alt+Tab leaves the window, it starts no turbo. */
+            else if (e->key.key == backend->turbo_key && e->key.key != SDLK_UNKNOWN && !(e->key.mod & (SDL_KMOD_ALT | SDL_KMOD_GUI)))
+                oracles_turbo_key(&backend->turbo, ORACLES_TURBO_KEYBOARD, 1);
             break;
         case SDL_EVENT_KEY_UP:
             if (translate_key(backend, e->key.key, &button)) sb_push_button(backend, button, 0);
             else if (translate_hotkey(backend, e->key.key, &button)) push_hotkey(backend, button, 0, 1);
+            else if (e->key.key == backend->turbo_key && e->key.key != SDLK_UNKNOWN) oracles_turbo_key(&backend->turbo, ORACLES_TURBO_KEYBOARD, 0);
             break;
         case SDL_EVENT_GAMEPAD_BUTTON_DOWN:
         case SDL_EVENT_GAMEPAD_BUTTON_UP: {
             const SDL_GamepadButton pressed = (SDL_GamepadButton)oracles_sdl_pad_button(e);
             if (translate_controller_button(backend, pressed, &button)) sb_push_button(backend, button, e->gbutton.down);
             else if (translate_hotkey_button(backend, pressed, &button)) push_hotkey(backend, button, e->gbutton.down, 0);
+            else if (pressed == backend->turbo_pad && pressed != SDL_GAMEPAD_BUTTON_INVALID) oracles_turbo_key(&backend->turbo, ORACLES_TURBO_PAD, e->gbutton.down);
             /* Escape's, never the game's: its release, perhaps after the pause, is nobody's. */
             else if ((pressed == backend->menu_pad || pressed == SDL_GAMEPAD_BUTTON_GUIDE) && e->gbutton.down)
                 push_menu(backend, e->gbutton.which, SDL_GetGamepadStringForButton(pressed));

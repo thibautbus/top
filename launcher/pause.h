@@ -103,6 +103,8 @@ int oracles_pause_overlay_pending(const OraclesPause *pause);
 int oracles_pause_reminder_pending(const OraclesPause *pause);
 /* It was drawn over a frame of the game: settings.txt counts it. */
 int oracles_pause_reminder_drawn(const OraclesPause *pause);
+/* It shows over the game now: drawn, not done yet. */
+int oracles_pause_reminder_showing(const OraclesPause *pause);
 /* The frame about to be presented, for the reminder: whether it shows the status bar in play (the session says so once
  * the bar has been in play for two seconds of frames in a row, not for a flash of it before a cutscene), the device used
  * last in the game (an OraclesInputDevice; -1 none yet: the one the pause knows), and the game's image as the session

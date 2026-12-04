@@ -35,6 +35,7 @@ const OraclesUiTextStyle oracles_ui_controls_menu_cell = { ORACLES_UI_FONT_SANS_
 const OraclesUiTextStyle oracles_ui_controls_menu_cell_waiting = { ORACLES_UI_FONT_SANS_ITALIC, 20.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_menu_cell_4_3 = { ORACLES_UI_FONT_SANS_MEDIUM, 30.0f, 0.0f, 0 };
 const OraclesUiTextStyle oracles_ui_controls_menu_cell_waiting_4_3 = { ORACLES_UI_FONT_SANS_ITALIC, 30.0f, 0.0f, 0 };
+const OraclesUiTextStyle oracles_ui_controls_turbo_chip_4_3 = { ORACLES_UI_FONT_SERIF, 32.0f, 0.0f, 0 };
 
 static const OraclesUiControlsStyles styles_16_9 = {
     &oracles_ui_controls_title, &oracles_ui_controls_prompt, &oracles_ui_controls_heading, &oracles_ui_controls_name, &oracles_ui_controls_cell,
@@ -87,7 +88,8 @@ const char *const oracles_ui_controls_vibration_choices[2] = { "On", "Off" };
 #define HOTKEY_CELL_W 180.0f
 #define CELL_H 56.0f                /* 54 and the borders */
 #define WAITING_BORDER 2.0f         /* a cell waiting for a key: its border is 2 px, its row 2 px taller */
-#define BIND_MARGIN 20.0f           /* above Bind to B */
+#define BIND_MARGIN 4.0f            /* above Bind to B, and above Turbo */
+#define TURBO_CHIP_PAD_X 14.0f      /* Hold and Toggle, from the item column's left */
 #define RESET_MARGIN 10.0f
 #define RESET_PAD_X 20.0f
 #define RESET_PAD_Y 6.0f
@@ -100,7 +102,7 @@ const char *const oracles_ui_controls_vibration_choices[2] = { "On", "Off" };
 #define CHIP_PAD_X 16.0f
 #define CHIP_PAD_Y 4.0f
 #define CHIP_GAP 8.0f
-#define SLOTS_MARGIN 12.0f
+#define SLOTS_MARGIN 6.0f
 #define SWIM_MARGIN 14.0f           /* above Swimming, under Reset */
 #define SWIM_MARGIN_LINE 2.0f       /* a line under Swimming's explanation takes back this room and its padding's */
 #define SWIM_PAD_Y_LINE 4.0f
@@ -133,15 +135,16 @@ const char *const oracles_ui_controls_vibration_choices[2] = { "On", "Off" };
 #define GRID_GAP_4_3 16.0f
 #define HEADING_PAD_4_3 4.0f
 #define CELL_H_4_3 90.0f           /* its border, 2 px while it waits, within */
-#define HOTKEYS_OFF_PAD_4_3 10.0f  /* above the sentence under the hotkeys' grid while they are off */
 #define BUTTON_CELL_W_4_3 340.0f
 #define HOTKEY_NAME_W_4_3 220.0f
 #define HOTKEY_CELL_W_4_3 260.0f
-#define BIND_MARGIN_4_3 8.0f
+#define TURBO_CHIP_PAD_X_4_3 18.0f
+#define TURBO_CHIP_GAP_4_3 10.0f
 #define RESET_MARGIN_4_3 4.0f
 #define MODE_H_4_3 90.0f
 #define MODE_TEXT_PAD_TOP_4_3 4.0f
-#define MODE_TEXT_PAD_BOTTOM_4_3 10.0f
+#define MODE_TEXT_PAD_BOTTOM_4_3 10.0f   /* under Swimming's lines */
+#define HOTKEYS_TEXT_PAD_BOTTOM_4_3 4.0f  /* under the Item hotkeys' lines, over the grid */
 #define CHIP_MIN_W_4_3 110.0f
 #define CHIP_PAD_X_4_3 22.0f
 #define CHIP_PAD_Y_4_3 4.0f
@@ -377,18 +380,40 @@ static void layout_hotkeys(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
     out->mode_title = line_at(&oracles_ui_controls_mode_title, "Item hotkeys", inner_x, 0.0f, 0.0f);
     move_line(&out->mode_title, inner_x, inner_y + (top_h - out->mode_title.h) * 0.5f);
     out->mode_text = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_mode_text, inner_x, inner_y + top_h + MODE_LINE_GAP, 0.0f);
-    out->mode_note = line_at(&oracles_ui_controls_note, oracles_ui_controls_mode_note, inner_x, out->mode_text.y + out->mode_text.h + MODE_LINE_GAP, 0.0f);
-    float bottom = out->mode_note.y + out->mode_note.h;
     fan_note(nav, out->mode_fan_text, sizeof out->mode_fan_text);
+    /* On Android Touch vibration takes the room under the panel: a fan game's line, the reason from its pause, or the
+     * sentence on the hotkeys off take the note's place under the explanation, as in 4:3; while Turbo has the highlight,
+     * its explanation alone stands there.  Elsewhere Turbo's explanation stands under the grid whenever Turbo has the
+     * highlight, in place of the slots' note or of the sentence on the hotkeys off (beyond the specification, which
+     * shows it only where the note shows), a fan game's line or the reason from its pause left out meanwhile. */
+    const int turbo_focus = oracles_controls_turbo_focused(nav);
+    const int off_line = oracles_controls_hotkeys_off_line(nav) && !turbo_focus;
+    const int android_turbo = nav->android && turbo_focus;
+    const char *later = turbo_focus ? NULL : mode_later(nav);   /* a fan game's lines give way to it meanwhile: the panel's room */
+    if (turbo_focus) out->mode_fan_text[0] = 0;
+    const int in_place = nav->android && (out->mode_fan_text[0] || later || off_line);
+    float bottom = out->mode_text.y + out->mode_text.h;
+    if (in_place) out->mode_note_text = "";
+    else {
+        out->mode_note_text = android_turbo ? oracles_controls_turbo_text : NULL;
+        out->mode_note = line_at(&oracles_ui_controls_note, android_turbo ? oracles_controls_turbo_text : oracles_ui_controls_mode_note, inner_x,
+                                 bottom + MODE_LINE_GAP, 0.0f);
+        bottom = out->mode_note.y + out->mode_note.h;
+    }
     if (out->mode_fan_text[0]) {
         out->mode_fan = line_at(&oracles_ui_controls_mode_text_style, out->mode_fan_text, inner_x, bottom + MODE_LINE_GAP, 0.0f);
         bottom = out->mode_fan.y + out->mode_fan.h;
     }
     memset(&out->mode_later, 0, sizeof out->mode_later);
-    if (mode_later(nav)) {
-        out->mode_later_text = mode_later(nav);
+    if (later) {
+        out->mode_later_text = later;
         out->mode_later = line_at(&oracles_ui_controls_note, out->mode_later_text, inner_x, bottom + MODE_LINE_GAP, 0.0f);
         bottom = out->mode_later.y + out->mode_later.h;
+    }
+    memset(&out->hotkeys_off, 0, sizeof out->hotkeys_off);
+    if (in_place && off_line) {
+        out->hotkeys_off = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_hotkeys_off, inner_x, bottom + MODE_LINE_GAP, 0.0f);
+        bottom = out->hotkeys_off.y + out->hotkeys_off.h;
     }
     out->mode = box(left, y, width, bottom + MODE_PAD_Y - y);
     y = out->mode.y + out->mode.h + MODE_MARGIN + PANEL_GAP;
@@ -416,10 +441,34 @@ static void layout_hotkeys(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
         }
         y += height + PANEL_GAP;
     }
-    out->slots_note = line_at(&oracles_ui_controls_slots_note, oracles_ui_controls_slots, left, y + SLOTS_MARGIN, 0.0f);   /* y is under the last row and its gap */
-    bottom = out->slots_note.y + out->slots_note.h;
-    memset(&out->hotkeys_off, 0, sizeof out->hotkeys_off);
-    if (oracles_controls_hotkeys_off_line(nav)) {
+    /* Turbo, Hold and Toggle framed from the item column's left, centred in the row. */
+    y += BIND_MARGIN;
+    const float turbo_h = row_height(nav, 2, ORACLES_CONTROLS_ROW_TURBO);
+    out->turbo_name = line_at(&oracles_ui_controls_name, oracles_controls_turbo_name, x[0], 0.0f, 0.0f);
+    move_line(&out->turbo_name, x[0], y + (turbo_h - out->turbo_name.h) * 0.5f);
+    cell_at(nav, out, 2, ORACLES_CONTROLS_ROW_TURBO, x[1], y, turbo_h, HOTKEY_CELL_W);
+    cell_at(nav, out, 3, ORACLES_CONTROLS_ROW_TURBO, x[2], y, turbo_h, HOTKEY_CELL_W);
+    float chip_x = x[3];
+    for (int i = 0; i < 2; i++) {
+        OraclesUiChipLayout *c = &out->turbo_choices[i];
+        c->name = line_at(&oracles_ui_controls_chip, oracles_controls_turbo_choices[i], 0.0f, 0.0f, 0.0f);
+        const float cw = c->name.w + 2.0f * (TURBO_CHIP_PAD_X + BORDER), ch = c->name.h + 2.0f * (CHIP_PAD_Y + BORDER);
+        c->box = box(chip_x, y + (turbo_h - ch) * 0.5f, cw, ch);
+        move_line(&c->name, chip_x + BORDER + TURBO_CHIP_PAD_X, c->box.y + BORDER + CHIP_PAD_Y);
+        chip_x += cw + CHIP_GAP;
+    }
+    out->turbo = box(x[3], out->turbo_choices[0].box.y, w[3], out->turbo_choices[0].box.h);   /* the item column across */
+    y += turbo_h + GRID_GAP + PANEL_GAP;   /* its empty item cell a row of its own under it, as the grid lays it out */
+    /* Under the grid, while the item hotkeys are on and Touch vibration leaves it room: the slots' note, or Turbo's
+     * explanation; then the sentence on the hotkeys off.  y is under the last row and its gap. */
+    bottom = y - PANEL_GAP;
+    out->slots_note_text = NULL;
+    if (!nav->android && (oracles_controls_hotkeys_on(nav) || turbo_focus)) {
+        out->slots_note_text = turbo_focus ? oracles_controls_turbo_text : oracles_ui_controls_slots;
+        out->slots_note = line_at(&oracles_ui_controls_slots_note, out->slots_note_text, left, y + SLOTS_MARGIN, 0.0f);
+        bottom = out->slots_note.y + out->slots_note.h;
+    }
+    if (off_line && !in_place) {
         out->hotkeys_off = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_hotkeys_off, left, bottom + PANEL_GAP, 0.0f);
         bottom = out->hotkeys_off.y + out->hotkeys_off.h;
     }
@@ -617,9 +666,12 @@ static void hotkeys_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
     chips_4_3(oracles_ui_controls_mode_choices, right, out->mode.y, out->mode_choices);
     out->mode_title = line_at(&oracles_ui_row_title_4_3, "Item hotkeys", left, 0.0f, 0.0f);
     move_line(&out->mode_title, left, out->mode.y + (MODE_H_4_3 - out->mode_title.h) * 0.5f);
-    /* Under it, its explanation and its note; a fan game's line, or from its pause why it is dimmed. */
+    /* Under it, its explanation and its note, which says what On does while the hotkeys are off and Turbo's explanation
+     * while Turbo has the highlight; a fan game's line, or from its pause why it is dimmed. */
     out->mode_text = line_at(&oracles_ui_row_text_4_3, oracles_ui_controls_mode_text, left, out->mode.y + MODE_H_4_3 + MODE_TEXT_PAD_TOP_4_3, 0.0f);
-    out->mode_note = line_at(&oracles_ui_page_note_4_3, oracles_ui_controls_mode_note, left, out->mode_text.y + out->mode_text.h + MODE_LINE_GAP, 0.0f);
+    out->mode_note_text = oracles_controls_turbo_focused(nav) ? oracles_controls_turbo_text
+                          : oracles_controls_hotkeys_off_line(nav) ? oracles_ui_controls_hotkeys_off : oracles_ui_controls_mode_note;
+    out->mode_note = line_at(&oracles_ui_page_note_4_3, out->mode_note_text, left, out->mode_text.y + out->mode_text.h + MODE_LINE_GAP, 0.0f);
     float bottom = out->mode_note.y + out->mode_note.h;
     fan_note(nav, out->mode_fan_text, sizeof out->mode_fan_text);
     if (out->mode_fan_text[0]) {
@@ -631,25 +683,31 @@ static void hotkeys_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
         out->mode_later = line_at(&oracles_ui_page_note_4_3, out->mode_later_text, left, bottom + MODE_LINE_GAP, 0.0f);
         bottom = out->mode_later.y + out->mode_later.h;
     }
-    /* The slots and the two modifiers, Bind to B 8 lower. */
+    /* The slots, the two modifiers and Turbo, the rows close together. */
     const float x[4] = { left, left + HOTKEY_NAME_W_4_3 + GRID_GAP_4_3, left + HOTKEY_NAME_W_4_3 + 2.0f * GRID_GAP_4_3 + HOTKEY_CELL_W_4_3,
                          left + HOTKEY_NAME_W_4_3 + 3.0f * GRID_GAP_4_3 + 2.0f * HOTKEY_CELL_W_4_3 };
     const float w[4] = { HOTKEY_NAME_W_4_3, HOTKEY_CELL_W_4_3, HOTKEY_CELL_W_4_3, right - x[3] };
     out->heading_items_text = oracles_controls_item_heading(nav, ORACLES_UI_LAYOUT_4_3);
     const char *const texts[4] = { "Hotkeys", "Keyboard", "Gamepad", out->heading_items_text };
     OraclesUiLine *lines[4] = { &out->heading_hotkeys, &out->heading_hotkeys_keyboard, &out->heading_hotkeys_gamepad, &out->heading_items };
-    float y = headings_4_3(bottom + MODE_TEXT_PAD_BOTTOM_4_3, texts, x, w, 4, lines);
+    float y = headings_4_3(bottom + HOTKEYS_TEXT_PAD_BOTTOM_4_3, texts, x, w, 4, lines);
     for (int row = 0; row < ORACLES_HOME_HOTKEY_ROWS; row++, y += CELL_H_4_3) {
-        if (row == ORACLES_HOME_SLOTS) y += BIND_MARGIN_4_3;
         grid_row_4_3(nav, out, &out->hotkey_names[row], oracles_controls_hotkey_rows[row], 2, row, x, HOTKEY_CELL_W_4_3, y);
         if (row >= ORACLES_HOME_SLOTS) continue;
         const int empty = !oracles_controls_item(nav, row)[0];
         out->items[row] = line_at(empty ? &oracles_ui_row_note_4_3 : &oracles_ui_row_text_4_3, oracles_ui_controls_item_text(nav, row), x[3], 0.0f, 0.0f);
         move_line(&out->items[row], x[3], y + (CELL_H_4_3 - out->items[row].h) * 0.5f);
     }
-    memset(&out->hotkeys_off, 0, sizeof out->hotkeys_off);
-    if (oracles_controls_hotkeys_off_line(nav))   /* y is under the last row */
-        out->hotkeys_off = line_at(&oracles_ui_row_text_4_3, oracles_ui_controls_hotkeys_off, left, y + HOTKEYS_OFF_PAD_4_3, 0.0f);
+    grid_row_4_3(nav, out, &out->turbo_name, oracles_controls_turbo_name, 2, ORACLES_CONTROLS_ROW_TURBO, x, HOTKEY_CELL_W_4_3, y);
+    float chip_x = x[3];
+    for (int i = 0; i < 2; i++) {
+        OraclesUiChipLayout *c = &out->turbo_choices[i];
+        c->name = line_at(&oracles_ui_controls_turbo_chip_4_3, oracles_controls_turbo_choices[i], 0.0f, 0.0f, 0.0f);
+        c->box = box(chip_x, y, c->name.w + 2.0f * (TURBO_CHIP_PAD_X_4_3 + CHIP_BORDER_4_3), CELL_H_4_3);
+        move_line(&c->name, chip_x + CHIP_BORDER_4_3 + TURBO_CHIP_PAD_X_4_3, y + (CELL_H_4_3 - c->name.h) * 0.5f);
+        chip_x += c->box.w + TURBO_CHIP_GAP_4_3;
+    }
+    out->turbo = box(x[3], y, w[3], CELL_H_4_3);
 }
 
 /* A fixed key's row of In game's tab from `y` (Esc's, Menu's, first), or none when the screen does not recall the key;

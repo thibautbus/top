@@ -433,6 +433,7 @@ int oracles_sdl_backend_init(oracles_host_backend *backend, const oracles_sdl_op
 #endif
     sb_resolve_bindings(state, options);
     sb_resolve_hotkeys(state, options);
+    sb_resolve_turbo(state, options);
     sb_resolve_menu(state, options);
     memset(backend, 0, sizeof *backend);
     backend->opaque = state;
@@ -605,6 +606,7 @@ void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held)
     if (!held) state->hold_started_ns = 0;
     if (!held) state->suspended = 0;   /* a suspension during the pause: the player comes back to the game, not to a pause */
     if (held) { oracles_touch_release(&state->touch.touch); state->touch_buttons = 0; }   /* the pause's menu takes the fingers */
+    if (held) oracles_turbo_stop(&state->turbo);   /* the game resumes at its speed, a key held through the pause forgotten */
     /* And the mouse: the cursor shown while the menu is open, hidden again a while after the resume if the mouse stays still. */
     if (held ? oracles_cursor_idle_shown(&state->cursor) : oracles_cursor_idle_play(&state->cursor, SDL_GetTicksNS())) SDL_ShowCursor();
     /* The pause's menu had the plugs and unplugs, and left none in the queue: those unplugged are let go, those plugged in are taken. */
@@ -624,9 +626,16 @@ void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracl
     sdl_backend *state = backend->opaque;
     sb_resolve_bindings(state, options);
     sb_resolve_hotkeys(state, options);
+    sb_resolve_turbo(state, options);
     sb_resolve_menu(state, options);
     state->axis_buttons = 0;
     state->touch_vibration = options && options->touch_vibration;
+}
+
+int oracles_sdl_backend_turbo(const oracles_host_backend *backend)
+{
+    const sdl_backend *state = backend->opaque;
+    return state && oracles_turbo_running(&state->turbo);
 }
 
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend)

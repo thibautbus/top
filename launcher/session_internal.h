@@ -70,6 +70,13 @@ typedef struct session {
     oracles_host_backend backend;
     int backend_ready;
     int windowed;   /* the SDL backend's, not the null one (--no-window) */
+    /* The turbo (oracles_host_run_config's turbo_frames): whether it runs, and without the Enhanced view the frame source
+     * it draws its mark over, and the frame with the mark. */
+    int turbo, turbo_mark;   /* it runs; its mark shows (not under the menu's reminder) */
+    const uint32_t *(*turbo_source)(void *opaque);
+    void *turbo_source_opaque;
+    const uint32_t *turbo_unmarked;   /* the last frame without the view, as its source gave it */
+    uint32_t turbo_frame[ORACLES_SCREEN_PIXELS];
     int ran;                 /* the host ran: the end-of-session reports have something to say */
     uint32_t display_unpaced_frame;   /* under vsync, the frame from which the host paced; 0: the display paced */
     uint32_t present_unwaited_frame;  /* the host pacing, the first frame from which vsync was off, its waits slowing the game; 0: none */
@@ -142,6 +149,8 @@ int oracles_session_ensure_guest(session *s, uint32_t frame);
 /* The settings' item hotkey slots and mode of the game the session plays (settings.txt's hotkey_<game>_<n>): Oracles
  * Combined's in either half. */
 unsigned oracles_session_hotkey_slots(const session *s);
+/* The pause opens over a frame of the turbo: its mark taken off the picture behind the menu. */
+void oracles_session_turbo_unmark(session *s);
 /* After a frame and after a savestate's load: an image of two games whose game went to its other half has its guest
  * follow it (oracles_guest_follow_half), the view and the transitions with it. */
 void oracles_session_follow_half(session *s, uint32_t frame);

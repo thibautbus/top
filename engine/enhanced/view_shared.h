@@ -215,6 +215,9 @@ int ev_text_box_rect(const OraclesEnhancedView *v, int32_t rect[4]);
  * the pause: lift takes the panels off the surface, the surface under them as they found it; again draws them anew over
  * the box drawn again, as the composition drew them (their fades as it left them, a panel the box now meets gone). */
 void ev_draw_floating(OraclesEnhancedView *v);
+/* The turbo's mark over the composition (oracles_enhanced_view_set_turbo_mark), after the panels and the hotbar; `world`:
+ * a frame of the wide world. */
+void ev_draw_turbo(OraclesEnhancedView *v, int world);
 void ev_floating_lift(OraclesEnhancedView *v);
 void ev_floating_again(OraclesEnhancedView *v);
 /* The panels of `bar` drawn over the band as a composition draws them, without a game: `core` the core's image (160x144)

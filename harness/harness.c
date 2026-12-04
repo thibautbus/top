@@ -480,6 +480,19 @@ static void on_frame_timed(void *opaque, uint32_t frame, uint64_t core_ns, uint6
             (unsigned long long)(present_ns / 1000u), (unsigned long long)(end_ns / 1000u));
 }
 
+/* --turbo-at: two frames a presentation in the spans asked, whole pairs within each (an odd span's last frame alone);
+ * with --turbo-mark, the view's mark while it runs. */
+static OraclesEnhancedView *turbo_view;
+static unsigned turbo_frames(void *opaque, uint32_t frame)
+{
+    const harness_options *o = opaque;
+    unsigned frames = 1u;
+    for (unsigned i = 0; i < o->turbo_spans; i++)
+        if (frame >= o->turbo_at[i][0] && frame - o->turbo_at[i][0] + 1u < o->turbo_at[i][1]) frames = ORACLES_HOST_TURBO_FRAMES;
+    if (turbo_view) oracles_enhanced_view_set_turbo_mark(turbo_view, frames > 1u);
+    return frames;
+}
+
 /* The route replayed through the host, and the line that says what it cost. */
 static int replay_route(run *r, const harness_options *o, oracles_host_backend *backend, oracles_host_run_report *report)
 {
@@ -493,12 +506,15 @@ static int replay_route(run *r, const harness_options *o, oracles_host_backend *
     config.on_frame_end = on_frame_end;
     config.frame_opaque = r;
     if (r->frame_times) { config.measure_frames = 1; config.on_frame_timed = on_frame_timed; config.frame_timed_opaque = r; }
+    if (o->turbo_spans) { config.turbo_frames = turbo_frames; config.turbo_opaque = (void *)o; }
+    turbo_view = o->turbo_mark && r->enhanced ? oracles_enhanced_check_view(r->enhanced) : NULL;
     if (r->mod) oracles_mod_session_configure(r->mod, &config);
     char error[256];
     const clock_t started = clock();
     const int result = oracles_host_run(&config, backend, report, error, sizeof error);
     const double seconds = (double)(clock() - started) / CLOCKS_PER_SEC;
     if (result != ORACLES_HOST_OK) fprintf(stderr, "harness: %s\n", error);
+    if (o->turbo_spans) fprintf(stderr, "harness: the turbo ran %u frames unshown, two a presentation\n", report->frames_unshown);
     fprintf(stderr, "harness: %u frames, hooks %s, %.3f s, %.3f ms per frame, %u events, %zu journaled register writes\n",
             report->frames_presented, o->hooks ? "on" : "off", seconds, seconds * 1000.0 / (report->frames_presented ? report->frames_presented : 1),
             r->events, r->journal_writes);
@@ -975,7 +991,8 @@ int main(int argc, char **argv)
     if (o.summary_path) {
         summary = fopen(o.summary_path, "w");
         if (!summary) fprintf(stderr, "harness: cannot write %s\n", o.summary_path);
-        else fprintf(summary, "frames=%u\nresult=%s\nsram.sha1=%s\n", report.frames_presented, result == ORACLES_HOST_OK ? "ok" : "error", sram_sha1);
+        else fprintf(summary, "frames=%u\nresult=%s\nsram.sha1=%s\nhost.frames_unshown=%u\n", report.frames_presented, result == ORACLES_HOST_OK ? "ok" : "error", sram_sha1,
+                     report.frames_unshown);
         /* An image of two games: the frame its game left the guest's half, 0 for none. */
         if (summary && oracles_compat_half_switch(r.profile) && r.guest)
         {

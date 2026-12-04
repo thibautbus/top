@@ -160,6 +160,7 @@ int oracles_pause_overlay_pending(const OraclesPause *pause)
 }
 
 int oracles_pause_reminder_drawn(const OraclesPause *pause) { return pause && pause->reminder_drawn; }
+int oracles_pause_reminder_showing(const OraclesPause *pause) { return pause && pause->reminder && pause->reminder_drawn; }
 
 unsigned oracles_pause_late_glyphs(const OraclesPause *pause) { return pause ? pause->late_glyphs : 0; }
 

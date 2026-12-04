@@ -41,6 +41,10 @@ typedef struct oracles_sdl_options {
      * does nothing without one (--rom): NULL keeps the default (oracles_sdl_default_menu_pad_name), an
      * empty name leaves Guide alone.  A button the game's buttons, the d-pad or a hotkey slot already have stays theirs. */
     const char *menu_pad_name;
+    /* The turbo's key and controller button (NULL or empty: none; a key or a button the game or the item hotkeys have
+     * stays theirs), and Toggle (1) or Hold (0): oracles_sdl_backend_turbo. */
+    const char *turbo_key_name, *turbo_pad_name;
+    int turbo_toggle;
     /* Escape asks for the pause menu (ORACLES_HOST_EVENT_PAUSE) instead of ending the session: a game the home
      * screen started.  With --rom Escape still ends it. */
     int pause_menu;
@@ -238,6 +242,8 @@ void oracles_sdl_backend_unlock_sound(const oracles_host_backend *backend);
 void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held);
 /* The keys and the buttons of `options` from now on (Controls changed them during the pause). */
 void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracles_sdl_options *options);
+/* Whether the turbo runs (turbo.h): its key held, or toggled on; it stops at the pause (oracles_sdl_backend_hold). */
+int oracles_sdl_backend_turbo(const oracles_host_backend *backend);
 /* The window was closed during the pause: the session ends as if closed in play. */
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend);
 

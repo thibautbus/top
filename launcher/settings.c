@@ -366,6 +366,9 @@ void oracles_settings_defaults(oracles_settings *s)
     }
     copy_name(s->hotkey_bind_b, oracles_controls_default_hotkey_keys[ORACLES_HOTKEY_SLOTS]);
     copy_name(s->hotkey_bind_a, oracles_controls_default_hotkey_keys[ORACLES_HOTKEY_SLOTS + 1]);
+    copy_name(s->turbo_key, oracles_controls_default_turbo_key);
+    copy_name(s->turbo_pad, oracles_controls_default_turbo_pad);
+    s->turbo_toggle = 0;
     memset(s->hotkeys, 0, sizeof s->hotkeys);
     memset(s->rom, 0, sizeof s->rom);
     memset(s->patch, 0, sizeof s->patch);
@@ -425,7 +428,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `turbo=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -515,6 +518,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     if (!strcmp(name, "menu_toast")) return 1;   /* 1.3's toast, shown once: dropped, the reminder due again */
     if (!strcmp(name, "update_check")) {
         if (!strcmp(word, "on") || !strcmp(word, "off")) s->update_check = !strcmp(word, "on");
+        return 1;
+    }
+    if (!strcmp(name, "turbo")) {
+        if (!strcmp(word, "hold") || !strcmp(word, "toggle")) s->turbo_toggle = !strcmp(word, "toggle");
         return 1;
     }
     if (!strcmp(name, "pause_unfocused")) {
@@ -663,6 +670,29 @@ static void keep_unknown(oracles_settings *s, const char *after, const char *lin
     snprintf(s->unknown + used, sizeof s->unknown - used, "%s\t%s\n", after, line);
 }
 
+static int same_key_name(const char *a, const char *b)
+{
+    if (!a[0] || !b[0]) return 0;
+    for (; *a && *b; a++, b++) if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+    return *a == *b;
+}
+
+/* A file of a version before the turbo, its key or its button not named in it: Tab or the right stick's click where
+ * another action already has it (the game's buttons, an item hotkey's slot or bind key, the menu's button, as the player
+ * set them) is left to that action, the turbo without one; Controls gives it one. */
+static void turbo_defaults_free(oracles_settings *s, unsigned read)
+{
+    int taken = 0;
+    for (unsigned i = 0; i < ORACLES_BINDINGS; i++) taken |= same_key_name(s->key_names[i], s->turbo_key);
+    for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) taken |= same_key_name(s->hotkey_key_names[i], s->turbo_key);
+    taken |= same_key_name(s->hotkey_bind_b, s->turbo_key) || same_key_name(s->hotkey_bind_a, s->turbo_key);
+    if (!(read & 1u) && taken) s->turbo_key[0] = 0;
+    taken = same_key_name(s->menu_pad, s->turbo_pad);
+    for (unsigned i = 0; i < 4u; i++) taken |= same_key_name(s->pad_names[i], s->turbo_pad);
+    for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) taken |= same_key_name(s->hotkey_pad_names[i], s->turbo_pad);
+    if (!(read & 2u) && taken) s->turbo_pad[0] = 0;
+}
+
 void oracles_settings_load(oracles_settings *s)
 {
     if (!s->path[0]) return;
@@ -670,6 +700,7 @@ void oracles_settings_load(oracles_settings *s)
     if (!f) { s->first_run = 1; return; }
     s->unknown[0] = 0;
     char line[LINE_LENGTH], kept[LINE_LENGTH], trimmed[LINE_LENGTH], word[LINE_LENGTH], after[64] = "";
+    unsigned turbo_read = 0;   /* key_turbo= (1) and pad_turbo= (2) read */
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         char *equals = strchr(line, '=');
@@ -694,6 +725,8 @@ void oracles_settings_load(oracles_settings *s)
         else if (!strcmp(name, "subpixel_camera")) s->subpixel_camera = atoi(word) != 0;   /* set either way */
         else if (load_launcher(s, name, value, word)) {}
         else if (load_name(name, value, "key_hotkey_bind_", "b", s->hotkey_bind_b) || load_name(name, value, "key_hotkey_bind_", "a", s->hotkey_bind_a)) {}
+        else if (load_name(name, value, "key_", "turbo", s->turbo_key)) turbo_read |= 1;
+        else if (load_name(name, value, "pad_", "turbo", s->turbo_pad)) turbo_read |= 2;
         else {
             unsigned game = 0, n = 0;
             OraclesHotkeySlot slot;
@@ -711,6 +744,7 @@ void oracles_settings_load(oracles_settings *s)
         else keep_unknown(s, after, kept);
     }
     fclose(f);
+    turbo_defaults_free(s, turbo_read);
     /* Shown was the default of a file written without unvisited_rooms_default=: read as the default it now is. */
     if (s->unvisited_old_shown == 1) s->unvisited_hidden = 2;
     s->unvisited_old_shown = 0;
@@ -926,6 +960,9 @@ int oracles_settings_store(const oracles_settings *s)
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "key_hotkey%u=%s\n", i + 1u, s->hotkey_key_names[i]);
     put(&w, "key_hotkey_bind_b=%s\nkey_hotkey_bind_a=%s\n", s->hotkey_bind_b, s->hotkey_bind_a);
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "pad_hotkey%u=%s\n", i + 1u, s->hotkey_pad_names[i]);
+    put(&w, "# The turbo, the game at twice its speed, in every game: its key and its controller's button (empty: none), and hold\n"
+               "# (while held) or toggle (one press on, one off).\n");
+    put(&w, "key_turbo=%s\npad_turbo=%s\nturbo=%s\n", s->turbo_key, s->turbo_pad, s->turbo_toggle ? "toggle" : "hold");
     for (unsigned game = 0; game < ORACLES_HOTKEY_GAMES; game++)
         for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) {
             char line[64];

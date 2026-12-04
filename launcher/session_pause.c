@@ -181,8 +181,25 @@ static int pause_settings_changed(void *opaque)
         oracles_session_hotkey_keys(s, s->hotkeys_next != ORACLES_HOTKEYS_OFF);   /* off: the slots' keys do nothing from now on */
     }
     s->sdl.touch_vibration = s->settings->touch_vibration;   /* Controls' Touch vibration, from the pause too */
+    s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle */
     oracles_sdl_backend_rebind(&s->backend, &s->sdl);   /* s->sdl's names are the settings' own */
     return s->sdl.screen_margin;
+}
+
+void oracles_session_turbo_unmark(session *s)
+{
+    if (!s->turbo_mark) return;
+    s->turbo = s->turbo_mark = 0;
+    if (!s->view) {
+        if (s->turbo_unmarked) oracles_sdl_backend_pause_pixels(&s->backend, s->turbo_unmarked);
+        return;
+    }
+    oracles_enhanced_view_set_turbo_mark(s->view, 0);
+    if (!oracles_enhanced_view_lift_turbo_mark(s->view)) return;
+    const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
+    if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
+    oracles_sdl_backend_pause_pixels(&s->backend, pixels);
+    if (oracles_enhanced_view_hud(s->view) == ORACLES_ENHANCED_HUD_FLOATING) move_again(s);   /* its panel out of the panels' layer too */
 }
 
 /* The game's cheats as the pause's Cheats shows them: those the next frame begins with. */
@@ -290,6 +307,7 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
     int width, height;
     oracles_sdl_backend_pause_view(&s->backend, &window, &renderer, &frame, &width, &height);
     oracles_sdl_backend_hold(&s->backend, 1);
+    oracles_session_turbo_unmark(s);
     const oracles_sdl_menu_source source = oracles_sdl_backend_menu_source(&s->backend);
     const int device = oracles_home_menu_device((int)source);
     /* F11 and --fullscreen change the window without the settings: the pause's Window shows the window the game has. */
