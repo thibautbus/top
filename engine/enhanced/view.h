@@ -806,6 +806,18 @@ void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *view, u
  * its window) change pose from one render of it to the next: from its capture's to the one the game created it in,
  * the room in view before the game created it. */
 void oracles_enhanced_view_large_entry_pose_switches(const OraclesEnhancedView *view, unsigned *switches);
+/* With oracles_enhanced_view_pose_verify, through each transition into a small room: the persons its entry drew in
+ * the band past the game's window once the game had created their live twin, which the scroll holds in one pose
+ * (an enemy, an object the scroll does not run), counted once a transition (`people`, in `scrolls` transitions); of
+ * them, those drawn in their capture's pose where the twin shows another (`wrong`, in `wrong_scrolls` transitions,
+ * shown on `wrong_frames` frames): a person that changes pose as it crosses into the window; and the frames a person
+ * shown past the window changed pose in the entry's render (`switches`: from its capture's to the one the game created
+ * it in, the room in view before the game created it). */
+void oracles_enhanced_view_small_entry_poses(const OraclesEnhancedView *view, unsigned *scrolls, unsigned *people, unsigned *wrong, unsigned *wrong_scrolls, unsigned *wrong_frames,
+                                             unsigned *switches);
+/* And the persons, counted once a transition, that the entry draws on every frame and that would show past the window
+ * in the twin's pose, which its render drew in neither the twin's pose nor its capture's: not judged otherwise. */
+unsigned oracles_enhanced_view_small_entry_unjudged(const OraclesEnhancedView *view);
 /* With oracles_enhanced_view_pose_verify, through each scroll out of a large room: the objects of that room the game
  * froze that the band showed beyond the window, counted once a scroll.  Each is judged at the place the game last drew
  * each of its sprites in its window, with the tiles and palette it drew it with; one already beyond the window as the

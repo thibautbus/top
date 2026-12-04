@@ -92,12 +92,17 @@ void ev_entry_live_poses(OraclesEnhancedView *v, int start, uint8_t group, uint8
         v->entry_poses_group = group;
         v->entry_poses_room = room;
         memset(v->entry_created_pose, 0, sizeof v->entry_created_pose);
+        memset(v->small_judged, 0, sizeof v->small_judged);
+        memset(v->small_wrong, 0, sizeof v->small_wrong);
+        memset(v->small_unjudged, 0, sizeof v->small_unjudged);
+        memset(v->small_drawn, 0, sizeof v->small_drawn);
+        v->small_scroll_judged = v->small_scroll_wrong = 0;
     }
     /* Through the transition and on the frame after, which shows the entry at the scroll's end; its entry as the
      * cache holds it now, the ghost may deliver it during the scroll. */
     const int entering = v->entry_poses_active && (v->observation.in_transition || v->was_in_transition);
     entry *e = entering ? ev_find_entry(v, v->entry_poses_group, v->entry_poses_room) : NULL;
-    v->entry_poses_of = e && e->used && e->valid && e->large ? e : NULL;
+    v->entry_poses_of = e && e->used && e->valid ? e : NULL;
     if (!v->entry_poses_of) return;
     /* The game draws a direction at random as it initialises many an enemy (the ghost drew its own, from another
      * state of the generator), and holds the pose it took until the scroll ends: taken on the frame it shows it
@@ -563,6 +568,7 @@ static void keep_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const large
         if (n == l->count) {
             l->keys[n] = key;
             l->ids[n] = object[ORACLES_OBJ_ID];
+            l->blocks_before[n] = (uint16_t)(object[ORACLES_OBJ_OAM_DATA_ADDRESS] | object[ORACLES_OBJ_OAM_DATA_ADDRESS + 1] << 8);
             l->record_of[n] = 0xffu;
             for (unsigned k = 0; k < l->record_count; k++)
                 if (l->records[k].kind == kind && l->records[k].slot == (key & 0x0fu)) l->record_of[n] = (uint8_t)k;
@@ -592,9 +598,10 @@ static void keep_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const large
 /* Through the scroll, each object kept, still the one its slot held, whose own
  * entries the game all writes on its LCD (each at least in part, as many as
  * kept) takes the game's drawing of it, placed by the window: one it animates
- * through the scroll (a portal's turn) keeps its pose across the window's edge
- * while the game writes all its entries.  One with an entry the game leaves out
- * (past its screen) keeps the last. */
+ * through the scroll (a portal's turn) keeps its pose across the window's edge.
+ * One with an entry the game leaves out (past its screen) is built again in the
+ * pose the entries it writes show (ev_exit_pose_sprites), the last kept when
+ * none builds them. */
 static void follow_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const uint8_t *oam)
 {
     const OraclesEnhancedObservation *ob = &v->observation;
@@ -615,7 +622,25 @@ static void follow_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const uin
             const uint8_t *entry = oam + (tag->first + k) * 4u;
             on_lcd += entry[0] != 0 && entry[0] < 160u && entry[1] != 0 && entry[1] < 168u;
         }
-        if (!own || on_lcd != tag->count || own != tag->count) continue;
+        if (!own) continue;
+        if (on_lcd != tag->count || own != tag->count) {
+            /* An entry left out (past the game's screen) or off its LCD: all of it built again in the pose the entries
+             * on its LCD show, when one builds them, so that the part past the window steps with the part inside. */
+            OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+            const int count = on_lcd ? ev_exit_pose_sprites(v, object, l->blocks_before[n], oam, tag, window_x, window_y, built) : 0;
+            if (count != (int)own) continue;
+            unsigned b = own;   /* kept in the reverse of the block's order, as built */
+            for (unsigned j = 0; j < l->sprite_count; j++) {
+                exit_sprite *s = &l->sprites[j];
+                if (s->object != n || !s->own) continue;
+                const OraclesObjectSprite *from = &built[--b];
+                s->x = (int16_t)(from->x + (int)EXIT_MARGIN);
+                s->y = (int16_t)(from->y - (int)ORACLES_ENHANCED_HUD_HEIGHT + (int)EXIT_MARGIN);
+                s->tile = from->tile;
+                s->attr = from->attr;
+            }
+            continue;
+        }
         unsigned k = tag->count;   /* kept the last on top, the game's first entry on top */
         for (unsigned j = 0; j < l->sprite_count; j++) {
             exit_sprite *s = &l->sprites[j];
@@ -626,6 +651,10 @@ static void follow_exit_sprites(OraclesEnhancedView *v, exit_layer *l, const uin
             s->tile = entry[2];
             s->attr = entry[3];
         }
+    }
+    for (unsigned n = 0; n < l->count; n++) {
+        const uint8_t *object = oracles_guest_object(v->guest, l->keys[n] & 0x0fu, l->keys[n] >> 4u);
+        if (object) l->blocks_before[n] = (uint16_t)(object[ORACLES_OBJ_OAM_DATA_ADDRESS] | object[ORACLES_OBJ_OAM_DATA_ADDRESS + 1] << 8);
     }
 }
 

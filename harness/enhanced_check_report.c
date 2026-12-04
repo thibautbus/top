@@ -208,6 +208,11 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         unsigned pose_switches = 0;
         oracles_enhanced_view_large_entry_pose_switches(c->view, &pose_switches);
         fprintf(out, "enhanced.large_entry_pose_switches=%u\n", pose_switches);
+        unsigned small_scrolls = 0, small_people = 0, small_wrong = 0, small_wrong_scrolls = 0, small_wrong_frames = 0, small_switches = 0;
+        oracles_enhanced_view_small_entry_poses(c->view, &small_scrolls, &small_people, &small_wrong, &small_wrong_scrolls, &small_wrong_frames, &small_switches);
+        fprintf(out, "enhanced.small_entry_scrolls=%u\nenhanced.small_entry_people=%u\nenhanced.small_entry_pose_wrong=%u\nenhanced.small_entry_wrong_scrolls=%u\n"
+                "enhanced.small_entry_wrong_frames=%u\nenhanced.small_entry_pose_switches=%u\nenhanced.small_entry_pose_unjudged=%u\n", small_scrolls, small_people, small_wrong,
+                small_wrong_scrolls, small_wrong_frames, small_switches, oracles_enhanced_view_small_entry_unjudged(c->view));
         unsigned exit_people = 0, exit_beyond = 0, exit_moved = 0, exit_missing = 0;
         oracles_enhanced_view_large_exit_people(c->view, &exit_people, &exit_beyond, &exit_moved, &exit_missing);
         fprintf(out, "enhanced.large_exit_people=%u\nenhanced.large_exit_beyond=%u\nenhanced.large_exit_moved=%u\nenhanced.large_exit_missing=%u\n", exit_people, exit_beyond, exit_moved, exit_missing);

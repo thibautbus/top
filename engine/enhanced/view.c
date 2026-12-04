@@ -532,6 +532,7 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
         if (!ev_shown_meets(v, camera_x, camera_y, left, top, w, h, reach)) continue;
         const uint32_t *pixels = ev_neighbour_pixels(v, e);
         ev_entry_count_switches(v, e, left, top, camera_x, camera_y);
+        ev_check_small_entry_poses(v, e, left, top, camera_x, camera_y);
         if (other_side) side_stale_shown = 1;
         if (v->observation.large_grid && !e->routed && e->room == v->observer.ref_room) {
             const uint8_t mode = oracles_guest_read8(v->guest, oracles_guest_tables(v->guest)->scroll_mode) & 0x7fu;

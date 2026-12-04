@@ -317,6 +317,7 @@ typedef struct exit_seen_object {
     unsigned count;                  /* sprites, by their rank among the object's entries */
     uint16_t valid;                  /* those seen on the LCD at least once */
     uint8_t place[6];                /* for one seen past the window: yh, xh, zh, its block's address, its flags, then */
+    uint16_t block_before;           /* the block its fields held on the frame before, the pose the OAM shown may hold */
     exit_seen_sprite sprites[EXIT_SEEN_SPRITES];
 } exit_seen_object;
 
@@ -332,6 +333,7 @@ typedef struct exit_layer {
     unsigned sprite_count, height;
     uint8_t keys[ORACLES_OBJECT_RECORDS];        /* kind << 4 | slot */
     uint8_t ids[ORACLES_OBJECT_RECORDS];         /* each one's object id as kept: its slot taken by another is not followed */
+    uint16_t blocks_before[ORACLES_OBJECT_RECORDS];   /* the block each one's fields held on the frame before */
     uint8_t record_of[ORACLES_OBJECT_RECORDS];   /* each one's record in records, 0xff when none */
     OraclesObjectRecord records[ORACLES_OBJECT_RECORDS];   /* the room's objects at the last frame of play */
     unsigned count, record_count;
@@ -963,7 +965,7 @@ struct OraclesEnhancedView {
     uint8_t entry_keys[ORACLES_OBJECT_RECORDS];   /* ev_entry_live_key: the live object paired with each of an entry's, for one frame */
     const void *entry_keys_of;
     uint32_t entry_keys_at;
-    /* The large room a transition enters, and the pose each of its live objects took when the game created it in the
+    /* The room a transition enters, and the pose each of its live objects took when the game created it in the
      * scroll (by live object, kind and slot; 0 not yet): by record of that entry, the pose its render draws instead
      * of its capture's (0: the capture's), ev_entry_live_poses. */
     const entry *entry_poses_of;
@@ -975,7 +977,7 @@ struct OraclesEnhancedView {
     uint8_t entry_live_own[2][ORACLES_OBJECT_RECORDS];    /* the own entries of its capture's pose in the frame kept and the one before */
     uint8_t entry_live_before[ORACLES_OBJECT_RECORDS];    /* whether the frame kept before draws it, as the capture does */
     unsigned entry_live_count;                            /* how many records take a created pose */
-    /* The entered large room's OAM as last composed with those poses (compose_created): where each tag's entries
+    /* The entered room's OAM as last composed with those poses (compose): where each tag's entries
      * stand in it and how many, for the frame kept (0) and the one before (1); `created_tags_of` NULL when no tag moved. */
     const entry *created_tags_of;
     uint8_t created_tag_first[2][ORACLES_SPRITE_TAGS], created_tag_count[2][ORACLES_SPRITE_TAGS];
@@ -984,6 +986,18 @@ struct OraclesEnhancedView {
     const entry *pose_switch_entry;
     uint8_t pose_switched[ORACLES_OBJECT_RECORDS];
     unsigned large_entry_pose_switches;   /* the frames one of them was in the band shown */
+    /* With the harness's check, through a transition into a small room: by record of its entry, whether a person it
+     * drew past the game's window has been judged, and found in another pose than its live twin's (ev_check_small_entry_poses). */
+    uint8_t small_judged[ORACLES_OBJECT_RECORDS], small_wrong[ORACLES_OBJECT_RECORDS], small_unjudged[ORACLES_OBJECT_RECORDS];
+    uint16_t small_drawn[ORACLES_OBJECT_RECORDS];   /* by record, the pose its render last showed past the window */
+    int small_scroll_judged, small_scroll_wrong;
+    unsigned small_entry_scrolls;        /* transitions into a small room with such a person */
+    unsigned small_entry_people;         /* the persons judged, once a transition */
+    unsigned small_entry_pose_wrong;     /* of them, those drawn in another pose than the game holds them in */
+    unsigned small_entry_wrong_scrolls;  /* the transitions with one at least */
+    unsigned small_entry_wrong_frames;   /* the frames that showed one */
+    unsigned small_entry_pose_switches;  /* the frames a person shown past the window changed pose in the entry's render */
+    unsigned small_entry_pose_unjudged;  /* the persons, once a transition, its render drew in neither pose */
     unsigned large_entry_edge_sprites;     /* with the harness's check: sprites of a large room's entry across the ghost's window's edge, at its renders */
     unsigned large_entry_edge_object_pixels;   /* the pixels of objects past that edge, the ghost's OAM rendered again by the PPU shifted onto them */
     unsigned large_entry_edge_object_wrong;    /* of them, those the entry's render does not show */

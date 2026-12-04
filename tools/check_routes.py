@@ -123,6 +123,9 @@ ALWAYS = {
                  # the scroll
                  "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
                  "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0",
+                 # the people of a small room drawn from its entry past the game's window in the pose the game holds them in
+                 # through the scroll into it
+                 "enhanced.small_entry_pose_wrong=0", "enhanced.small_entry_pose_unjudged=0",
                  # and the people of a large room a scroll leaves, beyond the game's window to the scroll's end where the
                  # game last drew them
                  "enhanced.large_exit_missing=0",
@@ -140,7 +143,8 @@ ALWAYS = {
                           "enhanced.transitions_other_room=0",   # never a room drawn that way other than the one entered
                           "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                           "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
-                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.large_exit_missing=0",
+                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.small_entry_pose_wrong=0",
+                          "enhanced.small_entry_pose_unjudged=0", "enhanced.large_exit_missing=0",
                           "enhanced.dungeon_neighbours_off_floor=0",
                           "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0",
                           "enhanced.void_partial_frames=0"] + POSES + UNVISITED,
