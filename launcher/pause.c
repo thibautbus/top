@@ -58,6 +58,7 @@ struct OraclesPause {
     OraclesInputDevice device;  /* used last, from the home screen to the session's last pause; a key pressed there */
     int keyboard_used;
     int android;
+    int quit_exits;             /* a game --play started: Quit game ends the launcher */
 #ifdef ORACLES_RETROACHIEVEMENTS
     int achievements;           /* RetroAchievements' toasts may come: the overlay stays */
     OraclesAchievementsToasts toasts;
@@ -82,9 +83,25 @@ static void glyph_text(char *out, size_t capacity)
     out[n] = 0;
 }
 
-/* The pause's scale floor: the reduced menu keeps its text readable in a small window; the 4:3 layout, taken from
- * about 640x480 only (oracles_ui_layout_pause), fits. */
-static float min_scale(int narrow) { return narrow ? ORACLES_UI_NARROW_MIN_SCALE : 0.0f; }
+/* The pause's scale floor in the band set (oracles_ui_layout_pause_min_scale): the reduced menu keeps its text readable
+ * in a small window, its parts apart in the smallest; the 4:3 layout, taken from about 640x480 only, fits. */
+static float min_scale(const OraclesUiDraw *draw, int narrow, int width, int height)
+{
+    int top = 0, band = height;
+    oracles_ui_draw_band_of(draw, height, &top, &band);
+    return oracles_ui_layout_pause_min_scale(narrow, width, band);
+}
+
+/* The layout of the lines over a game in a window of width x height, in the band set (oracles_ui_layout_over_game); the
+ * pause's reduced menu in *narrow. */
+static OraclesUiLayout over_layout(const OraclesPause *pause, int width, int height, int *narrow)
+{
+    int top = 0, band = height;
+    oracles_ui_draw_band_of(pause->draw, height, &top, &band);
+    const OraclesUiLayout layout = oracles_ui_layout_pause(width, height, pause->aspect);
+    *narrow = oracles_ui_layout_narrow(layout, width);
+    return oracles_ui_layout_over_game(layout, width, band);
+}
 
 OraclesPause *oracles_pause_create(OraclesUiDraw *draw, const OraclesHomeHost *host, int game, OraclesProfile playing, int aspect, int margin,
                                    const OraclesHomeNav *input)
@@ -100,6 +117,7 @@ OraclesPause *oracles_pause_create(OraclesUiDraw *draw, const OraclesHomeHost *h
     pause->device = input->device;
     pause->keyboard_used = input->keyboard_used;
     pause->android = input->android;
+    pause->quit_exits = input->quit_exits;
     return pause;
 }
 
@@ -160,18 +178,17 @@ int oracles_pause_overlay_pending(const OraclesPause *pause)
 }
 
 int oracles_pause_reminder_drawn(const OraclesPause *pause) { return pause && pause->reminder_drawn; }
+int oracles_pause_reminder_showing(const OraclesPause *pause) { return pause && pause->reminder && pause->reminder_drawn; }
 
 unsigned oracles_pause_late_glyphs(const OraclesPause *pause) { return pause ? pause->late_glyphs : 0; }
 
 static double now_ms(void) { return (double)SDL_GetPerformanceCounter() * 1000.0 / (double)SDL_GetPerformanceFrequency(); }
 
 /* The styles of the pause menu, of Controls and Display, of the help and the toast, in `layout` (Controls' tabs
- * NULL in 16:9: left out); `narrow`, the reduced menu's, the achievements' panel in 4:3's sizes too. */
+ * NULL in 16:9: left out); `narrow`, the reduced menu's, the achievements' panel and the lines over the game in 4:3's
+ * sizes too (oracles_ui_layout_over_game). */
 static int styles(OraclesUiLayout layout, int narrow, const OraclesUiTextStyle **out)
 {
-#ifndef ORACLES_RETROACHIEVEMENTS
-    (void)narrow;
-#endif
     const OraclesUiHomeStyles *home = oracles_ui_home_styles(layout);
     const OraclesUiPageStyles *page = oracles_ui_page_styles(layout);
     const OraclesUiControlsStyles *controls = oracles_ui_controls_styles(layout);
@@ -183,8 +200,10 @@ static int styles(OraclesUiLayout layout, int narrow, const OraclesUiTextStyle *
         controls->title, controls->prompt, controls->heading, controls->name, controls->cell, controls->cell_locked, controls->cell_waiting,
         controls->item, controls->item_empty, controls->slots_note, controls->shortcut_key, controls->shortcut_label, controls->tab,
         controls->menu_cell, controls->menu_cell_waiting,
+        narrow ? oracles_ui_home_styles(ORACLES_UI_LAYOUT_4_3)->pad_toast : NULL,
 #ifdef ORACLES_RETROACHIEVEMENTS
         oracles_ui_toast_style(layout, 0), oracles_ui_toast_style(layout, 1),
+        narrow ? oracles_ui_toast_style(ORACLES_UI_LAYOUT_4_3, 0) : NULL, narrow ? oracles_ui_toast_style(ORACLES_UI_LAYOUT_4_3, 1) : NULL,
         oracles_ui_achievements_style(layout, ORACLES_UI_ACH_SUMMARY), oracles_ui_achievements_style(layout, ORACLES_UI_ACH_TITLE),
         oracles_ui_achievements_style(layout, ORACLES_UI_ACH_DESCRIPTION), oracles_ui_achievements_style(layout, ORACLES_UI_ACH_POINTS),
         oracles_ui_achievements_style(layout, ORACLES_UI_ACH_DATE), oracles_ui_achievements_style(layout, ORACLES_UI_ACH_PROGRESS),
@@ -216,13 +235,13 @@ static void prepare(OraclesPause *pause, int width, int height, const char *when
 {
     const OraclesTouchBox safe = band(pause, width, height);
     const OraclesUiLayout layout = oracles_ui_layout_pause(width, height, pause->aspect);
-    const OraclesUiTextStyle *list[64];
+    const OraclesUiTextStyle *list[80];
     const int count = styles(layout, oracles_ui_layout_narrow(layout, width), list);
     static char text[1024];
     glyph_text(text, sizeof text);
     const double started = now_ms();
     oracles_ui_draw_layout(pause->draw, layout);
-    const int glyphs = oracles_ui_draw_prepare(pause->draw, width, height, min_scale(oracles_ui_layout_narrow(layout, width)), list, count, text);
+    const int glyphs = oracles_ui_draw_prepare(pause->draw, width, height, min_scale(pause->draw, oracles_ui_layout_narrow(layout, width), width, height), list, count, text);
     oracles_ui_draw_freeze(pause->draw, 1);
     pause->prepared_width = width;
     pause->prepared_height = height;
@@ -298,7 +317,7 @@ int oracles_pause_paint(OraclesUiDraw *draw, SDL_Renderer *renderer, SDL_Texture
     oracles_ui_draw_layout(draw, oracles_ui_home_scene(nav));
     const paint_inset in = { session, nav, width, height };
     oracles_ui_draw_set_inset(draw, inset, (void *)&in);
-    if (oracles_ui_draw_begin_over(draw, out_width, out_height, min_scale(nav->narrow), now_ms)) {
+    if (oracles_ui_draw_begin_over(draw, out_width, out_height, min_scale(draw, nav->narrow, out_width, out_height), now_ms)) {
         moving = oracles_ui_home_draw(draw, view, nav, now_ms);
         oracles_ui_draw_end(draw);
     }
@@ -322,7 +341,11 @@ static void draw_achievement_toast(OraclesPause *pause, SDL_Renderer *renderer, 
 
 int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame)
 {
-    const double now = now_ms();
+    return oracles_pause_overlay_at(pause, renderer, frame, now_ms());
+}
+
+int oracles_pause_overlay_at(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame, double now)
+{
     /* The notice first, from the first frame whatever it shows; the reminder then waits for its own. */
     if (pause->notice[0]) {
         if (pause->notice_since_ms <= 0.0) pause->notice_since_ms = now;
@@ -330,12 +353,11 @@ int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const Ora
         if (opacity >= 0.0f) { draw_toast(pause, renderer, frame, pause->notice, 1, opacity, now); return 1; }
         pause->notice[0] = 0;
     }
-    int keep = 0, reminder_shown = 0;
+    int reminder_shown = 0;
     if (pause->reminder) {
         if (pause->reminder_since_ms <= 0.0 && frame->in_play) pause->reminder_since_ms = now;
-        if (pause->reminder_since_ms <= 0.0) {
-            keep = 1;   /* a title, a menu, a cutscene: it waits for the status bar */
-        } else {
+        /* Before: a title, a menu, a cutscene, it waits for the status bar. */
+        if (pause->reminder_since_ms > 0.0) {
             const float opacity = toast_opacity(pause->reminder_since_ms, now);
             if (opacity < 0.0f) {
                 pause->reminder = 0;
@@ -343,13 +365,12 @@ int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const Ora
                 char text[ORACLES_HOME_NAME_LENGTH + 32];
                 oracles_controls_menu_tip(frame->device >= 0 ? frame->device : (int)pause->device, pause->android, pause->menu_pad, text, sizeof text);
                 if (draw_toast(pause, renderer, frame, text, 0, opacity, now)) pause->reminder_drawn = 1;
-                keep = reminder_shown = 1;
+                reminder_shown = 1;
             }
         }
     }
 #ifdef ORACLES_RETROACHIEVEMENTS
     if (pause->achievements) {
-        keep = 1;
         float opacity;
         OraclesAchievementsToast *toast = oracles_achievements_toast_now(&pause->toasts, now, &opacity);
         if (toast && oracles_achievements_toast_sound(toast)) pause->unlock_sound = 1;
@@ -358,7 +379,7 @@ int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const Ora
 #else
     (void)reminder_shown;
 #endif
-    return keep;
+    return 1;
 }
 
 /* The reminder's line, or a notice's lines, under the status bar of the image as the session presents it; 1 when drawn. */
@@ -371,10 +392,11 @@ static int draw_toast(OraclesPause *pause, SDL_Renderer *renderer, const Oracles
     SDL_GetRenderLogicalPresentation(renderer, &logical_w, &logical_h, &presentation);
     SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     SDL_GetRenderOutputSize(renderer, &w, &h);
-    const OraclesUiLayout layout = oracles_ui_layout_pause(w, h, pause->aspect);
     band(pause, w, h);
+    int narrow = 0;
+    const OraclesUiLayout layout = over_layout(pause, w, h, &narrow);
     oracles_ui_draw_layout(pause->draw, layout);
-    if (oracles_ui_draw_begin_over(pause->draw, w, h, min_scale(oracles_ui_layout_narrow(layout, w)), now)) {
+    if (oracles_ui_draw_begin_over(pause->draw, w, h, min_scale(pause->draw, narrow, w, h), now)) {
         oracles_ui_draw_anchor(pause->draw, 0.5f, 0.0f);
         /* Under the status bar, the image's first sixteen lines, where the session shows the image (as the pause does). */
         int band_top = 0, band_height = h;
@@ -385,7 +407,11 @@ static int draw_toast(OraclesPause *pause, SDL_Renderer *renderer, const Oracles
             oracles_ui_draw_to_scene_anchored(pause->draw, 0.0f, (float)band_top + image.y + image.h * (frame->top_lines > 0 ? (float)frame->top_lines : STATUS_BAR_LINES) / (float)frame->height,
                                               0.5f, 0.0f, &x, &bar_bottom);
         }
-        if (notice) oracles_ui_home_notice(pause->draw, layout, text, bar_bottom, opacity);
+        /* The scene's part the window shows across: less than the scene where the reduced menu's floor overflows it. */
+        float left = 0.0f, right = 0.0f, y = 0.0f;
+        oracles_ui_draw_to_scene_anchored(pause->draw, 0.0f, 0.0f, 0.5f, 0.0f, &left, &y);
+        oracles_ui_draw_to_scene_anchored(pause->draw, (float)w, 0.0f, 0.5f, 0.0f, &right, &y);
+        if (notice) oracles_ui_home_notice(pause->draw, layout, text, bar_bottom, right - left, opacity);
         else oracles_ui_home_pad_toast(pause->draw, layout, text, bar_bottom, opacity);
         oracles_ui_draw_end(pause->draw);
         drawn = 1;
@@ -407,10 +433,11 @@ static void draw_achievement_toast(OraclesPause *pause, SDL_Renderer *renderer, 
     SDL_GetRenderLogicalPresentation(renderer, &logical_w, &logical_h, &presentation);
     SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
     SDL_GetRenderOutputSize(renderer, &w, &h);
-    const OraclesUiLayout layout = oracles_ui_layout_pause(w, h, pause->aspect);
     band(pause, w, h);
+    int narrow = 0;
+    const OraclesUiLayout layout = over_layout(pause, w, h, &narrow);
     oracles_ui_draw_layout(pause->draw, layout);
-    if (oracles_ui_draw_begin_over(pause->draw, w, h, min_scale(oracles_ui_layout_narrow(layout, w)), now)) {
+    if (oracles_ui_draw_begin_over(pause->draw, w, h, min_scale(pause->draw, narrow, w, h), now)) {
         oracles_ui_draw_anchor(pause->draw, 0.0f, 0.0f);
         int band_top = 0, band_height = h;
         oracles_ui_draw_band_of(pause->draw, h, &band_top, &band_height);
@@ -420,7 +447,11 @@ static void draw_achievement_toast(OraclesPause *pause, SDL_Renderer *renderer, 
             oracles_ui_draw_to_scene_anchored(pause->draw, image.x, (float)band_top + image.y + image.h * (frame->top_lines > 0 ? (float)frame->top_lines : STATUS_BAR_LINES) / (float)frame->height,
                                               0.0f, 0.0f, &left, &bar_bottom);
         }
-        oracles_ui_achievements_toast_draw(pause->draw, layout, toast, pause->badges, left, bar_bottom, reminder, opacity, now);
+        /* The scene's right edge the window shows: the scene's own where it fits. */
+        float right = 0.0f, y = 0.0f;
+        oracles_ui_draw_to_scene_anchored(pause->draw, (float)w, 0.0f, 0.0f, 0.0f, &right, &y);
+        if (right > oracles_ui_scene_width(layout)) right = oracles_ui_scene_width(layout);
+        oracles_ui_achievements_toast_draw(pause->draw, layout, toast, pause->badges, left, bar_bottom, reminder, right, opacity, now);
         oracles_ui_draw_end(pause->draw);
     }
     SDL_SetRenderClipRect(renderer, NULL);
@@ -442,7 +473,8 @@ typedef struct pause_loop {
     int trigger_held;   /* the menu's trigger, when menu_pad= names one (oracles_home_button_action) */
     unsigned glyphs_before;   /* the glyphs rasterised when the pause began, those the margin's change prepared added */
     OraclesPauseResult result;
-    OraclesUiDisplayDrag display_drag;   /* Display in 4:3, its rows scrolled by a press held, as on the home screen */
+    OraclesUiDisplayDrag display_drag;   /* Display in 4:3 (Picture in 16:9), its rows scrolled by a press held, as on the home screen */
+    OraclesFocusClick focus_click;       /* the click that brings the focus back, ignored */
 #ifdef ORACLES_RETROACHIEVEMENTS
     OraclesAchievementsDrag drag;   /* a press held over the list of achievements, in the window's points */
     int drag_row;             /* a row's height there */
@@ -455,11 +487,11 @@ static void changed(pause_loop *p)
     p->dirty = 1;
 }
 
-/* Display in 4:3 has rows to scroll: a page taller than its room. */
+/* Display has rows to scroll: a page taller than its room, in 4:3, or Picture's in 16:9. */
 #define DISPLAY_WHEEL_STEP 34.0f
 static int display_scrolls(const pause_loop *p)
 {
-    return p->nav.screen == ORACLES_SCREEN_DISPLAY && p->nav.layout == ORACLES_UI_LAYOUT_4_3 && oracles_ui_display_scrolled(&p->nav, 1e6f) > 0.0f;
+    return p->nav.screen == ORACLES_SCREEN_DISPLAY && oracles_ui_display_scrolled(&p->nav, 1e6f) > 0.0f;
 }
 
 /* Display's rows moved by `yrel` window points, in the scene's pixels. */
@@ -640,6 +672,7 @@ static void handle(pause_loop *p, const SDL_Event *e)
     OraclesHomeAction action;
     OraclesHomeCommand captured;
     OraclesInputDevice device;
+    if (oracles_home_focus_click(&p->focus_click, e, SDL_HasEvent(SDL_EVENT_WINDOW_FOCUS_GAINED))) return;
     if (oracles_home_input_device(e, &device) && oracles_home_input(&p->nav, device)) p->dirty = 1;
     if (oracles_home_capture(&p->nav, e, &captured)) {
         /* A trigger taken for the menu is held still: it counts once let go. */
@@ -735,6 +768,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
     if (pause->host && pause->host->refresh) pause->host->refresh(pause->host->opaque, &p.nav, window);
     p.nav.layout = oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect);
     oracles_home_pause(&p.nav, pause->game, pause->playing, oracles_ui_layout_narrow(p.nav.layout, out_w));
+    p.nav.quit_exits = pause->quit_exits;
     p.nav.display.core = session->core;
     p.nav.display.game_margin = pause->started_margin + 1;
     p.nav.display.workers = session->ghosts;
@@ -742,6 +776,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
     p.nav.cheats_fixed = 0;
     p.nav.cheats_refused = !session->has_cheats;
     p.nav.text_speed_refused = !session->has_text_instant;
+    p.nav.text_cjk = session->text_cjk;
     /* RetroAchievements: the menu's Achievements while they run for the game, its list, why they stopped. */
     p.nav.achievements.active = session->achievements;
     p.nav.achievements.suspended = session->achievements_suspended;
@@ -777,7 +812,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
         if (p.dirty || ((p.moving || p.redraws > 0) && now - presented >= FRAME_MS) || (oracles_ui_home_due_ms(&p.view) >= 0.0 && now >= oracles_ui_home_due_ms(&p.view))) {
             renderer = p.renderer;   /* made again by a change of filter */
             SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
-            p.nav.layout = oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect);
+            oracles_page_set_layout(&p.nav, oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect));
             p.nav.narrow = oracles_ui_layout_narrow(p.nav.layout, out_w);
             /* Fill as the session presents it (oracles_sdl_presentation): Scaling, which Display changes here, in fullscreen. */
             const int fill = p.nav.display.scaling && window && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN);

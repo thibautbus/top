@@ -182,10 +182,13 @@ static void emit(OraclesGuest *guest, OraclesGuestEventType type, uint16_t pc, u
     if (type == ORACLES_EVENT_MERMAID_STROKE) oracles_guest_mermaid_stroke(guest);
     if (type == ORACLES_EVENT_FLIPPERS_STROKE) oracles_guest_flippers_stroke(guest);
     if (type >= ORACLES_EVENT_EDGE_TEST_UP && type <= ORACLES_EVENT_EDGE_TEST_LEFT) oracles_guest_edge_test(guest, type);
-    if (type == ORACLES_EVENT_CHEAT_DAMAGE || type == ORACLES_EVENT_CHEAT_AMMO || type == ORACLES_EVENT_CHEAT_RUPEES
-        || type == ORACLES_EVENT_CHEAT_ADVANCE_SHOP) oracles_guest_cheat_point(guest, type);
+    if (type == ORACLES_EVENT_CHEAT_DAMAGE || type == ORACLES_EVENT_CHEAT_AMMO || type == ORACLES_EVENT_CHEAT_RUPEES) oracles_guest_cheat_point(guest, type);
+    /* The Chinese glyphs are drawn before the host's box reads the line, whichever return of drawLineOfText comes first. */
+    if (guest->zh_font && ((type >= ORACLES_EVENT_CHINESE_LINE && type <= ORACLES_EVENT_CHINESE_TEXT_OPENED) || type == ORACLES_EVENT_TEXT_LINE_DRAWN)) oracles_guest_chinese_point(guest, type);
+    if (guest->ko_font && type >= ORACLES_EVENT_KOREAN_CHARACTER && type <= ORACLES_EVENT_KOREAN_COUNT) oracles_guest_korean_point(guest, type);
     if (type >= ORACLES_EVENT_TEXT_LINE && type <= ORACLES_EVENT_TEXT_COLUMN_SHOWN) oracles_guest_compact_text_point(guest, type);
     if (type == ORACLES_EVENT_TEXT_SKIP_TEST || type == ORACLES_EVENT_TEXT_SKIP_LOOP) oracles_guest_text_skip_point(guest, type);
+    if (type == ORACLES_EVENT_ADVANCE_SHOP) oracles_guest_advance_shop_point(guest);
     if (guest->text_box_armed && (type == ORACLES_EVENT_TEXT_LINE || type == ORACLES_EVENT_TEXT_LINE_DRAWN || type == ORACLES_EVENT_TEXT_GFX_DMA
                                   || type == ORACLES_EVENT_VBLANK_DMA))
         oracles_guest_text_box_point(guest, type);
@@ -441,6 +444,11 @@ void oracles_guest_reset_execution_state(OraclesGuest *guest)
     guest->compact_open = 0;    /* a line the load interrupted is given back by oracles_guest_compact_load_state */
     guest->compact_pending = guest->compact_place_next = 0;
     guest->compact_count = 0;
+    guest->zh_open = 0;         /* and a Chinese line by oracles_guest_chinese_load_state */
+    guest->zh_count = 0;
+    guest->zh_pair_column = -1;
+    guest->zh_scroll_phase = guest->zh_scroll_pending = 0;
+    guest->ko_pending = 0;      /* and a Korean glyph by oracles_guest_korean_load_state */
     oracles_guest_text_box_reset(guest);   /* the host's lines belong to the execution the load replaced */
     if (guest->transition_reset) guest->transition_reset(guest->transition_opaque);
     if (guest->inventory_reset) guest->inventory_reset(guest->inventory_opaque);

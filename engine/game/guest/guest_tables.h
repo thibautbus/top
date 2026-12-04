@@ -145,6 +145,13 @@ typedef struct OraclesGuestTables {
     /* The instant text: the routine that counts down to the line's next character and reads A and B to skip to the
      * line's end (textbox.s), the text's flags (w7d0c1, bit 0 that skip) and the frames \slow keeps A and B unread. */
     OraclesGuestSym update_character_display_timer, text_flags, text_slowdown_timer;
+    /* The Chinese text: what setLineTextBuffers copies into the line's buffers, the character's sound effect, sound, delay
+     * and attribute (WRAM bank 7), and the colour retrieveTextCharacter draws it in (wTextGfxColorIndex). */
+    OraclesGuestSym text_sound_effect, text_sound, character_display_length, text_attribute, text_gfx_color_index;
+    /* A language's characters of two bytes: retrieveTextCharacter, which copies a character's glyph into the line's
+     * graphics, and the inventory text's points that read one: the count of its first pass (`inc e`), its drawing
+     * (doInventoryTextFirstPass@nextCharacter) and the character its scroll draws (inventoryTextCode@drawCharacter). */
+    OraclesGuestSym retrieve_text_character, inventory_text_count, inventory_text_first_pass, inventory_text_draw_character;
     /* defines */
     OraclesGuestSym game_state, cutscene_index;
     /* one room's flag byte, by the room's constant (ROOM_FLAG_BYTES of the generator) */

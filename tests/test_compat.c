@@ -141,12 +141,19 @@ int main(void)
           && !oracles_guest_tables_suit_swims(oracles_compat_guest_tables(moonrise)) && !oracles_guest_tables_suit_swims(NULL));
     CHECK(!oracles_compat_continuous_swim(moonrise));
     CHECK(oracles_compat_find(NULL) == NULL);
-    /* Oracles Combined's five images: the game starts in Ages' half, each language its own tables; Seasons' half is
-     * the same image's, based at bank $100; no other image has halves.  Both halves have the transitions' swim, the swim's
-     * hold, the cheats and the instant text. */
-    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_5_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) {
+    /* Oracles Combined's five images of each release, 1.6 and 1.5: the game starts in Ages' half, each language and each
+     * release its own tables; Seasons' half is the same image's, based at bank $100; no other image has halves.  Both
+     * halves have the transitions' swim, the swim's hold, the cheats and the instant text, in both releases. */
+    static const OraclesRomRevision firsts[] = { ORACLES_ROM_REVISION_COMBINED_1_6_EN, ORACLES_ROM_REVISION_COMBINED_1_5_EN };
+    for (unsigned c = 0; c < 10; c++) {
+        const OraclesRomRevision r = firsts[c / 5] + (OraclesRomRevision)(c % 5), english_revision = firsts[c / 5];
         const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = r, .known = 1 };
         const OraclesCompatProfile *first = oracles_compat_find(&info), *second = oracles_compat_half(first, 1);
+        char id[32];
+        snprintf(id, sizeof id, "combined-%s-", c < 5 ? "1.6" : "1.5");
+        CHECK(first && second && !strncmp(oracles_compat_id(first), id, strlen(id)) && !strncmp(oracles_compat_id(second), id, strlen(id)));
+        const OraclesRomInfo newer = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN + (OraclesRomRevision)(c % 5), .known = 1 };
+        CHECK(c < 5 || oracles_compat_guest_tables(first) != oracles_compat_guest_tables(oracles_compat_find(&newer)));
         CHECK(first && second && first != second && oracles_compat_half(first, 0) == first && oracles_compat_half(second, 0) == first);
         CHECK(oracles_compat_half(first, 2) == NULL);
         CHECK(first && oracles_compat_half_switch(first) && oracles_compat_half_game(first) == 0 && oracles_compat_family(first) == ORACLES_GAME_AGES);
@@ -169,17 +176,21 @@ int main(void)
         OraclesGuestSym third = { 0, 0 };
         CHECK(oracles_compat_language_bank(first) == 0x70u && oracles_compat_language_bank(second) == 0x70u);
         static const unsigned splits[5][2] = { { 0xff, 0xff }, { 0x38, 0xff }, { 0x34, 0x57 }, { 0x35, 0xff }, { 0x3b, 0xff } };
-        const unsigned language = (unsigned)(r - ORACLES_ROM_REVISION_COMBINED_1_5_EN);
+        const unsigned language = c % 5;
         CHECK(oracles_compat_text_third_base(first, &split, &third) && split == splits[language][0] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(oracles_compat_text_third_base(second, &split, &third) && split == splits[language][1] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(first && second && oracles_compat_guest_tables(first) != oracles_compat_guest_tables(second));
         /* Each half replays its rooms' own code, its original's routines. */
         CHECK(oracles_compat_room_code_replay(first) && oracles_compat_room_code_replay(second));
-        const OraclesRomInfo english = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
-        CHECK(r == ORACLES_ROM_REVISION_COMBINED_1_5_EN || oracles_compat_guest_tables(first) != oracles_compat_guest_tables(oracles_compat_find(&english)));
+        const OraclesRomInfo english = { .game = ORACLES_GAME_AGES, .revision = english_revision, .known = 1 };
+        CHECK(r == english_revision || oracles_compat_guest_tables(first) != oracles_compat_guest_tables(oracles_compat_find(&english)));
         const OraclesRomInfo as_seasons = { .game = ORACLES_GAME_SEASONS, .revision = r, .known = 1 };
         CHECK(oracles_compat_find(&as_seasons) == NULL);
     }
+    /* Another image of both games: no profile, as any other version. */
+    OraclesRomInfo other_build = fixture(ORACLES_GAME_AGES, 0);
+    memcpy(other_build.title, "ZELDA CROSS", 12);
+    CHECK(oracles_rom_is_combined(&other_build) && oracles_compat_find(&other_build) == NULL);
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++)
         CHECK(!oracles_compat_half_switch(all[i]) && oracles_compat_half(all[i], 0) == NULL && oracles_compat_swap_game(all[i]).bank == ORACLES_GUEST_ABSENT);
     for (size_t i = 0; i < sizeof all / sizeof all[0]; i++) {

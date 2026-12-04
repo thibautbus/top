@@ -101,8 +101,19 @@ typedef enum OraclesGuestEventType {
     ORACLES_EVENT_EDGE_TEST_LEFT,          /* and the left edge's */
     ORACLES_EVENT_NAME_TEXT_CHARACTER,     /* the `call setLineTextBuffers` of the text's command that prints a name, with Japanese armed: */
     ORACLES_EVENT_NAME_FILE_CHARACTER,     /* and the file select's `call copyTextCharacterGfx`: a name's letter in capitals (the language transaction) */
-    ORACLES_EVENT_HALF_SWITCH              /* entry of swapGame, in a half of an image of two games: the guest leaves the game there
+    ORACLES_EVENT_ADVANCE_SHOP,            /* begin's `ldh (<hGameboyType),a`, with the Advance Shop armed: its transaction runs here */
+    ORACLES_EVENT_HALF_SWITCH,             /* entry of swapGame, in a half of an image of two games: the guest leaves the game there
                                               when it switches to the other half (oracles_guest_half_left); never sent */
+    ORACLES_EVENT_CHINESE_LINE,            /* entry of drawLineOfText, with the Chinese text armed: its transaction runs here, */
+    ORACLES_EVENT_CHINESE_CHARACTER,       /* at setLineTextBuffers' entry, */
+    ORACLES_EVENT_CHINESE_LINE_DRAWN,      /* at drawLineOfText's return, */
+    ORACLES_EVENT_CHINESE_FIRST_DRAWN,     /* after the inventory text's first pass's call of retrieveTextCharacter, */
+    ORACLES_EVENT_CHINESE_SCROLL,          /* at its scroll's @drawCharacter, */
+    ORACLES_EVENT_CHINESE_SCROLL_DRAWN,    /* after the scroll's call of retrieveTextCharacter, */
+    ORACLES_EVENT_CHINESE_TEXT_OPENED,     /* and where showText and showTextOnInventoryMenu meet, as a text opens */
+    ORACLES_EVENT_KOREAN_CHARACTER,        /* entry of retrieveTextCharacter, with the Korean text armed: its transaction runs here, */
+    ORACLES_EVENT_KOREAN_CHARACTER_DRAWN,  /* at its return, */
+    ORACLES_EVENT_KOREAN_COUNT             /* and at the `inc e` of the inventory text's first pass, which counts a line's characters */
 } OraclesGuestEventType;
 
 typedef struct OraclesGuestEvent {
@@ -524,6 +535,73 @@ unsigned oracles_guest_calls_done(const OraclesGuest *guest);
 int oracles_guest_arm_language(OraclesGuest *guest);
 /* The language served ("fr"), "" when none is armed. */
 const char *oracles_guest_language(const OraclesGuest *guest);
+/* The Chinese text (guest_chinese.c), armed with the language when its index names the banks of the translation's
+ * glyphs of two bytes and their scheme (oracles_rom.h, ORACLES_LANGUAGE_INDEX_WIDE_FONT, _SCHEME; oracles_text.h,
+ * ORACLES_TEXT_WIDE_CHINESE): its characters drawn by the host
+ * into the game's own text box tiles, at the game's pace, in either profile.
+ *
+ * A character is two bytes, a prefix ($10-$13, $23-$26) and its glyph's low byte.  drawLineOfText reads the prefix as a
+ * character and calls setLineTextBuffers, then retrieveTextCharacter; at setLineTextBuffers' entry, from that call alone
+ * (a name, a number, a symbol or a cursor's place comes from another), the transaction reads the second byte (hl moved
+ * past it) and hands the game a space, whose cell is blank.  As the translation's own routine did, two characters take
+ * three columns of the line, a glyph of 11 x 11 pixels every 12: the first of a pair takes its column, which the
+ * transaction writes as setLineTextBuffers would (character, attribute, delay, sound, sound effect), and the next one,
+ * which the game writes, de and bc moved on by a column; the second, of the same attribute, its column's last 4 pixels
+ * and the column after it, which the game writes; a character alone takes two columns.  At drawLineOfText's return,
+ * before the game queues the line's tiles (and before the host's box reads them), the glyphs are drawn into
+ * w7TextGfxBuffer on rows 5 to 15 of their 16, in the colour wTextGfxColorIndex held for them, and the column each
+ * character was given plays the text's sound (a space's would not).  The reveal, the box, its pages, its
+ * arrow, choices, names and colours are the game's own.  The inventory's text too: its first pass's call of
+ * setLineTextBuffers is taken as drawLineOfText's, its glyph at the cell bc names, drawn after the call of
+ * retrieveTextCharacter that follows; at its scroll's @drawCharacter a character of two bytes takes two steps alone (a
+ * space, hl back on the prefix; then the glyph's byte read) and one as the second of two, drawn after the scroll's call
+ * over the last two cells as the translation's routines drew it (oracles_guest_chinese_point), the scroll started anew
+ * as a text opens (where showText and showTextOnInventoryMenu meet) and at its first pass.  The open line's glyphs,
+ * the scroll's step and a glyph not yet drawn are the host's, not in the WRAM: a savestate carries them in the compact
+ * text's field (oracles_guest_compact_save_state; the compact text never plays in Chinese).  -1 when the profile has
+ * no text engine's points, a call is not found or the hook table is full. */
+#define ORACLES_GUEST_CHINESE_GLYPHS 2048u        /* the glyphs of `font`, */
+#define ORACLES_GUEST_CHINESE_GLYPH_BYTES 16u     /* each 11 x 11 pixels, a bit a pixel from the least significant, a clear bit ink */
+int oracles_guest_arm_chinese(OraclesGuest *guest, const uint8_t *font);
+typedef struct OraclesGuestChineseCounts {
+    unsigned lines, characters;   /* lines drawn with a Chinese character, and their characters */
+    unsigned pairs, alone;        /* the second characters of a pair, and the first ones or alone */
+    unsigned clipped;             /* characters past the line's sixteen columns, not drawn */
+    unsigned other_calls;         /* setLineTextBuffers' calls from another place: a name, a number, a symbol, a cursor's place */
+    unsigned resumed;             /* lines, or inventory glyphs, a savestate's load gave back before they were drawn */
+    unsigned inventory_first;     /* characters of the inventory text's first pass, */
+    unsigned inventory_scrolled;  /* and of its scroll, drawn */
+} OraclesGuestChineseCounts;
+void oracles_guest_chinese_counts(const OraclesGuest *guest, OraclesGuestChineseCounts *counts);
+/* The Korean text (guest_korean.c), armed with the language when its index names the banks of the translation's
+ * syllables and their scheme (oracles_rom.h, ORACLES_LANGUAGE_INDEX_WIDE_FONT, _SCHEME; oracles_text.h,
+ * ORACLES_TEXT_WIDE_KOREAN): `font` their glyphs, oracles_text_wide_glyphs of them, each 8 x 16 pixels in the US font's
+ * format, drawn by the host into the game's own text box tiles, at the game's pace, in either profile.
+ *
+ * A character is two bytes, a lead ($80-$89) and a second byte, one cell of the line.  At retrieveTextCharacter's entry
+ * (tables: retrieve_text_character), when its call is drawLineOfText's, the inventory text's first pass's or its
+ * scroll's (the word under SP the address after that call, each found once when it arms: a name, a number or a symbol
+ * comes from another) and a is a lead, the transaction reads the second byte at hl in bank w7ActiveBank, moves hl past
+ * it as incHlAndUpdateBank does and hands the routine a space; at its return, the glyph is written over the space's
+ * cell of w7TextGfxBuffer in the colour wTextGfxColorIndex held (0 both planes, 1 the second, 2 the first).  At the
+ * first pass's `inc e` (inventory_text_count), a lead in a has its second byte read and passed the same way, so that
+ * the pair counts for its one cell and the name is centred on its cells (the patch's own count takes a second byte
+ * $80-$8f for a lead and centres those names a cell off).  A lead before a byte below $10 is no pair: the game's.  The reveal, the box, its pages, its arrow, choices, names and colours are the game's own.  A
+ * glyph whose cell retrieveTextCharacter has not returned to yet is the host's: a savestate taken then carries it in
+ * the compact text's field (oracles_guest_compact_save_state; the compact text never plays in Korean).  -1 when the
+ * profile has no text engine's points, a call is not found or the hook table is full. */
+int oracles_guest_arm_korean(OraclesGuest *guest, const uint8_t *font);
+typedef struct OraclesGuestKoreanCounts {
+    unsigned characters;          /* syllables of the text box's lines, */
+    unsigned inventory_first;     /* of the inventory's first pass, */
+    unsigned inventory_scrolled;  /* of its scroll; */
+    unsigned drawn;               /* their glyphs drawn at the routine's return */
+    unsigned counted;             /* pairs the first pass counted for one cell */
+    unsigned other_calls;         /* leads retrieveTextCharacter was given from another call: a name, a number, a symbol */
+    unsigned outside;             /* leads with no glyph or no cell, left to the game */
+    unsigned resumed;             /* glyphs a savestate's load gave back before the routine's return */
+} OraclesGuestKoreanCounts;
+void oracles_guest_korean_counts(const OraclesGuest *guest, OraclesGuestKoreanCounts *counts);
 /* A Japanese name in capitals.  The Japanese font has kana where the US one has its lower-case letters ($61-$7a), and its
  * own capitals where the US ones are: a name typed in Latin letters, kept as it is in the save, prints its lower-case
  * letters as capitals where the game prints a name, with Japanese armed: the text's command (\Link, \Child) and the
@@ -828,7 +906,9 @@ void oracles_guest_compact_counts(const OraclesGuest *guest, OraclesGuestCompact
  * wide box, the font's own widths otherwise (armed again in another half, the fixed advance must be applied again). */
 int oracles_guest_compact_font_wrong(const OraclesGuest *guest);
 /* The line drawLineOfText is composing, for a savestate taken within its call: its bytes in `out`, at most
- * ORACLES_GUEST_COMPACT_STATE_SIZE; 0 outside a call, or without the compact text. */
+ * ORACLES_GUEST_COMPACT_STATE_SIZE; 0 outside a call, or without the compact text.  With the Chinese text armed, its
+ * host's state instead (the open line, the inventory's scroll; first byte 0x81), with the Korean text its glyph
+ * pending (0x82); 0 when there is none. */
 #define ORACLES_GUEST_COMPACT_STATE_SIZE (7u + ORACLES_GUEST_LINE_CHARACTERS * sizeof(OraclesGuestCompactCharacter))
 size_t oracles_guest_compact_save_state(const OraclesGuest *guest, uint8_t *out, size_t capacity);
 /* That line given back after the load of the state it was saved with, once oracles_guest_reset_execution_state has run:
@@ -874,6 +954,28 @@ typedef struct OraclesGuestTextInstantCounts {
     unsigned voices_lost;    /* characters with a sound effect the loop went past while it was on: none */
 } OraclesGuestTextInstantCounts;
 void oracles_guest_text_instant_counts(const OraclesGuest *guest, OraclesGuestTextInstantCounts *counts);
+
+/* ---- the Advance Shop ---------------------------------------------------------------------
+ *
+ * Each Oracle keeps a shop for the Game Boy Advance, closed on a Game Boy
+ * Color.  begin (bank0.s) writes hGameboyType once at power on, $01 on a Color and $ff on an Advance; bit 7 opens the
+ * shop's door and keeps a file saved inside it there, and only $ff brightens the palettes.  With the Advance Shop on,
+ * at begin's `ldh (<hGameboyType),a`, the transaction gives $fe for a value that is not 0: the shop opens, the Color's
+ * palettes stay.  Nothing else is written; the ROM is untouched.  The byte is the game's from then on, in HRAM, which a
+ * savestate carries: the option applies at power on, and a savestate keeps the byte it was taken with. */
+
+/* Pure: the value written for a (begin's), $fe for one that is not 0. */
+uint8_t oracles_guest_advance_shop_value(uint8_t a);
+/* Pure: begin's `ldh (<hGameboyType),a` in `rom` (the flat image, from bank 0), begin reached by the entry's `nop / jp`,
+ * within its first $40 bytes; 0 when not found once. */
+uint16_t oracles_guest_find_gameboy_type_write(const OraclesGuestTables *tables, const uint8_t *rom, size_t size);
+/* Turns the Advance Shop on or off for the next power on, arming the point the first time it is on; -1, unchanged,
+ * when the profile does not qualify it, the point is not found once, or the hook table is full.  In an image of two
+ * games, the point is armed again in each half the game goes to. */
+int oracles_guest_set_advance_shop(OraclesGuest *guest, int on);
+int oracles_guest_advance_shop(const OraclesGuest *guest);
+/* The writes it changed since the attach: one a power on. */
+unsigned oracles_guest_advance_shop_writes(const OraclesGuest *guest);
 
 typedef struct OraclesGuestRegWrite {
     uint8_t ly;

@@ -226,6 +226,24 @@ static void half_frame_end(run *r, OraclesGuest *bus, uint32_t frame)
     poke_core(r, frame);
 }
 
+/* The room of the Advance Shop's door and the door's tile, closed and open (roomSpecificTileChanges.s: Ages' 1:58,
+ * Seasons' 0:c5), by the game's family. */
+typedef struct shop_door { uint8_t group, room, position, closed, open; } shop_door;
+static const shop_door shop_doors[2] = { { 1, 0x58, 0x35, 0xa3, 0xde }, { 0, 0xc5, 0x14, 0xb7, 0xea } };
+
+/* --advance-shop: the frame counted when Link's room is the door's, its tile open or closed. */
+static void shop_door_frame(run *r, OraclesGuest *bus)
+{
+    const OraclesGuestTables *t = oracles_guest_tables(bus);
+    const shop_door *door = &shop_doors[oracles_compat_family(oracles_guest_profile(bus)) == ORACLES_GAME_SEASONS];
+    if (oracles_guest_read8(bus, t->active_group) != door->group || oracles_guest_read8(bus, t->active_room) != door->room) return;
+    const OraclesGuestSym at = { t->room_layout.bank, (uint16_t)(t->room_layout.addr + door->position) };
+    const uint8_t tile = oracles_guest_read8(bus, at);
+    r->shop_door_frames++;
+    r->shop_door_open += tile == door->open;
+    r->shop_door_closed += tile == door->closed;
+}
+
 /* The guest went to the other half of an image of two games: the checks read that half from here on, their counts
  * kept. */
 static void half_switched(void *opaque)
@@ -247,9 +265,28 @@ static void half_switched(void *opaque)
     fprintf(stderr, "harness: frame %u: the game goes to %s\n", oracles_guest_frame(r->guest), oracles_compat_name(r->profile));
 }
 
+/* --flashes: the picture the launcher would show, the Enhanced view's surface, else the core's image. */
+static void flash_frame(run *r, uint32_t frame)
+{
+    if (r->enhanced) {
+        OraclesEnhancedView *view = oracles_enhanced_check_view(r->enhanced);
+        const uint32_t w = oracles_enhanced_view_width(view), h = oracles_enhanced_view_height(view);
+        oracles_flash_check_frame(r->flash, frame, oracles_enhanced_view_surface(view), w, h, (size_t)w * sizeof(uint32_t));
+    }
+    else oracles_flash_check_frame(r->flash, frame, oracles_core_pixels(r->core), 160u, 144u, 160u * sizeof(uint32_t));
+}
+
 static void on_frame_end(void *opaque, uint32_t frame)
 {
     run *r = opaque;
+    for (unsigned d = 0; d < r->frames_shot; d++) if (frame == r->frame_at[d]) {   /* the core's frame, to look at */
+        const uint32_t *pixels = oracles_core_pixels(r->core);
+        FILE *shot = pixels ? fopen(r->frame_path[d], "wb") : NULL;
+        if (!shot) continue;
+        fprintf(shot, "P6\n160 144\n255\n");
+        for (unsigned p = 0; p < 160u * 144u; p++) { const uint8_t rgb[3] = { (uint8_t)(pixels[p] >> 16), (uint8_t)(pixels[p] >> 8), (uint8_t)pixels[p] }; fwrite(rgb, 1, 3, shot); }
+        fclose(shot);
+    }
     /* Fingerprints always go through a guest for the bus; a run without hooks attaches one silently here. */
     OraclesGuest *bus = r->guest;
     int transient = 0;
@@ -285,6 +322,7 @@ static void on_frame_end(void *opaque, uint32_t frame)
         return;
     }
     if (r->guest && oracles_guest_text_instant_armed(r->guest)) oracles_text_speed_check_frame_end(&r->text_speed, r->guest);
+    if (r->guest && oracles_guest_advance_shop(r->guest)) shop_door_frame(r, bus);
     if (r->transition) {
         /* Link swimming into a transition swims through it: the game freezes him, and reads the tile it takes as his own
          * (y+5) again at the first frame it runs after the one the transition ends on.  Out of the water there, where
@@ -379,7 +417,9 @@ static void on_frame_end(void *opaque, uint32_t frame)
     if (r->hotkeys) { unsigned keys = 0; oracles_route_mask_at(&r->route, frame, &keys); oracles_hotkeys_check_frame_end(r->hotkeys, frame, keys); }
     if (r->neighbours) oracles_neighbour_check_frame_end(r->neighbours, frame);
     if (r->ghost) oracles_ghost_check_frame_end(r->ghost, frame);
+    if (r->chain) oracles_ghost_chain_frame_end(r->chain, frame);
     if (r->enhanced) oracles_enhanced_check_frame_end(r->enhanced, frame);   /* reads the frame's journal: before it is cleared */
+    if (r->flash) flash_frame(r, frame);
     if (r->animation && r->enhanced && oracles_enhanced_check_reloaded_at(r->enhanced, frame)) oracles_animation_check_reset(r->animation);
     if (r->animation) oracles_animation_check_frame(r->animation, frame);
     if (r->object_sprites && r->enhanced && oracles_enhanced_check_reloaded_at(r->enhanced, frame)) oracles_object_sprites_check_reset(r->object_sprites);
@@ -480,6 +520,24 @@ static void on_frame_timed(void *opaque, uint32_t frame, uint64_t core_ns, uint6
             (unsigned long long)(present_ns / 1000u), (unsigned long long)(end_ns / 1000u));
 }
 
+/* --turbo-at: two frames a presentation in the spans asked, or four with its speed 4, whole groups within each (a
+ * span's last frames by two, then alone); with --turbo-mark, the view's mark while it runs. */
+static OraclesEnhancedView *turbo_view;
+static unsigned turbo_frames(void *opaque, uint32_t frame)
+{
+    const harness_options *o = opaque;
+    unsigned frames = 1u, speed = 0u;
+    for (unsigned i = 0; i < o->turbo_spans; i++) {
+        if (frame < o->turbo_at[i][0] || frame - o->turbo_at[i][0] >= o->turbo_at[i][1]) continue;
+        const uint32_t left = o->turbo_at[i][1] - (frame - o->turbo_at[i][0]);   /* the span's frames from this one */
+        if (o->turbo_at[i][2] == 4u && left >= ORACLES_HOST_TURBO_FRAMES_FAST) frames = ORACLES_HOST_TURBO_FRAMES_FAST;
+        else if (left >= ORACLES_HOST_TURBO_FRAMES) frames = ORACLES_HOST_TURBO_FRAMES;
+        if (frames > 1u) speed = o->turbo_at[i][2];
+    }
+    if (turbo_view) oracles_enhanced_view_set_turbo_mark(turbo_view, frames > 1u ? speed : 0u);
+    return frames;
+}
+
 /* The route replayed through the host, and the line that says what it cost. */
 static int replay_route(run *r, const harness_options *o, oracles_host_backend *backend, oracles_host_run_report *report)
 {
@@ -493,12 +551,15 @@ static int replay_route(run *r, const harness_options *o, oracles_host_backend *
     config.on_frame_end = on_frame_end;
     config.frame_opaque = r;
     if (r->frame_times) { config.measure_frames = 1; config.on_frame_timed = on_frame_timed; config.frame_timed_opaque = r; }
+    if (o->turbo_spans) { config.turbo_frames = turbo_frames; config.turbo_opaque = (void *)o; }
+    turbo_view = o->turbo_mark && r->enhanced ? oracles_enhanced_check_view(r->enhanced) : NULL;
     if (r->mod) oracles_mod_session_configure(r->mod, &config);
     char error[256];
     const clock_t started = clock();
     const int result = oracles_host_run(&config, backend, report, error, sizeof error);
     const double seconds = (double)(clock() - started) / CLOCKS_PER_SEC;
     if (result != ORACLES_HOST_OK) fprintf(stderr, "harness: %s\n", error);
+    if (o->turbo_spans) fprintf(stderr, "harness: the turbo ran %u frames unshown, two or four a presentation\n", report->frames_unshown);
     fprintf(stderr, "harness: %u frames, hooks %s, %.3f s, %.3f ms per frame, %u events, %zu journaled register writes\n",
             report->frames_presented, o->hooks ? "on" : "off", seconds, seconds * 1000.0 / (report->frames_presented ? report->frames_presented : 1),
             r->events, r->journal_writes);
@@ -539,6 +600,10 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         if (r->ghost && o->ghost_trace_load) oracles_ghost_check_trace_load(r->ghost);
         if (!r->ghost) { fprintf(stderr, "harness: the ghost instance could not start\n"); return 1; }
     }
+    if (o->ghost_chain && !(r->chain = oracles_ghost_chain_start(rom, rom_size, r->core, r->guest, o->ghost_chain))) {
+        fprintf(stderr, "harness: --ghost-chain is FRAME:DIRECTIONS, FRAME a frame number and eight of u, r, d and l at most\n");
+        return 1;
+    }
     if (o->unvisited_hidden && !o->enhanced_dir) { fprintf(stderr, "harness: --unvisited-rooms hidden or dungeons is the Enhanced view's: it needs --enhanced-check\n"); return 1; }
     if (o->enhanced_dir) {
         r->enhanced = oracles_enhanced_check_start(r->core, r->guest, rom, rom_size, o->enhanced_dir, o->enhanced_threaded ? 0u : o->enhanced_budget);
@@ -569,6 +634,7 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         oracles_enhanced_view_set_hud(oracles_enhanced_check_view(r->enhanced), o->enhanced_hud);
         oracles_enhanced_check_hud_switch_at(r->enhanced, o->hud_switch, o->hud_switches, o->enhanced_hud);
         oracles_enhanced_view_set_floating_neutral(oracles_enhanced_check_view(r->enhanced), o->floating_neutral);
+        oracles_enhanced_view_set_floating_look(oracles_enhanced_check_view(r->enhanced), o->floating_layout, o->floating_opacity, o->floating_size, o->floating_corner);
         oracles_enhanced_check_floating_avoid(r->enhanced, (const int32_t (*)[4])o->floating_avoid, o->floating_avoid_count);
         oracles_enhanced_view_set_unvisited_hidden(oracles_enhanced_check_view(r->enhanced), o->unvisited_hidden);
         if (o->enhanced_ghosts > 1u) oracles_enhanced_view_set_ghosts(oracles_enhanced_check_view(r->enhanced), o->enhanced_ghosts);
@@ -637,6 +703,11 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
         o->compact_text = 0;
         fprintf(stderr, "harness: the compact text does not lay out %s: the classic text\n", o->language);
     }
+    /* Chinese keeps the game's box: the host's would lay its characters out a tile each, where two take three. */
+    if (o->text_box_wide && o->language && oracles_language_parse(o->language, &language) == 0 && !oracles_language_wide_box(language)) {
+        o->text_box_wide = 0;
+        fprintf(stderr, "harness: the wide text box does not lay out %s: the game's box\n", o->language);
+    }
     if (o->compact_text && (!oracles_compat_compact_text(oracles_compat_find(&info)) || !o->enhanced_dir)) {   /* never armed in Faithful: it changes what the core draws */
         fprintf(stderr, "harness: the compact text plays in Enhanced alone (--enhanced-check), on Ages, Seasons and the fan games made on them; refusing the request and route option\n");
         free(rom);
@@ -672,6 +743,7 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
     r->profile = oracles_compat_find(&info);
     r->game = info.game;
     if (!r->core) { fprintf(stderr, "harness: the core could not start\n"); free(rom); return 1; }
+    oracles_core_set_clean_sound(r->core, !o->console_sound);
     if (!r->profile && !o->hooks && o->out_path) {
         fprintf(stderr, "harness: --out fingerprints require an authenticated original ROM even with hooks off\n");
         oracles_core_destroy(r->core);
@@ -753,6 +825,15 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
     if (r->swim_changed && !oracles_compat_swim_hold(r->profile)) {
         fprintf(stderr, "harness: the route changes the swim's hold, which %s does not support\n", r->profile ? oracles_compat_name(r->profile) : "this image");
         return 1;
+    }
+    const int route_advance_shop = oracles_route_has_option(&r->route.header, ORACLES_ROUTE_OPTION_ADVANCE_SHOP);
+    if ((o->advance_shop || route_advance_shop) && !oracles_compat_advance_shop(r->profile)) {
+        fprintf(stderr, "harness: %s does not support the Advance Shop; refusing the request and route option\n", r->profile ? oracles_compat_name(r->profile) : "this image");
+        return 1;
+    }
+    if (route_advance_shop && !o->advance_shop) {
+        o->advance_shop = 1;
+        fprintf(stderr, "harness: the route was recorded with --advance-shop: the option is on\n");
     }
     const int route_text_instant = oracles_route_has_option(&r->route.header, ORACLES_ROUTE_OPTION_TEXT_INSTANT);
     r->text_speed_changed = oracles_route_sets(&r->route, ORACLES_ROUTE_SET_TEXT_SPEED);
@@ -838,6 +919,10 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
         fprintf(stderr, "harness: --swim-hold and a route's set swim-hold lines need the hooks on, and the swim's strokes found in the ROM\n");
         return 1;
     }
+    if (o->advance_shop && (!r->guest || oracles_guest_set_advance_shop(r->guest, 1) != 0)) {
+        fprintf(stderr, "harness: --advance-shop needs the hooks on, and begin's write of hGameboyType found in the ROM\n");
+        return 1;
+    }
     if ((o->text_instant || r->text_speed_changed)
         && (!r->guest || oracles_guest_set_text_instant(r->guest, 1) != 0 || oracles_guest_set_text_instant(r->guest, o->text_instant) != 0)) {
         fprintf(stderr, "harness: --text-speed instant and a route's set text-speed lines need the hooks on, and the text's points found in the ROM\n");
@@ -918,6 +1003,7 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
     if (!r->transition && !r->image) { free(rom); *rom_ref = NULL; }
     if (o->samples_dir && !r->check) { fprintf(stderr, "harness: --render-check needs the hooks on\n"); return 1; }
     if (o->ghost_dir && !r->ghost) { fprintf(stderr, "harness: --ghost-check needs the hooks on\n"); return 1; }
+    if (o->ghost_chain && !r->chain) { fprintf(stderr, "harness: --ghost-chain needs the hooks on\n"); return 1; }
     if (o->enhanced_dir && !r->enhanced) { fprintf(stderr, "harness: --enhanced-check needs the hooks on\n"); return 1; }
     r->corrupt_at = o->corrupt_at;
     r->colour_toggle_at = o->colour_toggle_at;
@@ -925,6 +1011,7 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
     r->framed_toggles = o->framed_toggles;
     r->reminder_check = o->reminder_check;
     r->dumps = o->dumps; memcpy(r->dump_at, o->dump_at, sizeof r->dump_at); memcpy(r->dump_path, o->dump_path, sizeof r->dump_path);
+    r->frames_shot = o->frames_shot; memcpy(r->frame_at, o->frame_at, sizeof r->frame_at); memcpy(r->frame_path, o->frame_path, sizeof r->frame_path);
     r->poke_count = o->poke_count; memcpy(r->pokes, o->pokes, sizeof r->pokes);
     if (o->out_path) { r->out = fopen(o->out_path, "wb"); if (!r->out) { fprintf(stderr, "harness: cannot write %s\n", o->out_path); return 1; } }
     if (o->positions_path) { r->positions = fopen(o->positions_path, "wb"); if (!r->positions) { fprintf(stderr, "harness: cannot write %s\n", o->positions_path); return 1; } }
@@ -946,6 +1033,9 @@ int main(int argc, char **argv)
     size_t rom_size = 0;
     if (open_the_run(&r, &o, &rom, &rom_size) != 0) return 1;
     if (arm_the_run(&r, &o, &rom, rom_size) != 0) return 1;
+    OraclesFlashCheck flash = { 0 };
+    flash.soft = o.flashes == 2;
+    if (o.flashes) r.flash = &flash;
 
     oracles_host_backend backend;
     oracles_null_backend_init(&backend);
@@ -974,7 +1064,8 @@ int main(int argc, char **argv)
     if (o.summary_path) {
         summary = fopen(o.summary_path, "w");
         if (!summary) fprintf(stderr, "harness: cannot write %s\n", o.summary_path);
-        else fprintf(summary, "frames=%u\nresult=%s\nsram.sha1=%s\n", report.frames_presented, result == ORACLES_HOST_OK ? "ok" : "error", sram_sha1);
+        else fprintf(summary, "frames=%u\nresult=%s\nsram.sha1=%s\nhost.frames_unshown=%u\n", report.frames_presented, result == ORACLES_HOST_OK ? "ok" : "error", sram_sha1,
+                     report.frames_unshown);
         /* An image of two games: the frame its game left the guest's half, 0 for none. */
         if (summary && oracles_compat_half_switch(r.profile) && r.guest)
         {

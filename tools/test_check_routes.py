@@ -7,7 +7,7 @@ import unittest
 import zlib
 from pathlib import Path
 
-from check_routes import CRASH_RETRIES, SIZED, compare_cores_rooms, find_roms, run_harness, sized_rules, wall_rules
+from check_routes import CRASH_RETRIES, SIZED, compare_cores_rooms, find_roms, moved_rules, run_harness, sized_rules, wall_rules
 
 FAR = ["--language", "fr", "--view", "far", "--screen", "1920x1080"]
 
@@ -25,6 +25,21 @@ class WallRules(unittest.TestCase):
         self.assertEqual(wall_rules(self.MEASURED, ["transitions.wall_arrivals<=1"], "mgba"), [])
         self.assertEqual(wall_rules(self.MEASURED, ["mgba:transitions.wall_arrivals<=1"], "mgba"), [])
         self.assertEqual(wall_rules(self.MEASURED, ["mgba:transitions.wall_arrivals<=1"], "sameboy"), ["transitions.wall_arrivals=0"])
+
+
+class MovedRules(unittest.TestCase):
+    MEASURED = {"enhanced.large_entry_beyond_moved": "0"}
+
+    def test_an_enhanced_row_holds_none_moved(self):
+        self.assertEqual(moved_rules(self.MEASURED, ["transitions.taken=3"], "sameboy"), ["enhanced.large_entry_beyond_moved=0"])
+
+    def test_a_row_without_the_counter_holds_none(self):
+        self.assertEqual(moved_rules({}, [], "sameboy"), [])
+
+    def test_its_own_rule_replaces_it_on_the_cores_it_names(self):
+        self.assertEqual(moved_rules(self.MEASURED, ["enhanced.large_entry_beyond_moved<=2"], "mgba"), [])
+        self.assertEqual(moved_rules(self.MEASURED, ["sameboy:enhanced.large_entry_beyond_moved<=2"], "sameboy"), [])
+        self.assertEqual(moved_rules(self.MEASURED, ["sameboy:enhanced.large_entry_beyond_moved<=2"], "mgba"), ["enhanced.large_entry_beyond_moved=0"])
 
 
 class SizedRules(unittest.TestCase):

@@ -30,6 +30,7 @@ typedef struct OraclesHomeFound {
     char reason[ORACLES_HOME_TEXT_LENGTH];
     int combined;            /* a ROM: an image of both games (oracles_rom_is_combined) */
     const char *language;    /* a fan game's image, recognised: its language when its patch comes in several (Oracles Combined's) */
+    const char *older;       /* a fan game's image, recognised: the older release of Oracles Combined it is ("1.5"), or NULL */
 } OraclesHomeFound;
 
 typedef struct OraclesHomeGames {
@@ -53,11 +54,15 @@ typedef struct OraclesHomeGames {
         char path[ORACLES_SETTINGS_PATH_LENGTH];
         char reason[ORACLES_HOME_TEXT_LENGTH];
     } refused_patch[ORACLES_HOME_FAN_GAMES];
+    /* What a ROM or a patch taken while Settings' Saves folder is set did with the save beside it (copied there, or a
+     * newer one there kept), for the toast; empty when nothing. */
+    char saves_note[ORACLES_HOME_TEXT_LENGTH];
     /* What each file was found to be, kept while it is the same: a refresh, at each return to the home screen and each
      * pause, reads none again.  Each Oracle's ROM and European ROM; each fan game's patch, and the image it makes of its
      * Oracle's ROM (kept with that ROM, and forgotten with the patch). */
     OraclesHomeFound rom_found[ORACLES_SETTINGS_GAMES], eu_found[ORACLES_SETTINGS_GAMES];
-    OraclesHomeFound edition_found[2][ORACLES_SETTINGS_GAMES];   /* each Oracle's Japanese ROM, its Polish ROM or patch */
+    /* Each Oracle's Japanese ROM, its Polish ROM or patch, its Brazilian Portuguese ROM or patch. */
+    OraclesHomeFound edition_found[ORACLES_HOME_OWN_EDITIONS][ORACLES_SETTINGS_GAMES];
     OraclesHomeFound patch_found[ORACLES_HOME_FAN_GAMES], image_found[ORACLES_HOME_FAN_GAMES];
     OraclesHomeFound joined_found;   /* Seasons' European ROM, which Oracles Combined's image is kept with too */
     /* The files a refresh, and the choice or the drop before it, read: each once, forgotten at its end. */
@@ -92,18 +97,23 @@ typedef struct OraclesHomeGames {
 void oracles_home_games_host(OraclesHomeGames *games, OraclesHomeHost *host);
 /* The Save row's part of it (home_save.c): Open folder, Import save… and Export save…. */
 void oracles_home_save_host(OraclesHomeGames *games, OraclesHomeHost *host);
-/* The file Oracle `g` plays from in `own`, its Japanese or Polish settings index: `given` (the command line's --eu-rom)
- * when it is that language's ROM of the game, or for Polish Kaxus's patch of it, by its SHA-1; else what settings.txt's
- * jp_rom_<game>= or pl_rom_<game>= names; NULL without it. */
+/* The file Oracle `g` plays from in `own`, its Japanese, Polish or Brazilian Portuguese settings index: `given` (the
+ * command line's --eu-rom) when it is that language's ROM of the game, or for a fan translation the patch that makes it,
+ * by its SHA-1; else what settings.txt's jp_rom_<game>=, pl_rom_<game>= or pt_br_rom_<game>= names; NULL without it. */
 const char *oracles_home_own_source(OraclesHomeGames *games, OraclesSettingsGame g, int own, const char *given);
-/* The session's language and its source for Oracle `g` in `own`, its Japanese or Polish settings index (0: none, left
- * as it is), unless the command line gave both --language and --eu-rom: the file oracles_home_own_source says, a
- * --eu-rom that is not it set aside on stderr; `o->language` that language when the file is its source and the ROM
- * `recognized`, else NULL with what the player is told in `note` (empty otherwise). */
+/* The session's language and its source for Oracle `g` in `own`, its Japanese, Polish or Brazilian Portuguese settings
+ * index (0: none, left as it is), unless the command line gave both --language and --eu-rom: the file
+ * oracles_home_own_source says, a --eu-rom that is not it set aside on stderr; `o->language` that language when the file
+ * is its source and the ROM `recognized`, else NULL with what the player is told in `note` (empty otherwise). */
 void oracles_home_own_language(OraclesHomeGames *games, OraclesSettingsGame g, int own, int recognized, OraclesSessionOptions *o, char *note,
                                size_t capacity);
-/* The save of game `game` (ORACLES_HOME_GAME_*), beside its ROM or a fan game's patch; empty without that file. */
+/* The save of game `game` (ORACLES_HOME_GAME_*), beside its ROM or a fan game's patch, or in Settings' Saves folder;
+ * empty without that file. */
 void oracles_home_games_save_path(const OraclesHomeGames *games, int game, char *path, size_t capacity);
+/* Settings' Saves folder (launcher/saves_folder.h): the folder chosen, empty for beside each ROM, always on Android; and
+ * whether it is chosen but not there now (a drive unplugged), when no game starts and no save is written. */
+const char *oracles_home_games_saves_folder(const OraclesHomeGames *games);
+int oracles_home_games_saves_missing(const OraclesHomeGames *games);
 
 /* "21 Sep 2026": a date as the home screen shows it, in English whatever the locale. */
 void oracles_home_format_date(time_t when, char *out, size_t capacity);

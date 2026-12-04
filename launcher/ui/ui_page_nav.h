@@ -18,15 +18,22 @@
  * Editions (OK and right open it, Back returns on it), its sources recognized
  * summed up beside it ("European, Japanese", "None"), and Language: English
  * (US), the US ROM's own, the five languages of the European ROM written in
- * their own, then 日本語 and Polski, each always shown, greyed while its
- * source is missing; left, right
+ * their own, then 日本語, Polski, Brazilian Portuguese's, 简体中文, 繁體中文 and 한국어,
+ * each always shown, greyed while its source is missing; left, right
  * and OK change it, stopping on a greyed one, which is shown with its reason
  * and not kept (as Filter's), with English (US) alone too.
- * Cartridge › Editions has the sources' rows: European ROM, Japanese ROM and
- * Polish ROM or patch (Kaxus's fan translation: the patched ROM, his .bps or
- * its zip), each Choose…, or Change… and Remove, which left and right move
- * between, a file that is not the game's saying so.  Removing a source, or
- * choosing another file, sets a language it gave back to English (US).  With nav->fan_languages on, a
+ * Cartridge › Editions has the sources' rows: European ROM, Japanese ROM,
+ * then a row named by each translation's language, its ROM or patch: Polish
+ * (Kaxus's fan translation: the patched ROM, its .bps or its zip), Brazilian
+ * Portuguese (Kl3b1nh0's fan translation 1.0: the patched ROM, its .ips or
+ * E4T's zip), Simplified and Traditional Chinese (the fan translation by
+ * 啪嗒啪嗒, 小笨笨 and 怕淋: the patched ROM, or its .bps, which applies to the
+ * Japanese ROM above) and Korean (Herrero and team's fan translation: the
+ * patched ROM or its .ips), each Choose…, or
+ * Change… and Remove, which left and right move between, a file that is not
+ * the game's saying so.  Removing a source, or choosing another file, sets a
+ * language it gave back to English (US), and so does removing the Japanese
+ * ROM a Chinese patch applies to.  With nav->fan_languages on, a
  * fan game has the Language row after Save, its languages those of the
  * European ROM of its Oracle's page, shown with its Oracle's original ROM,
  * greyed while that European ROM is missing.
@@ -80,7 +87,12 @@ typedef enum OraclesGameRow {
     ORACLES_ROW_EU_ROM,          /* Cartridge › Editions' rows */
     ORACLES_ROW_JP_ROM,
     ORACLES_ROW_PL_ROM,
+    ORACLES_ROW_PT_BR_ROM,
+    ORACLES_ROW_ZH_CN_ROM,
+    ORACLES_ROW_ZH_TW_ROM,
+    ORACLES_ROW_KO_ROM,
     ORACLES_ROW_LANGUAGE,
+    ORACLES_ROW_ADVANCE_SHOP,    /* Ages', Seasons' and Oracles Combined's, on their recognized ROM or image */
     ORACLES_ROW_PLAY,
     ORACLES_GAME_ROWS
 } OraclesGameRow;
@@ -92,6 +104,11 @@ typedef enum OraclesTone {
     ORACLES_TONE_ERROR,
     ORACLES_TONE_NONE
 } OraclesTone;
+/* The worst of `count` tones: ERROR over WARN over the others, which come back as NONE. */
+OraclesTone oracles_page_worst_tone(const OraclesTone *tones, unsigned count);
+/* A status dot's colour, 0xRRGGBB: green, orange, red, grey; the alert icon's, its tone's (NONE for none). */
+uint32_t oracles_page_tone_rgb(OraclesTone tone);
+OraclesTone oracles_page_alert_tone(OraclesHomeAlert alert);
 
 /* The game of the page (the right half must show a game, not the list of fan games). */
 OraclesHomeGame *oracles_page_game(OraclesHomeNav *nav);
@@ -106,7 +123,8 @@ int oracles_page_profile(const OraclesHomeGame *game, OraclesProfile chosen);
 /* The page's texts. */
 const char *oracles_page_rom_file(const OraclesHomeGame *game);         /* "None" without a ROM */
 void oracles_page_rom_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
-/* A fan game's: its patch's file ("None" without one) and status, and the line on the image the two files make. */
+/* A fan game's: its patch's file ("None" without one) and status, and the line on the image the two files make (an image
+ * not recognized names the version that is, "Not Moonrise Regalia 1.0.6: Faithful only"). */
 const char *oracles_page_patch_file(const OraclesHomeGame *game);
 void oracles_page_patch_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
 void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
@@ -114,6 +132,9 @@ void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t ca
  * with the patch, shorter in 4:3. Returns how many. */
 #define ORACLES_PAGE_IMAGE_NOTES 1
 unsigned oracles_page_image_notes(const OraclesHomeGame *game, int four_three, char out[ORACLES_PAGE_IMAGE_NOTES][ORACLES_HOME_TEXT_LENGTH]);
+/* The language of the image a fan game made on the two European ROMs joined plays, its patch's, in its own name as the
+ * Language rows write it, an older release's too; NULL in English or without an image. */
+const char *oracles_page_image_language(const OraclesHomeGame *game);
 /* Oracles Combined's rows, Ages' European ROM (`half` 0) and Seasons' (1): the file ("None" without one); its status,
  * in 4:3 where a recognized one is set too; and, recognized, where it is set ("Set in Oracle of Ages’s Cartridge"), the
  * row then read-only, else empty, the row's Choose… picking one. */
@@ -157,9 +178,10 @@ enum {
 /* The status of an import done, on two lines of ORACLES_HOME_TEXT_LENGTH bytes that each hold in the row's room at
  * 640x480: that it is imported, and its language set to English (`english`); then what went to Backups, each file `kept`
  * names (ORACLES_PAGE_KEPT_*) said as it is, singular or plural, the game with mods' set as "with mods too" when it
- * matches the save's, and beside the ROM or a fan game's patch (`fan`) when only the save and its savestate went;
- * `second` empty when nothing went. */
-void oracles_page_import_done(unsigned kept, int fan, int english, char *first, char *second);
+ * matches the save's, and where when only the save and its savestate went: `place` 0 beside the ROM, 1 beside a fan
+ * game's patch, ORACLES_PAGE_SAVES_FOLDER in Settings' Saves folder; `second` empty when nothing went. */
+#define ORACLES_PAGE_SAVES_FOLDER 2
+void oracles_page_import_done(unsigned kept, int place, int english, char *first, char *second);
 const char *oracles_page_play_note(const OraclesHomeNav *nav);          /* shown beside Play; empty mostly */
 
 /* The Editions row and Cartridge › Editions: an Oracle's (not a fan game's), with its original US ROM.  The Language row:
@@ -168,22 +190,26 @@ int oracles_page_eu_shown(const OraclesHomeGame *game);
 int oracles_page_language_shown(const OraclesHomeNav *nav, const OraclesHomeGame *game);
 /* The languages, each named in its own language, by index (oracles_settings_language_names' order): English (US), the
  * US ROM's, then English (EU), French, German, Italian and Spanish, the European ROM's, then 日本語, the Japanese ROM's,
- * and Polski, Kaxus's fan translation.  English (US) is always there; the European ones with the European ROM
- * recognized (a fan game's: its Oracle's, with its Oracle's original ROM); 日本語 and Polski with their source
- * recognized, never a fan game's. */
-#define ORACLES_PAGE_LANGUAGES 8
+ * Polski, Kaxus's fan translation, Brazilian Portuguese's short name, Kl3b1nh0's, 简体中文 and 繁體中文, the Chinese
+ * fan translation's, and 한국어, Herrero and team's.  English (US) is always there; the European ones with the European ROM
+ * recognized (a fan game's: its Oracle's, with its Oracle's original ROM); 日本語 and the fan translations with their
+ * source recognized, the Chinese patch's with the Japanese ROM too, never a fan game's. */
+#define ORACLES_PAGE_LANGUAGES 12
 #define ORACLES_PAGE_EUROPEAN_LANGUAGES 6
 #define ORACLES_PAGE_JAPANESE 6
 #define ORACLES_PAGE_POLISH 7
+#define ORACLES_PAGE_PORTUGUESE_BR 8
+#define ORACLES_PAGE_CHINESE_SIMPLIFIED 9
+#define ORACLES_PAGE_CHINESE_TRADITIONAL 10
+#define ORACLES_PAGE_KOREAN 11
 extern const char *const oracles_page_language_names[ORACLES_PAGE_LANGUAGES];
 int oracles_page_language_available(const OraclesHomeGame *game, int language);
 /* How many languages the game has, their sources there. */
 int oracles_page_languages_available(const OraclesHomeGame *game);
-/* The languages the row lists: an Oracle's eight (`count` 8), a fan game's six. */
+/* The languages the row lists: an Oracle's twelve, a fan game's six. */
 int oracles_page_language_count(const OraclesHomeGame *game);
 /* The row shows the language: every one of an Oracle's, greyed while its source is missing; a fan game's English (US),
- * and its European ones on its Oracle's original ROM, greyed while its Oracle's European ROM is missing.  The ones
- * shown, in order, into `out`; returns how many. */
+ * and its European ones on its Oracle's original ROM, greyed while its Oracle's European ROM is missing.  The ones shown, in order, into `out`; returns how many. */
 int oracles_page_language_visible(const OraclesHomeGame *game, int language);
 int oracles_page_languages_shown(const OraclesHomeGame *game, int out[ORACLES_PAGE_LANGUAGES]);
 /* The row is dimmed while it lists English (US) alone; listing more, greyed ones included, it is not. */
@@ -193,25 +219,52 @@ int oracles_page_language_dimmed(const OraclesHomeGame *game);
 int oracles_page_language_focus(const OraclesHomeNav *nav, const OraclesHomeGame *game);
 /* Why a language is greyed, in place of the row's note: "Needs your European ROM: Cartridge › Editions." (a fan game's:
  * "Needs your European ROM of Oracle of Ages: its Cartridge › Editions."), "Needs your Japanese ROM: Cartridge ›
- * Editions.", "Needs your Polish ROM or patch: Cartridge › Editions."; NULL for one that is there. */
+ * Editions.", "Needs your Polish ROM or patch: Cartridge › Editions.", "Needs your Brazilian Portuguese ROM or patch:
+ * Cartridge › Editions.", "Needs your Simplified Chinese ROM or patch: Cartridge › Editions." (Traditional Chinese,
+ * Korean the same), a Chinese patch's without the Japanese ROM it applies to "Needs your Japanese ROM, the patch's base:
+ * Cartridge › Editions."; NULL for one that is there. */
 const char *oracles_page_language_reason(const OraclesHomeGame *game, int language);
-/* Cartridge › Editions: its rows (European ROM, Japanese ROM, Polish ROM or patch, `edition` 0 to 2), the link's
- * explanation ("Other editions of the game, and fan translations.", 16:9) and summary, the sources recognized in that
- * order, "European, Japanese", or "None". */
-#define ORACLES_PAGE_EDITIONS 3
-extern const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS];   /* "European ROM", "Japanese ROM", "Polish ROM or patch" */
+/* Cartridge › Editions: its rows (European ROM, Japanese ROM, then the translations' by their language: Polish, Brazilian
+ * Portuguese, Simplified Chinese, Traditional Chinese, Korean; `edition` 0 to 6), the link's
+ * explanation ("Other editions of the game, and fan translations.", 16:9) and summary, the sources that give their
+ * language in that order, "European, Japanese", or "None" (a Chinese patch without the Japanese ROM gives none). */
+#define ORACLES_PAGE_EDITIONS 7
+#define ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED 4
+#define ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL 5
+#define ORACLES_PAGE_EDITION_KOREAN 6
+/* "European ROM", "Japanese ROM", "Polish", "Brazilian Portuguese", "Simplified Chinese", "Traditional Chinese", "Korean" */
+extern const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS];
+/* What a translation's row takes, said in full under it, in its folder's place, while it is empty and highlighted:
+ * "Your Polish ROM, or Kaxus's patch: it goes on your US ROM.", the Brazilian Portuguese one's with Kl3b1nh0's, the
+ * Chinese ones' "Your Chinese ROM, or the patch by 啪嗒啪嗒, 小笨笨 and 怕淋 on your Japanese ROM.", the Korean one's with
+ * Herrero and team's; NULL for the European and Japanese ROMs. */
+const char *oracles_page_edition_help(int edition);
 extern const char oracles_page_editions_explanation[];
 void oracles_page_editions_summary(const OraclesHomeGame *game, char *out, size_t capacity);
+/* The Advance Shop row, under Language: Ages' and Seasons' on their original ROM, Oracles Combined's on its recognized
+ * image (the games whose profile qualifies it), Off or On (game->advance_shop); left, right and OK switch it, a click on
+ * a choice takes it.  It applies at the next Play: begin writes the byte once, at power on.  Its explanation: "On: opens
+ * the shop the game keeps for the Game Boy Advance." */
+int oracles_page_advance_shop_shown(const OraclesHomeGame *game);
+extern const char *const oracles_page_advance_shop_choices[2];   /* "Off", "On" */
+extern const char oracles_page_advance_shop_explanation[];
 /* The section's name: "Cartridge", or "Cartridge › Editions" while its rows show. */
 const char *oracles_page_section(const OraclesHomeNav *nav);
-/* The row of an edition, ORACLES_ROW_EU_ROM to ORACLES_ROW_PL_ROM, and the edition of a row (-1 for none). */
+/* The row of an edition, ORACLES_ROW_EU_ROM to ORACLES_ROW_KO_ROM, and the edition of a row (-1 for none). */
 unsigned oracles_page_edition_row(int edition);
 int oracles_page_row_edition(unsigned row);
 /* An edition's state, file ("None" without one), status and buttons, as the European ROM's (oracles_page_eu_*): the
- * Japanese ROM's "Recognized: Oracle of Ages (Japan)", "Optional: 日本語", "Not the Japanese ROM of Oracle of Ages"; the
- * Polish source's "Kaxus's patch, applied to your US ROM" (its zip: "Kaxus's patch, from its zip, applied to your US
- * ROM"), "Recognized: Kaxus's translation, already in this ROM", "Optional: Polski, Kaxus's fan translation", "Not
- * Kaxus's Polish translation of Oracle of Ages". */
+ * Japanese ROM's "Recognized: Oracle of Ages (Japan)", "Optional: 日本語", "Not the Japanese ROM of Oracle of Ages"; a
+ * translation's, without a file, "ROM or patch" in grey; the Polish source's "Kaxus's patch, applied to your US ROM"
+ * (its zip: "Kaxus's patch, from its zip, applied to your US ROM"), "Recognized: Kaxus's translation, already in this
+ * ROM", "Not Kaxus's Polish translation 1.0 of Oracle of Ages"; the Brazilian Portuguese source's crediting the
+ * translation and the one it revises ("Kl3b1nh0's patch 1.0 (E4T), after Luccasdavid (Disco Voador Romhacking)",
+ * "Kl3b1nh0's ROM 1.0 (E4T), after ..."), "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of Ages"; a Chinese source's
+ * "The patch by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM", in orange "Needs your Japanese ROM, the patch's base:
+ * Japanese ROM above" while no Japanese ROM is recognized, "The translation by 啪嗒啪嗒, 小笨笨 and 怕淋, already in this
+ * ROM", "Not the Chinese fan translation of Oracle of Ages"; the Korean source's "Herrero and team's patch 1.02"
+ * (Seasons' 1.00), "Herrero and team's ROM 1.02, already patched", "Not Herrero and team's Korean translation of
+ * Oracle of Ages". */
 OraclesRomState oracles_page_edition_state(const OraclesHomeGame *game, int edition);
 const char *oracles_page_edition_file(const OraclesHomeGame *game, int edition);
 const char *oracles_page_edition_folder(const OraclesHomeGame *game, int edition);
@@ -225,11 +278,22 @@ const char *oracles_page_eu_file(const OraclesHomeGame *game);
 void oracles_page_eu_status(const OraclesHomeNav *nav, char *out, size_t capacity, OraclesTone *tone);
 /* Its buttons: "Choose…" without a file, else "Change…" and "Remove". Returns their number. */
 unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels[2]);
+/* The icon of the game at `game` in nav->games, beside Cartridge and in the list of fan games: the worst tone of the
+ * status lines its page shows (oracles_ui_game_texts' but the save's, which an import or an export leaves for a moment),
+ * the Editions' among them while that row shows; none for a file only missing. */
+OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int game);
+/* What of a game that cannot start its Cartridge refuses, from the statuses its page shows in red: "ROM" (an Oracle's),
+ * "Base ROM" (a fan game's Oracle), "European ROM" (one of a game made on both, whose own comes first), "Patch" (the
+ * patch or the image it makes); NULL when the game can start or a file is only missing. */
+const char *oracles_page_refused(const OraclesHomeNav *nav, int game);
 /* Language's explanation, and its note, empty in English (US): an Oracle's corrections, the share of a fan game's texts
  * the language translates; in Japanese the edition's text and font, in Polish the fan translation's credit ("Polish fan
- * translation by Kaxus, from your Polish ROM or patch."), neither with a note.  With the focus on a language whose
- * source is missing, its reason in the note's place (oracles_page_language_reason). */
-const char *oracles_page_language_explanation(const OraclesHomeGame *game);
+ * translation by Kaxus."), in Brazilian Portuguese the fan translation's credit and the one it was made from ("Fan
+ * translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms)." for Seasons), in Chinese and Korean the fan
+ * translators ("Fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋."; Korean's naming the
+ * team in 16:9, Herrero alone in 4:3), none with a note.  With the focus on a language whose source is missing, its reason in the note's place
+ * (oracles_page_language_reason). */
+const char *oracles_page_language_explanation(const OraclesHomeNav *nav, const OraclesHomeGame *game);
 void oracles_page_language_note(const OraclesHomeNav *nav, const OraclesHomeGame *game, char *out, size_t capacity);
 extern const char *const oracles_profile_names[ORACLES_PROFILES];
 /* The size written under a profile: Faithful's, or Enhanced's at the view chosen in the screen's shape. */
@@ -242,15 +306,21 @@ void oracles_page_hover(OraclesHomeNav *nav, unsigned row, int option);
 /* On a game's page whose rows changed (a ROM found otherwise at a refresh, one dropped or chosen), the highlight moved
  * from a row the page no longer has to the nearest one it has, the one above first. */
 void oracles_page_keep_row(OraclesHomeNav *nav);
+/* The layout of the window's shape, chosen again (a resize across 4:3 and 16:9): Cartridge's or Display's scroll set
+ * again to keep the highlighted row in sight in the new one. */
+void oracles_page_set_layout(OraclesHomeNav *nav, OraclesUiLayout layout);
+/* 4:3: a row under one of the rows' faded edges, clicked (ORACLES_UI_DISPLAY_FADED): highlighted and brought into sight,
+ * nothing activated. */
+void oracles_page_reveal(OraclesHomeNav *nav, unsigned row);
 /* A click on a row, or on one of its options: European ROM's buttons (0 Choose… or Change…, 1 Remove), a language
  * (its index), Save's actions (0, 1) and, while the import's confirmation is open, its Replace (2) and Cancel (3);
  * `option` -1 for the row itself. */
 OraclesHomeCommand oracles_page_click(OraclesHomeNav *nav, unsigned row, int option);
 
 /* Display's rows: its own, Advanced the last for the keys, Picture before it (Color correction's former place); the
- * Advanced rows, which show in their place; the Text rows (Display › Text, ui_page_text.h); and the Picture rows,
+ * Advanced rows, which show in their place; the Text rows (Display › Text, ui_page_text.h); the Picture rows,
  * Scaling, Filter, Screen margin, Color correction, Far size, Menus & scenes and Unvisited rooms for the keys (Display › Picture),
- * which Picture opens in their place. */
+ * which Picture opens in their place; and the Panels rows (Display › Panels, below). */
 typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PROFILE,
     ORACLES_DISPLAY_QUALITY,
@@ -276,7 +346,14 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_FAR_SIZE,      /* its Far size: Fitted or Fixed, where it changes something */
     ORACLES_DISPLAY_UNVISITED,     /* its Unvisited rooms, the last: Shown, Dungeons or Hidden */
     ORACLES_DISPLAY_FILTER,        /* its Filter, after Scaling: one of ORACLES_DISPLAY_FILTERS, stepped */
-    ORACLES_DISPLAY_PANELS,        /* Display's Panels, after HUD while it is on Floating: Bar color or Neutral */
+    ORACLES_DISPLAY_PANELS,        /* the link to Display › Panels, after HUD while it is on Floating, its settings summed up */
+    ORACLES_DISPLAY_PANEL_COLOR,   /* Display › Panels' Color: Bar color or Neutral */
+    ORACLES_DISPLAY_PANEL_LAYOUT,  /* its Layout: ABXY or BAYX */
+    ORACLES_DISPLAY_PANEL_OPACITY, /* its Opacity: 60%, 80% or 100% */
+    ORACLES_DISPLAY_PANEL_SIZE,    /* its Size: Normal, Medium or Small */
+    ORACLES_DISPLAY_PANEL_CORNER,  /* its Corner, the last: Bottom left or Bottom right */
+    ORACLES_DISPLAY_FLASHES,       /* Display › Picture's Flashes, after Filter: Original or Soft */
+    ORACLES_DISPLAY_SOUND,         /* Display › Advanced's Sound, under Core: Clean or Console, on Accurate alone */
     ORACLES_DISPLAY_ROWS
 } OraclesDisplayRow;
 
@@ -374,15 +451,63 @@ void oracles_display_diagram(const OraclesHomeNav *nav, float box_w, float box_h
 const char *oracles_display_profile_note(const OraclesHomeNav *nav);
 extern const char *const oracles_display_labels[ORACLES_DISPLAY_ROWS];
 extern const char *const oracles_display_colour_choices[2];
+extern const char *const oracles_display_flashes_choices[2];   /* "Original", "Soft" */
+extern const char *const oracles_display_sound_choices[2];     /* "Clean", "Console" */
+/* Sound changes something: on Accurate (SameBoy), whose console pops Clean leaves out; Fast has none either way. */
+int oracles_display_sound_applies(const OraclesHomeNav *nav);
+/* Sound's note: why it is dimmed on Fast, else from a game that it applies at once ("" otherwise). */
+const char *oracles_display_sound_note(const OraclesHomeNav *nav);
 /* HUD's choices, settings.txt's hud= original, full, wide, floating: "Original", "Full width", "Wide layout", "Floating", and
  * the short names 16:9's row gives them, "Original", "Full", "Wide", "Floating".  Floating, the bar's parts floating over the
- * world in panels, has Panels under it, the panels' colors: "Bar color" or "Neutral" (hud_panel= bar, neutral), live where
- * HUD is (in Enhanced, at once from the pause); a line of HUD's row in 16:9, a row of its own in 4:3. */
+ * world in panels, has Panels under it, the link to Display › Panels (a line of HUD's row in 16:9, a row of its own in 4:3),
+ * its settings summed up beside it (oracles_display_panels_summary). */
 #define ORACLES_DISPLAY_HUDS 4
 #define ORACLES_DISPLAY_HUD_FLOATING 3
 extern const char *const oracles_display_hud_choices[ORACLES_DISPLAY_HUDS];
 extern const char *const oracles_display_hud_short[ORACLES_DISPLAY_HUDS];
 extern const char *const oracles_display_panels_choices[2];
+/* Display › Panels, which Panels opens in place of Display's own rows, as Text does, with a preview of the panels over the
+ * world beside them (16:9, under the title) or above them (4:3), the pad's six tiles there when Item hotkeys is on.  Five
+ * rows, which change the drawing alone, never the inputs: Color, "Bar color" or "Neutral" (hud_panel= bar, neutral);
+ * Layout, "ABXY" or "BAYX" (hud_layout= abxy, bayx, BAYX the default: B below, A right, Y left, X on top; ABXY: A below, B
+ * right, X left, Y on top; the keyboard's block follows the keys either way, as the row says whatever the last input,
+ * "Keyboard block unchanged."); Opacity, "60%", "80%" or "100%" (hud_opacity=, 80 the default); Size, "Normal" or
+ * "Medium" or "Small" (hud_size=), Small the half scale Near draws them at, which does nothing in Near nor where
+ * the picture shows under 2x, Medium three quarters of the game's scale, which does nothing in Near nor where the picture
+ * shows under 2.5x, and draws as Small where its whole pixels are Small's (at 3x); Corner, "Bottom left" or "Bottom
+ * right" (hud_corner= left, right), where B, A and the hotkeys sit, dimmed and inert on Android while the touch
+ * controls take the right side (the last input a touch).  Live where HUD is (in Enhanced, at once from the pause), dimmed
+ * and inert elsewhere, "Enhanced only.".  Up and down go round the rows, left and right change the highlighted one; Back
+ * returns to Display, on Panels. */
+#define ORACLES_DISPLAY_PANEL_ROWS 5u
+const char *const *oracles_display_panels_row_choices(unsigned row, unsigned *count);
+/* The choice a Panels row shows: the setting's, Bottom left while the touch controls take the right side. */
+int oracles_display_panels_choice(const OraclesHomeNav *nav, unsigned row);
+/* Hud_opacity='s percent of Opacity's choice, and the choice of a percent (80's for another). */
+int oracles_display_panels_opacity(int choice);
+int oracles_display_panels_opacity_choice(int percent);
+/* The touch controls take the right side: Android, its last input a touch. */
+int oracles_display_panels_touch(const OraclesHomeNav *nav);
+/* Hud_size='s value of Size's choice (Normal, Medium, Small: 0, 2, 1), and the choice of a value. */
+int oracles_display_panels_size(int choice);
+int oracles_display_panels_size_choice(int size);
+/* The panels' pixel here in quarters of the game's (oracles_floating_quarters): 2, half, in Near and with Small where the
+ * picture shows at 2x or more, and with Medium where its whole pixels are Small's (at 3x); 3 with Medium elsewhere where
+ * it shows at 2.5x or more; else 4. */
+unsigned oracles_display_panels_quarters(const OraclesHomeNav *nav);
+int oracles_display_panels_row_live(const OraclesHomeNav *nav, unsigned row);
+/* A row's explanation, 16:9's beside its choices or 4:3's shorter help; the link's 4:3 help ("Color, layout, opacity, size
+ * and corner."). */
+const char *oracles_display_panels_explanation(unsigned row, int four_three);
+/* A row's note, under its explanation (16:9) or on the help's note line (4:3), empty for none: "Enhanced only." where the
+ * HUD does not apply, Corner's "Touch controls take the right side.", Size's "Near already draws them small.", or with
+ * Small "Under 2x, the panels keep their size." and with Medium "Under 2.5x, the panels keep their size.", or where
+ * Medium draws as Small, "At 3x, Medium matches Small." (the picture's scale, two decimals at most). */
+const char *oracles_display_panels_note(const OraclesHomeNav *nav, unsigned row);
+/* Beside the link: the color and the layout, then what differs from the defaults, "Bar color · BAYX · 60% · Small · Right"
+ * ("· Medium" for Medium)
+ * (Right not while the touch controls take the right side). */
+void oracles_display_panels_summary(const OraclesHomeNav *nav, char *out, size_t capacity);
 /* HUD's explanation, 16:9's or 4:3's shorter help, which follows Floating chosen. */
 const char *oracles_display_hud_explanation(const OraclesHomeNav *nav, int four_three);
 /* "Off", "Auto", "Small", "Large": settings.txt's screen_margin=, an OraclesScreenMargin. */
@@ -393,8 +518,8 @@ extern const char *const oracles_display_core_choices[2];   /* "Accurate (SameBo
 extern const char *const oracles_display_core_names[2];     /* "Accurate", "Fast" */
 /* The workers' choices: "Auto · 2" (the count Auto takes), "1", "2". */
 void oracles_display_workers_choice(const OraclesHomeNav *nav, int choice, char *out, size_t capacity);
-/* Display's section name: "Display", or "Display › Advanced", "Display › Picture" or "Display › Text" while those rows
- * show. */
+/* Display's section name: "Display", or "Display › Advanced", "Display › Picture", "Display › Text" or "Display › Panels"
+ * while those rows show. */
 const char *oracles_display_section(const OraclesHomeNav *nav);
 /* From the pause a row acts at once or not at all: Profile, Quality, View, Core, Continuous transitions, Neighbor
  * workers, Text, Text box and Far size, which a running game keeps, are dimmed and inert there, saying why
@@ -510,6 +635,8 @@ unsigned oracles_mods_active(const OraclesHomeNav *nav, int game);
 void oracles_mods_games(const OraclesHomeMod *mod, char *out, size_t capacity);
 void oracles_mods_count(const OraclesHomeNav *nav, char *out, size_t capacity);
 extern const char oracles_mods_empty[], oracles_mods_note[], oracles_mods_limit[];
+/* The note under the list: oracles_mods_note, or with Settings' Saves folder chosen, the save there. */
+const char *oracles_mods_note_text(const OraclesHomeNav *nav);
 const char *oracles_mods_play_note(const OraclesHomeNav *nav);
 /* The folder the page shows, as oracles_page_folder shows a folder (on Android, from its Android/data), and the line
  * under it: beside the launcher's settings, or on Android reachable over USB. */
@@ -564,18 +691,24 @@ OraclesHomeCommand oracles_cheats_click(OraclesHomeNav *nav, unsigned row, int o
  *
  * Settings, the launcher's own settings, opened by the home screen's Settings button beside the version, laid out as
  * Cheats: "The Oracles Project" for its title, no note, its rows Update check, On or Off (settings.txt's update_check=):
- * Off hides the notice at once, and the next launch asks nothing; Portable mode, Off or On, where it can be; then an
- * About block: the version, the source, the two cores credited by name, and Licences, which opens the full list of the
- * licences (docs/THIRD_PARTY.md) in the system's browser.  Up and down move between the rows and Licences; left, right
- * and OK turn the highlighted row, OK and right open the licences; a click on a choice sets it; each change is kept at
- * once.  Back returns to the home screen, on the Settings button.  The screen and its functions keep About's name, the
+ * Off hides the notice at once, and the next launch asks nothing; Portable mode, Off or On, where it can be; Pause when
+ * unfocused, Off or On (pause_unfocused=), on the desktops, from the next game; Saves folder (saves_folder=), beside each
+ * ROM with Choose…, or a folder with Change… and Default, from the next game; then an About block: the version, the
+ * source, the two cores credited by name, and Licences, which opens the full list of the licences (docs/THIRD_PARTY.md)
+ * in the system's browser.  Up and down move between the rows and Licences; left, right and OK turn the highlighted
+ * row, OK and right open the licences; a click on a choice sets it; each change is kept at once.  Back returns to the
+ * home screen, on the Settings button.  In 4:3 the rows, the help under them and the About block scroll in a room that
+ * ends 32 above the key hints, following the highlight, the wheel or a drag, an edge that hides more faded; a place under
+ * a faded edge comes into sight when clicked (oracles_about_reveal).  The screen and its functions keep About's name, the
  * page's before 1.5.0. */
 
 /* Settings' second row, where the portable mode can be (nav->portable_shown): Portable mode, Off or On; under it, while
  * On with games outside the launcher's folder, the hint that they stay there, and the status of the last switch,
- * "Copying…" while it runs, the page then taking no input, Back included.  The About block's Licences comes last. */
-enum { ORACLES_ABOUT_ROW_UPDATE, ORACLES_ABOUT_ROW_PORTABLE, ORACLES_ABOUT_ROW_LICENCES, ORACLES_ABOUT_ROWS };
-/* What Settings' `row` is: ORACLES_ABOUT_ROW_UPDATE, _PORTABLE where it can be, and last _LICENCES. */
+ * "Copying…" while it runs, the page then taking no input, Back included.  Then Pause when unfocused where it is shown
+ * (nav->unfocused_shown), Saves folder where it is (nav->saves_shown).  The About block's Licences comes last. */
+enum { ORACLES_ABOUT_ROW_UPDATE, ORACLES_ABOUT_ROW_PORTABLE, ORACLES_ABOUT_ROW_UNFOCUSED, ORACLES_ABOUT_ROW_SAVES, ORACLES_ABOUT_ROW_LICENCES, ORACLES_ABOUT_ROWS };
+/* What Settings' `row` is: ORACLES_ABOUT_ROW_UPDATE, _PORTABLE where it can be, _UNFOCUSED and _SAVES where they are
+ * shown, and last _LICENCES. */
 unsigned oracles_about_row_kind(const OraclesHomeNav *nav, unsigned row);
 typedef enum OraclesHomePortableStatus {
     ORACLES_PORTABLE_STATUS_NONE,
@@ -591,12 +724,35 @@ extern const char *const oracles_about_portable_choices[2];      /* "Off", "On" 
 extern const char oracles_about_portable_explanation[];         /* 16:9's, beside the choices */
 extern const char oracles_about_portable_help[], oracles_about_portable_help_note[];   /* 4:3's, under the rows */
 extern const char oracles_about_portable_hint[];
-/* The places of Settings' highlight: Update check, Portable mode where it can be, Licences. */
+/* The places of Settings' highlight: Update check, Portable mode where it can be, Pause when unfocused where it is
+ * shown, Licences. */
 unsigned oracles_about_rows(const OraclesHomeNav *nav);
 /* The hint under Portable mode, NULL when none: On, with games outside the launcher's folder. */
 const char *oracles_about_portable_hint_shown(const OraclesHomeNav *nav);
 /* The status under Portable mode and its tone, NULL when none. */
 const char *oracles_about_portable_status(const OraclesHomeNav *nav, OraclesTone *tone);
+
+extern const char oracles_about_unfocused_label[];               /* "Pause when unfocused" */
+extern const char *const oracles_about_unfocused_choices[2];      /* "Off", "On" */
+extern const char oracles_about_unfocused_explanation[];         /* 16:9's, beside the choices */
+extern const char oracles_about_unfocused_help[], oracles_about_unfocused_help_note[];   /* 4:3's, under the rows */
+
+/* Saves folder: its label; its explanation (16:9's, beside its actions; 4:3's value), "Beside each ROM.", or the folder
+ * chosen; its actions, Choose… without a folder, Change… and Default with one, nav->saves_action the one highlighted,
+ * none on Android, where the row is greyed with its reason; its help and note in 4:3; under the row, in 4:3, the folder
+ * chosen on its own line, and in both layouts the last change's status, or while the folder is not there, why the games
+ * do not start.  OK or a click on an action opens the system's dialog for a folder (ORACLES_HOME_CHOOSE_SAVES) or
+ * goes back beside each ROM (ORACLES_HOME_SAVES_DEFAULT); the host copies each game's saves into the new place, keeps
+ * them in the old one, and says how it went. */
+extern const char oracles_about_saves_label[];                  /* "Saves folder" */
+extern const char oracles_about_saves_beside[];                 /* "Beside each ROM." */
+extern const char oracles_about_saves_value_4_3[];              /* "Beside each ROM", 4:3's value before its action */
+extern const char oracles_about_saves_android[];                /* Android's reason, 16:9's explanation */
+extern const char oracles_about_saves_help[], oracles_about_saves_help_note[], oracles_about_saves_help_android[];
+/* The row's actions and how many: Choose…, or Change… and Default; on Android Choose…, greyed and inert. */
+unsigned oracles_about_saves_actions(const OraclesHomeNav *nav, const char *labels[2]);
+/* The row's status under it and its tone, NULL when none: the last change's, else that the folder is not there. */
+const char *oracles_about_saves_status(const OraclesHomeNav *nav, OraclesTone *tone);
 
 extern const char oracles_about_label[];          /* "Update check" */
 extern const char *const oracles_about_choices[2];  /* "On", "Off" */
@@ -608,8 +764,11 @@ extern const char oracles_about_block_label[], oracles_about_product[], oracles_
 extern const char oracles_about_licences_label[], oracles_about_licences_line[];
 extern const char oracles_about_licences_help[], oracles_about_licences_help_note[];
 OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction action);
-/* A click on a row, or on its first (0) or second (1) choice: Update check's On, Off; Portable mode's Off, On; Licences'
- * line (2), which opens the licences; `option` -1 for the row itself. */
+/* 4:3: `row`, under a faded edge of the page's room, highlighted and scrolled into sight. */
+void oracles_about_reveal(OraclesHomeNav *nav, unsigned row);
+/* A click on a row, or on its first (0) or second (1) choice: Update check's On, Off; Portable mode's and Pause when
+ * unfocused's Off, On; Saves folder's actions; Licences' line (2), which opens the licences; `option` -1 for the row
+ * itself. */
 OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int option);
 
 #endif

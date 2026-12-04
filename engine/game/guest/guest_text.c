@@ -118,6 +118,14 @@ int oracles_guest_arm_language(OraclesGuest *guest)
     guest->language_index = index;
     memcpy(guest->language, index + ORACLES_LANGUAGE_INDEX_CODE, ORACLES_LANGUAGE_INDEX_CODE_BYTES);
     guest->language[ORACLES_LANGUAGE_INDEX_CODE_BYTES - 1u] = 0;
+    /* A language's characters of two bytes: its glyphs from the bank the index names, drawn as their scheme has them. */
+    const size_t wide = (size_t)index[ORACLES_LANGUAGE_INDEX_WIDE_FONT] * 0x4000u;
+    const unsigned scheme = index[ORACLES_LANGUAGE_INDEX_WIDE_SCHEME];
+    if (wide || scheme) {
+        if (!wide || wide + (size_t)oracles_text_wide_glyphs(scheme) * ORACLES_TEXT_WIDE_GLYPH_BYTES > size || !oracles_text_wide_glyphs(scheme)) return -1;
+        if (scheme == ORACLES_TEXT_WIDE_CHINESE && oracles_guest_arm_chinese(guest, rom + wide) != 0) return -1;
+        if (scheme == ORACLES_TEXT_WIDE_KOREAN && oracles_guest_arm_korean(guest, rom + wide) != 0) return -1;
+    }
     return strcmp(guest->language, "ja") ? 0 : arm_names(guest, rom, size);
 }
 

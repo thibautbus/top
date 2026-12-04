@@ -117,6 +117,60 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
     layout_near(frame, "unvisited explanation", "lines", (float)l->size_explanations[2].count);
 }
 
+/* Flashes against a frame's: its row, label, grid, Original and Soft, Screen margin's row under it; in 16:9 its
+ * explanation, in 4:3 the help. */
+static void flashes_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
+{
+    const unsigned r = ORACLES_DISPLAY_FLASHES;
+    layout_box(frame, "flash row", &l->rows[r]);
+    layout_near(frame, "flash grid", "y", l->rows[r].y);
+    if (four_three) layout_line(frame, "flash label", &l->labels[r].lines[0]); else layout_text(frame, "flash label", &l->labels[r].lines[0]);
+    layout_box(frame, "flash original", &l->flashes[0].box);
+    layout_box(frame, "flash soft", &l->flashes[1].box);
+    if (four_three) {
+        layout_line(frame, "flash original text", &l->flashes[0].name);
+        layout_line(frame, "flash soft text", &l->flashes[1].name);
+        layout_near(frame, "help", "y", l->help.y);
+        layout_text(frame, "help text", &l->help);
+    } else {
+        layout_text(frame, "flash original text", &l->flashes[0].name);
+        layout_text(frame, "flash soft text", &l->flashes[1].name);
+        layout_text(frame, "flash explanation", &l->flashes_explanation.lines[0]);
+    }
+    layout_box(frame, "margin row", &l->rows[ORACLES_DISPLAY_MARGIN]);
+}
+
+/* Flashes (turn 52), after Filter, on Soft and highlighted: from the home screen in 16:9 (52a) and at 640x480 on a
+ * computer (52b), from the pause, "Applies at once." (52c), on Android (52d); Picture's summary naming Soft (52 summary). */
+static void flashes(void)
+{
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    static const struct { const char *frame; int four_three, gamepad, android, in_game; } cases[4] = {
+        { "52a", 0, 0, 0, 0 }, { "52b", 1, 1, 0, 0 }, { "52c", 0, 1, 0, 1 }, { "52d", 1, 1, 1, 0 } };
+    for (int i = 0; i < 4; i++) {
+        ages(&nav, cases[i].four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, cases[i].four_three ? 640 : 1920, cases[i].four_three ? 480 : 1080,
+             cases[i].gamepad);
+        nav.android = cases[i].android;
+        if (cases[i].android) nav.display.menus = 1;
+        nav.display.flashes = 1;
+        picture(&nav, ORACLES_DISPLAY_FLASHES);
+        nav.in_game = cases[i].in_game;
+        if (nav.in_game) nav.playing = ORACLES_PROFILE_ENHANCED;
+        lay_out(&nav, &t, &l);
+        flashes_probes(cases[i].frame, &l, cases[i].four_three);
+        if (cases[i].in_game) layout_text(cases[i].frame, "flash note", &l.flashes_note);
+        CHECK(!strcmp(t.flashes_note, cases[i].in_game ? "Applies at once." : ""));
+    }
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    nav.display.flashes = 1;
+    nav.row = ORACLES_DISPLAY_PICTURE;
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.picture_summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Soft flashes"));
+    layout_text("52 summary", "picture summary text", &l.picture_summary);
+}
+
 static void layouts(void)
 {
     OraclesHomeNav nav;
@@ -387,7 +441,7 @@ static void layouts(void)
     nav.row = ORACLES_DISPLAY_ADVANCED;
     nav.advanced = 0;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, transitions, Vsync, workers, camera."));
+    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera."));
 }
 
 /* The keys and the pointer: the link opens the page on Scaling, Back returns to the link; left and right change a live
@@ -479,6 +533,7 @@ int main(int argc, char **argv)
     if (argc < 2 || !layout_reference_load(argv[1])) { fprintf(stderr, "usage: oracles-test-launcher-picture launcher_layout_reference.json\n"); return 2; }
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
     layouts();
+    flashes();
     keys();
     if (layout_failures()) {
         fprintf(stderr, "%d failures\n", layout_failures());

@@ -5,6 +5,7 @@
 #include "../game/profiles/temple-of-seasons/identity.h"
 #include "../game/profiles/gifts-of-kinomi/identity.h"
 #include "../game/profiles/oracles-combined/ages/identity.h"
+#include "../game/profiles/oracles-combined-1.5/ages/identity.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -23,19 +24,44 @@ static const struct {
     { ORACLES_KINOMI_SHA1, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_KINOMI_1_1_2 },
     { "9f2dff3c46406839f839a8d535353dfc1e3e8670", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_EU },
     { "360b9408e569ba826212eac1ebea1b09573cb48c", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_EU },
-    { ORACLES_COMBINED_AGES_SHA1_EN, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN },
-    { ORACLES_COMBINED_AGES_SHA1_FR, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_FR },
-    { ORACLES_COMBINED_AGES_SHA1_DE, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_DE },
-    { ORACLES_COMBINED_AGES_SHA1_ES, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_ES },
-    { ORACLES_COMBINED_AGES_SHA1_IT, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_IT },
+    { ORACLES_COMBINED_AGES_SHA1_EN, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_EN },
+    { ORACLES_COMBINED_AGES_SHA1_FR, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_FR },
+    { ORACLES_COMBINED_AGES_SHA1_DE, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_DE },
+    { ORACLES_COMBINED_AGES_SHA1_ES, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_ES },
+    { ORACLES_COMBINED_AGES_SHA1_IT, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_IT },
+    { ORACLES_COMBINED_1_5_AGES_SHA1_EN, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_EN },
+    { ORACLES_COMBINED_1_5_AGES_SHA1_FR, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_FR },
+    { ORACLES_COMBINED_1_5_AGES_SHA1_DE, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_DE },
+    { ORACLES_COMBINED_1_5_AGES_SHA1_ES, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_ES },
+    { ORACLES_COMBINED_1_5_AGES_SHA1_IT, ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_5_IT },
     { "596aa066ccee9fae71643576f7526baa22d26d6d", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_JP },
     { "08bf49d7e225c695f64d38131cb720decb84b663", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_JP },
     { "58da91d033bec3a11670dcfb07ac2d7c1b357aa6", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_PL },
     { "0255e2c5d4b8eb2ec192d6dbe4d0cd5bc10b5e56", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_PL },
+    { "73b405634120a4ffe596b02b7df1a3d63d583afa", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_PT_BR },
+    { "bac4adff8dd769ba734b22d3584a15cbe7969686", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_PT_BR },
+    { "9ad2cb57f01395ff853f00fba4b8848e32449576", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_ZH_CN },
+    { "e00a0ec7f79f966b2c0b5c71d3c82f88a274eed2", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_ZH_TW },
+    { "43d19765a8af501ea7eae9e7c2997dfe86a8c55e", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_ZH_CN },
+    { "cb52d028203b99240b29c709a9f323531653670e", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_ZH_TW },
+    { "425348bf21203b6e59c2f9829f2e1ce21b4f4825", ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_KO },
+    { "61fa26c42ed067b87d22926e4c561faa3e0046e9", ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_KO },
 };
 
 #define COMBINED_TITLE "ZELDA CROSS"
 static const char *const combined_languages[] = { "English", "French", "German", "Spanish", "Italian" };
+
+/* Oracles Combined's releases recognised, the newest first: each one's five images, in combined_languages' order from
+ * its first revision. */
+static const struct {
+    const char *version;
+    OraclesRomRevision first;
+} combined_releases[] = {
+    { "1.6", ORACLES_ROM_REVISION_COMBINED_1_6_EN },
+    { "1.5", ORACLES_ROM_REVISION_COMBINED_1_5_EN },
+};
+_Static_assert(ORACLES_ROM_REVISION_COMBINED_1_6_IT - ORACLES_ROM_REVISION_COMBINED_1_6_EN == 4
+               && ORACLES_ROM_REVISION_COMBINED_1_5_IT - ORACLES_ROM_REVISION_COMBINED_1_5_EN == 4, "a release's images in combined_languages' order");
 
 #define HEADER_TITLE 0x134u
 #define HEADER_CGB_FLAG 0x143u
@@ -108,10 +134,32 @@ int oracles_rom_is_combined(const OraclesRomInfo *info)
     return info && (strncmp(info->title, COMBINED_TITLE, 11) == 0 || oracles_rom_combined_language(info));
 }
 
+/* The place of `revision`'s release in combined_releases, its language's in *language; -1 for any other revision. */
+static int combined_release(OraclesRomRevision revision, unsigned *language)
+{
+    const unsigned languages = sizeof combined_languages / sizeof combined_languages[0];
+    for (size_t r = 0; r < sizeof combined_releases / sizeof combined_releases[0]; r++)
+        if (revision >= combined_releases[r].first && revision < combined_releases[r].first + languages) {
+            if (language) *language = (unsigned)(revision - combined_releases[r].first);
+            return (int)r;
+        }
+    return -1;
+}
+
+int oracles_rom_combined_revision(OraclesRomRevision revision, unsigned *language) { return combined_release(revision, language) >= 0; }
+
+const char *oracles_rom_combined_version(OraclesRomRevision revision)
+{
+    const int r = combined_release(revision, NULL);
+    return r >= 0 ? combined_releases[r].version : NULL;
+}
+
+int oracles_rom_combined_deprecated(OraclesRomRevision revision) { return combined_release(revision, NULL) > 0; }
+
 const char *oracles_rom_combined_language(const OraclesRomInfo *info)
 {
-    if (!info || !info->known || info->revision < ORACLES_ROM_REVISION_COMBINED_1_5_EN || info->revision > ORACLES_ROM_REVISION_COMBINED_1_5_IT) return NULL;
-    return combined_languages[info->revision - ORACLES_ROM_REVISION_COMBINED_1_5_EN];
+    unsigned language;
+    return info && info->known && oracles_rom_combined_revision(info->revision, &language) ? combined_languages[language] : NULL;
 }
 
 int oracles_rom_is_original(const OraclesRomInfo *info)

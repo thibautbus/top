@@ -34,5 +34,16 @@ int oracles_home_capture(OraclesHomeNav *nav, const SDL_Event *event, OraclesHom
  * which a finger or a controller gives as well as a keyboard. */
 int oracles_home_input_device(const SDL_Event *event, OraclesInputDevice *device);
 
+/* The click that gives the window the focus back, in the pause (one Pause when unfocused opened, or another): a press
+ * made while a focus gain is still in the queue (`gain_pending`), or the first press within ORACLES_FOCUS_CLICK_NS after
+ * the gain, and its release, are not the menu's.  1 when `event` is one of them. */
+#define ORACLES_FOCUS_CLICK_NS 500000000u
+typedef struct OraclesFocusClick {
+    uint64_t gained_ns;   /* the last focus gain's time, while its first press may still come */
+    int due;
+    int taken;            /* a press ignored before the gain it brought: that gain's */
+    Uint8 button;         /* the press ignored, whose release is ignored too; 0: none */
+} OraclesFocusClick;
+int oracles_home_focus_click(OraclesFocusClick *click, const SDL_Event *event, int gain_pending);
 
 #endif

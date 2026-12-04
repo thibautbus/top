@@ -450,6 +450,8 @@ void oracles_guest_compact_text_point(OraclesGuest *guest, OraclesGuestEventType
 
 size_t oracles_guest_compact_save_state(const OraclesGuest *guest, uint8_t *out, size_t capacity)
 {
+    if (guest && guest->zh_font) return oracles_guest_chinese_save_state(guest, out, capacity);
+    if (guest && guest->ko_font) return oracles_guest_korean_save_state(guest, out, capacity);
     if (!guest || !guest->compact_armed || !guest->compact_open) return 0;
     const unsigned kept = guest->compact_count + (guest->compact_pending ? 1u : 0u);
     const size_t size = COMPACT_STATE_HEAD + kept * sizeof guest->compact_line[0];
@@ -467,6 +469,8 @@ size_t oracles_guest_compact_save_state(const OraclesGuest *guest, uint8_t *out,
 
 int oracles_guest_compact_load_state(OraclesGuest *guest, const uint8_t *data, size_t size)
 {
+    if (size && data[0] == ORACLES_GUEST_CHINESE_STATE_VERSION) return oracles_guest_chinese_load_state(guest, data, size);
+    if (size && data[0] == ORACLES_GUEST_KOREAN_STATE_VERSION) return oracles_guest_korean_load_state(guest, data, size);
     if (!guest || !guest->compact_armed || size < COMPACT_STATE_HEAD || data[0] != COMPACT_STATE_VERSION) return -1;
     const unsigned count = data[2], kept = count + (data[1] & 1u);
     if (kept > ORACLES_GUEST_LINE_CHARACTERS || size != COMPACT_STATE_HEAD + kept * sizeof guest->compact_line[0]

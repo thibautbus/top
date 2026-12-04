@@ -40,7 +40,7 @@ static void summary_of_the_band(OraclesEnhancedCheck *c, FILE *out)
     {
         unsigned fade_frames = 0, faded = 0;
         oracles_enhanced_view_fade_counts(c->view, &fade_frames, &faded);
-        fprintf(out, "enhanced.fade_frames=%u\nenhanced.faded_objects=%u\n", fade_frames, faded);
+        fprintf(out, "enhanced.fade_frames=%u\nenhanced.faded_objects=%u\nenhanced.faded_entry_drawn=%u\n", fade_frames, faded, oracles_enhanced_view_faded_entry_drawn(c->view));
         oracles_enhanced_view_fade_out_counts(c->view, &fade_frames, &faded);
         fprintf(out, "enhanced.fade_out_frames=%u\nenhanced.faded_out_objects=%u\n", fade_frames, faded);
         unsigned tint_frames = 0;
@@ -119,11 +119,13 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
     fprintf(out, "enhanced.scrolls_diagonal=%u\nenhanced.scroll_across_stalled=%u\n", c->scrolls_diagonal, c->scroll_across_stalled);
     fprintf(out, "enhanced.scrolls=%u\nenhanced.scroll_frames=%u\nenhanced.scroll_frozen_frames=%u\nenhanced.scroll_solid_arrivals=%u\nenhanced.window_checked=%u\nenhanced.window_misplaced=%u\nenhanced.off_camera_frames=%u\nenhanced.world_off_camera_frames=%u\nenhanced.wave_frames=%u\nenhanced.shake_frames=%u\nenhanced.window_lines_checked=%u\nenhanced.window_lines_wrong=%u\n",
             c->transitions_seen, c->transition_frames_total, c->transition_frozen_total, c->transition_arrivals_solid, c->window_checked, c->window_misplaced, oracles_enhanced_view_off_camera_frames(c->view), oracles_enhanced_view_world_off_camera_frames(c->view), oracles_enhanced_view_wave_frames(c->view), oracles_enhanced_view_shake_frames(c->view), c->window_lines_checked, c->window_lines_wrong);
+    fprintf(out, "enhanced.late_windows_held=%u\n", c->late_windows_held);
     fprintf(out, "enhanced.curtain_frames=%u\nenhanced.curtain_closed_frames=%u\nenhanced.curtain_frames_wrong=%u\nenhanced.curtain_frames_unchecked=%u\nenhanced.curtain_pixels_wrong=%u\n",
             c->curtain_frames, c->curtain_closed_frames, c->curtain_frames_wrong, c->curtain_frames_unchecked, c->curtain_pixels_wrong);
     fprintf(out, "enhanced.curtain_white_frames=%u\nenhanced.curtain_white_band_frames=%u\nenhanced.curtain_white_framed=%u\nenhanced.curtain_white_misplaced=%u\n",
             c->curtain_white_frames, c->curtain_white_band_frames, c->curtain_white_framed, c->curtain_white_misplaced);
     fprintf(out, "enhanced.text_box_frames_in_place=%u\nenhanced.curtain_window_frames_wrong=%u\n", c->text_box_frames_in_place, c->curtain_window_frames_wrong);
+    fprintf(out, "enhanced.void_whole_frames=%u\nenhanced.void_partial_frames=%u\nenhanced.void_enlarged_frames=%u\n", c->void_whole_frames, c->void_partial_frames, c->void_enlarged_frames);
     fprintf(out, "enhanced.blurb_frames=%u\nenhanced.blurb_frames_in_window=%u\n", c->blurb_frames, c->blurb_frames_in_window);
     fprintf(out, "enhanced.neighbour_waiting_frames=%u\n", oracles_enhanced_view_waiting_frames(c->view));
     {   /* the rooms never visited: those kept dark, and the reference room the game marks visited, whatever the setting */
@@ -200,6 +202,21 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.large_scroll_people_frames=%u\nenhanced.large_scroll_people_missing=%u\nenhanced.large_entry_edge_sprites=%u\n"
                 "enhanced.large_entry_edge_object_pixels=%u\nenhanced.large_entry_edge_object_wrong=%u\nenhanced.large_entry_edge_background_wrong=%u\n",
                 scroll_frames, scroll_missing, edge_sprites, edge_pixels, edge_wrong, edge_background_wrong);
+        unsigned beyond = 0, beyond_missing = 0, beyond_extra = 0, beyond_moved = 0;
+        oracles_enhanced_view_large_entry_beyond(c->view, &beyond, &beyond_missing, &beyond_extra, &beyond_moved);
+        fprintf(out, "enhanced.large_entry_beyond_people=%u\nenhanced.large_entry_beyond_missing=%u\nenhanced.large_entry_beyond_extra=%u\nenhanced.large_entry_beyond_moved=%u\n",
+                beyond, beyond_missing, beyond_extra, beyond_moved);
+        unsigned pose_switches = 0;
+        oracles_enhanced_view_large_entry_pose_switches(c->view, &pose_switches);
+        fprintf(out, "enhanced.large_entry_pose_switches=%u\n", pose_switches);
+        unsigned small_scrolls = 0, small_people = 0, small_wrong = 0, small_wrong_scrolls = 0, small_wrong_frames = 0, small_switches = 0;
+        oracles_enhanced_view_small_entry_poses(c->view, &small_scrolls, &small_people, &small_wrong, &small_wrong_scrolls, &small_wrong_frames, &small_switches);
+        fprintf(out, "enhanced.small_entry_scrolls=%u\nenhanced.small_entry_people=%u\nenhanced.small_entry_pose_wrong=%u\nenhanced.small_entry_wrong_scrolls=%u\n"
+                "enhanced.small_entry_wrong_frames=%u\nenhanced.small_entry_pose_switches=%u\nenhanced.small_entry_pose_unjudged=%u\n", small_scrolls, small_people, small_wrong,
+                small_wrong_scrolls, small_wrong_frames, small_switches, oracles_enhanced_view_small_entry_unjudged(c->view));
+        unsigned exit_people = 0, exit_beyond = 0, exit_moved = 0, exit_missing = 0;
+        oracles_enhanced_view_large_exit_people(c->view, &exit_people, &exit_beyond, &exit_moved, &exit_missing);
+        fprintf(out, "enhanced.large_exit_people=%u\nenhanced.large_exit_beyond=%u\nenhanced.large_exit_moved=%u\nenhanced.large_exit_missing=%u\n", exit_people, exit_beyond, exit_moved, exit_missing);
         fprintf(out, "enhanced.neighbour_objects_outdated=%u\nenhanced.refresh_given_up=%u\nenhanced.parents_run_for_kills=%u\n", oracles_enhanced_view_objects_outdated(c->view), oracles_enhanced_view_refresh_given_up(c->view), oracles_enhanced_view_parents_run_for_kills(c->view));
         fprintf(out, "enhanced.objects_story_refreshes=%u\nenhanced.objects_story_dropped=%u\nenhanced.objects_stale_frames=%u\nenhanced.objects_stale_any_frames=%u\n",
                 oracles_enhanced_view_objects_story_refreshes(c->view), oracles_enhanced_view_objects_story_dropped(c->view), oracles_enhanced_view_objects_stale_frames(c->view),
@@ -254,6 +271,13 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.dungeon_neighbour_frames=%u\nenhanced.dungeon_dark_frames=%u\nenhanced.dungeon_neighbours_max=%u\nenhanced.dungeon_waiting_frames=%u\n",
                 d.neighbour_frames, d.dark_frames, d.neighbours_max, d.waiting_frames);   /* the rooms a dungeon's large room opens onto, at rest */
         fprintf(out, "enhanced.dungeon_neighbours_off_floor=%u\n", c->dungeon_neighbours_off_floor);   /* and never another floor's */
+        fprintf(out, "enhanced.dungeon_held_frames=%u\nenhanced.dungeon_held_cleared=%u\nenhanced.dungeon_held_veiled=%u\n", d.held_frames, d.held_cleared, d.held_veiled);   /* and one it no longer opens onto, held at its place while in view */
+    }
+    {   /* a room drawn the frame before, dropped while its place stays in view */
+        unsigned frames = 0, most = 0;
+        const char *list = "";
+        oracles_enhanced_view_rooms_dropped(c->view, &frames, &most, &list);
+        fprintf(out, "enhanced.rooms_dropped_frames=%u\nenhanced.rooms_dropped_max=%u\n", frames, most);
     }
     fprintf(out, "enhanced.sea_runs=%u\n", oracles_enhanced_view_sea_runs(c->view));   /* runs across the sea's surface, ahead of a dive or a return (Ages) */
     fprintf(out, "enhanced.uncovered_frames=%u\nenhanced.uncovered_max=%u\nenhanced.live_diff_max=%u\nenhanced.plain_renders=%u\nenhanced.stale_results=%u\nenhanced.season_rejected=%u\nenhanced.coarse_drops=%u\n",
@@ -380,14 +404,23 @@ static void report_the_band(OraclesEnhancedCheck *c, FILE *out)
     if (reasons[0] || reasons[2] || reasons[3]) fprintf(out, "  failed runs (from>expected=got, from>room?: never settled, from>room!reason: not primeable): %s\n", oracles_enhanced_view_failure_log(c->view));
     fprintf(out, "  scrolling transitions %u: %u frames in all (%u at most), Link's position unchanged on %u of them; arrivals on a tile with a collision: %u; room:frames/frozen@x,y: %s\n",
             c->transitions_seen, c->transition_frames_total, c->transition_frames_max, c->transition_frozen_total, c->transition_arrivals_solid, c->transition_list);
-    fprintf(out, "  window against the drawn scroll registers: %u world frames checked, misplaced %u%s%s; frames framed because the game drew its area elsewhere than its camera: %u (in a cutscene shown in the band all the same: %u); frames shown shaken with the game's screen shake: %u\n",
-            c->window_checked, c->window_misplaced, c->window_misplaced ? ": frame:dx,dy " : "", c->window_misplaced_list, oracles_enhanced_view_off_camera_frames(c->view), oracles_enhanced_view_world_off_camera_frames(c->view), oracles_enhanced_view_shake_frames(c->view));
+    fprintf(out, "  window against the drawn scroll registers: %u world frames checked, misplaced %u%s%s; windows kept for a logic that ran past the vblank: %u; frames framed because the game drew its area elsewhere than its camera: %u (in a cutscene shown in the band all the same: %u); frames shown shaken with the game's screen shake: %u\n",
+            c->window_checked, c->window_misplaced, c->window_misplaced ? ": frame:dx,dy " : "", c->window_misplaced_list, c->late_windows_held, oracles_enhanced_view_off_camera_frames(c->view), oracles_enhanced_view_world_off_camera_frames(c->view), oracles_enhanced_view_shake_frames(c->view));
     fprintf(out, "  text box in the middle of the band: %u world frames, %u with the wrong pixels (%u pixels), %u showing it where the game drew it%s%s\n",
             c->text_box_frames, c->text_box_frames_wrong, c->text_box_pixels_wrong, c->text_box_frames_at_origin, c->text_box_frames_wrong ? ": frame:pixels " : "", c->text_box_list);
     fprintf(out, "  curtain of a warp over the band: %u world frames (%u closed, %u with the window the game's white, %u closed with that white in the band; %u white framed as the load, %u of them misplaced), %u with the wrong pixels (%u pixels), %u with the window fully drawn (colour unchecked)%s%s\n",
             c->curtain_frames, c->curtain_closed_frames, c->curtain_white_frames, c->curtain_white_band_frames, c->curtain_white_framed, c->curtain_white_misplaced, c->curtain_frames_wrong, c->curtain_pixels_wrong, c->curtain_frames_unchecked, (c->curtain_frames_wrong || c->curtain_white_misplaced) ? ": frame:pixels (w: white misplaced) " : "", c->curtain_list);
+    fprintf(out, "  void (the game's image one colour): %u frames with the whole surface that colour, %u with another colour in it, %u shown alone by the large menus%s%s\n",
+            c->void_whole_frames, c->void_partial_frames, c->void_enlarged_frames, c->void_partial_frames ? ": frame:pixels " : "", c->void_list);
     fprintf(out, "  area blurb taken out of the window: %u world frames showing it, %u left in the window%s%s\n",
             c->blurb_frames, c->blurb_frames_in_window, c->blurb_frames_in_window ? ": frames " : "", c->blurb_list);
+    {
+        unsigned frames = 0, most = 0;
+        const char *list = "";
+        oracles_enhanced_view_rooms_dropped(c->view, &frames, &most, &list);
+        fprintf(out, "  rooms dropped in view (drawn the frame before, their place still shown and left black): %u frames, %u pixels at most%s%s\n",
+                frames, most, frames ? ": frame:pixels " : "", list);
+    }
     fprintf(out, "  coverage: world frames with pixels no source covered %u (%" PRIu64 " pixels, %u at most in a frame)%s%s\n",
             c->uncovered_frames, c->uncovered_pixels, c->uncovered_max, c->uncovered_frames ? ": frame:pixels " : "", c->uncovered_list);
     OraclesEnhancedBlack black;

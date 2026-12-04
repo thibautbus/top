@@ -174,8 +174,9 @@ int oracles_achievements_detail_open(const OraclesHomeNav *nav)
 void oracles_achievements_detail_view(OraclesHomeNav *nav, int width, int height)
 {
     OraclesHomeAchievements *a = &nav->achievements;
-    const float view_w = (float)width / ORACLES_UI_NARROW_MIN_SCALE, view_h = (float)height / ORACLES_UI_NARROW_MIN_SCALE;
-    const int cut = oracles_ui_layout_narrow(nav->layout, width) && (view_w < COLUMN_VIEW_W || view_h < COLUMN_VIEW_H);
+    const float least = oracles_ui_layout_pause_min_scale(oracles_ui_layout_narrow(nav->layout, width), width, height);
+    const float view_w = least > 0.0f ? (float)width / least : 0.0f, view_h = least > 0.0f ? (float)height / least : 0.0f;
+    const int cut = least > 0.0f && (view_w < COLUMN_VIEW_W || view_h < COLUMN_VIEW_H);
     a->view_w = cut ? view_w : 0.0f;
     a->view_h = cut ? view_h : 0.0f;
 }
@@ -244,9 +245,8 @@ void oracles_ui_layout_achievements(OraclesUiLayout layout, const OraclesHomeNav
     page.note = page_note;
     page.rows = ORACLES_ACHIEVEMENTS_ROWS;
     oracles_achievements_help(nav, &page.help, &page.help_note);
-    page.status = oracles_achievements_account_status(nav, status, sizeof status, &dot, &tone);
+    page.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT] = oracles_achievements_account_status(nav, status, sizeof status, &dot, &tone);
     page.below = oracles_achievements_page_line(nav);
-    page.extras_row = ORACLES_ACHIEVEMENTS_ROW_ACCOUNT;
     page.centred = 1;
     for (unsigned r = 0; r < ORACLES_ACHIEVEMENTS_ROWS; r++) page.labels[r] = row_labels[r];
     page.choices[ORACLES_ACHIEVEMENTS_ROW_ON] = choices;
