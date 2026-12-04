@@ -1362,7 +1362,7 @@ static void alert_frames(void)
         comb->refuses |= ORACLES_HOME_REFUSES_CHEATS;   /* the mockup's: no Cheats */
         comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
         comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
-        comb->image = ORACLES_ROM_UNRECOGNISED;
+        comb->image = ORACLES_ROM_ORIGINAL;
         comb->image_older = "1.5";
         comb->image_language = "French";
         comb->usable = 1;
@@ -1415,7 +1415,7 @@ static void alert_frames(void)
         comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
         comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
         comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
-        comb->image = ORACLES_ROM_UNRECOGNISED;
+        comb->image = ORACLES_ROM_ORIGINAL;
         comb->image_older = "1.5";
         comb->image_language = "English";
         comb->usable = 1;

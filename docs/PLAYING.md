@@ -52,7 +52,7 @@ The home screen has three entries: **Oracle of Ages**, **Oracle of Seasons** and
 
 A game's menu has **Start game**, **Cartridge**, **Controls**, **Display**, **Mods**, [**Achievements**](#retroachievements), **Cheats** (not for an unrecognized ROM) and **Exit**. Cartridge names the language beside it when it is not English (US); for Oracles Combined, its patch's language. Display the profile the game plays in, and Mods how many mods are on. **Fan games** lists Gifts of Kinomi, Moonrise Regalia, Oracles Combined and Temple of Seasons, each with its state; a fan game picked has the same menu, with Mods and Achievements grayed. A grayed entry says why when it is highlighted.
 
-A small triangle with a "!" beside Cartridge tells that the game's Cartridge page has something to look at: orange for a file that plays but is not the one expected (an unrecognized ROM, which plays in Faithful only, or a patch of an older release of Oracles Combined), red for a file refused or not the game's (a ROM of the other game, a patch that is not a BPS patch, a European ROM that is not the right one, an edition in **Cartridge › Editions** that is not the game's). It follows the page's colored dots, the worst of them (the Editions row has a dot of its own when one of its editions is orange or red), and goes as soon as the file is fixed. A file not chosen yet shows none: Start game is grayed and says what to choose. A file chosen and then moved or deleted is refused, red. The list of fan games shows the same triangle beside each game.
+A small triangle with a "!" beside Cartridge tells that the game's Cartridge page has something to look at: orange for a file that plays but is not the one expected (an unrecognized ROM, which plays in Faithful only, or a patch of an older release of Oracles Combined, which plays as the newest), red for a file refused or not the game's (a ROM of the other game, a patch that is not a BPS patch, a European ROM that is not the right one, an edition in **Cartridge › Editions** that is not the game's). It follows the page's colored dots, the worst of them (the Editions row has a dot of its own when one of its editions is orange or red), and goes as soon as the file is fixed. A file not chosen yet shows none: Start game is grayed and says what to choose. A file chosen and then moved or deleted is refused, red. The list of fan games shows the same triangle beside each game.
 
 Move with the arrows, Enter and Escape on the keyboard; with the d-pad, A and B on a controller, where the menu's button and Guide act as Escape; or with the mouse, or by touch. **F11** switches fullscreen on and off. The key hints at the bottom of each page, the pause menu's included, show the keys of the device you used last.
 
@@ -464,7 +464,7 @@ The Fan games entry lists four games, each with its state:
 
 - Gifts of Kinomi 1.1.2, by ZerotoKoops, Stewmath, Gamma and Ralfaro, built on Oracle of Ages;
 - Moonrise Regalia 1.0.6, by PontiusStone, built on Oracle of Ages;
-- Oracles Combined 1.6, by soaresden, both Oracles in one, built on their European ROMs ([below](#oracles-combined));
+- Oracles Combined 1.6 (and 1.5, an older release), by soaresden, both Oracles in one, built on their European ROMs ([below](#oracles-combined));
 - Temple of Seasons 1.073, by Jay (like the bird, not the letter) and Ralfaro, built on Oracle of Seasons.
 
 A fan game comes as a BPS patch: you keep the original ROM it is built on, and the patch. Picked, a fan game has the menu of a game, and Escape or B goes back to the list.
@@ -477,15 +477,21 @@ Gifts of Kinomi, Moonrise Regalia and Temple of Seasons play in Faithful and Enh
 
 ### Oracles Combined
 
-Oracles Combined, by soaresden, joins Ages and Seasons in one game, with one save and a way from one to the other. It continues Crossworld, by vinheim3. It comes as a BPS patch, one for each language (English, French, German, Spanish and Italian), made for the two European ROMs joined, Ages' first: the port joins them and applies the patch in memory at each start, as it does for the other fan games. It recognizes the five patches of release 1.6, from the `.zip` of its GitHub release: take the `.bps` of your language out of it, since a zip of several patches is refused. A patch of release 1.5 now plays as any other version (below), in Faithful only, and the page tells you so: "Oracles Combined v1.5: please use the patch of its 1.6 release." Put the 1.6 patch of your language in its place, under the same name, and the save beside it carries over.
+Oracles Combined, by soaresden, joins Ages and Seasons in one game, with one save and a way from one to the other. It continues Crossworld, by vinheim3. It comes as a BPS patch, one for each language (English, French, German, Spanish and Italian), made for the two European ROMs joined, Ages' first: the port joins them and applies the patch in memory at each start, as it does for the other fan games. It recognizes the five patches of release 1.6, from the `.zip` of its GitHub release: take the `.bps` of your language out of it, since a zip of several patches is refused. It recognizes those of release 1.5 too, an older release: it plays just as 1.6 does, and the page says so in orange, "Oracles Combined v1.5 · English: older release, 1.6 recommended".
 
-| Patch of release 1.6 | SHA-1 |
-| --- | --- |
-| English | `637515460df5cf2ce5c4976bed12491ca5131c91` |
-| French | `101a18d0067d545a227b3f63801a520b5af1fb57` |
-| German | `c545df117123af19c868a1cf4de4add31198cf96` |
-| Spanish | `c9e0ac3325cf8424f59bee7198e3951ead7f4ca5` |
-| Italian | `d1468a076a6c5c62ad43ac8af398dc3c02c18a0f` |
+| Patch | Release 1.6 (SHA-1) | Release 1.5, older (SHA-1) |
+| --- | --- | --- |
+| English | `637515460df5cf2ce5c4976bed12491ca5131c91` | `15029267980b902b15f348b89c5f9142f4684051` |
+| French | `101a18d0067d545a227b3f63801a520b5af1fb57` | `6a5acc359ec80dbabc5976978b0afd8414610e9c` |
+| German | `c545df117123af19c868a1cf4de4add31198cf96` | `9a790e0d11ccc3f2c28d255d77f1d6f0f8604718` |
+| Spanish | `c9e0ac3325cf8424f59bee7198e3951ead7f4ca5` | `78b1c38906be09e8c6bb3fad3cbc8dfa17e7e617` |
+| Italian | `d1468a076a6c5c62ad43ac8af398dc3c02c18a0f` | `86b99d43ffc60d6d67d126f662b2066f5d5b190b` |
+
+To move from release 1.5 to 1.6:
+
+1. Take the `.bps` of your language out of the `.zip` of release 1.6.
+2. Put it in place of your 1.5 patch, under the same name: the one the Cartridge page shows, which both releases give their patch of a language.
+3. Your save, beside the patch under that name, carries over, as do the item hotkeys, the cheats and the other settings of Oracles Combined. Savestates (F5, F7) taken on 1.5 do not load on 1.6: save in the game before you change the patch.
 
 Its Cartridge page asks for:
 
@@ -505,7 +511,7 @@ It plays in Faithful and in Enhanced, in both games it joins: from the Ages it s
 
 At Vasu's door the game goes black as it always does while it changes games: the view keeps its last picture, framed, until the other game's first room shows, then the world around comes back. Not there yet: the mods and [achievements](#retroachievements), and a language chosen in Cartridge (the language is the patch's).
 
-Any other version of Oracles Combined, such as the image its author's web page builds with the options you pick there (the status bar at the bottom of the screen among them, which Enhanced does not lay out), plays too, in Faithful only: through the same page, its image not recognized ("Not the Oracles Combined v1.6 release: Faithful only"), or as an image you built yourself, chosen as **Oracle of Ages**' ROM or dropped on the home screen, where the Cartridge page says "Oracles Combined image, Faithful only; see Fan games" (for an image of release 1.5, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games."). Chosen under Oracle of Seasons, such an image is refused: "an image of both games, which plays under Oracle of Ages". An image of Crossworld, the hack it continues, is not a patch of the European ROMs: it plays in Faithful only as an image chosen as **Oracle of Ages**' ROM, where the page says the same. Only the release's patches are recognized: they alone have the Enhanced view.
+Any other version of Oracles Combined, such as the image its author's web page builds with the options you pick there (the status bar at the bottom of the screen among them, which Enhanced does not lay out), plays too, in Faithful only: through the same page, its image not recognized ("Not the Oracles Combined v1.6 release: Faithful only"), or as an image you built yourself, chosen as **Oracle of Ages**' ROM or dropped on the home screen, where the Cartridge page says "Oracles Combined image, Faithful only; see Fan games". Chosen under Oracle of Seasons, such an image is refused: "an image of both games, which plays under Oracle of Ages". An image of Crossworld, the hack it continues, is not a patch of the European ROMs: it plays in Faithful only as an image chosen as **Oracle of Ages**' ROM, where the page says the same. Only the releases' patches are recognized: they alone have the Enhanced view.
 
 ## In game
 
@@ -612,7 +618,7 @@ The Android application is the same launcher, in landscape and fullscreen: F11 a
 - **The picture is cut off at the top or the bottom**, the status bar or the top of the inventory hidden while no system bar shows. Set **Display › Picture › Screen margin** to **Auto**, which keeps clear of a notch or a curved edge that Android reports. Where it is not enough, choose **Small**, or **Large** where the picture is still cut.
 - **Menus and texts are hard to read on a small screen.** Set **Display › Picture › Menus & scenes** to **Large**, and **Display › Text › Text size** to Large or Very large.
 - **A savestate is refused.** When only Display's settings differ, **Load state** in the pause menu loads it, starting the game again with them; otherwise its message names what loads it, such as a core, a profile, a view's size or a text: choose that from the home screen. The game's own save always loads.
-- **A ROM is refused, or plays in Faithful only.** The port needs the original US ROM; the README lists their SHA-1. Any other ROM of an Oracle plays in Faithful only. Oracles Combined has Enhanced only when made from its release's patch on the two European ROMs; any other version of it, or an image you built yourself under Oracle of Ages, plays in Faithful only, a patch or an image of release 1.5 included, for which the launcher asks you to use the patch of release 1.6. A zip must hold one ROM, and 7z and RAR archives are not read.
+- **A ROM is refused, or plays in Faithful only.** The port needs the original US ROM; the README lists their SHA-1. Any other ROM of an Oracle plays in Faithful only. Oracles Combined has Enhanced only when made from a release's patch (1.6, or 1.5) on the two European ROMs; any other version of it, or an image you built yourself under Oracle of Ages, plays in Faithful only. A patch of release 1.5 is recognized too: it plays as 1.6 does, though 1.6 is recommended. A zip must hold one ROM, and 7z and RAR archives are not read.
 - **The pause menu does not open with a controller.** L3, the left stick's click, opens it by default, and so does Guide where the system leaves it to the application. **Controls › In game › Menu** takes another free button or a trigger.
 - **On Windows, the filters say "Not available on this device."** Except Smooth, they run on Vulkan there. A graphics chip without Vulkan but with Direct3D 12 can try them: set the environment variable `ORACLES_GPU_DRIVER` to `direct3d12` before starting the launcher. It is a trial path, not checked on every chip.
 - **On a Mac, macOS asks to let The Oracles Project use the microphone.** It may ask the first time each new version runs, because the Mac's audio driver opens its microphone input as it loads: the game never records sound. **Don't Allow** is fine, the sound still plays, and macOS remembers your answer for that version.

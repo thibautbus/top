@@ -39,6 +39,13 @@ typedef enum OraclesRomRevision {
     ORACLES_ROM_REVISION_COMBINED_1_6_DE,
     ORACLES_ROM_REVISION_COMBINED_1_6_ES,
     ORACLES_ROM_REVISION_COMBINED_1_6_IT,
+    /* Oracles Combined 1.5, the release before, in the same five languages: played as 1.6 is, the launcher naming it an
+     * older release. */
+    ORACLES_ROM_REVISION_COMBINED_1_5_EN,
+    ORACLES_ROM_REVISION_COMBINED_1_5_FR,
+    ORACLES_ROM_REVISION_COMBINED_1_5_DE,
+    ORACLES_ROM_REVISION_COMBINED_1_5_ES,
+    ORACLES_ROM_REVISION_COMBINED_1_5_IT,
     /* The Japanese ROMs: never played either, the source of Japanese for the US ROM of their game. */
     ORACLES_ROM_REVISION_AGES_JP,
     ORACLES_ROM_REVISION_SEASONS_JP,
@@ -85,14 +92,16 @@ const char *oracles_game_name(OraclesGame game);
 /* An image of both games in one (Oracles Combined, or the Crossworld it continues), recognised or not: 8 MiB, Ages'
  * half first, the header's own title.  It plays as an Ages ROM, the half it starts in. */
 int oracles_rom_is_combined(const OraclesRomInfo *info);
+/* Whether `revision` is a recognised image of Oracles Combined, of any release it recognises; its language's place in
+ * *language (when not NULL): 0 English, 1 French, 2 German, 3 Spanish, 4 Italian. */
+int oracles_rom_combined_revision(OraclesRomRevision revision, unsigned *language);
+/* The release of a recognised Oracles Combined image, "1.6" or "1.5"; NULL for any other revision. */
+const char *oracles_rom_combined_version(OraclesRomRevision revision);
+/* A recognised Oracles Combined image of an older release than the newest recognised (1.5): it plays as the newest does,
+ * the launcher recommending the newest. */
+int oracles_rom_combined_deprecated(OraclesRomRevision revision);
 /* The language of a recognised Oracles Combined image, "English" to "Italian"; NULL for any other image. */
 const char *oracles_rom_combined_language(const OraclesRomInfo *info);
-/* The version of an older release of Oracles Combined whose image `info` is, by its SHA-1 ("1.5"); NULL for any other
- * image.  Such an image is not recognised: it plays as any other version of Oracles Combined, and is named only so
- * that the launcher can point to the release recognised. */
-const char *oracles_rom_combined_older(const OraclesRomInfo *info);
-/* The language of that older image, "English" to "Italian"; NULL for any other image. */
-const char *oracles_rom_combined_older_language(const OraclesRomInfo *info);
 /* One of the two original US ROMs, not another authenticated image of their family (a fan game's). */
 int oracles_rom_is_original(const OraclesRomInfo *info);
 

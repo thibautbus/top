@@ -2,8 +2,9 @@
  * them): its base, the European ROMs of Ages and Seasons, each on its row, with what is missing or wrong; a ROM chosen
  * or dropped on its page filed as the European ROM of its game, or refused; its patch dropped on the home screen found
  * to be its own on the two joined; another made for other ROMs refused; its image recognised, and built again when
- * Seasons' European ROM alone changes; a patch of release 1.5, when the folder has one, its image in Faithful only, named
- * with the release to take, on its page and dropped as Ages' ROM.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
+ * Seasons' European ROM alone changes; a patch of release 1.5, when the folder has one, its image recognised as that older
+ * release, in every profile, on its page and dropped as Ages' ROM as 1.6's is, and the patch of 1.6 put in its place under
+ * the same name keeping the game's save, item hotkeys and language.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
  * removed, and the command line's --eu-rom taken for Japanese or Polish only when it is that language's source.  Before
  * them, ROMs or not, Settings' Saves folder as the host changes it: each game's saves copied into the folder chosen and
  * kept beside their files, settings.txt then naming it; back beside each ROM, the files already there kept, said in the
@@ -34,7 +35,6 @@ static int failures;
 
 typedef struct found_files {
     char eu_ages[1024], eu_seasons[1024], us_seasons[1024], combined[1024], other[1024], older[1024];
-    char older_sha1[41];   /* the image `older` makes of the two joined */
     char us_ages[1024], jp_ages[1024], jp_seasons[1024], pl_ages[1024], pl_seasons[1024];   /* the editions' test: Kaxus's patches, found by name */
     char pt_ages[1024], pt_seasons[1024];   /* Kl3b1nh0's patches 1.0, found by their SHA-1 */
 } found_files;
@@ -100,25 +100,11 @@ static void find_files(const char *dir, found_files *f)
         OraclesRomInfo info;
         const int identified = image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0;
         if (identified && info.revision == ORACLES_ROM_REVISION_COMBINED_1_6_EN) snprintf(f->combined, sizeof f->combined, "%s", path);
-        else if (identified && oracles_rom_combined_older(&info)) {
-            snprintf(f->older, sizeof f->older, "%s", path);
-            snprintf(f->older_sha1, sizeof f->older_sha1, "%s", info.sha1);
-        }
+        else if (identified && info.revision == ORACLES_ROM_REVISION_COMBINED_1_5_EN) snprintf(f->older, sizeof f->older, "%s", path);
         else if (!image && !strcmp(error, oracles_bps_other_base)) snprintf(f->other, sizeof f->other, "%s", path);
         free(image);
     }
     if (listing) closedir(listing);
-}
-
-/* The language of an image of Oracles Combined 1.5, by its SHA-1, as the release's five patches make them. */
-static const char *older_language(const char *sha1)
-{
-    static const struct { const char *sha1, *language; } images[] = {
-        { "9158458fe61ccba2ed35d4ce7e567865a2accd4a", "English" }, { "1406167e50fb4c023c07c4577dd4aee26bda9c75", "French" },
-        { "55df7c3449b7b6b8d9eddc4676f82dbe37d85b91", "German" }, { "8ef71e0daadc15939fd4db89bf92a9ab28f89ab9", "Spanish" },
-        { "679d616ef28c9f6608b85efade8536ba1f42d5c7", "Italian" } };
-    for (size_t i = 0; i < sizeof images / sizeof images[0]; i++) if (!strcmp(sha1, images[i].sha1)) return images[i].language;
-    return "?";
 }
 
 static int copy_file(const char *from, const char *to)
@@ -386,6 +372,9 @@ int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-home-games WORK_DIR\n"); return 2; }
     saves_folder(argv[1]);
+    /* The release the page recommends is the newest the ROM table knows. */
+    CHECK(!strcmp(oracles_home_combined_release, oracles_rom_combined_version(ORACLES_ROM_REVISION_COMBINED_1_6_EN))
+          && !oracles_rom_combined_deprecated(ORACLES_ROM_REVISION_COMBINED_1_6_EN) && oracles_rom_combined_deprecated(ORACLES_ROM_REVISION_COMBINED_1_5_EN));
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     const char *dir = getenv("ORACLES_ROM_DIR");
     if (!dir || !*dir) { printf("home-games: ORACLES_ROM_DIR is not set: its saves folder checked, the rest skipped\n"); return 0; }
@@ -468,19 +457,19 @@ int main(int argc, char **argv)
         game = refresh();
         CHECK(game->image == ORACLES_ROM_ORIGINAL);
     }
-    /* A patch of release 1.5: its image plays in Faithful only, as any other version, its line naming the release to
-     * take; built and dropped on the home screen, it is Ages' ROM, which the toast and Ages' page name the same way. */
+    /* The English patch of release 1.5: its image recognised as that older release, in every profile, its line saying so;
+     * built and dropped on the home screen, it is Ages' ROM, named as 1.6's image is. */
     if (f.older[0]) {
-        char text[ORACLES_HOME_TEXT_LENGTH], built[1100], error[160];
+        char text[ORACLES_HOME_TEXT_LENGTH], built[1100], error[160], save[1300], save_before[1300];
         OraclesTone tone;
         snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.older);
         for (int again = 0; again < 2; again++) {   /* read, then kept while the files are the same */
             game = refresh();
-            CHECK(game->image == ORACLES_ROM_UNRECOGNISED && game->usable && game->image_older && !strcmp(game->image_older, "1.5"));
-            CHECK(game->image_language && !strcmp(game->image_language, older_language(f.older_sha1)));
+            CHECK(game->image == ORACLES_ROM_ORIGINAL && game->usable && game->image_older && !strcmp(game->image_older, "1.5"));
+            CHECK(game->image_language && !strcmp(game->image_language, "English"));
             oracles_page_image_status(game, text, sizeof text, &tone);
-            CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release.") && tone == ORACLES_TONE_WARN);
-            CHECK(oracles_page_profile(game, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
+            CHECK(!strcmp(text, "Oracles Combined v1.5 \xc2\xb7 English: older release, 1.6 recommended") && tone == ORACLES_TONE_WARN);
+            CHECK(oracles_page_profile(game, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_ENHANCED);
         }
         size_t size = 0;
         uint8_t *image = oracles_bps_apply_joined_files(f.eu_ages, f.eu_seasons, f.older, &size, error, sizeof error);
@@ -491,14 +480,35 @@ int main(int argc, char **argv)
         free(image);
         message[0] = 0;
         CHECK(host.drop(host.opaque, built, -1, message, sizeof message) == ORACLES_HOME_AGES);
-        CHECK(!strcmp(message, "Oracle of Ages ROM set: Oracles Combined v1.5; please use the patch of its 1.6 release in Fan games"));
+        CHECK(!strcmp(message, "Oracle of Ages ROM set: Oracles Combined, Faithful only; see Fan games"));
         refresh();
         const OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES];
-        CHECK(ages->rom == ORACLES_ROM_UNRECOGNISED && ages->usable && ages->combined && ages->combined_older && !strcmp(ages->combined_older, "1.5"));
+        CHECK(ages->rom == ORACLES_ROM_UNRECOGNISED && ages->usable && ages->combined);
         oracles_page_rom_status(ages, text, sizeof text, &tone);
-        CHECK(!strcmp(text, "Oracles Combined v1.5: please use the patch of its 1.6 release in Fan games.") && tone == ORACLES_TONE_WARN);
+        CHECK(!strcmp(text, "Oracles Combined image, Faithful only; see Fan games") && tone == ORACLES_TONE_WARN);
         settings.rom[ORACLES_SETTINGS_AGES][0] = 0;
         remove(built);
+        /* Release 1.6's patch put in place of 1.5's, under the same name: the same game, its save, its item hotkeys and
+         * its language kept, its image now the newest release's. */
+        char same_name[1100];
+        snprintf(same_name, sizeof same_name, "%s/Oracles Combined (EN).bps", argv[1]);
+        CHECK(copy_file(f.older, same_name));
+        snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", same_name);
+        settings.item_hotkeys[oracles_home_hotkey_slots(ORACLES_HOME_GAME_COMBINED)] = ORACLES_HOTKEYS_USE;
+        game = refresh();
+        CHECK(game->image == ORACLES_ROM_ORIGINAL && game->image_older && game->hotkeys == ORACLES_HOTKEYS_USE);
+        oracles_home_games_save_path(&games, ORACLES_HOME_GAME_COMBINED, save_before, sizeof save_before);
+        CHECK(copy_file(f.combined, same_name));
+        struct utimbuf replaced = { 1100000000, 1100000000 };
+        CHECK(utime(same_name, &replaced) == 0);
+        game = refresh();
+        oracles_home_games_save_path(&games, ORACLES_HOME_GAME_COMBINED, save, sizeof save);
+        CHECK(game->image == ORACLES_ROM_ORIGINAL && !game->image_older && game->usable && game->hotkeys == ORACLES_HOTKEYS_USE);
+        CHECK(game->image_language && !strcmp(game->image_language, "English") && !strcmp(save, save_before) && strstr(save, "Oracles Combined (EN)"));
+        oracles_page_image_status(game, text, sizeof text, &tone);
+        CHECK(!strcmp(text, "Patched image recognized: Oracles Combined v1.6 \xc2\xb7 English") && tone == ORACLES_TONE_OK);
+        settings.item_hotkeys[oracles_home_hotkey_slots(ORACLES_HOME_GAME_COMBINED)] = ORACLES_HOTKEYS_OFF;
+        remove(same_name);
         snprintf(settings.patch[ORACLES_HOME_FAN_COMBINED], sizeof settings.patch[0], "%s", f.combined);
         game = refresh();
         CHECK(game->image == ORACLES_ROM_ORIGINAL && !game->image_older);

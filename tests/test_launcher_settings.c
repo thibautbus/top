@@ -952,14 +952,14 @@ static void profile_refusals(void)
     CHECK(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_KINOMI_1_1_2) == SWIM_FAN_REFUSES);
     CHECK(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_MOONRISE_1_0_6) == FAN_REFUSES);
     CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) == SWIM_FAN_REFUSES);
-    /* Oracles Combined's images: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
+    /* Oracles Combined's images, of both releases: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
      * item hotkeys and the Advance Shop qualified. */
-    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++)
-        CHECK(oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
+    for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++)
+        CHECK(oracles_rom_combined_revision(r, NULL) && oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
 }
 
 /* Every image the launcher offers has a profile, so it plays in Enhanced, and its profile has the instant text: Ages and
- * Seasons on their US ROMs, each fan game's image, Oracles Combined's in each of its languages, in both its halves. A
+ * Seasons on their US ROMs, each fan game's image, Oracles Combined's in each of its languages and releases, in both its halves. A
  * game added without them fails here, not with a note on its pages. */
 static void offered_profile(OraclesGame family, OraclesRomRevision revision)
 {
@@ -992,7 +992,7 @@ static void offered_profiles(void)
         CHECK(oracles_home_fan_revisions[f] != ORACLES_ROM_REVISION_UNKNOWN);
         offered_profile(family, oracles_home_fan_revisions[f]);
         if (fan->joined)
-            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++) offered_profile(family, r);
+            for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_5_IT; r++) offered_profile(family, r);
     }
 }
 

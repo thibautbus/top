@@ -198,7 +198,7 @@ typedef struct OraclesHomeFanGame {
 extern const OraclesHomeFanGame oracles_home_fan_games[ORACLES_HOME_FAN_GAMES];
 /* The fan game of `game` (ORACLES_HOME_GAME_*), NULL for an Oracle or none. */
 const OraclesHomeFanGame *oracles_home_fan_game(int game);
-/* The release of Oracles Combined whose patches are recognised, "1.6": the one an older release's image is pointed to. */
+/* The newest release of Oracles Combined recognised, "1.6": the one an older release's image recommends. */
 extern const char oracles_home_combined_release[];
 /* A menu entry's reason (no final period, as the menu's notes): what a game lacks, "Not available for this game"; what
  * the player can change, "Needs an original ROM". */
@@ -251,7 +251,6 @@ typedef struct OraclesHomeGame {
     char rom_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char rom_reason[ORACLES_HOME_TEXT_LENGTH];   /* the loader's words, for a refused ROM */
     int combined;             /* an Oracle's UNRECOGNISED ROM is an image of both games (Oracles Combined, Crossworld) */
-    const char *combined_older;   /* that image is an older release of Oracles Combined: its version ("1.5"), or NULL */
     /* A fan game made on the two European ROMs joined: Ages' and Seasons', each on its row of the page; `rom` then sums
      * them up for the home screen's state, ORIGINAL when both are, else the first that is not, with its file and why in
      * rom_file and rom_reason, which the page does not show. */
@@ -265,8 +264,8 @@ typedef struct OraclesHomeGame {
     char patch_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char patch_reason[ORACLES_HOME_TEXT_LENGTH];
     char image_reason[ORACLES_HOME_TEXT_LENGTH];
-    const char *image_language;                  /* the image's language, its patch coming in several (Oracles Combined's, an older release's too), or NULL */
-    const char *image_older;                     /* an UNRECOGNISED image of an older release of Oracles Combined: its version ("1.5"), or NULL */
+    const char *image_language;                  /* the image's language, its patch coming in several (Oracles Combined's), or NULL */
+    const char *image_older;                     /* a recognised image of an older release of Oracles Combined: its version ("1.5"), or NULL */
     char save_file[ORACLES_HOME_TEXT_LENGTH];    /* the save's name, empty when it does not exist yet */
     char save_written[32];                       /* "21 Sep 2026, 22:14" */
     int save_in_folder;                          /* its save goes in Settings' Saves folder, not beside its ROM or patch (1), a

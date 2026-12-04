@@ -75,16 +75,17 @@ static int identified(const uint8_t *data, size_t size, OraclesRomRevision revis
     return data && oracles_rom_identify(data, size, &info, error, sizeof error) == 0 && info.known && info.revision == revision;
 }
 
-static int combined(const uint8_t *data, size_t size)
+static int combined(const uint8_t *data, size_t size, OraclesRomRevision release)
 {
     char error[128];
     OraclesRomInfo info;
-    return data && oracles_rom_identify(data, size, &info, error, sizeof error) == 0 && info.known && info.revision >= ORACLES_ROM_REVISION_COMBINED_1_6_EN
-           && info.revision <= ORACLES_ROM_REVISION_COMBINED_1_6_IT;
+    return data && oracles_rom_identify(data, size, &info, error, sizeof error) == 0 && info.known && oracles_rom_combined_revision(info.revision, NULL)
+           && !strcmp(oracles_rom_combined_version(info.revision), oracles_rom_combined_version(release));
 }
 
 /* A .gbc of `revision` in `dir`; or with `base` and `joined`, a .bps applied to the two joined that makes Oracles
- * Combined 1.6; or with `base` alone, a .bps applied to it that makes `revision`.  Empty when there is none. */
+ * Combined in the release of `revision`, whatever its language; or with `base` alone, a .bps applied to it that makes
+ * `revision`.  Empty when there is none. */
 static rom_file find(const char *dir, OraclesRomRevision revision, const rom_file *base, const rom_file *joined)
 {
     rom_file found = { NULL, 0 };
@@ -107,7 +108,7 @@ static rom_file find(const char *dir, OraclesRomRevision revision, const rom_fil
             data = image;
             size = patched;
         }
-        if (joined ? combined(data, size) : identified(data, size, revision)) found = (rom_file){ data, size };
+        if (joined ? combined(data, size, revision) : identified(data, size, revision)) found = (rom_file){ data, size };
         else free(data);
     }
     if (listing) closedir(listing);
@@ -165,9 +166,14 @@ static int roms(void)
     if (ages.data) { check_rom("Oracle of Ages", &ages); checked++; }
     if (seasons.data) { check_rom("Oracle of Seasons", &seasons); checked++; }
     rom_file ages_eu = find(dir, ORACLES_ROM_REVISION_AGES_EU, NULL, NULL), seasons_eu = find(dir, ORACLES_ROM_REVISION_SEASONS_EU, NULL, NULL);
-    rom_file both = ages_eu.data && seasons_eu.data ? find(dir, ORACLES_ROM_REVISION_UNKNOWN, &ages_eu, &seasons_eu) : (rom_file){ NULL, 0 };
-    if (both.data) { check_rom("Oracles Combined 1.6", &both); checked++; }
-    else printf("advance-shop-roms: no Oracles Combined 1.6 (the European ROMs and a patch of its) in %s: not checked\n", dir);
+    const struct { OraclesRomRevision release; const char *name; } releases[] = {
+        { ORACLES_ROM_REVISION_COMBINED_1_6_EN, "Oracles Combined 1.6" }, { ORACLES_ROM_REVISION_COMBINED_1_5_EN, "Oracles Combined 1.5" } };
+    for (size_t r = 0; r < sizeof releases / sizeof releases[0]; r++) {
+        rom_file both = ages_eu.data && seasons_eu.data ? find(dir, releases[r].release, &ages_eu, &seasons_eu) : (rom_file){ NULL, 0 };
+        if (both.data) { check_rom(releases[r].name, &both); checked++; }
+        else printf("advance-shop-roms: no %s (the European ROMs and a patch of its) in %s: not checked\n", releases[r].name, dir);
+        free(both.data);
+    }
     rom_file moonrise = ages.data ? find(dir, ORACLES_ROM_REVISION_MOONRISE_1_0_6, &ages, NULL) : (rom_file){ NULL, 0 };
     if (moonrise.data) {
         unsigned writes = 0;
@@ -175,7 +181,7 @@ static int roms(void)
         CHECK(boot(&moonrise, ORACLES_CORE_SAMEBOY, 1, &writes, &refused) == 0x01 && writes == 0u && refused);
         printf("advance-shop-roms: Moonrise Regalia refuses it\n");
     }
-    free(ages.data); free(seasons.data); free(ages_eu.data); free(seasons_eu.data); free(both.data); free(moonrise.data);
+    free(ages.data); free(seasons.data); free(ages_eu.data); free(seasons_eu.data); free(moonrise.data);
     if (!failures && !checked) { printf("advance-shop-roms: no game in %s: skipped\n", dir); return 77; }
     return 0;
 }

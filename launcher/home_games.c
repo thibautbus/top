@@ -185,35 +185,29 @@ static void other_game(const OraclesRomInfo *info, OraclesGame game, char *reaso
 
 /* A game's ROM: ORIGINAL, UNRECOGNISED for another ROM of the game, REFUSED with the reason (the loader's, or that it
  * is the other game's); kept in games->rom_found[g] while the file is the same, with whether it is an image of both
- * games (*combined), and the older release of Oracles Combined it is (*older, NULL for none). */
-static OraclesRomState rom_found(OraclesHomeGames *games, OraclesSettingsGame g, const char *path, char *reason, size_t capacity, int *combined,
-                                 const char **older)
+ * games (*combined). */
+static OraclesRomState rom_found(OraclesHomeGames *games, OraclesSettingsGame g, const char *path, char *reason, size_t capacity, int *combined)
 {
     struct stat file;
     int there;
     OraclesHomeFound *found = &games->rom_found[g];
     *combined = 0;
-    *older = NULL;
     if (!still_found(found, path, &file, &there)) {
         OraclesRomInfo info;
         OraclesRomState state = ORACLES_ROM_REFUSED;
         int both = 0;
-        const char *release = NULL;
         if (identify(games, path, &info, &games->rom_font[g], reason, capacity)) {
             if (info.game == game_of(g)) state = oracles_rom_is_original(&info) ? ORACLES_ROM_ORIGINAL : ORACLES_ROM_UNRECOGNISED;
             /* A ROM of the other game, chosen under this one (or written so in settings.txt). */
             else other_game(&info, game_of(g), reason, capacity);
             both = state == ORACLES_ROM_UNRECOGNISED && oracles_rom_is_combined(&info);
-            if (both) release = oracles_rom_combined_older(&info);
         }
         keep_found(found, path, &file, there, state, state == ORACLES_ROM_REFUSED ? reason : "");
         found->combined = both;
-        found->older = release;
         if (!there) return state;
     }
     snprintf(reason, capacity, "%s", found->reason);
     *combined = found->combined;
-    *older = found->older;
     return found->state;
 }
 
@@ -241,7 +235,7 @@ static void inspect(OraclesHomeGames *games, OraclesSettingsGame g, OraclesHomeG
     if (!path[0]) return;
     state->hotkeys_failed = !strcmp(games->hotkeys_failed[g], path);
     split_path(path, state->rom_file, sizeof state->rom_file, state->rom_folder, sizeof state->rom_folder);
-    state->rom = rom_found(games, g, path, state->rom_reason, sizeof state->rom_reason, &state->combined, &state->combined_older);
+    state->rom = rom_found(games, g, path, state->rom_reason, sizeof state->rom_reason, &state->combined);
     state->usable = state->rom != ORACLES_ROM_REFUSED;
     if (state->rom == ORACLES_ROM_ORIGINAL) state->font = games->rom_font[g];
     find_save(games, path, state);
@@ -475,10 +469,9 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
         state->image = ORACLES_ROM_REFUSED;
         if (image && oracles_rom_identify(image, size, &info, state->image_reason, sizeof state->image_reason) == 0) {
             state->image = fan_made(f, &info) ? ORACLES_ROM_ORIGINAL : ORACLES_ROM_UNRECOGNISED;
-            if (state->image == ORACLES_ROM_ORIGINAL) state->image_language = oracles_rom_combined_language(&info);
-            else {
-                state->image_older = oracles_rom_combined_older(&info);
-                state->image_language = oracles_rom_combined_older_language(&info);
+            if (state->image == ORACLES_ROM_ORIGINAL) {
+                state->image_language = oracles_rom_combined_language(&info);
+                state->image_older = oracles_rom_combined_deprecated(info.revision) ? oracles_rom_combined_version(info.revision) : NULL;
             }
             /* Another fan game's patch (written so in settings.txt): refused, the game it makes named. */
             for (unsigned o = 0; o < ORACLES_HOME_FAN_GAMES; o++)
@@ -494,7 +487,7 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
         free(image);
         keep_found(found, base_path, &file, there, state->image, state->image == ORACLES_ROM_REFUSED ? state->image_reason : "");
         found->language = state->image != ORACLES_ROM_REFUSED ? state->image_language : NULL;
-        found->older = state->image == ORACLES_ROM_UNRECOGNISED ? state->image_older : NULL;
+        found->older = state->image == ORACLES_ROM_ORIGINAL ? state->image_older : NULL;
         if (joined) keep_found(&games->joined_found, joined, &second, second_there, state->image, "");
     } else {
         state->image = found->state;
@@ -948,8 +941,7 @@ static void file_edition(OraclesHomeGames *games, OraclesSettingsGame g, int edi
     offer_edition(games, g, edition, path);
     char reason[ORACLES_HOME_TEXT_LENGTH];
     int combined = 0;
-    const char *older = NULL;
-    const int us = games->settings->rom[g][0] && rom_found(games, g, games->settings->rom[g], reason, sizeof reason, &combined, &older) == ORACLES_ROM_ORIGINAL;
+    const int us = games->settings->rom[g][0] && rom_found(games, g, games->settings->rom[g], reason, sizeof reason, &combined) == ORACLES_ROM_ORIGINAL;
     snprintf(message, capacity, "%s %s set in Cartridge \xe2\x80\xba Editions%s", oracles_game_name(game_of(g)), edition_label(edition - 1),
              us ? "" : ": it plays with the US ROM, still to choose");
 }
@@ -1366,13 +1358,8 @@ static int dropped(void *opaque, const char *path, int page_game, char *message,
     }
     const OraclesSettingsGame g = info.game == ORACLES_GAME_AGES ? ORACLES_SETTINGS_AGES : ORACLES_SETTINGS_SEASONS;
     offer(games, g, path);
-    const char *older = oracles_rom_combined_older(&info);
-    if (older)
-        snprintf(message, capacity, "%s ROM set: Oracles Combined v%s; please use the patch of its %s release in Fan games",
-                 oracles_game_name(info.game), older, oracles_home_combined_release);
-    else
-        snprintf(message, capacity, "%s ROM set%s", oracles_game_name(info.game),
-                 oracles_rom_is_original(&info) ? "" : oracles_rom_is_combined(&info) ? ": Oracles Combined, Faithful only; see Fan games" : ": unrecognized, Faithful only");
+    snprintf(message, capacity, "%s ROM set%s", oracles_game_name(info.game),
+             oracles_rom_is_original(&info) ? "" : oracles_rom_is_combined(&info) ? ": Oracles Combined, Faithful only; see Fan games" : ": unrecognized, Faithful only");
     return g == ORACLES_SETTINGS_AGES ? ORACLES_HOME_AGES : ORACLES_HOME_SEASONS;
 }
 

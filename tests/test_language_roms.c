@@ -993,6 +993,11 @@ static const expected_combined combined_expected[] = {
     { ORACLES_ROM_REVISION_COMBINED_1_6_DE, ORACLES_LANGUAGE_GERMAN, { 2851, 1919 }, { 2808, 1883 }, { { 1771, 0, 0, 7307, 5751, 1130 }, { 1055, 0, 0, 4334, 3433, 706 } } },
     { ORACLES_ROM_REVISION_COMBINED_1_6_ES, ORACLES_LANGUAGE_SPANISH, { 2851, 1919 }, { 2818, 1882 }, { { 1738, 0, 0, 7087, 5319, 0 }, { 1018, 0, 0, 4144, 3224, 0 } } },
     { ORACLES_ROM_REVISION_COMBINED_1_6_IT, ORACLES_LANGUAGE_ITALIAN, { 2851, 1919 }, { 2819, 1883 }, { { 1664, 0, 0, 6404, 4797, 131 }, { 980, 0, 0, 3901, 3003, 165 } } },
+    { ORACLES_ROM_REVISION_COMBINED_1_5_EN, ORACLES_LANGUAGE_ENGLISH, { 2851, 1919 }, { 2822, 1885 }, { { 1649, 0, 0, 6474, 4971, 20 }, { 951, 0, 0, 3815, 3069, 3 } } },
+    { ORACLES_ROM_REVISION_COMBINED_1_5_FR, ORACLES_LANGUAGE_FRENCH, { 2851, 1919 }, { 2813, 1881 }, { { 1767, 0, 0, 6977, 5027, 10 }, { 1041, 0, 0, 4278, 3153, 6 } } },
+    { ORACLES_ROM_REVISION_COMBINED_1_5_DE, ORACLES_LANGUAGE_GERMAN, { 2851, 1919 }, { 2808, 1883 }, { { 1771, 0, 0, 7307, 5751, 1130 }, { 1055, 0, 0, 4334, 3433, 706 } } },
+    { ORACLES_ROM_REVISION_COMBINED_1_5_ES, ORACLES_LANGUAGE_SPANISH, { 2851, 1919 }, { 2818, 1882 }, { { 1738, 0, 0, 7087, 5319, 0 }, { 1018, 0, 0, 4144, 3224, 0 } } },
+    { ORACLES_ROM_REVISION_COMBINED_1_5_IT, ORACLES_LANGUAGE_ITALIAN, { 2851, 1919 }, { 2819, 1883 }, { { 1664, 0, 0, 6404, 4797, 131 }, { 980, 0, 0, 3901, 3003, 165 } } },
 };
 
 /* One half of a Combined image laid out by `layout` (its own language, its own font, its index at bank $70 of the half):
@@ -1056,13 +1061,14 @@ static unsigned check_combined(const char *dir)
         free(patch);
         OraclesRomInfo info;
         const expected_combined *e = NULL;
-        if (image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0)
-            for (size_t i = 0; i < sizeof combined_expected / sizeof combined_expected[0]; i++)
-                if (info.known && combined_expected[i].revision == info.revision) e = &combined_expected[i];
+        const int known = image && oracles_rom_identify(image, size, &info, error, sizeof error) == 0 && info.known;
+        for (size_t i = 0; known && i < sizeof combined_expected / sizeof combined_expected[0]; i++)
+            if (combined_expected[i].revision == info.revision) e = &combined_expected[i];
+        CHECK(e || !known || !oracles_rom_combined_revision(info.revision, NULL));   /* every release's image has its row */
         if (!e) { free(image); continue; }
         checked++;
         char name[32];
-        snprintf(name, sizeof name, "combined %s", oracles_language_code(e->language));
+        snprintf(name, sizeof name, "combined %s %s", oracles_rom_combined_version(info.revision), oracles_language_code(e->language));
         OraclesLanguage own = ORACLES_LANGUAGE_COUNT;
         CHECK(oracles_language_image_own(&info, &own) == 1 && own == e->language);
         const OraclesCompatProfile *halves[2] = { oracles_compat_find(&info), NULL };

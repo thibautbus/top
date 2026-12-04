@@ -4,6 +4,8 @@
 #include "gifts-of-kinomi/identity.h"
 #include "oracles-combined/ages/identity.h"
 #include "oracles-combined/seasons/identity.h"
+#include "oracles-combined-1.5/ages/identity.h"
+#include "oracles-combined-1.5/seasons/identity.h"
 
 extern const OraclesGuestTables oracles_guest_tables_moonrise;
 extern const OraclesTables oracles_tables_moonrise;
@@ -11,21 +13,23 @@ extern const OraclesGuestTables oracles_guest_tables_temple;
 extern const OraclesTables oracles_tables_temple;
 extern const OraclesGuestTables oracles_guest_tables_kinomi;
 extern const OraclesTables oracles_tables_kinomi;
-extern const OraclesGuestTables oracles_guest_tables_combined_ages_en, oracles_guest_tables_combined_ages_fr, oracles_guest_tables_combined_ages_de,
-    oracles_guest_tables_combined_ages_es, oracles_guest_tables_combined_ages_it;
-extern const OraclesGuestTables oracles_guest_tables_combined_seasons_en, oracles_guest_tables_combined_seasons_fr, oracles_guest_tables_combined_seasons_de,
-    oracles_guest_tables_combined_seasons_es, oracles_guest_tables_combined_seasons_it;
-extern const OraclesTables oracles_tables_combined_ages, oracles_tables_combined_seasons;
-
-/* Oracles Combined's halves as the address spaces see them (oracles_rom.h): a half of the image each, the RAM's bank 1
- * holding its copy of bank $41. */
-_Static_assert(ORACLES_COMBINED_AGES_HALF_SIZE == ORACLES_ROM_HALF_SIZE && ORACLES_COMBINED_SEASONS_HALF_SIZE == ORACLES_ROM_HALF_SIZE, "a half of the image");
-_Static_assert(ORACLES_COMBINED_AGES_IMAGE_OFFSET == ORACLES_COMBINED_AGES_ROM_BANK_BASE * 0x4000u
-               && ORACLES_COMBINED_SEASONS_IMAGE_OFFSET == ORACLES_COMBINED_SEASONS_ROM_BANK_BASE * 0x4000u, "a half starts at its bank base");
-_Static_assert(ORACLES_COMBINED_AGES_SRAM_CODE_RAM_BANK < 8u && ORACLES_COMBINED_SEASONS_SRAM_CODE_RAM_BANK < 8u, "a bank of the cartridge's RAM");
-_Static_assert(ORACLES_COMBINED_AGES_SRAM_CODE_BANK == ORACLES_SRAM_CODE_BANK && ORACLES_COMBINED_SEASONS_SRAM_CODE_BANK == ORACLES_SRAM_CODE_BANK,
-               "the bank the cartridge's RAM runs a copy of");
-_Static_assert(ORACLES_COMBINED_AGES_ROM_SIZE == 2u * ORACLES_ROM_HALF_SIZE && ORACLES_COMBINED_SEASONS_ROM_SIZE == ORACLES_COMBINED_AGES_ROM_SIZE, "two halves");
+/* Each release of Oracles Combined: its halves' tables, by language, and its halves as the address spaces see them
+ * (oracles_rom.h): a half of the image each, the RAM's bank 1 holding its copy of bank $41. */
+#define COMBINED_TABLES(P, p) \
+    extern const OraclesGuestTables oracles_guest_tables_##p##_ages_en, oracles_guest_tables_##p##_ages_fr, oracles_guest_tables_##p##_ages_de, \
+        oracles_guest_tables_##p##_ages_es, oracles_guest_tables_##p##_ages_it; \
+    extern const OraclesGuestTables oracles_guest_tables_##p##_seasons_en, oracles_guest_tables_##p##_seasons_fr, oracles_guest_tables_##p##_seasons_de, \
+        oracles_guest_tables_##p##_seasons_es, oracles_guest_tables_##p##_seasons_it; \
+    extern const OraclesTables oracles_tables_##p##_ages, oracles_tables_##p##_seasons; \
+    _Static_assert(ORACLES_##P##_AGES_HALF_SIZE == ORACLES_ROM_HALF_SIZE && ORACLES_##P##_SEASONS_HALF_SIZE == ORACLES_ROM_HALF_SIZE, "a half of the image"); \
+    _Static_assert(ORACLES_##P##_AGES_IMAGE_OFFSET == ORACLES_##P##_AGES_ROM_BANK_BASE * 0x4000u \
+                   && ORACLES_##P##_SEASONS_IMAGE_OFFSET == ORACLES_##P##_SEASONS_ROM_BANK_BASE * 0x4000u, "a half starts at its bank base"); \
+    _Static_assert(ORACLES_##P##_AGES_SRAM_CODE_RAM_BANK < 8u && ORACLES_##P##_SEASONS_SRAM_CODE_RAM_BANK < 8u, "a bank of the cartridge's RAM"); \
+    _Static_assert(ORACLES_##P##_AGES_SRAM_CODE_BANK == ORACLES_SRAM_CODE_BANK && ORACLES_##P##_SEASONS_SRAM_CODE_BANK == ORACLES_SRAM_CODE_BANK, \
+                   "the bank the cartridge's RAM runs a copy of"); \
+    _Static_assert(ORACLES_##P##_AGES_ROM_SIZE == 2u * ORACLES_ROM_HALF_SIZE && ORACLES_##P##_SEASONS_ROM_SIZE == ORACLES_##P##_AGES_ROM_SIZE, "two halves")
+COMBINED_TABLES(COMBINED, combined);
+COMBINED_TABLES(COMBINED_1_5, combined_1_5);
 
 static const uint8_t ages_room_flag_pages[8] = { 0, 1, 0, 1, 2, 3, 2, 3 };
 static const uint8_t seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2, 3 };
@@ -44,28 +48,36 @@ static const uint8_t combined_seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2
  * table, are not among them and stay refused: Ages' $38 for 2:ee and Seasons' $2f, which runs in 3:91 alone (Vasu's
  * shop; Seasons' applyAllTileSubstitutions skips group 2's, 2:91's entry too, as the prediction does). */
 
-#define COMBINED_HALF(HALF, LANG) \
-    .revision = ORACLES_ROM_REVISION_COMBINED_1_6_##LANG, .rom_bank_base = ORACLES_COMBINED_##HALF##_ROM_BANK_BASE, \
-    .sram_code_banks = 1u << ORACLES_COMBINED_##HALF##_SRAM_CODE_RAM_BANK, .half_switch = 1, .half_game = ORACLES_COMBINED_##HALF##_HALF, \
-    .current_game = ORACLES_COMBINED_##HALF##_CURRENT_GAME, .swap_game = ORACLES_COMBINED_##HALF##_SWAP_GAME, \
-    .swap_game_request = ORACLES_COMBINED_##HALF##_SWAP_GAME_REQUEST, .late_line_writes = 1, \
-    .text_split_index_2 = ORACLES_COMBINED_##HALF##_TEXT_SPLIT_INDEX_2_##LANG, .text_offset_3 = ORACLES_COMBINED_##HALF##_TEXT_OFFSET_3_##LANG, \
+/* A half of a release (P its identity's prefix, p its tables', V its revisions' and VERSION its name) in a language. */
+#define COMBINED_HALF(P, V, HALF, LANG) \
+    .revision = ORACLES_ROM_REVISION_COMBINED_##V##_##LANG, .rom_bank_base = ORACLES_##P##_##HALF##_ROM_BANK_BASE, \
+    .sram_code_banks = 1u << ORACLES_##P##_##HALF##_SRAM_CODE_RAM_BANK, .half_switch = 1, .half_game = ORACLES_##P##_##HALF##_HALF, \
+    .current_game = ORACLES_##P##_##HALF##_CURRENT_GAME, .swap_game = ORACLES_##P##_##HALF##_SWAP_GAME, \
+    .swap_game_request = ORACLES_##P##_##HALF##_SWAP_GAME_REQUEST, .late_line_writes = 1, \
+    .text_split_index_2 = ORACLES_##P##_##HALF##_TEXT_SPLIT_INDEX_2_##LANG, .text_offset_3 = ORACLES_##P##_##HALF##_TEXT_OFFSET_3_##LANG, \
     .compact_text = 1, .host_text_box = 1, .text_size = 1, .language_bank = ORACLES_IMAGE_LANGUAGE_BANK, \
     .item_hotkeys = 1, .both_games_items = 1, .room_code_replay = 1
-#define COMBINED_AGES(LANG, lang) \
-    { .id = "combined-1.6-" #lang "-ages", .name = "Oracles Combined 1.6 (Oracle of Ages)", .family = ORACLES_GAME_AGES, COMBINED_HALF(AGES, LANG), \
+#define COMBINED_AGES(P, p, V, VERSION, LANG, lang) \
+    { .id = "combined-" VERSION "-" #lang "-ages", .name = "Oracles Combined " VERSION " (Oracle of Ages)", .family = ORACLES_GAME_AGES, \
+      COMBINED_HALF(P, V, AGES, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
       .swim_hold = 1, .cheats = 1, .text_instant = 1, .advance_shop = 1, \
-      .guest_tables = &oracles_guest_tables_combined_ages_##lang, .data_tables = &oracles_tables_combined_ages, .room_flag_pages = combined_ages_room_flag_pages, \
+      .guest_tables = &oracles_guest_tables_##p##_ages_##lang, .data_tables = &oracles_tables_##p##_ages, .room_flag_pages = combined_ages_room_flag_pages, \
       .map_width = 14, .map_height = 14, \
       .open_water_rules = 1, .maku_tree_rules = 1, .maku_isolation_rules = 1, .sea_level_rules = 1, .forest_scrambler_rules = 1, .ages_water_rules = 1 }
-#define COMBINED_SEASONS(LANG, lang) \
-    { .id = "combined-1.6-" #lang "-seasons", .name = "Oracles Combined 1.6 (Oracle of Seasons)", .family = ORACLES_GAME_SEASONS, COMBINED_HALF(SEASONS, LANG), \
+#define COMBINED_SEASONS(P, p, V, VERSION, LANG, lang) \
+    { .id = "combined-" VERSION "-" #lang "-seasons", .name = "Oracles Combined " VERSION " (Oracle of Seasons)", .family = ORACLES_GAME_SEASONS, \
+      COMBINED_HALF(P, V, SEASONS, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
       .swim_hold = 1, .cheats = 1, .text_instant = 1, .advance_shop = 1, \
-      .guest_tables = &oracles_guest_tables_combined_seasons_##lang, .data_tables = &oracles_tables_combined_seasons, .room_flag_pages = combined_seasons_room_flag_pages, \
+      .guest_tables = &oracles_guest_tables_##p##_seasons_##lang, .data_tables = &oracles_tables_##p##_seasons, .room_flag_pages = combined_seasons_room_flag_pages, \
       .map_width = 16, .map_height = 16, .second_map_width = 11, .second_map_height = 8, \
       .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1 }
+#define COMBINED_RELEASE(P, p, V, VERSION) \
+    COMBINED_AGES(P, p, V, VERSION, EN, en), COMBINED_AGES(P, p, V, VERSION, FR, fr), COMBINED_AGES(P, p, V, VERSION, DE, de), \
+    COMBINED_AGES(P, p, V, VERSION, ES, es), COMBINED_AGES(P, p, V, VERSION, IT, it), \
+    COMBINED_SEASONS(P, p, V, VERSION, EN, en), COMBINED_SEASONS(P, p, V, VERSION, FR, fr), COMBINED_SEASONS(P, p, V, VERSION, DE, de), \
+    COMBINED_SEASONS(P, p, V, VERSION, ES, es), COMBINED_SEASONS(P, p, V, VERSION, IT, it)
 
 static const OraclesCompatProfile profiles[] = {
     { .id = "ages-original", .name = "Oracle of Ages", .revision = ORACLES_ROM_REVISION_AGES_US, .family = ORACLES_GAME_AGES,
@@ -127,8 +139,10 @@ static const OraclesCompatProfile profiles[] = {
      * in the language the image holds, its texts laid out a half at a time in the banks from $70 of each half (and read
      * from the three bases of its language); the other features not qualified yet.  The guest, the view and the
      * transitions follow the game from half to half (oracles_guest_follow_half), and so do the features the guest armed. */
-    COMBINED_AGES(EN, en), COMBINED_AGES(FR, fr), COMBINED_AGES(DE, de), COMBINED_AGES(ES, es), COMBINED_AGES(IT, it),
-    COMBINED_SEASONS(EN, en), COMBINED_SEASONS(FR, fr), COMBINED_SEASONS(DE, de), COMBINED_SEASONS(ES, es), COMBINED_SEASONS(IT, it)
+    COMBINED_RELEASE(COMBINED, combined, 1_6, "1.6"),
+    /* Release 1.5, the one before: the same, from its own manifests (oracles-combined-1.5/), its addresses in banks $05
+     * and $3f being the only ones 1.6 moved. */
+    COMBINED_RELEASE(COMBINED_1_5, combined_1_5, 1_5, "1.5")
 };
 
 const OraclesCompatProfile *oracles_compat_find(const OraclesRomInfo *info)

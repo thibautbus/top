@@ -375,8 +375,9 @@ int oracles_language_image_own(const OraclesRomInfo *info, OraclesLanguage *lang
 {
     static const OraclesLanguage combined[] = { ORACLES_LANGUAGE_ENGLISH, ORACLES_LANGUAGE_FRENCH, ORACLES_LANGUAGE_GERMAN, ORACLES_LANGUAGE_SPANISH,
                                                 ORACLES_LANGUAGE_ITALIAN };
-    if (!info || !info->known || info->revision < ORACLES_ROM_REVISION_COMBINED_1_6_EN || info->revision > ORACLES_ROM_REVISION_COMBINED_1_6_IT) return 0;
-    *language = combined[info->revision - ORACLES_ROM_REVISION_COMBINED_1_6_EN];
+    unsigned place;
+    if (!info || !info->known || !oracles_rom_combined_revision(info->revision, &place)) return 0;
+    *language = combined[place];
     return 1;
 }
 
