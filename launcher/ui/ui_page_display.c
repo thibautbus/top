@@ -46,11 +46,23 @@ const char *const oracles_display_camera_choices[2] = { "Pixel", "Smooth" };
 const char *const oracles_display_quality_names[ORACLES_DISPLAY_QUALITIES + 1] = { "Low", "Medium", "High", "Max", "Custom" };
 const char *const oracles_display_menus_choices[2] = { "View", "Large" };
 const char *const oracles_display_far_size_choices[2] = { "Fitted", "Fixed" };
-const char *const oracles_display_unvisited_choices[3] = { "Shown", "Dungeons", "Hidden" };
-/* The choices from the least hidden: settings.txt's values unvisited_rooms=shown (0), dungeons (2) and hidden (1). */
-static const int unvisited_values[3] = { 0, 2, 1 };
-int oracles_display_unvisited_value(int choice) { return unvisited_values[(choice % 3 + 3) % 3]; }
-int oracles_display_unvisited_choice(int value) { return value == 2 ? 1 : value == 1 ? 2 : 0; }
+const char *const oracles_display_unvisited_choices[ORACLES_DISPLAY_UNVISITED_CHOICES] = { "Shown", "Dungeons", "Visited", "Hidden" };
+/* The two that show the world outside dungeons, then the two that keep its rooms never entered dark, the second of each
+ * pair showing Link's room alone in a dungeon: settings.txt's values unvisited_rooms=shown (0), dungeons (2), visited (3)
+ * and hidden (1). */
+static const int unvisited_values[ORACLES_DISPLAY_UNVISITED_CHOICES] = { 0, 2, 3, 1 };
+int oracles_display_unvisited_value(int choice)
+{
+    return unvisited_values[(choice % ORACLES_DISPLAY_UNVISITED_CHOICES + ORACLES_DISPLAY_UNVISITED_CHOICES) % ORACLES_DISPLAY_UNVISITED_CHOICES];
+}
+int oracles_display_unvisited_choice(int value) { return value == 2 ? 1 : value == 3 ? 2 : value == 1 ? 3 : 0; }
+const char *oracles_display_unvisited_help(int value)
+{
+    static const char *const helps[ORACLES_DISPLAY_UNVISITED_CHOICES] = { "Shown: every room around Link.", "Dungeons: in a dungeon, Link's room alone.",
+                                                                          "Visited: rooms never entered stay dark, map or not.",
+                                                                          "Hidden: Dungeons inside, Visited outside." };
+    return helps[oracles_display_unvisited_choice(value)];
+}
 int oracles_display_transitions_apply(const OraclesHomeNav *nav) { return nav->display.profile == ORACLES_PROFILE_ENHANCED; }
 int oracles_display_hud_applies(const OraclesHomeNav *nav)
 {
@@ -261,7 +273,8 @@ void oracles_display_picture_summary(const OraclesHomeNav *nav, char *out, size_
     unsigned count = 0, length = 0;
     if (enhanced && nav->display.far_fixed && oracles_display_far_size_shown(nav)) extras[count++] = "Far fixed";
     if (enhanced && !nav->display.menus != !nav->android) extras[count++] = nav->display.menus ? "Large menus" : "View menus";
-    if (enhanced && nav->display.unvisited != 2) extras[count++] = nav->display.unvisited ? "Rooms hidden" : "Rooms shown";
+    if (enhanced && nav->display.unvisited != 2)
+        extras[count++] = nav->display.unvisited == 3 ? "Rooms visited" : nav->display.unvisited ? "Rooms hidden" : "Rooms shown";
     if (nav->display.flashes) extras[count++] = "Soft flashes";   /* in either profile, Original being the default */
     for (unsigned i = 0; i < count; i++) length += (unsigned)strlen(extras[i]) + (i ? 3u : 0u);   /* " · " is three characters */
     /* A filter other than Off after the scaling, which takes its room from the extras: in 16:9 they are then neither named
@@ -273,7 +286,7 @@ void oracles_display_picture_summary(const OraclesHomeNav *nav, char *out, size_
     int used = snprintf(out, capacity, "%s%s \xc2\xb7 %s \xc2\xb7 Color %s", nav->display.scaling ? "Fill" : "Sharp", named, margins[margin],
                         nav->display.colour ? "on" : "off");
     if (filter && !four_three) return;
-    const unsigned room = (four_three ? 23u : 12u) - (filter ? (unsigned)strlen(oracles_display_filter_names[filter]) + 3u : 0u);
+    const unsigned room = (four_three ? 23u : 13u) - (filter ? (unsigned)strlen(oracles_display_filter_names[filter]) + 3u : 0u);
     if (count && length > room) {
         if (used >= 0 && (size_t)used < capacity) snprintf(out + used, capacity - (size_t)used, " \xc2\xb7 %u more", count);
         return;
@@ -628,7 +641,9 @@ const char *oracles_display_explanation(unsigned row)
             return "Large: menus, map, cutscenes and the file screen alone, at their own largest scale, easier to read on a small screen. View: "
                    "at the view's scale.";
         case ORACLES_DISPLAY_FAR_SIZE: return "Fitted: Far takes a size made for this screen. Fixed: Far's usual size.";
-        case ORACLES_DISPLAY_UNVISITED: return "In dungeons, only Link's room shows, as in the game. Hidden: unentered rooms dark outside too.";
+        case ORACLES_DISPLAY_UNVISITED:
+            return "Shown: every room. Dungeons: in a dungeon, Link's room alone. Visited: rooms never entered stay dark, even with the map. "
+                   "Hidden: Dungeons and Visited together.";
         case ORACLES_DISPLAY_FLASHES: return "Soft: sudden flashes become half-second fades, three a second at most.";
         case ORACLES_DISPLAY_SOUND: return "Clean: no pops between notes. Console: the Game Boy Color's own sound.";
         default: return "";   /* Quality's says what is in effect: oracles_display_quality_text */
@@ -650,7 +665,7 @@ const char *oracles_display_hud_explanation(const OraclesHomeNav *nav, int four_
 static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int value)
 {
     static const int counts[ORACLES_DISPLAY_ROWS] = { ORACLES_PROFILES, 0, 4, 3, ORACLES_DISPLAY_HUDS, 0, 2, 0, 2, 2, 3, 3, 2, 2, ORACLES_DISPLAY_MARGINS,
-                                                      2, 2, ORACLES_DISPLAY_TEXT_SIZES, 2, 0, 2, 2, 3, ORACLES_DISPLAY_FILTERS, 0 };
+                                                      2, 2, ORACLES_DISPLAY_TEXT_SIZES, 2, 0, 2, 2, ORACLES_DISPLAY_UNVISITED_CHOICES, ORACLES_DISPLAY_FILTERS, 0 };
     int profile = (int)nav->display.profile;
     int *fields[ORACLES_DISPLAY_ROWS] = { &profile, NULL, &nav->display.window, &nav->display.view, &nav->display.hud, NULL,
                                           &nav->display.colour, NULL, &nav->display.core, &nav->display.transitions, &nav->display.vsync,

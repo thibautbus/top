@@ -632,7 +632,7 @@ struct OraclesEnhancedView {
     /* The rooms never visited kept dark (view_black.c): the rooms of the reference's group the last composition drew so,
      * in that epoch, and those drawn so now; the rooms fading in since, from the frame each was shown. */
     int unvisited_mode;               /* the setting, ORACLES_ENHANCED_UNVISITED_* */
-    int unvisited_hidden;             /* kept dark where Link is now: everywhere, or in a dungeon */
+    int unvisited_hidden;             /* kept dark where Link is now: everywhere (Hidden outside, Visited), or in a dungeon */
     int room_only;                    /* in a dungeon, Dungeons or Hidden: the room in play alone, every other dark, cut straight, none fading in */
     unsigned room_only_frames;        /* frames of normal play composed so, in the world band */
     unsigned room_only_lit_frames;    /* those showing a pixel outside the room in play, the game's window aside, other than the band's black */

@@ -587,8 +587,8 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         return 1;
     }
     if (!strcmp(name, "unvisited_rooms")) {
-        if (!strcmp(word, "shown") || !strcmp(word, "hidden") || !strcmp(word, "dungeons"))
-            s->unvisited_hidden = !strcmp(word, "hidden") ? 1 : !strcmp(word, "dungeons") ? 2 : 0;
+        if (!strcmp(word, "shown") || !strcmp(word, "hidden") || !strcmp(word, "dungeons") || !strcmp(word, "visited"))
+            s->unvisited_hidden = !strcmp(word, "hidden") ? 1 : !strcmp(word, "dungeons") ? 2 : !strcmp(word, "visited") ? 3 : 0;
         else s->unvisited_hidden = 2;
         if (s->unvisited_old_shown != 2) s->unvisited_old_shown = s->unvisited_hidden == 0;
         return 1;
@@ -984,9 +984,10 @@ int oracles_settings_store(const oracles_settings *s)
     put(&w, "far=%s\n", s->far_fixed ? "fixed" : "screen");
     put(&w, "# The rooms around Link in enhanced: dungeons (in a dungeon, the room he is in alone, as in the game; every room\n"
                "# shown elsewhere), hidden (the same in a dungeon; elsewhere the rooms he has never entered kept dark until he\n"
-               "# enters them, as on the game's map) or shown (every room).  unvisited_rooms_default= names the default the\n"
-               "# file was written under: without it, shown, the default before, reads as dungeons.\n");
-    put(&w, "unvisited_rooms=%s\n", s->unvisited_hidden == 2 ? "dungeons" : s->unvisited_hidden == 1 ? "hidden" : "shown");
+               "# enters them, as on the game's map), visited (those kept dark everywhere, dungeons included, as the dungeon's\n"
+               "# map fills in) or shown (every room).  unvisited_rooms_default= names the default the file was written under:\n"
+               "# without it, shown, the default before, reads as dungeons.\n");
+    put(&w, "unvisited_rooms=%s\n", s->unvisited_hidden == 3 ? "visited" : s->unvisited_hidden == 2 ? "dungeons" : s->unvisited_hidden == 1 ? "hidden" : "shown");
     put(&w, "unvisited_rooms_default=dungeons\n");
     put(&w, "# The ghosts that prepare the rooms around in Enhanced, each on its own processor core: auto (two on a device of\n"
                "# four processor threads or more), 1 or 2. Two fill the view faster after a warp or a load.\n");

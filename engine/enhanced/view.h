@@ -548,7 +548,7 @@ int oracles_enhanced_view_room_whole(const OraclesEnhancedView *view);
 unsigned oracles_enhanced_view_shake_frames(const OraclesEnhancedView *view);
 /* World frames where the band shows an overworld room beside the reference room, diagonals included, that no delivered terrain covers yet. */
 unsigned oracles_enhanced_view_waiting_frames(const OraclesEnhancedView *view);
-/* The rooms never visited kept dark (ORACLES_ENHANCED_UNVISITED_HIDDEN outside a dungeon): a room of the band that the game's own record says Link has never
+/* The rooms never visited kept dark (ORACLES_ENHANCED_UNVISITED_HIDDEN outside a dungeon, _VISITED everywhere): a room of the band that the game's own record says Link has never
  * entered (the visited bit of its flags, from which the game's map draws its squares) is drawn in the band's black, its
  * objects with it, the reference room and the room a scroll enters always shown.  Shown by default.  The ghost
  * prepares every room as before, so that a room shows as soon as it is visited: drawn in the band after a composition
@@ -560,11 +560,13 @@ unsigned oracles_enhanced_view_waiting_frames(const OraclesEnhancedView *view);
  * after a transition aside) whose reference room the game had not marked visited, with the first of them. */
 #define ORACLES_ENHANCED_REVEAL_FRAMES 16u
 /* The setting: every room shown (Shown); in a dungeon (its large rooms), the room in play alone, as the game shows it,
- * the rooms outside shown (Dungeons) or the rooms never entered kept dark there (Hidden); the view applies it at each
- * composition, by where Link is.  The room in play alone: every other room of the dungeon kept dark, visited or not
- * (the game's record unread), cut straight at the room's edge with nothing of it shown, none fading in; the room a
- * scroll enters shows from the scroll's first frame beside the room left, which goes dark as the scroll ends. */
-enum { ORACLES_ENHANCED_UNVISITED_SHOWN, ORACLES_ENHANCED_UNVISITED_HIDDEN, ORACLES_ENHANCED_UNVISITED_DUNGEONS };
+ * the rooms outside shown (Dungeons) or the rooms never entered kept dark there (Hidden); or the rooms never entered
+ * kept dark everywhere, a dungeon's as the rooms outside, those Link has entered shown around his as Shown draws them,
+ * as the game's dungeon map fills in (Visited); the view applies it at each composition, by where Link is.  The room
+ * in play alone: every other room of the dungeon kept dark, visited or not (the game's record unread), cut straight at
+ * the room's edge with nothing of it shown, none fading in; the room a scroll enters shows from the scroll's first
+ * frame beside the room left, which goes dark as the scroll ends.  Appended, never renumbered: the launcher stores it. */
+enum { ORACLES_ENHANCED_UNVISITED_SHOWN, ORACLES_ENHANCED_UNVISITED_HIDDEN, ORACLES_ENHANCED_UNVISITED_DUNGEONS, ORACLES_ENHANCED_UNVISITED_VISITED };
 void oracles_enhanced_view_set_unvisited_hidden(OraclesEnhancedView *view, int mode);
 int oracles_enhanced_view_unvisited_hidden(const OraclesEnhancedView *view);
 /* The room in play shown alone where Link is now. */

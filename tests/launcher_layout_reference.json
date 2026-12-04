@@ -15432,7 +15432,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    }
   },
   "21v": {
@@ -19207,7 +19207,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "scaling Sharp size text": {
     "x": 1536,
@@ -26444,7 +26444,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling row": {
     "x": 909,
@@ -26467,7 +26467,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    }
   },
   "margin 4:3": {
@@ -26768,7 +26768,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 833
+    "h": 868
    },
    "scaling row": {
     "x": 909,
@@ -26791,7 +26791,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 883
+    "h": 918
    },
    "page note": {
     "x": 96,
@@ -27002,7 +27002,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 805
+    "h": 840
    },
    "scaling row": {
     "x": 909,
@@ -27025,7 +27025,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 855
+    "h": 890
    }
   },
   "22g": {
@@ -39089,7 +39089,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling grid": {
     "x": 689,
@@ -39119,7 +39119,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "scaling row": {
     "x": 909,
@@ -39149,7 +39149,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling label": {
     "x": 689,
@@ -39267,20 +39267,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 766.5,
+    "x": 929,
+    "y": 752,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 766.5,
+    "x": 1044.578,
+    "y": 752,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 752,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 766.5,
+    "x": 1316.172,
+    "y": 752,
     "w": 116.156,
     "h": 41
    },
@@ -39307,35 +39313,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 771.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
     "width": 82.156,
     "lines": 1
    },
@@ -39354,7 +39371,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "scaling explanation": {
     "x": 929,
@@ -39413,13 +39430,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 760,
+    "w": 859.375,
+    "glyph_top": 801,
     "glyph_h": 24,
-    "top": 758,
+    "top": 799,
     "h": 29,
-    "baseline": 779,
-    "width": 460.734,
+    "baseline": 820,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -39770,8 +39787,14 @@
     "w": 209.953,
     "h": 90
    },
-   "unvisited hidden": {
+   "unvisited visited": {
     "x": 795.906,
+    "y": 849,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
     "y": 849,
     "w": 166.313,
     "h": 90
@@ -39820,8 +39843,19 @@
     "width": 161.953,
     "lines": 1
    },
-   "unvisited hidden text": {
+   "unvisited visited text": {
     "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
     "w": 118.313,
     "glyph_top": 871.297,
     "glyph_h": 45,
@@ -40089,8 +40123,14 @@
     "w": 209.953,
     "h": 90
    },
-   "unvisited hidden": {
+   "unvisited visited": {
     "x": 795.906,
+    "y": 849,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
     "y": 849,
     "w": 166.313,
     "h": 90
@@ -40139,8 +40179,19 @@
     "width": 161.953,
     "lines": 1
    },
-   "unvisited hidden text": {
+   "unvisited visited text": {
     "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
     "w": 118.313,
     "glyph_top": 871.297,
     "glyph_h": 45,
@@ -40509,8 +40560,14 @@
     "w": 209.953,
     "h": 90
    },
-   "unvisited hidden": {
+   "unvisited visited": {
     "x": 795.906,
+    "y": 955,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
     "y": 955,
     "w": 166.313,
     "h": 90
@@ -40537,8 +40594,19 @@
     "width": 161.953,
     "lines": 1
    },
-   "unvisited hidden text": {
+   "unvisited visited text": {
     "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 977.297,
+    "glyph_h": 45,
+    "top": 979.297,
+    "h": 41.391,
+    "baseline": 1012.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
     "w": 118.313,
     "glyph_top": 977.297,
     "glyph_h": 45,
@@ -40679,7 +40747,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 833
+    "h": 868
    },
    "scaling grid": {
     "x": 689,
@@ -40709,7 +40777,7 @@
     "x": 689,
     "y": 800,
     "w": 1142,
-    "h": 114
+    "h": 149
    },
    "scaling row": {
     "x": 909,
@@ -40739,7 +40807,7 @@
     "x": 909,
     "y": 800,
     "w": 922,
-    "h": 114
+    "h": 149
    },
    "scaling label": {
     "x": 689,
@@ -40857,20 +40925,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 836.5,
+    "x": 929,
+    "y": 808,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 836.5,
+    "x": 1044.578,
+    "y": 808,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 808,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 836.5,
+    "x": 1316.172,
+    "y": 808,
     "w": 116.156,
     "h": 41
    },
@@ -40897,35 +40971,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 841.5,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 841.5,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 841.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 813,
+    "glyph_h": 31,
+    "top": 813,
+    "h": 31,
+    "baseline": 837,
     "width": 82.156,
     "lines": 1
    },
@@ -40944,7 +41029,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 883
+    "h": 918
    },
    "scaling explanation": {
     "x": 929,
@@ -41003,13 +41088,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 816,
+    "w": 859.375,
+    "glyph_top": 857,
     "glyph_h": 24,
-    "top": 814,
+    "top": 855,
     "h": 29,
-    "baseline": 835,
-    "width": 460.734,
+    "baseline": 876,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -41035,7 +41120,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 805
+    "h": 840
    },
    "scaling grid": {
     "x": 689,
@@ -41065,7 +41150,7 @@
     "x": 689,
     "y": 772,
     "w": 1142,
-    "h": 114
+    "h": 149
    },
    "scaling row": {
     "x": 909,
@@ -41095,7 +41180,7 @@
     "x": 909,
     "y": 772,
     "w": 922,
-    "h": 114
+    "h": 149
    },
    "scaling label": {
     "x": 689,
@@ -41213,20 +41298,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 808.5,
+    "x": 929,
+    "y": 780,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 808.5,
+    "x": 1044.578,
+    "y": 780,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 780,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 808.5,
+    "x": 1316.172,
+    "y": 780,
     "w": 116.156,
     "h": 41
    },
@@ -41253,35 +41344,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 813.5,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 813.5,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 813.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 785,
+    "glyph_h": 31,
+    "top": 785,
+    "h": 31,
+    "baseline": 809,
     "width": 82.156,
     "lines": 1
    },
@@ -41300,7 +41402,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 855
+    "h": 890
    },
    "scaling explanation": {
     "x": 929,
@@ -41359,13 +41461,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 788,
+    "w": 859.375,
+    "glyph_top": 829,
     "glyph_h": 24,
-    "top": 786,
+    "top": 827,
     "h": 29,
-    "baseline": 807,
-    "width": 460.734,
+    "baseline": 848,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -42063,7 +42165,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling grid": {
     "x": 689,
@@ -42093,7 +42195,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "scaling row": {
     "x": 909,
@@ -42123,7 +42225,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling label": {
     "x": 689,
@@ -42241,20 +42343,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 766.5,
+    "x": 929,
+    "y": 752,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 766.5,
+    "x": 1044.578,
+    "y": 752,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 752,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 766.5,
+    "x": 1316.172,
+    "y": 752,
     "w": 116.156,
     "h": 41
    },
@@ -42281,35 +42389,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 771.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
     "width": 82.156,
     "lines": 1
    },
@@ -42328,7 +42447,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "scaling explanation": {
     "x": 929,
@@ -42387,13 +42506,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 760,
+    "w": 859.375,
+    "glyph_top": 801,
     "glyph_h": 24,
-    "top": 758,
+    "top": 799,
     "h": 29,
-    "baseline": 779,
-    "width": 460.734,
+    "baseline": 820,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -42544,7 +42663,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling grid": {
     "x": 689,
@@ -42574,7 +42693,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "scaling row": {
     "x": 909,
@@ -42604,7 +42723,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling label": {
     "x": 689,
@@ -42722,20 +42841,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 766.5,
+    "x": 929,
+    "y": 752,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 766.5,
+    "x": 1044.578,
+    "y": 752,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 752,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 766.5,
+    "x": 1316.172,
+    "y": 752,
     "w": 116.156,
     "h": 41
    },
@@ -42762,35 +42887,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 771.5,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 771.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 757,
     "glyph_h": 31,
-    "top": 771.5,
+    "top": 757,
     "h": 31,
-    "baseline": 795.5,
+    "baseline": 781,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
     "width": 82.156,
     "lines": 1
    },
@@ -42809,7 +42945,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "scaling explanation": {
     "x": 929,
@@ -42868,13 +43004,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 760,
+    "w": 859.375,
+    "glyph_top": 801,
     "glyph_h": 24,
-    "top": 758,
+    "top": 799,
     "h": 29,
-    "baseline": 779,
-    "width": 460.734,
+    "baseline": 820,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -43078,8 +43214,14 @@
     "w": 209.953,
     "h": 90
    },
-   "unvisited hidden": {
+   "unvisited visited": {
     "x": 795.906,
+    "y": 849,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
     "y": 849,
     "w": 166.313,
     "h": 90
@@ -43128,8 +43270,19 @@
     "width": 161.953,
     "lines": 1
    },
-   "unvisited hidden text": {
+   "unvisited visited text": {
     "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
     "w": 118.313,
     "glyph_top": 871.297,
     "glyph_h": 45,
@@ -43193,13 +43346,13 @@
    },
    "help text": {
     "x": 64,
-    "w": 807.594,
+    "w": 602.969,
     "glyph_top": 74,
     "glyph_h": 36,
     "top": 69,
     "h": 47,
     "baseline": 103,
-    "width": 807.594,
+    "width": 602.969,
     "lines": 1
    }
   },
@@ -43397,8 +43550,14 @@
     "w": 209.953,
     "h": 90
    },
-   "unvisited hidden": {
+   "unvisited visited": {
     "x": 795.906,
+    "y": 849,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
     "y": 849,
     "w": 166.313,
     "h": 90
@@ -43447,8 +43606,19 @@
     "width": 161.953,
     "lines": 1
    },
-   "unvisited hidden text": {
+   "unvisited visited text": {
     "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
     "w": 118.313,
     "glyph_top": 871.297,
     "glyph_h": 45,
@@ -43512,13 +43682,13 @@
    },
    "help text": {
     "x": 64,
-    "w": 807.594,
+    "w": 602.969,
     "glyph_top": 74,
     "glyph_h": 36,
     "top": 69,
     "h": 47,
     "baseline": 103,
-    "width": 807.594,
+    "width": 602.969,
     "lines": 1
    },
    "hint 0": {
@@ -43663,7 +43833,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 833
+    "h": 868
    },
    "scaling grid": {
     "x": 689,
@@ -43693,7 +43863,7 @@
     "x": 689,
     "y": 800,
     "w": 1142,
-    "h": 114
+    "h": 149
    },
    "scaling row": {
     "x": 909,
@@ -43723,7 +43893,7 @@
     "x": 909,
     "y": 800,
     "w": 922,
-    "h": 114
+    "h": 149
    },
    "scaling label": {
     "x": 689,
@@ -43841,20 +44011,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 836.5,
+    "x": 929,
+    "y": 808,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 836.5,
+    "x": 1044.578,
+    "y": 808,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 808,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 836.5,
+    "x": 1316.172,
+    "y": 808,
     "w": 116.156,
     "h": 41
    },
@@ -43881,35 +44057,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 841.5,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 841.5,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 841.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 813,
     "glyph_h": 31,
-    "top": 841.5,
+    "top": 813,
     "h": 31,
-    "baseline": 865.5,
+    "baseline": 837,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 813,
+    "glyph_h": 31,
+    "top": 813,
+    "h": 31,
+    "baseline": 837,
     "width": 82.156,
     "lines": 1
    },
@@ -43928,7 +44115,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 883
+    "h": 918
    },
    "scaling explanation": {
     "x": 929,
@@ -43987,13 +44174,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 816,
+    "w": 859.375,
+    "glyph_top": 857,
     "glyph_h": 24,
-    "top": 814,
+    "top": 855,
     "h": 29,
-    "baseline": 835,
-    "width": 460.734,
+    "baseline": 876,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -44016,11 +44203,11 @@
    "unvisited note": {
     "x": 929,
     "w": 251.156,
-    "glyph_top": 876,
+    "glyph_top": 917,
     "glyph_h": 22,
-    "top": 874,
+    "top": 915,
     "h": 26,
-    "baseline": 894,
+    "baseline": 935,
     "width": 251.156,
     "lines": 1
    }
@@ -44030,7 +44217,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 805
+    "h": 840
    },
    "scaling grid": {
     "x": 689,
@@ -44060,7 +44247,7 @@
     "x": 689,
     "y": 772,
     "w": 1142,
-    "h": 114
+    "h": 149
    },
    "scaling row": {
     "x": 909,
@@ -44090,7 +44277,7 @@
     "x": 909,
     "y": 772,
     "w": 922,
-    "h": 114
+    "h": 149
    },
    "scaling label": {
     "x": 689,
@@ -44208,20 +44395,26 @@
     "h": 41
    },
    "unvisited shown": {
-    "x": 1424.797,
-    "y": 808.5,
+    "x": 929,
+    "y": 780,
     "w": 107.578,
     "h": 41
    },
    "unvisited dungeons": {
-    "x": 1540.375,
-    "y": 808.5,
+    "x": 1044.578,
+    "y": 780,
     "w": 146.469,
     "h": 41
    },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 780,
+    "w": 109.125,
+    "h": 41
+   },
    "unvisited hidden": {
-    "x": 1694.844,
-    "y": 808.5,
+    "x": 1316.172,
+    "y": 780,
     "w": 116.156,
     "h": 41
    },
@@ -44248,35 +44441,46 @@
     "lines": 1
    },
    "unvisited shown text": {
-    "x": 1441.797,
+    "x": 946,
     "w": 73.578,
-    "glyph_top": 813.5,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
     "width": 73.578,
     "lines": 1
    },
    "unvisited dungeons text": {
-    "x": 1557.375,
+    "x": 1061.578,
     "w": 112.469,
-    "glyph_top": 813.5,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
     "width": 112.469,
     "lines": 1
    },
-   "unvisited hidden text": {
-    "x": 1711.844,
-    "w": 82.156,
-    "glyph_top": 813.5,
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 785,
     "glyph_h": 31,
-    "top": 813.5,
+    "top": 785,
     "h": 31,
-    "baseline": 837.5,
+    "baseline": 809,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 785,
+    "glyph_h": 31,
+    "top": 785,
+    "h": 31,
+    "baseline": 809,
     "width": 82.156,
     "lines": 1
    },
@@ -44295,7 +44499,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 855
+    "h": 890
    },
    "scaling explanation": {
     "x": 929,
@@ -44354,13 +44558,13 @@
    },
    "unvisited explanation": {
     "x": 929,
-    "w": 422.406,
-    "glyph_top": 788,
+    "w": 859.375,
+    "glyph_top": 829,
     "glyph_h": 24,
-    "top": 786,
+    "top": 827,
     "h": 29,
-    "baseline": 807,
-    "width": 460.734,
+    "baseline": 848,
+    "width": 859.375,
     "lines": 2
    },
    "diagram": {
@@ -44383,12 +44587,484 @@
    "unvisited note": {
     "x": 929,
     "w": 116.453,
-    "glyph_top": 848,
+    "glyph_top": 889,
     "glyph_h": 22,
-    "top": 846,
+    "top": 887,
     "h": 26,
-    "baseline": 866,
+    "baseline": 907,
     "width": 116.453,
+    "lines": 1
+   }
+  },
+  "57f": {
+   "rows": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 736
+   },
+   "scaling grid": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "margin grid": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "color grid": {
+    "x": 64,
+    "y": 632,
+    "w": 1312,
+    "h": 100
+   },
+   "menus grid": {
+    "x": 64,
+    "y": 738,
+    "w": 1312,
+    "h": 100
+   },
+   "unvisited grid": {
+    "x": 64,
+    "y": 844,
+    "w": 1312,
+    "h": 100
+   },
+   "scaling row": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "margin row": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "color row": {
+    "x": 64,
+    "y": 632,
+    "w": 1312,
+    "h": 100
+   },
+   "menus row": {
+    "x": 64,
+    "y": 738,
+    "w": 1312,
+    "h": 100
+   },
+   "unvisited row": {
+    "x": 64,
+    "y": 844,
+    "w": 1312,
+    "h": 100
+   },
+   "scaling label": {
+    "x": 84,
+    "w": 150.188,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 150.188,
+    "lines": 1
+   },
+   "margin label": {
+    "x": 84,
+    "w": 287.859,
+    "glyph_top": 557.5,
+    "glyph_h": 37,
+    "top": 557.5,
+    "h": 37,
+    "baseline": 586.5,
+    "width": 287.859,
+    "lines": 1
+   },
+   "color label": {
+    "x": 84,
+    "w": 121.203,
+    "glyph_top": 645,
+    "glyph_h": 37,
+    "top": 645,
+    "h": 37,
+    "baseline": 674,
+    "width": 229.172,
+    "lines": 2
+   },
+   "menus label": {
+    "x": 84,
+    "w": 163.844,
+    "glyph_top": 751,
+    "glyph_h": 37,
+    "top": 751,
+    "h": 37,
+    "baseline": 780,
+    "width": 163.844,
+    "lines": 2
+   },
+   "unvisited label": {
+    "x": 84,
+    "w": 184.609,
+    "glyph_top": 857,
+    "glyph_h": 37,
+    "top": 857,
+    "h": 37,
+    "baseline": 886,
+    "width": 184.609,
+    "lines": 2
+   },
+   "scaling sharp": {
+    "x": 408,
+    "y": 213,
+    "w": 161.406,
+    "h": 90
+   },
+   "scaling fill": {
+    "x": 581.406,
+    "y": 213,
+    "w": 161.406,
+    "h": 90
+   },
+   "margin off": {
+    "x": 408,
+    "y": 531,
+    "w": 110,
+    "h": 90
+   },
+   "margin auto": {
+    "x": 530,
+    "y": 531,
+    "w": 128.328,
+    "h": 90
+   },
+   "margin small": {
+    "x": 670.328,
+    "y": 531,
+    "w": 132.188,
+    "h": 90
+   },
+   "margin large": {
+    "x": 814.516,
+    "y": 531,
+    "w": 137.828,
+    "h": 90
+   },
+   "color off": {
+    "x": 408,
+    "y": 637,
+    "w": 110,
+    "h": 90
+   },
+   "color on": {
+    "x": 530,
+    "y": 637,
+    "w": 110,
+    "h": 90
+   },
+   "menus view": {
+    "x": 408,
+    "y": 743,
+    "w": 126.219,
+    "h": 90
+   },
+   "menus large": {
+    "x": 546.219,
+    "y": 743,
+    "w": 137.828,
+    "h": 90
+   },
+   "unvisited shown": {
+    "x": 408,
+    "y": 849,
+    "w": 153.953,
+    "h": 90
+   },
+   "unvisited dungeons": {
+    "x": 573.953,
+    "y": 849,
+    "w": 209.953,
+    "h": 90
+   },
+   "unvisited visited": {
+    "x": 795.906,
+    "y": 849,
+    "w": 156.172,
+    "h": 90
+   },
+   "unvisited hidden": {
+    "x": 964.078,
+    "y": 849,
+    "w": 166.313,
+    "h": 90
+   },
+   "menus view text": {
+    "x": 432,
+    "w": 78.219,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.297,
+    "h": 41.391,
+    "baseline": 800.297,
+    "width": 78.219,
+    "lines": 1
+   },
+   "menus large text": {
+    "x": 570.219,
+    "w": 89.828,
+    "glyph_top": 765.297,
+    "glyph_h": 45,
+    "top": 767.297,
+    "h": 41.391,
+    "baseline": 800.297,
+    "width": 89.828,
+    "lines": 1
+   },
+   "unvisited shown text": {
+    "x": 432,
+    "w": 105.953,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 105.953,
+    "lines": 1
+   },
+   "unvisited dungeons text": {
+    "x": 597.953,
+    "w": 161.953,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 161.953,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 819.906,
+    "w": 108.172,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 108.172,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 988.078,
+    "w": 118.313,
+    "glyph_top": 871.297,
+    "glyph_h": 45,
+    "top": 873.297,
+    "h": 41.391,
+    "baseline": 906.297,
+    "width": 118.313,
+    "lines": 1
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 860,
+    "h": 37
+   },
+   "section": {
+    "x": 64,
+    "w": 342.672,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 342.672,
+    "lines": 1
+   },
+   "title": {
+    "x": 430.672,
+    "w": 199.875,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 199.875,
+    "lines": 1
+   },
+   "help note": {
+    "x": 64,
+    "y": 120,
+    "w": 860,
+    "h": 40
+   },
+   "diagram": {
+    "x": 1214,
+    "y": 28,
+    "w": 162,
+    "h": 122
+   },
+   "diagram window": {
+    "x": 1234,
+    "y": 43.5,
+    "w": 122,
+    "h": 91
+   },
+   "help": {
+    "x": 64,
+    "y": 69,
+    "w": 860,
+    "h": 47
+   },
+   "help text": {
+    "x": 64,
+    "w": 704.594,
+    "glyph_top": 74,
+    "glyph_h": 36,
+    "top": 69,
+    "h": 47,
+    "baseline": 103,
+    "width": 704.594,
+    "lines": 1
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
     "lines": 1
    }
   },
@@ -76004,7 +76680,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling row": {
     "x": 909,
@@ -76040,7 +76716,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling grid": {
     "x": 689,
@@ -76076,7 +76752,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "filter label": {
     "x": 689,
@@ -76145,7 +76821,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "filter explanation": {
     "x": 929,
@@ -76382,7 +77058,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling row": {
     "x": 909,
@@ -76418,7 +77094,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling grid": {
     "x": 689,
@@ -76454,7 +77130,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "filter label": {
     "x": 689,
@@ -76523,7 +77199,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "filter explanation": {
     "x": 929,
@@ -76660,7 +77336,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 833
+    "h": 868
    },
    "scaling row": {
     "x": 909,
@@ -76696,7 +77372,7 @@
     "x": 909,
     "y": 800,
     "w": 922,
-    "h": 114
+    "h": 149
    },
    "scaling grid": {
     "x": 689,
@@ -76732,7 +77408,7 @@
     "x": 689,
     "y": 800,
     "w": 1142,
-    "h": 114
+    "h": 149
    },
    "filter label": {
     "x": 689,
@@ -76801,7 +77477,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 883
+    "h": 918
    },
    "filter explanation": {
     "x": 929,
@@ -77071,7 +77747,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling row": {
     "x": 909,
@@ -77107,7 +77783,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling grid": {
     "x": 689,
@@ -77143,7 +77819,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "filter label": {
     "x": 689,
@@ -77212,7 +77888,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "filter explanation": {
     "x": 929,
@@ -77254,7 +77930,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "scaling row": {
     "x": 909,
@@ -77290,7 +77966,7 @@
     "x": 909,
     "y": 744,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling grid": {
     "x": 689,
@@ -77326,7 +78002,7 @@
     "x": 689,
     "y": 744,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "filter label": {
     "x": 689,
@@ -77395,7 +78071,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "filter explanation": {
     "x": 929,
@@ -77827,7 +78503,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 777
+    "h": 812
    },
    "scaling row": {
     "x": 909,
@@ -77863,7 +78539,7 @@
     "x": 909,
     "y": 772,
     "w": 922,
-    "h": 86
+    "h": 121
    },
    "scaling grid": {
     "x": 689,
@@ -77899,7 +78575,7 @@
     "x": 689,
     "y": 772,
     "w": 1142,
-    "h": 86
+    "h": 121
    },
    "filter label": {
     "x": 689,
@@ -77968,7 +78644,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 827
+    "h": 862
    },
    "filter explanation": {
     "x": 929,
@@ -88817,13 +89493,13 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 799
+    "h": 834
    },
    "rows": {
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 749
+    "h": 784
    },
    "flash explanation": {
     "x": 929,
@@ -88999,7 +89675,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 883
+    "h": 918
    },
    "flash explanation": {
     "x": 929,
@@ -97969,325 +98645,6 @@
     "h": 956
    }
   },
-  "57j": {
-   "Editions label": {
-    "x": 689,
-    "w": 126.984,
-    "glyph_top": 403,
-    "glyph_h": 27,
-    "top": 403,
-    "h": 27,
-    "baseline": 424,
-    "width": 126.984,
-    "lines": 1
-   },
-   "editions row": {
-    "x": 949,
-    "y": 385,
-    "w": 882,
-    "h": 59
-   },
-   "Save row": {
-    "x": 949,
-    "y": 216,
-    "w": 882,
-    "h": 159
-   },
-   "editions summary": {
-    "x": 1681.438,
-    "w": 106.563,
-    "glyph_top": 399,
-    "glyph_h": 31,
-    "top": 399,
-    "h": 31,
-    "baseline": 423,
-    "width": 106.563,
-    "lines": 1
-   },
-   "editions expl": {
-    "x": 969,
-    "w": 446.125,
-    "glyph_top": 402,
-    "glyph_h": 24,
-    "top": 400,
-    "h": 29,
-    "baseline": 421,
-    "width": 446.125,
-    "lines": 1
-   },
-   "editions dot": {
-    "x": 1655.438,
-    "y": 408.5,
-    "w": 12,
-    "h": 12
-   },
-   "Language label": {
-    "x": 689,
-    "w": 146.969,
-    "glyph_top": 472,
-    "glyph_h": 27,
-    "top": 472,
-    "h": 27,
-    "baseline": 493,
-    "width": 146.969,
-    "lines": 1
-   },
-   "language row": {
-    "x": 949,
-    "y": 454,
-    "w": 882,
-    "h": 247
-   },
-   "language en": {
-    "x": 969,
-    "y": 466,
-    "w": 200,
-    "h": 41
-   },
-   "language en-eu": {
-    "x": 1177,
-    "y": 466,
-    "w": 200,
-    "h": 41
-   },
-   "language fr": {
-    "x": 1385,
-    "y": 466,
-    "w": 200,
-    "h": 41
-   },
-   "language de": {
-    "x": 1593,
-    "y": 466,
-    "w": 200,
-    "h": 41
-   },
-   "language it": {
-    "x": 969,
-    "y": 515,
-    "w": 200,
-    "h": 46
-   },
-   "language es": {
-    "x": 1177,
-    "y": 515,
-    "w": 200,
-    "h": 46
-   },
-   "language ja": {
-    "x": 1385,
-    "y": 515,
-    "w": 200,
-    "h": 46
-   },
-   "language pl": {
-    "x": 1593,
-    "y": 515,
-    "w": 200,
-    "h": 46
-   },
-   "language pt-br": {
-    "x": 969,
-    "y": 569,
-    "w": 200,
-    "h": 46
-   },
-   "language zh-cn": {
-    "x": 1177,
-    "y": 569,
-    "w": 200,
-    "h": 46
-   },
-   "language zh-tw": {
-    "x": 1385,
-    "y": 569,
-    "w": 200,
-    "h": 46
-   },
-   "language ko": {
-    "x": 1593,
-    "y": 569,
-    "w": 200,
-    "h": 46
-   },
-   "language en name": {
-    "x": 1005.078,
-    "w": 127.828,
-    "glyph_top": 471,
-    "glyph_h": 31,
-    "top": 471,
-    "h": 31,
-    "baseline": 495,
-    "width": 127.828,
-    "lines": 1
-   },
-   "language en-eu name": {
-    "x": 1212.641,
-    "w": 128.703,
-    "glyph_top": 471,
-    "glyph_h": 31,
-    "top": 471,
-    "h": 31,
-    "baseline": 495,
-    "width": 128.703,
-    "lines": 1
-   },
-   "language fr name": {
-    "x": 1440.734,
-    "w": 88.516,
-    "glyph_top": 471,
-    "glyph_h": 31,
-    "top": 471,
-    "h": 31,
-    "baseline": 495,
-    "width": 88.516,
-    "lines": 1
-   },
-   "language de name": {
-    "x": 1647.563,
-    "w": 90.859,
-    "glyph_top": 471,
-    "glyph_h": 31,
-    "top": 471,
-    "h": 31,
-    "baseline": 495,
-    "width": 90.859,
-    "lines": 1
-   },
-   "language it name": {
-    "x": 1027.313,
-    "w": 83.375,
-    "glyph_top": 520,
-    "glyph_h": 31,
-    "top": 520,
-    "h": 31,
-    "baseline": 544,
-    "width": 83.375,
-    "lines": 1
-   },
-   "language es name": {
-    "x": 1235.047,
-    "w": 83.891,
-    "glyph_top": 520,
-    "glyph_h": 31,
-    "top": 520,
-    "h": 31,
-    "baseline": 544,
-    "width": 83.891,
-    "lines": 1
-   },
-   "language ja name": {
-    "x": 1447.484,
-    "w": 75.016,
-    "glyph_top": 525,
-    "glyph_h": 31,
-    "top": 520,
-    "h": 36,
-    "baseline": 549,
-    "width": 75.016,
-    "lines": 1
-   },
-   "language pl name": {
-    "x": 1662.797,
-    "w": 60.391,
-    "glyph_top": 520,
-    "glyph_h": 31,
-    "top": 520,
-    "h": 31,
-    "baseline": 544,
-    "width": 60.391,
-    "lines": 1
-   },
-   "language pt-br name": {
-    "x": 987.266,
-    "w": 163.453,
-    "glyph_top": 574,
-    "glyph_h": 31,
-    "top": 574,
-    "h": 31,
-    "baseline": 598,
-    "width": 163.453,
-    "lines": 1
-   },
-   "language zh-cn name": {
-    "x": 1226.984,
-    "w": 100.016,
-    "glyph_top": 579,
-    "glyph_h": 31,
-    "top": 574,
-    "h": 36,
-    "baseline": 603,
-    "width": 100.016,
-    "lines": 1
-   },
-   "language zh-tw name": {
-    "x": 1434.984,
-    "w": 100.016,
-    "glyph_top": 579,
-    "glyph_h": 31,
-    "top": 574,
-    "h": 36,
-    "baseline": 603,
-    "width": 100.016,
-    "lines": 1
-   },
-   "language ko name": {
-    "x": 1658.484,
-    "w": 69.016,
-    "glyph_top": 579,
-    "glyph_h": 31,
-    "top": 574,
-    "h": 36,
-    "baseline": 603,
-    "width": 69.016,
-    "lines": 1
-   },
-   "Play row": {
-    "x": 689,
-    "y": 786,
-    "w": 1142,
-    "h": 76
-   },
-   "Play": {
-    "x": 1680.25,
-    "w": 95.672,
-    "glyph_top": 790,
-    "glyph_h": 68,
-    "top": 790,
-    "h": 68,
-    "baseline": 843,
-    "width": 95.672,
-    "lines": 1
-   },
-   "language expl": {
-    "x": 969,
-    "w": 306.438,
-    "glyph_top": 625,
-    "glyph_h": 24,
-    "top": 623,
-    "h": 29,
-    "baseline": 644,
-    "width": 306.438,
-    "lines": 1
-   },
-   "language note box": {
-    "x": 969,
-    "y": 660,
-    "w": 842,
-    "h": 29
-   },
-   "language note": {
-    "x": 969,
-    "w": 491.969,
-    "glyph_top": 663,
-    "glyph_h": 22,
-    "top": 660,
-    "h": 29,
-    "baseline": 681,
-    "width": 491.969,
-    "lines": 1
-   }
-  },
   "57h": {
    "section": {
     "x": 64,
@@ -99501,6 +99858,823 @@
     "y": 1158,
     "w": 161.891,
     "h": 45
+   }
+  },
+  "57j": {
+   "Editions label": {
+    "x": 689,
+    "w": 126.984,
+    "glyph_top": 403,
+    "glyph_h": 27,
+    "top": 403,
+    "h": 27,
+    "baseline": 424,
+    "width": 126.984,
+    "lines": 1
+   },
+   "editions row": {
+    "x": 949,
+    "y": 385,
+    "w": 882,
+    "h": 59
+   },
+   "Save row": {
+    "x": 949,
+    "y": 216,
+    "w": 882,
+    "h": 159
+   },
+   "editions summary": {
+    "x": 1681.438,
+    "w": 106.563,
+    "glyph_top": 399,
+    "glyph_h": 31,
+    "top": 399,
+    "h": 31,
+    "baseline": 423,
+    "width": 106.563,
+    "lines": 1
+   },
+   "editions expl": {
+    "x": 969,
+    "w": 446.125,
+    "glyph_top": 402,
+    "glyph_h": 24,
+    "top": 400,
+    "h": 29,
+    "baseline": 421,
+    "width": 446.125,
+    "lines": 1
+   },
+   "editions dot": {
+    "x": 1655.438,
+    "y": 408.5,
+    "w": 12,
+    "h": 12
+   },
+   "Language label": {
+    "x": 689,
+    "w": 146.969,
+    "glyph_top": 472,
+    "glyph_h": 27,
+    "top": 472,
+    "h": 27,
+    "baseline": 493,
+    "width": 146.969,
+    "lines": 1
+   },
+   "language row": {
+    "x": 949,
+    "y": 454,
+    "w": 882,
+    "h": 247
+   },
+   "language en": {
+    "x": 969,
+    "y": 466,
+    "w": 200,
+    "h": 41
+   },
+   "language en-eu": {
+    "x": 1177,
+    "y": 466,
+    "w": 200,
+    "h": 41
+   },
+   "language fr": {
+    "x": 1385,
+    "y": 466,
+    "w": 200,
+    "h": 41
+   },
+   "language de": {
+    "x": 1593,
+    "y": 466,
+    "w": 200,
+    "h": 41
+   },
+   "language it": {
+    "x": 969,
+    "y": 515,
+    "w": 200,
+    "h": 46
+   },
+   "language es": {
+    "x": 1177,
+    "y": 515,
+    "w": 200,
+    "h": 46
+   },
+   "language ja": {
+    "x": 1385,
+    "y": 515,
+    "w": 200,
+    "h": 46
+   },
+   "language pl": {
+    "x": 1593,
+    "y": 515,
+    "w": 200,
+    "h": 46
+   },
+   "language pt-br": {
+    "x": 969,
+    "y": 569,
+    "w": 200,
+    "h": 46
+   },
+   "language zh-cn": {
+    "x": 1177,
+    "y": 569,
+    "w": 200,
+    "h": 46
+   },
+   "language zh-tw": {
+    "x": 1385,
+    "y": 569,
+    "w": 200,
+    "h": 46
+   },
+   "language ko": {
+    "x": 1593,
+    "y": 569,
+    "w": 200,
+    "h": 46
+   },
+   "language en name": {
+    "x": 1005.078,
+    "w": 127.828,
+    "glyph_top": 471,
+    "glyph_h": 31,
+    "top": 471,
+    "h": 31,
+    "baseline": 495,
+    "width": 127.828,
+    "lines": 1
+   },
+   "language en-eu name": {
+    "x": 1212.641,
+    "w": 128.703,
+    "glyph_top": 471,
+    "glyph_h": 31,
+    "top": 471,
+    "h": 31,
+    "baseline": 495,
+    "width": 128.703,
+    "lines": 1
+   },
+   "language fr name": {
+    "x": 1440.734,
+    "w": 88.516,
+    "glyph_top": 471,
+    "glyph_h": 31,
+    "top": 471,
+    "h": 31,
+    "baseline": 495,
+    "width": 88.516,
+    "lines": 1
+   },
+   "language de name": {
+    "x": 1647.563,
+    "w": 90.859,
+    "glyph_top": 471,
+    "glyph_h": 31,
+    "top": 471,
+    "h": 31,
+    "baseline": 495,
+    "width": 90.859,
+    "lines": 1
+   },
+   "language it name": {
+    "x": 1027.313,
+    "w": 83.375,
+    "glyph_top": 520,
+    "glyph_h": 31,
+    "top": 520,
+    "h": 31,
+    "baseline": 544,
+    "width": 83.375,
+    "lines": 1
+   },
+   "language es name": {
+    "x": 1235.047,
+    "w": 83.891,
+    "glyph_top": 520,
+    "glyph_h": 31,
+    "top": 520,
+    "h": 31,
+    "baseline": 544,
+    "width": 83.891,
+    "lines": 1
+   },
+   "language ja name": {
+    "x": 1447.484,
+    "w": 75.016,
+    "glyph_top": 525,
+    "glyph_h": 31,
+    "top": 520,
+    "h": 36,
+    "baseline": 549,
+    "width": 75.016,
+    "lines": 1
+   },
+   "language pl name": {
+    "x": 1662.797,
+    "w": 60.391,
+    "glyph_top": 520,
+    "glyph_h": 31,
+    "top": 520,
+    "h": 31,
+    "baseline": 544,
+    "width": 60.391,
+    "lines": 1
+   },
+   "language pt-br name": {
+    "x": 987.266,
+    "w": 163.453,
+    "glyph_top": 574,
+    "glyph_h": 31,
+    "top": 574,
+    "h": 31,
+    "baseline": 598,
+    "width": 163.453,
+    "lines": 1
+   },
+   "language zh-cn name": {
+    "x": 1226.984,
+    "w": 100.016,
+    "glyph_top": 579,
+    "glyph_h": 31,
+    "top": 574,
+    "h": 36,
+    "baseline": 603,
+    "width": 100.016,
+    "lines": 1
+   },
+   "language zh-tw name": {
+    "x": 1434.984,
+    "w": 100.016,
+    "glyph_top": 579,
+    "glyph_h": 31,
+    "top": 574,
+    "h": 36,
+    "baseline": 603,
+    "width": 100.016,
+    "lines": 1
+   },
+   "language ko name": {
+    "x": 1658.484,
+    "w": 69.016,
+    "glyph_top": 579,
+    "glyph_h": 31,
+    "top": 574,
+    "h": 36,
+    "baseline": 603,
+    "width": 69.016,
+    "lines": 1
+   },
+   "Play row": {
+    "x": 689,
+    "y": 786,
+    "w": 1142,
+    "h": 76
+   },
+   "Play": {
+    "x": 1680.25,
+    "w": 95.672,
+    "glyph_top": 790,
+    "glyph_h": 68,
+    "top": 790,
+    "h": 68,
+    "baseline": 843,
+    "width": 95.672,
+    "lines": 1
+   },
+   "language expl": {
+    "x": 969,
+    "w": 306.438,
+    "glyph_top": 625,
+    "glyph_h": 24,
+    "top": 623,
+    "h": 29,
+    "baseline": 644,
+    "width": 306.438,
+    "lines": 1
+   },
+   "language note box": {
+    "x": 969,
+    "y": 660,
+    "w": 842,
+    "h": 29
+   },
+   "language note": {
+    "x": 969,
+    "w": 491.969,
+    "glyph_top": 663,
+    "glyph_h": 22,
+    "top": 660,
+    "h": 29,
+    "baseline": 681,
+    "width": 491.969,
+    "lines": 1
+   }
+  },
+  "57e": {
+   "rows": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 784
+   },
+   "scaling grid": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 114
+   },
+   "margin grid": {
+    "x": 689,
+    "y": 409,
+    "w": 1142,
+    "h": 121
+   },
+   "color grid": {
+    "x": 689,
+    "y": 544,
+    "w": 1142,
+    "h": 86
+   },
+   "menus grid": {
+    "x": 689,
+    "y": 644,
+    "w": 1142,
+    "h": 86
+   },
+   "unvisited grid": {
+    "x": 689,
+    "y": 744,
+    "w": 1142,
+    "h": 121
+   },
+   "scaling row": {
+    "x": 909,
+    "y": 81,
+    "w": 922,
+    "h": 114
+   },
+   "margin row": {
+    "x": 909,
+    "y": 409,
+    "w": 922,
+    "h": 121
+   },
+   "color row": {
+    "x": 909,
+    "y": 544,
+    "w": 922,
+    "h": 86
+   },
+   "menus row": {
+    "x": 909,
+    "y": 644,
+    "w": 922,
+    "h": 86
+   },
+   "unvisited row": {
+    "x": 909,
+    "y": 744,
+    "w": 922,
+    "h": 121
+   },
+   "scaling label": {
+    "x": 689,
+    "w": 116.297,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 116.297,
+    "lines": 1
+   },
+   "margin label": {
+    "x": 689,
+    "w": 99.484,
+    "glyph_top": 427,
+    "glyph_h": 27,
+    "top": 427,
+    "h": 27,
+    "baseline": 448,
+    "width": 112.5,
+    "lines": 2
+   },
+   "color label": {
+    "x": 689,
+    "w": 93.281,
+    "glyph_top": 562,
+    "glyph_h": 27,
+    "top": 562,
+    "h": 27,
+    "baseline": 583,
+    "width": 176.859,
+    "lines": 2
+   },
+   "menus label": {
+    "x": 689,
+    "w": 126.313,
+    "glyph_top": 662,
+    "glyph_h": 27,
+    "top": 662,
+    "h": 27,
+    "baseline": 683,
+    "width": 126.313,
+    "lines": 2
+   },
+   "unvisited label": {
+    "x": 689,
+    "w": 143.313,
+    "glyph_top": 762,
+    "glyph_h": 27,
+    "top": 762,
+    "h": 27,
+    "baseline": 783,
+    "width": 143.313,
+    "lines": 2
+   },
+   "scaling sharp": {
+    "x": 1519,
+    "y": 103.5,
+    "w": 142,
+    "h": 69
+   },
+   "scaling fill": {
+    "x": 1669,
+    "y": 103.5,
+    "w": 142,
+    "h": 69
+   },
+   "margin off": {
+    "x": 929,
+    "y": 417,
+    "w": 70.156,
+    "h": 41
+   },
+   "margin auto": {
+    "x": 1007.156,
+    "y": 417,
+    "w": 89.781,
+    "h": 41
+   },
+   "margin small": {
+    "x": 1104.938,
+    "y": 417,
+    "w": 92.469,
+    "h": 41
+   },
+   "margin large": {
+    "x": 1205.406,
+    "y": 417,
+    "w": 96.391,
+    "h": 41
+   },
+   "color off": {
+    "x": 1664.484,
+    "y": 566.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "color on": {
+    "x": 1742.641,
+    "y": 566.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "menus view": {
+    "x": 1618.297,
+    "y": 666.5,
+    "w": 88.313,
+    "h": 41
+   },
+   "menus large": {
+    "x": 1714.609,
+    "y": 666.5,
+    "w": 96.391,
+    "h": 41
+   },
+   "unvisited shown": {
+    "x": 929,
+    "y": 752,
+    "w": 107.578,
+    "h": 41
+   },
+   "unvisited dungeons": {
+    "x": 1044.578,
+    "y": 752,
+    "w": 146.469,
+    "h": 41
+   },
+   "unvisited visited": {
+    "x": 1199.047,
+    "y": 752,
+    "w": 109.125,
+    "h": 41
+   },
+   "unvisited hidden": {
+    "x": 1316.172,
+    "y": 752,
+    "w": 116.156,
+    "h": 41
+   },
+   "menus view text": {
+    "x": 1635.297,
+    "w": 54.313,
+    "glyph_top": 671.5,
+    "glyph_h": 31,
+    "top": 671.5,
+    "h": 31,
+    "baseline": 695.5,
+    "width": 54.313,
+    "lines": 1
+   },
+   "menus large text": {
+    "x": 1731.609,
+    "w": 62.391,
+    "glyph_top": 671.5,
+    "glyph_h": 31,
+    "top": 671.5,
+    "h": 31,
+    "baseline": 695.5,
+    "width": 62.391,
+    "lines": 1
+   },
+   "unvisited shown text": {
+    "x": 946,
+    "w": 73.578,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
+    "width": 73.578,
+    "lines": 1
+   },
+   "unvisited dungeons text": {
+    "x": 1061.578,
+    "w": 112.469,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
+    "width": 112.469,
+    "lines": 1
+   },
+   "unvisited visited text": {
+    "x": 1216.047,
+    "w": 75.125,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
+    "width": 75.125,
+    "lines": 1
+   },
+   "unvisited hidden text": {
+    "x": 1333.172,
+    "w": 82.156,
+    "glyph_top": 757,
+    "glyph_h": 31,
+    "top": 757,
+    "h": 31,
+    "baseline": 781,
+    "width": 82.156,
+    "lines": 1
+   },
+   "section": {
+    "x": 96,
+    "w": 305.828,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 305.828,
+    "lines": 1
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 834
+   },
+   "scaling explanation": {
+    "x": 929,
+    "w": 543.313,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 543.313,
+    "lines": 2
+   },
+   "scaling note": {
+    "x": 929,
+    "w": 184.813,
+    "glyph_top": 157,
+    "glyph_h": 22,
+    "top": 155,
+    "h": 26,
+    "baseline": 175,
+    "width": 184.813,
+    "lines": 1
+   },
+   "margin explanation": {
+    "x": 929,
+    "w": 845.672,
+    "glyph_top": 466,
+    "glyph_h": 24,
+    "top": 464,
+    "h": 29,
+    "baseline": 485,
+    "width": 845.672,
+    "lines": 2
+   },
+   "color explanation": {
+    "x": 929,
+    "w": 689.719,
+    "glyph_top": 560,
+    "glyph_h": 24,
+    "top": 558,
+    "h": 29,
+    "baseline": 579,
+    "width": 689.719,
+    "lines": 2
+   },
+   "menus explanation": {
+    "x": 929,
+    "w": 624.391,
+    "glyph_top": 660,
+    "glyph_h": 24,
+    "top": 658,
+    "h": 29,
+    "baseline": 679,
+    "width": 643.547,
+    "lines": 2
+   },
+   "unvisited explanation": {
+    "x": 929,
+    "w": 859.375,
+    "glyph_top": 801,
+    "glyph_h": 24,
+    "top": 799,
+    "h": 29,
+    "baseline": 820,
+    "width": 859.375,
+    "lines": 2
+   },
+   "diagram": {
+    "x": 96,
+    "y": 363,
+    "w": 432,
+    "h": 243
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
    }
   }
  },

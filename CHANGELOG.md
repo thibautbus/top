@@ -17,6 +17,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 - **Saves folder.** **Settings › Saves folder** keeps all saves and savestates in one folder; older copies go to `Backups`.
 - **Pause when unfocused.** On desktop, the game pauses when its window loses focus.
 - **Softer flashes.** **Display › Picture › Flashes › Soft** turns white flashes into quick fades.
+- **Visited rooms.** **Display › Picture › Unvisited rooms › Visited** keeps the rooms Link has never entered dark, in dungeons too, even with the map (thanks gabe565).
 - **Log file.** Windows and macOS write `the-oracles-project.log` beside `settings.txt`: please send it with a report.
 - **Shortcuts.** `--play ages` or `--play seasons` starts that game straight away, for desktop shortcuts and frontends such as Playnite.
 

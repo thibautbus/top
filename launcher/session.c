@@ -721,7 +721,10 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         s->settings_hud_look[2] = s->settings->hud_size; s->settings_hud_look[3] = s->settings->hud_corner;
         /* The rooms never entered: the command line's, else the settings'; presentation alone. */
         oracles_enhanced_view_set_unvisited_hidden(s->view, o->unvisited_hidden ? o->unvisited_hidden - 1 : s->settings->unvisited_hidden);
-        if (oracles_enhanced_view_unvisited_hidden(s->view))
+        if (oracles_enhanced_view_unvisited_hidden(s->view) == ORACLES_ENHANCED_UNVISITED_VISITED)
+            fprintf(stderr, "oracles: unvisited rooms visited: the rooms Link has never entered dark, dungeons included (%s)\n",
+                    o->unvisited_hidden ? "--unvisited-rooms" : "unvisited_rooms= in the settings");
+        else if (oracles_enhanced_view_unvisited_hidden(s->view))
             fprintf(stderr, "oracles: unvisited rooms %s: in a dungeon the room Link is in alone%s (%s)\n",
                     oracles_enhanced_view_unvisited_hidden(s->view) == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "dungeons" : "hidden",
                     oracles_enhanced_view_unvisited_hidden(s->view) == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "" : ", elsewhere the rooms he has never entered dark",

@@ -743,7 +743,9 @@ static unsigned add_large_room_sources(OraclesEnhancedView *v, OraclesEnhancedNe
     }
     if (v->large_prev_valid && !v->large_prev_drawn && v->large_prev_epoch == ob->epoch && v->large_prev_pipeline == v->colours_pipeline) {
         add_source(&nbs[count++], v->large_prev_left, v->large_prev_top, v->large_prev, LARGE_ROOM_W, LARGE_ROOM_H, 0);
-        if (v->room_only && ev_room_hidden(v, v->large_prev_group, v->large_prev_room)) nbs[count - 1u].veil = 256u;
+        if ((v->room_only || v->unvisited_mode == ORACLES_ENHANCED_UNVISITED_VISITED) && ev_room_hidden(v, v->large_prev_group, v->large_prev_room))
+            nbs[count - 1u].veil = 256u;   /* Visited: dark only as ev_room_hidden keeps it, never marked by the
+                                              * game nor a room in play since the view's record began */
         for (unsigned l = 0; l < 2; l++)
             if (v->exits[l].active && v->exits[l].group == v->large_prev_group && v->exits[l].room == v->large_prev_room) v->exits[l].terrain_drawn = 1;
     }

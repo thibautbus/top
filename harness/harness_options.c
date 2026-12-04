@@ -26,7 +26,7 @@ int harness_usage(void)
                     "                       [--screen WxH]   (with --enhanced-check: the screen's shape, unless --aspect names one, and the far view fitted to that screen, as the launcher's far=screen)\n"
                     "                       [--hud original|full|wide|floating]   (with --enhanced-check: the gutters beside the status bar dark, or the bar's own background, or the bar laid out on it, or no band and the bar's blocks over the world, as the launcher's hud=; original by default)\n");
     fprintf(stderr, "                       [--hud-switch FRAME[,FRAME]...] [--hud-panel bar|neutral] [--hud-layout bayx|abxy] [--hud-opacity 60|80|100] [--hud-size normal|medium|small] [--hud-corner left|right] [--floating-avoid X,Y,W,H[/X,Y,W,H]...] [--enhanced-band-out FILE FROM] [--enhanced-band-against FILE FROM]   (with --enhanced-check: the bar floating or back at each frame, as from the pause; the floating panels in the bar's colour or light grey; their pad drawn B below and A right or A below and B right, their opacity in percent, at the game's scale, or at three quarters of it from two and a half times the screen's on, or at half of it from twice, B, A and the pad at the bottom-left or right; the touch controls' rectangles on the surface, which the floating panels keep clear of; the world band of 128 eighth frames from FROM written, or held floating against it world row by world row)\n"
-                    "                       [--unvisited-rooms shown|hidden|dungeons]   (with --enhanced-check: every room drawn; or in a dungeon the room Link is in alone, and with hidden the rooms the game has never seen him enter kept dark elsewhere, as the launcher's unvisited_rooms=; shown by default, whatever the launcher's default)\n"
+                    "                       [--unvisited-rooms shown|hidden|dungeons|visited]   (with --enhanced-check: every room drawn; or in a dungeon the room Link is in alone, and with hidden the rooms the game has never seen him enter kept dark elsewhere; or with visited those kept dark everywhere, dungeons included, as the launcher's unvisited_rooms=; shown by default, whatever the launcher's default)\n"
                     "                       [--mods DIR]... [--mod-trace FILE]   (the mods the route was recorded with, and their state after every frame, to --compare with the session's ROUTE.mod.tsv)\n"
                     "                       [--language en|en-eu|fr|de|it|es|ja|pl|pt-br|zh-cn|zh-tw|ko [--eu-rom FILE|DIR] [--language-pack FILE]]   (the European ROM's English or a translation, the Japanese ROM's Japanese (ja), Kaxus's Polish (pl) from the Polish ROM or its patch, Kl3b1nh0's Brazilian Portuguese (pt-br) from the Brazilian Portuguese ROM or its patch 1.0, the Chinese fan translation's simplified (zh-cn) or traditional (zh-tw) Chinese from its ROM or its patch beside the Japanese ROM, or Herrero and team's Korean (ko) from the Korean ROM or its patch, which --eu-rom then names, from that ROM or its pack, served at getTextAddress; a fan game's too, with --patch, but for Japanese, Polish, Brazilian Portuguese, Chinese and Korean)\n"
                     "                       (--enhanced-paced holds each frame to the Game Boy's period by a busy wait: a core a replay, as in play)\n"
@@ -219,12 +219,12 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
         }
         else if (!strcmp(argv[i], "--unvisited-rooms") && i + 1 < argc) {
             const char *name = argv[++i];
-            if (strcmp(name, "shown") && strcmp(name, "hidden") && strcmp(name, "dungeons")) {
-                fprintf(stderr, "harness: --unvisited-rooms is shown, hidden or dungeons, not %s\n", name);
+            if (strcmp(name, "shown") && strcmp(name, "hidden") && strcmp(name, "dungeons") && strcmp(name, "visited")) {
+                fprintf(stderr, "harness: --unvisited-rooms is shown, hidden, dungeons or visited, not %s\n", name);
                 return -1;
             }
             o->unvisited_hidden = !strcmp(name, "hidden") ? ORACLES_ENHANCED_UNVISITED_HIDDEN : !strcmp(name, "dungeons") ? ORACLES_ENHANCED_UNVISITED_DUNGEONS
-                                                                                          : ORACLES_ENHANCED_UNVISITED_SHOWN;
+                                  : !strcmp(name, "visited") ? ORACLES_ENHANCED_UNVISITED_VISITED : ORACLES_ENHANCED_UNVISITED_SHOWN;
         }
         else if (!strcmp(argv[i], "--enhanced-camera") && i + 1 < argc) {
             const char *camera = argv[++i];
