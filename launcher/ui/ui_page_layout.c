@@ -1054,7 +1054,7 @@ void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, cha
     if (t->languages) {
         t->language_count = oracles_page_languages_shown(game, t->language_order);
         t->language_columns = oracles_page_language_count(game) > ORACLES_PAGE_EUROPEAN_LANGUAGES ? 4 : 3;
-        t->language_explanation = oracles_page_language_explanation(game);
+        t->language_explanation = oracles_page_language_explanation(nav, game);
         oracles_page_language_note(nav, game, t->language_note, sizeof t->language_note);
     }
 }

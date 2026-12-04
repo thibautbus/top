@@ -87,6 +87,7 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_CHOOSE_EU_ROM,  /* an Oracle's page: the system's file dialog for its European ROM */
     ORACLES_HOME_CHOOSE_JP_ROM,  /* Cartridge › Editions: the system's file dialog for its Japanese ROM */
     ORACLES_HOME_CHOOSE_PL_ROM,  /* Cartridge › Editions: the same for its Polish ROM or Kaxus's patch */
+    ORACLES_HOME_CHOOSE_PT_BR_ROM,   /* Cartridge › Editions: the same for its Brazilian Portuguese ROM or Kl3b1nh0's patch */
     ORACLES_HOME_OPEN_FOLDER,    /* the game's page: the folder of its save in the system's file manager */
     ORACLES_HOME_OPEN_MODS,      /* Mods: the mods folder in the system's file manager, made if it is not there */
     ORACLES_HOME_START_AGES_MODS,      /* Mods' Play: the game with the mods active on its page, on its own save */
@@ -226,9 +227,11 @@ typedef struct OraclesHomeEuropean {
     char reason[ORACLES_HOME_TEXT_LENGTH];
 } OraclesHomeEuropean;
 
-/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM or its Polish source, as the page keeps it:
- * NONE, ORIGINAL when it is this game's (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason
- * when it cannot be read; the Polish source as `patch` names it, 0 a patched ROM, 1 Kaxus's patch (a .bps), 2 its zip. */
+/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM, its Polish source or its Brazilian
+ * Portuguese source, as the page keeps it: NONE, ORIGINAL when it is this game's (recognized), UNRECOGNISED for another
+ * file, REFUSED with the loader's reason when it cannot be read; a fan translation's source as `patch` names it, 0 a
+ * patched ROM, 1 the patch (Kaxus's .bps, Kl3b1nh0's .ips), 2 its zip. */
+#define ORACLES_HOME_OWN_EDITIONS 3
 typedef struct OraclesHomeEdition {
     OraclesRomState state;
     int patch;
@@ -277,9 +280,10 @@ typedef struct OraclesHomeGame {
     char eu_file[ORACLES_HOME_TEXT_LENGTH];
     char eu_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char eu_reason[ORACLES_HOME_TEXT_LENGTH];
-    /* An Oracle's Japanese ROM (`editions[0]`) and its Polish ROM or Kaxus's patch (`editions[1]`), which Japanese and Polish
-     * come from; NONE for a fan game. */
-    OraclesHomeEdition editions[2];
+    /* An Oracle's Japanese ROM (`editions[0]`), its Polish ROM or Kaxus's patch (`editions[1]`) and its Brazilian
+     * Portuguese ROM or Kl3b1nh0's patch (`editions[2]`), which Japanese, Polish and Brazilian Portuguese come from; NONE for
+     * a fan game. */
+    OraclesHomeEdition editions[ORACLES_HOME_OWN_EDITIONS];
     int language;
     OraclesHomeFont font;                        /* its ROM's, a fan game's base ROM's */
     /* What its profile does not qualify (ORACLES_HOME_REFUSES_*), which its pages dim, say or leave out: the profile of

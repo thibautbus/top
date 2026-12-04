@@ -45,7 +45,11 @@ typedef enum OraclesRomRevision {
     /* The Polish ROMs, Kaxus's fan translation, as his patch makes them of the US ROMs: never played either, the source
      * of Polish for the US ROM of their game. */
     ORACLES_ROM_REVISION_AGES_PL,
-    ORACLES_ROM_REVISION_SEASONS_PL
+    ORACLES_ROM_REVISION_SEASONS_PL,
+    /* The Brazilian Portuguese ROMs, Kl3b1nh0's fan translation 1.0 (E4T), as his patch makes them of the US ROMs: never
+     * played either, the source of Brazilian Portuguese for the US ROM of their game. */
+    ORACLES_ROM_REVISION_AGES_PT_BR,
+    ORACLES_ROM_REVISION_SEASONS_PT_BR
 } OraclesRomRevision;
 
 typedef struct OraclesRomInfo {

@@ -7,8 +7,10 @@
  * composed laid out, a language's identity with the layout's, the European ROM refused.  Oracles Combined, without its
  * ROMs: a language refused, its own laid out.  Japanese from the Japanese ROM; Polish from Kaxus's patch of the
  * directory, applied to the US ROM, or the Polish ROM it makes, the same pack either way, every text in Polish; the
- * patch of the other game, or one cut short or damaged, refused with the reason. */
+ * patch of the other game, or one cut short or damaged, refused with the reason.  Brazilian Portuguese the same from
+ * Kl3b1nh0's IPS patch 1.0, found in a directory, given itself, in the zip E4T gives it in, or the ROM it makes. */
 #include "bps.h"
+#include "ips.h"
 #include "language_internal.h"
 #include "language_session.h"
 #include "sha1.h"
@@ -82,6 +84,35 @@ static size_t two_rom_zip(uint8_t *out)
     }
     const size_t directory_size = at - directory;
     U32(0x06054b50u); U16(0); U16(0); U16(2); U16(2); U32(directory_size); U32(directory); U16(0);
+#undef U16
+#undef U32
+    return at;
+}
+
+/* A zip of `count` stored files, `names[i]` holding data[i]; its size, 0 past `capacity`. */
+static size_t stored_zip(uint8_t *out, size_t capacity, const char *const *names, const uint8_t *const *data, const size_t *sizes, unsigned count)
+{
+    size_t at = 0, local[4], need = 22;
+    for (unsigned i = 0; i < count; i++) need += 30u + 46u + 2u * strlen(names[i]) + sizes[i];
+    if (count > 4u || need > capacity) return 0;
+#define U16(v) do { out[at++] = (uint8_t)(v); out[at++] = (uint8_t)((v) >> 8); } while (0)
+#define U32(v) do { U16((uint32_t)(v) & 0xffffu); U16((uint32_t)(v) >> 16); } while (0)
+    for (unsigned i = 0; i < count; i++) {
+        const size_t n = strlen(names[i]);
+        local[i] = at;
+        U32(0x04034b50u); U16(20); U16(0); U16(0); U16(0); U16(0); U32(oracles_crc32(data[i], sizes[i])); U32(sizes[i]); U32(sizes[i]); U16(n); U16(0);
+        memcpy(out + at, names[i], n); at += n;
+        memcpy(out + at, data[i], sizes[i]); at += sizes[i];
+    }
+    const size_t directory = at;
+    for (unsigned i = 0; i < count; i++) {
+        const size_t n = strlen(names[i]);
+        U32(0x02014b50u); U16(20); U16(20); U16(0); U16(0); U16(0); U16(0); U32(oracles_crc32(data[i], sizes[i])); U32(sizes[i]); U32(sizes[i]);
+        U16(n); U16(0); U16(0); U16(0); U16(0); U32(0); U32(local[i]);
+        memcpy(out + at, names[i], n); at += n;
+    }
+    const size_t directory_size = at - directory;
+    U32(0x06054b50u); U16(0); U16(0); U16(count); U16(count); U32(directory_size); U32(directory); U16(0);
 #undef U16
 #undef U32
     return at;
@@ -445,6 +476,130 @@ int main(int argc, char **argv)
         remove(pl_dir);
         remove(other_dir);
     } else printf("language-session: no Polish patches of Kaxus in ORACLES_ROM_DIR: the Polish part skipped\n");
+
+    /* Brazilian Portuguese, from Kl3b1nh0's IPS patch found in a directory, given itself, in E4T's zip with its readme,
+     * or the ROM it makes: the same pack; the other game's patch, one cut short or damaged, or Kaxus's, said; Ages with
+     * every text too; a fan game, refused. */
+    rom_file ips = { NULL, 0 }, ages_ips = { NULL, 0 };
+    listing = opendir(dir);
+    for (struct dirent *entry; listing && (entry = readdir(listing));) {
+        const size_t n = strlen(entry->d_name);
+        if (n < 4 || strcmp(entry->d_name + n - 4, ".ips")) continue;
+        char path[1100], sha1[41];
+        snprintf(path, sizeof path, "%s/%s", dir, entry->d_name);
+        size_t patch_size = 0;
+        uint8_t *data = oracles_bps_read_file(path, &patch_size, error, sizeof error);
+        if (data) oracles_sha1_hex(data, patch_size, sha1);
+        const OraclesGame game = data ? oracles_language_patch_game(sha1, ORACLES_LANGUAGE_PORTUGUESE_BR) : ORACLES_GAME_UNKNOWN;
+        if (game == ORACLES_GAME_SEASONS && !ips.data) ips = (rom_file){ data, patch_size };
+        else if (game == ORACLES_GAME_AGES && !ages_ips.data) ages_ips = (rom_file){ data, patch_size };
+        else free(data);
+    }
+    if (listing) closedir(listing);
+    if (ips.data && ages_ips.data && patch.data) {
+        OraclesRomInfo seasons_info;
+        CHECK(oracles_rom_identify(seasons.data, seasons.size, &seasons_info, error, sizeof error) == 0);
+        char pt_dir[1100], pt_path[1200], pt_zip[1200], pt_rom[1200], other_dir[1100], other_path[1200], pt_pack[1100], digest[64];
+        snprintf(pt_dir, sizeof pt_dir, "%s/language-session-pt-br", work);
+        snprintf(pt_path, sizeof pt_path, "%s/Oracle of Seasons PT-BR v1.0.IPS", pt_dir);
+        snprintf(pt_zip, sizeof pt_zip, "%s/Oracle_of_Seasons_PT-BR_v1.0.zip", work);
+        snprintf(pt_rom, sizeof pt_rom, "%s/seasons-pt-br.gbc", work);
+        snprintf(other_dir, sizeof other_dir, "%s/language-session-pt-br-other", work);
+        snprintf(other_path, sizeof other_path, "%s/other.ips", other_dir);
+        snprintf(pt_pack, sizeof pt_pack, "%s/language-session-seasons-pt-br.pack", work);
+        make_dir(pt_dir);
+        make_dir(other_dir);
+        remove(pt_pack);
+        CHECK(write_file(pt_path, ips.data, ips.size) && write_file(other_path, ages_ips.data, ages_ips.size));
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "pt-br", NULL, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "needs the Brazilian Portuguese ROM of Oracle of Seasons or its patch"));
+        CHECK(oracles_language_session_start(&session, "pt-br", empty, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "no Brazilian Portuguese ROM of Oracle of Seasons nor its patch"));
+        CHECK(oracles_language_session_start(&session, "pt-br", other_dir, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "other.ips: this is Kl3b1nh0's patch 1.0 (E4T) of Oracle of Ages, not of Oracle of Seasons"));
+        /* Cut short, a byte changed, or Kaxus's patch: not Kl3b1nh0's patch 1.0, said with its SHA-1 given itself. */
+        CHECK(write_file(other_path, ips.data, ips.size / 2u));
+        CHECK(oracles_language_session_start(&session, "pt-br", other_path, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "not Kl3b1nh0's patch 1.0 (E4T) of Oracle of Seasons: damaged, cut short or another patch (SHA-1 "));
+        ips.data[ips.size / 2u] ^= 0x01u;
+        CHECK(write_file(other_path, ips.data, ips.size));
+        ips.data[ips.size / 2u] ^= 0x01u;
+        CHECK(oracles_language_session_start(&session, "pt-br", other_path, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "not Kl3b1nh0's patch 1.0 (E4T) of Oracle of Seasons"));
+        CHECK(oracles_language_session_start(&session, "pt-br", other_dir, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "no Brazilian Portuguese ROM of Oracle of Seasons nor its patch there") && !strstr(error, "other.ips"));
+        CHECK(write_file(other_path, patch.data, patch.size));
+        CHECK(oracles_language_session_start(&session, "pt-br", other_path, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == -1
+              && strstr(error, "not Kl3b1nh0's patch 1.0 (E4T) of Oracle of Seasons"));
+        /* Found in a directory, whatever the case of its extension. */
+        CHECK(oracles_language_session_start(&session, "pt-br", pt_dir, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == 0 && session);
+        CHECK(strstr(report(session), "pack of the Brazilian Portuguese ROM bac4adff8dd769ba734b22d3584a15cbe7969686") && strstr(report(session), "PT-BR v1.0.IPS"));
+        snprintf(digest, sizeof digest, "%s", session ? oracles_language_session_identity(session) : "");
+        CHECK(!strncmp(digest, "language-pt-br@", 15));
+        image = malloc(seasons.size);
+        size = seasons.size;
+        if (image) memcpy(image, seasons.data, seasons.size);
+        CHECK(image && session && oracles_language_session_compose(session, &image, &size, error, sizeof error) == 0);
+        CHECK(image && !memcmp(image + (size_t)ORACLES_IMAGE_LANGUAGE_BANK * 0x4000u + ORACLES_LANGUAGE_INDEX_CODE, "pt-br\0", 6));
+        CHECK(strstr(report(session), "language pt-br, from the pack of the Brazilian Portuguese ROM")
+              && strstr(report(session), "1885 texts composed, 0 kept in English, 0 it lacks, 37 graphics composed"));
+        free(image);
+        oracles_language_session_stop(session);
+        /* The patch itself, E4T's zip, then the ROM it makes: the same pack, extracted again each time. */
+        const char *const names[2] = { "Oracle of Seasons PT-BR v1.0.ips", "LEIA-ME.txt" };
+        const uint8_t *const files[2] = { ips.data, (const uint8_t *)"Leia-me" };
+        const size_t sizes[2] = { ips.size, 7 };
+        const size_t zip_capacity = ips.size + 1024u;
+        uint8_t *zip = malloc(zip_capacity);
+        const size_t zip_size = zip ? stored_zip(zip, zip_capacity, names, files, sizes, 2) : 0;
+        CHECK(zip_size && write_file(pt_zip, zip, zip_size));
+        free(zip);
+        const char *const sources[2] = { pt_path, pt_zip };
+        for (int k = 0; k < 2; k++) {
+            remove(pt_pack);
+            session = NULL;
+            CHECK(oracles_language_session_start(&session, "pt-br", sources[k], pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == 0
+                  && session && !strcmp(oracles_language_session_identity(session), digest));
+            oracles_language_session_stop(session);
+        }
+        size_t made_size = 0;
+        uint8_t *made = oracles_ips_apply(seasons.data, seasons.size, ips.data, ips.size, &made_size, error, sizeof error);
+        CHECK(made && write_file(pt_rom, made, made_size));
+        free(made);
+        remove(pt_pack);
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "pt-br", pt_rom, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == 0 && session
+              && !strcmp(oracles_language_session_identity(session), digest) && strstr(report(session), "seasons-pt-br.gbc"));
+        oracles_language_session_stop(session);
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "pt-br", NULL, pt_pack, NULL, &seasons_info, seasons.data, seasons.size, error, sizeof error) == 0 && session
+              && strstr(report(session), "read from") && !strcmp(oracles_language_session_identity(session), digest));
+        oracles_language_session_stop(session);
+        /* Ages, from its patch in the other directory: every text, none in English. */
+        CHECK(write_file(other_path, ages_ips.data, ages_ips.size));
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "pt-br", other_dir, NULL, NULL, &info, ages.data, ages.size, error, sizeof error) == 0 && session);
+        image = malloc(ages.size);
+        size = ages.size;
+        if (image) memcpy(image, ages.data, ages.size);
+        CHECK(image && session && oracles_language_session_compose(session, &image, &size, error, sizeof error) == 0);
+        CHECK(strstr(report(session), "2824 texts composed, 0 kept in English, 0 it lacks"));
+        free(image);
+        oracles_language_session_stop(session);
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "pt-br", pt_dir, NULL, NULL, &fan_info, ages.data, ages.size, error, sizeof error) == -1
+              && strstr(error, "--language pt-br plays on the US ROM of Ages or Seasons, not on a fan game"));
+        remove(pt_path);
+        remove(pt_zip);
+        remove(pt_rom);
+        remove(pt_pack);
+        remove(other_path);
+        remove(pt_dir);
+        remove(other_dir);
+    } else printf("language-session: no Brazilian Portuguese patches of Kl3b1nh0 or Polish patch in ORACLES_ROM_DIR: the Brazilian Portuguese part skipped\n");
+    free(ips.data);
+    free(ages_ips.data);
     free(patch.data);
     free(seasons_patch.data);
 

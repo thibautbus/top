@@ -17,6 +17,7 @@
 
 static long base_of(const OraclesTextSource *source, unsigned group)
 {
+    if (source->sixteens) return group >> 4 < source->sixteens && source->sixteens <= ORACLES_TEXT_BASES_MAX ? (long)source->bases[group >> 4] : ORACLES_ERR_FORMAT;
     if (group < source->splits[0]) return (long)source->bases[0];
     if (group < source->splits[1]) return (long)source->bases[1];
     return (long)source->bases[2];
@@ -62,7 +63,9 @@ long oracles_text_address(const OraclesRom *rom, const OraclesTextSource *source
     unsigned offset = 0;
     if (list < 0) return list;
     if (index > 0xffu || oracles_rom_read16le(rom, (size_t)list + 2u * index, &offset) != ORACLES_OK) return ORACLES_ERR_RANGE;
-    const long at = base_of(source, group) + (long)offset;
+    const long base = base_of(source, group);
+    if (base < 0) return base;
+    const long at = base + (long)offset;
     return (size_t)at < rom->size ? at : ORACLES_ERR_RANGE;
 }
 

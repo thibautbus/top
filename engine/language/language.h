@@ -34,7 +34,13 @@
  * text takes the Polish text of its identifier, corrected first where a line runs past the box
  * (config/language_corrections_pl.tsv); its pack holds the nine glyphs of the Polish letters, written over the US
  * accented capitals the English texts never print.  The player gives the Polish ROM, or the patch, which is applied to
- * the US ROM in memory: the port holds neither. */
+ * the US ROM in memory: the port holds neither.
+ *
+ * Brazilian Portuguese comes the same way from Kl3b1nh0's fan translation 1.0 (E4T), the ROM his IPS patch makes of the
+ * US ROM of a game: the US code, but for getTextAddress, rewritten in place to count a group's texts from one of seven
+ * bases, chosen by the group's high nibble; its texts under the US identifiers, in the US format.  Its pack holds the
+ * fourteen glyphs his font adds in blank slots of the US font ($91-$97, $b1-$b7); the other accented letters it prints
+ * are the US font's. */
 #ifndef ORACLES_LANGUAGE_H
 #define ORACLES_LANGUAGE_H
 
@@ -58,23 +64,32 @@ typedef enum OraclesLanguage {
     ORACLES_LANGUAGE_SPANISH,
     ORACLES_LANGUAGE_JAPANESE,      /* the Japanese ROM's, a pack of its own */
     ORACLES_LANGUAGE_POLISH,        /* the Polish ROM's, Kaxus's fan translation, a pack of its own */
+    ORACLES_LANGUAGE_PORTUGUESE_BR, /* the Brazilian Portuguese ROM's, Kl3b1nh0's fan translation, a pack of its own */
     ORACLES_LANGUAGE_COUNT
 } OraclesLanguage;
 /* Past the languages of the European ROM. */
 #define ORACLES_LANGUAGE_EUROPEAN_END ORACLES_LANGUAGE_JAPANESE
 
-/* "en", "en-eu", "fr", "de", "it", "es", "ja", "pl". */
+/* "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br". */
 const char *oracles_language_code(OraclesLanguage language);
 /* The language of a code; 0, or -1 for a code that names none. */
 int oracles_language_parse(const char *code, OraclesLanguage *language);
 /* The game whose European ROM the image is (rom.h's revisions), ORACLES_GAME_UNKNOWN for any other. */
 OraclesGame oracles_language_source_game(const OraclesRomInfo *info);
 /* The game whose ROM of `language` the image is: its European ROM for English (EU) and the four translations, its
- * Japanese ROM for Japanese, its Polish ROM for Polish; ORACLES_GAME_UNKNOWN for any other image or language. */
+ * Japanese ROM for Japanese, its Polish ROM for Polish, its Brazilian Portuguese ROM for Brazilian Portuguese;
+ * ORACLES_GAME_UNKNOWN for any other image or language. */
 OraclesGame oracles_language_source_game_of(const OraclesRomInfo *info, OraclesLanguage language);
-/* The game whose ROM of `language` the patch of SHA-1 `sha1` makes of the game's US ROM (Kaxus's Polish patches);
- * ORACLES_GAME_UNKNOWN for any other patch or language. */
+/* The game whose ROM of `language` the patch of SHA-1 `sha1` makes of the game's US ROM (Kaxus's Polish patches, in
+ * BPS, Kl3b1nh0's Brazilian Portuguese ones, in IPS); ORACLES_GAME_UNKNOWN for any other patch or language. */
 OraclesGame oracles_language_patch_game(const char *sha1, OraclesLanguage language);
+/* Whether the patch of a language that comes from one is an IPS patch (Brazilian Portuguese), rather than a BPS one. */
+int oracles_language_patch_ips(OraclesLanguage language);
+/* The fan translation a language comes from, as the player is told of it ("Kaxus's patch", "Kl3b1nh0's patch 1.0
+ * (E4T)"); NULL for a language that comes from no patch. */
+const char *oracles_language_patch_name(OraclesLanguage language);
+/* The language's name in English ("Polish", "Brazilian Portuguese"), as the port's messages give it. */
+const char *oracles_language_name(OraclesLanguage language);
 /* Whether the compact text lays out the language's texts: its words are cut at spaces and hyphens, which Japanese,
  * written without either between its words, has not; 0 for Japanese, which keeps the classic text. */
 int oracles_language_compact_text(OraclesLanguage language);
@@ -93,10 +108,12 @@ int oracles_language_image_own(const OraclesRomInfo *info, OraclesLanguage *lang
  * the ROM it comes from.  A Japanese pack has a revision of its own, raised with any change of what the Japanese
  * extraction makes, and tables of its own (config/language_exceptions_<game>_ja.tsv, language_own_ja.tsv): it is made
  * again alone, the European packs and their savestates untouched.  So is a Polish pack, by its own revision and tables
- * (config/language_exceptions_<game>_pl.tsv, language_corrections_pl.tsv). */
+ * (config/language_exceptions_<game>_pl.tsv, language_corrections_pl.tsv), and a Brazilian Portuguese one
+ * (config/language_exceptions_<game>_pt_br.tsv, language_corrections_pt_br.tsv). */
 #define ORACLES_LANGUAGE_PACK_REVISION 1u
 #define ORACLES_LANGUAGE_PACK_REVISION_JA 6u
 #define ORACLES_LANGUAGE_PACK_REVISION_PL 2u
+#define ORACLES_LANGUAGE_PACK_REVISION_PT_BR 2u
 
 /* Where a language's text for a US text comes from. */
 typedef enum OraclesLanguageSource {

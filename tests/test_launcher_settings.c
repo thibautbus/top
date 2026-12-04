@@ -254,6 +254,8 @@ static void relative_paths(const char *path)
     snprintf(s.pl_rom[ORACLES_SETTINGS_AGES], sizeof s.pl_rom[0], "E:\\Oracles\\patches\\Oracle_of_Ages_-_Spolszczenie.zip");
     s.language[ORACLES_SETTINGS_AGES] = ORACLES_SETTINGS_POLISH;
     s.fan_language[ORACLES_HOME_FAN_MOONRISE] = ORACLES_SETTINGS_POLISH;   /* nor Polish */
+    snprintf(s.pt_br_rom[ORACLES_SETTINGS_SEASONS], sizeof s.pt_br_rom[0], "E:\\Oracles\\patches\\Oracle_of_Seasons_PT-BR_v1.0.zip");
+    s.fan_language[ORACLES_HOME_FAN_KINOMI] = ORACLES_SETTINGS_PORTUGUESE_BR;   /* nor Brazilian Portuguese */
     snprintf(s.patch[ORACLES_HOME_FAN_MOONRISE], sizeof s.patch[0], "E:\\Oracles\\patches\\Moonrise Regalia.bps");
     CHECK(oracles_settings_store(&s) == 1);
     unsigned count = read_lines(path, lines, 400);
@@ -261,6 +263,8 @@ static void relative_paths(const char *path)
     CHECK(line_at(lines, count, "language_seasons=ja") >= 0 && line_at(lines, count, "language_temple=en") >= 0);
     CHECK(line_at(lines, count, "pl_rom_ages=patches\\Oracle_of_Ages_-_Spolszczenie.zip") >= 0 && line_at(lines, count, "pl_rom_seasons=") >= 0);
     CHECK(line_at(lines, count, "language_ages=pl") >= 0 && line_at(lines, count, "language_moonrise=en") >= 0);
+    CHECK(line_at(lines, count, "pt_br_rom_seasons=patches\\Oracle_of_Seasons_PT-BR_v1.0.zip") >= 0 && line_at(lines, count, "pt_br_rom_ages=") >= 0
+          && line_at(lines, count, "language_kinomi=en") >= 0);
     CHECK(line_at(lines, count, "rom_ages=roms\\Oracle of Ages.gbc") >= 0 && line_at(lines, count, "rom_seasons=D:\\Games\\Oracle of Seasons.gbc") >= 0);
     CHECK(line_at(lines, count, "eu_rom_ages=roms\\Ages (Europe).gbc") >= 0 && line_at(lines, count, "patch_moonrise=patches\\Moonrise Regalia.bps") >= 0);
     CHECK(line_at(lines, count, "eu_rom_seasons=") >= 0 && line_at(lines, count, "patch_kinomi=") >= 0);
@@ -274,6 +278,8 @@ static void relative_paths(const char *path)
     CHECK(!strcmp(back.jp_rom[ORACLES_SETTINGS_SEASONS], "F:\\Oracles\\roms\\Seasons (Japan).gbc") && back.language[ORACLES_SETTINGS_SEASONS] == ORACLES_SETTINGS_JAPANESE);
     CHECK(!strcmp(back.pl_rom[ORACLES_SETTINGS_AGES], "F:\\Oracles\\patches\\Oracle_of_Ages_-_Spolszczenie.zip") && back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_POLISH
           && !back.pl_rom[ORACLES_SETTINGS_SEASONS][0] && back.fan_language[ORACLES_HOME_FAN_MOONRISE] == 0);
+    CHECK(!strcmp(back.pt_br_rom[ORACLES_SETTINGS_SEASONS], "F:\\Oracles\\patches\\Oracle_of_Seasons_PT-BR_v1.0.zip") && !back.pt_br_rom[ORACLES_SETTINGS_AGES][0]
+          && back.fan_language[ORACLES_HOME_FAN_KINOMI] == 0);
     CHECK(!strcmp(back.rom[ORACLES_SETTINGS_SEASONS], "D:\\Games\\Oracle of Seasons.gbc"));
     CHECK(!strcmp(back.eu_rom[ORACLES_SETTINGS_AGES], "F:\\Oracles\\roms\\Ages (Europe).gbc") && !back.eu_rom[ORACLES_SETTINGS_SEASONS][0]);
     CHECK(!strcmp(back.patch[ORACLES_HOME_FAN_MOONRISE], "F:\\Oracles\\patches\\Moonrise Regalia.bps") && !back.patch[ORACLES_HOME_FAN_KINOMI][0]);
@@ -285,7 +291,8 @@ static void relative_paths(const char *path)
     /* The games outside the folder, which stay where they are: Seasons' ROM, then Kinomi's patch too. */
     CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 1);
     snprintf(back.patch[ORACLES_HOME_FAN_KINOMI], sizeof back.patch[0], "G:\\Kinomi.bps");
-    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 2 && oracles_settings_games_outside(&back, "") == 7);   /* the Japanese ROM of Seasons and the Polish patch of Ages too */
+    /* the Japanese ROM of Seasons, the Polish patch of Ages and the Brazilian Portuguese patch of Seasons too */
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 2 && oracles_settings_games_outside(&back, "") == 8);
 
     /* Turned: after a copy, settings.txt in the new folder at once, its paths as the mode writes them; after KEPT,
      * nothing. */
@@ -1410,6 +1417,8 @@ int main(int argc, char **argv)
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-ja.pack"));
     oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_POLISH, folder, sizeof folder);   /* Polish's own */
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-pl.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, folder, sizeof folder);   /* Brazilian Portuguese's own */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-pt-br.pack"));
     oracles_settings_fan_language_pack(&mods_at, ORACLES_HOME_FAN_KINOMI, folder, sizeof folder);
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-kinomi.pack"));
     snprintf(mods_at.mods_path, sizeof mods_at.mods_path, "/storage/emulated/0/Android/data/org.theoraclesproject/files/mods");

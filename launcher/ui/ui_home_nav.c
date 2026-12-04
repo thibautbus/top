@@ -501,6 +501,7 @@ int oracles_home_command_needs_game(OraclesHomeCommand command)
         case ORACLES_HOME_CHOOSE_EU_ROM:
         case ORACLES_HOME_CHOOSE_JP_ROM:
         case ORACLES_HOME_CHOOSE_PL_ROM:
+        case ORACLES_HOME_CHOOSE_PT_BR_ROM:
         case ORACLES_HOME_OPEN_FOLDER:
         case ORACLES_HOME_OPEN_MODS:
         case ORACLES_HOME_MODS_LIMIT:

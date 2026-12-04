@@ -64,13 +64,15 @@ typedef enum OraclesQuality {
 /* Their names in settings.txt: "low", "medium", "high", "max", "custom". */
 extern const char *const oracles_settings_quality_names[5];
 /* The languages' codes in settings.txt (language.h's), in the order of Cartridge's Language row: "en", "en-eu", "fr",
- * "de", "it", "es"; then "ja", Japanese, from an Oracle's Japanese ROM (jp_rom_<game>=), and "pl", Polish, Kaxus's fan
- * translation, from an Oracle's Polish ROM or his patch (pl_rom_<game>=), which the row does not offer yet and a fan
+ * "de", "it", "es"; then "ja", Japanese, from an Oracle's Japanese ROM (jp_rom_<game>=), "pl", Polish, Kaxus's fan
+ * translation, from an Oracle's Polish ROM or his patch (pl_rom_<game>=), and "pt-br", Brazilian Portuguese,
+ * Kl3b1nh0's fan translation, from an Oracle's Brazilian Portuguese ROM or his patch (pt_br_rom_<game>=), which a fan
  * game does not play in. */
-#define ORACLES_SETTINGS_LANGUAGES 8
+#define ORACLES_SETTINGS_LANGUAGES 9
 #define ORACLES_SETTINGS_EUROPEAN_LANGUAGES 6   /* English (US) and the European ROM's: the row's, and a fan game's */
 #define ORACLES_SETTINGS_JAPANESE 6
 #define ORACLES_SETTINGS_POLISH 7
+#define ORACLES_SETTINGS_PORTUGUESE_BR 8
 extern const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES];
 
 
@@ -121,12 +123,16 @@ typedef struct oracles_settings {
     char eu_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     int language[ORACLES_SETTINGS_GAMES];
     /* jp_rom_ages=, jp_rom_seasons=: the Japanese ROM of each Oracle, whose Japanese the game plays in with
-     * language_<game>=ja; empty: none.  Set by hand: Cartridge has no row for it yet. */
+     * language_<game>=ja; empty: none.  Cartridge › Editions' Japanese ROM. */
     char jp_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* pl_rom_ages=, pl_rom_seasons=: the Polish ROM of each Oracle, or Kaxus's patch that makes it of the US ROM (a .bps,
-     * or a zip of one), whose Polish the game plays in with language_<game>=pl; empty: none.  Set by hand: Cartridge has
-     * no row for it yet. */
+     * or a zip of one), whose Polish the game plays in with language_<game>=pl; empty: none.  Cartridge › Editions' Polish
+     * ROM or patch. */
     char pl_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    /* pt_br_rom_ages=, pt_br_rom_seasons=: the Brazilian Portuguese ROM of each Oracle, or Kl3b1nh0's patch 1.0 that
+     * makes it of the US ROM (an .ips, or the zip E4T gives it in), whose Brazilian Portuguese the game plays in with
+     * language_<game>=pt-br; empty: none.  Cartridge › Editions' Brazilian Portuguese ROM or patch. */
+    char pt_br_rom[ORACLES_SETTINGS_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
     /* language_kinomi=, language_moonrise=, language_temple=: the language each fan game plays in, its texts that are its
      * Oracle's in a language of its Oracle's European ROM (eu_rom_ages or eu_rom_seasons), its own in its
      * English; en by default.  Read and written back as they are, and applied only with the home screen's fan game
@@ -331,7 +337,8 @@ void oracles_settings_last_picture(const oracles_settings *settings, int title, 
 /* The language pack of game `g` for `language` (an index of oracles_settings_language_names), extracted from its
  * European ROM at its first game in a language and read after: language-ages.pack or language-seasons.pack beside
  * settings.txt; for Japanese, from its Japanese ROM, language-ages-ja.pack or language-seasons-ja.pack; for Polish, from
- * its Polish ROM, language-ages-pl.pack or language-seasons-pl.pack; empty when there is no settings directory. */
+ * its Polish ROM, language-ages-pl.pack or language-seasons-pl.pack; for Brazilian Portuguese, from its Brazilian
+ * Portuguese ROM, language-ages-pt-br.pack or language-seasons-pt-br.pack; empty when there is no settings directory. */
 void oracles_settings_language_pack(const oracles_settings *settings, OraclesSettingsGame g, int language, char *out, size_t capacity);
 /* The language pack of fan game `f` (ORACLES_HOME_FAN_*), made at its first game in a language from its Oracle's:
  * language-kinomi.pack, language-moonrise.pack or language-temple.pack beside settings.txt; empty when there is no

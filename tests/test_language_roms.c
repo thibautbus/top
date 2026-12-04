@@ -13,8 +13,11 @@
  * US text served, its font the Japanese ROM's, the graphics of the screens it draws in Japanese loaded from the composed
  * image as the Japanese ROM loads them, its title's colours and sprites; and Polish from each Polish ROM, or from Kaxus's patch of the directory
  * applied to the US ROM, every US text served, its corrections made, the graphics of the screens it translates loaded
- * from the composed image as the Polish ROM loads them.  Exit 77 when the directory holds no game's ROMs. */
+ * from the composed image as the Polish ROM loads them; and Brazilian Portuguese from each Brazilian Portuguese ROM, or
+ * from Kl3b1nh0's IPS patch of the directory applied to the US ROM, every US text served, its corrections made, its
+ * fourteen glyphs.  Exit 77 when the directory holds no game's ROMs. */
 #include "bps.h"
+#include "ips.h"
 #include "guest.h"
 #include "sha1.h"
 #include "language_internal.h"
@@ -1896,14 +1899,17 @@ typedef struct expected_polish {
     const char *graphics;   /* the US graphics replaced, the table of the title's sprites of PRESS START among them */
     unsigned graphics_left; /* the bytes of the screens translated the Polish ROM loads otherwise from the US graphics kept */
     unsigned press_start_bank, press_start_address;   /* the US table of the title's sprites of PRESS START */
+    const char *redrawn;    /* the other headers the Polish ROM loads otherwise: its HUD, inventory, rings, tilesets */
 } expected_polish;
 static const expected_polish polish_expected[] = {
     { ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US, ORACLES_ROM_REVISION_AGES_PL, 2824, 5, { 1751, 19, 0, 8666, 6376, 1 },
       "29:5b5f 29:5ca9 29:5de7 29:5f33 29:6071 29:61ac 29:62ff 29:644d 29:6589 29:66cc 30:763a 31:7524 37:7cba 37:7e5d 37:7edf "
-      "37:7f62 38:4470 38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:55bb 38:57cd 38:5b12 38:5b90 38:5d07 38:664f 3f:59aa", 456, 0x3f, 0x59aa },
+      "37:7f62 38:4470 38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:55bb 38:57cd 38:5b12 38:5b90 38:5d07 38:664f 3f:59aa", 456, 0x3f, 0x59aa,
+      "$08 $20 $3a $3b $40 $41 $42 $43 $54 $55 $56 $57 $58 $59 $5a $5b $5c $5d $5e $5f $60 $61 $62 $63 $64 $65 $66 $67 $68 $69 $6a $6b $6c $6d $70 $71 "
+      "$76 $77 $78 $79 $7a $7b $7c $7d $7e $7f $9e" },
     { ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_US, ORACLES_ROM_REVISION_SEASONS_PL, 1885, 0, { 1052, 23, 0, 5426, 4096, 0 },
       "03:4e65 28:5542 28:5646 28:57d2 28:593e 28:5c23 28:5d56 28:5e99 28:5feb 28:6184 28:628f 30:7e3e 31:6bc2 37:7bbc 37:7d5f "
-      "37:7de1 37:7e64 38:4372 38:446c 38:460f 38:47b7 38:4832 38:4d0c 38:54bd 38:56d4 38:5a19 38:5a97 38:5c0e 38:6556", 677, 0x03, 0x4e65 },
+      "37:7de1 37:7e64 38:4372 38:446c 38:460f 38:47b7 38:4832 38:4d0c 38:54bd 38:56d4 38:5a19 38:5a97 38:5c0e 38:6556", 677, 0x03, 0x4e65, "$08 $20 $28 $29 $3b $40 $41 $42 $43 $85 $8b $8d $8f $90 $9e" },
 };
 
 /* Whether the Polish ROM translates the screen of header h: the title, the end, the secrets' screens, the error, the
@@ -1914,32 +1920,51 @@ static int polish_screen(OraclesGame game, unsigned h)
         || (h >= 0xa0 && h <= 0xaf) || h == 0xba || (game == ORACLES_GAME_SEASONS && h == 0x84);
 }
 
-/* The Polish graphics: every header of a screen the Polish ROM translates loads, from the composed image as the US
- * game does, what the Polish ROM loads over every byte the replaced graphics write, the bytes left those of the US
- * graphics kept (the HUD's, which the Polish ROM redraws without text and other screens load too); every other header
- * loads what the US ROM loads (the Japanese intro's aside, which the US games never load); the title's sprites of PRESS
- * START are the Polish ROM's, their table written over the US one; the image changed nowhere else than the header's
- * sums, the font's nine glyphs, that table and the graphics' entries and bytes. */
-static void check_polish_graphics(const char *name, OraclesGame game, const OraclesLanguagePack *pack, const rom_file *us, const rom_file *pl,
-                                  const uint8_t *image, size_t size, const expected_polish *e)
+/* The graphics of an edition that translates its screens alone (the Polish, the Brazilian Portuguese): the ROM, its
+ * graphics headers' table and its table of the title's sprites of PRESS START; the screens it translates; the glyphs
+ * its font adds or redraws (from, count, twice); what the pack holds, as measured. */
+typedef struct alone_graphics {
+    OraclesLanguage language;
+    const rom_file *rom;
+    size_t table, press_start;
+    int (*screen)(OraclesGame game, unsigned h);
+    unsigned glyphs[2][2];
+    const char *graphics;
+    unsigned count, left;
+    unsigned press_start_bank, press_start_address;   /* the US table of the title's sprites of PRESS START */
+    const char *redrawn;   /* the other headers that ROM loads otherwise than the US one: graphics it redraws without text */
+} alone_graphics;
+
+/* The edition's graphics: every header of a screen its ROM translates loads, from the composed image as the US game
+ * does, what that ROM loads over every byte the replaced graphics write, the bytes left those of the US graphics kept
+ * (Polish: the HUD's, which the Polish ROM redraws without text and other screens load too); every other header loads
+ * what the US ROM loads (the Japanese intro's aside, which the US games never load), and that ROM loads it too but in
+ * the headers of the graphics it redraws without text (none in Brazilian Portuguese): a screen it translates is never
+ * left out of the list; the title's sprites of PRESS START
+ * are that ROM's, their table written over the US one; the image changed nowhere else than the header's sums, the
+ * font's glyphs, that table and the graphics' entries and bytes. */
+static void check_alone_graphics(const char *name, OraclesGame game, const OraclesLanguagePack *pack, const rom_file *us, const uint8_t *image, size_t size,
+                                 const alone_graphics *a)
 {
-    static gfx_load composed, polish, original;
+    static gfx_load composed, theirs, original;
+    char redrawn[512] = "";
     static uint8_t allowed[0x100000];
-    char sources[1024] = "";
-    const unsigned count = oracles_language_pack_graphic_count(pack, ORACLES_LANGUAGE_POLISH);
+    const char *code = oracles_language_code(a->language);
+    char sources[2048] = "";
+    const unsigned count = oracles_language_pack_graphic_count(pack, a->language);
     for (unsigned n = 0; n < count; n++) {
         OraclesLanguageGraphic g;
-        CHECK(oracles_language_pack_graphic(pack, ORACLES_LANGUAGE_POLISH, n, &g) == 0);
+        CHECK(oracles_language_pack_graphic(pack, a->language, n, &g) == 0);
         snprintf(sources + strlen(sources), sizeof sources - strlen(sources), "%s%02x:%04x", n ? " " : "", g.bank, g.address);
     }
-    printf("%s pl graphics replaced: %s\n", name, sources);
-    CHECK(!strcmp(sources, e->graphics));
-    const size_t us_table = language_gfx_headers_us(game), pl_table = language_gfx_headers_polish(game), font = language_font_us(game);
+    printf("%s %s graphics replaced: %s\n", name, code, sources);
+    CHECK(!strcmp(sources, a->graphics));
+    const size_t us_table = language_gfx_headers_us(game), font = language_font_us(game);
     unsigned screens = 0, compared = 0, mismatched = 0, left = 0, others = 0, changed_others = 0, entries = 0;
     CHECK(size == 2u * us->size && us->size == sizeof allowed);
     memset(allowed, 0, sizeof allowed);
     allowed[0x148] = allowed[0x14d] = allowed[0x14e] = allowed[0x14f] = 1;
-    memset(allowed + font + 0x80u * GLYPH_BYTES, 1, 9u * GLYPH_BYTES);
+    for (unsigned r = 0; r < 2u; r++) memset(allowed + font + a->glyphs[r][0] * GLYPH_BYTES, 1, a->glyphs[r][1] * GLYPH_BYTES);
     for (unsigned h = 0; h < GFX_HEADERS; h++) {
         if (h == 0x04) continue;
         CHECK(load_header(image, size, us_table, h, -1, &composed) == 0);
@@ -1959,35 +1984,48 @@ static void check_polish_graphics(const char *name, OraclesGame game, const Orac
             if (source + consumed <= sizeof allowed) memset(allowed + source, 1, consumed);
             entries++;
         }
-        if (!polish_screen(game, h)) {
+        if (!a->screen(game, h)) {
             others++;
-            unsigned changed = 0;
+            unsigned changed = 0, otherwise = 0;
             for (size_t k = 0; k < SPACE; k++) changed += composed.value[k] != original.value[k];
             changed_others += changed != 0;
+            CHECK(load_header(a->rom->data, a->rom->size, a->table, h, -1, &theirs) == 0);
+            for (size_t k = 0; k < SPACE; k++) otherwise += theirs.value[k] != original.value[k];
+            if (otherwise) snprintf(redrawn + strlen(redrawn), sizeof redrawn - strlen(redrawn), "%s$%02x", *redrawn ? " " : "", h);
             continue;
         }
         screens++;
-        CHECK(load_header(pl->data, pl->size, pl_table, h, -1, &polish) == 0);
+        CHECK(load_header(a->rom->data, a->rom->size, a->table, h, -1, &theirs) == 0);
         for (size_t k = 0; k < SPACE; k++) {
             if (composed.entry[k] < 0) continue;
-            CHECK(polish.value[k] != 0xffff);
+            CHECK(theirs.value[k] != 0xffff);
             const uint8_t *y = us->data + composed.at[composed.entry[k]];   /* the US graphic the entry named */
             char named[16];
             snprintf(named, sizeof named, "%02x:%02x%02x", y[0] & 0x3fu, y[1], y[2]);
-            if (strstr(sources, named)) { compared++; mismatched += composed.value[k] != polish.value[k]; }
-            else left += composed.value[k] != polish.value[k];
+            if (strstr(sources, named)) { compared++; mismatched += composed.value[k] != theirs.value[k]; }
+            else left += composed.value[k] != theirs.value[k];
         }
     }
-    const size_t press_start = oracles_rom_offset(e->press_start_bank, e->press_start_address), pl_press_start = language_press_start_polish(game);
-    const size_t press_start_bytes = 1u + 4u * pl->data[pl_press_start];
-    CHECK(press_start_bytes <= 32u && !memcmp(image + press_start, pl->data + pl_press_start, press_start_bytes));
+    const size_t press_start = oracles_rom_offset(a->press_start_bank, a->press_start_address);
+    const size_t press_start_bytes = 1u + 4u * a->rom->data[a->press_start];
+    CHECK(press_start_bytes <= 32u && !memcmp(image + press_start, a->rom->data + a->press_start, press_start_bytes));
     memset(allowed + press_start, 1, press_start_bytes);
     unsigned outside = 0;
     for (size_t i = 0; i < us->size; i++) outside += image[i] != us->data[i] && !allowed[i];
-    printf("%s pl graphics: %u replaced; %u screens translated, %u entries loading them, %u bytes as the Polish ROM loads them, %u different, "
-           "%u left as the US game loads them; %u other headers, %u loading otherwise; %u bytes of the US ROM changed elsewhere\n",
-           name, count, screens, entries, compared, mismatched, left, others, changed_others, outside);
-    CHECK(count == 29u && compared > 0 && mismatched == 0 && left == e->graphics_left && changed_others == 0 && outside == 0);
+    printf("%s %s graphics: %u replaced; %u screens translated, %u entries loading them, %u bytes as that ROM loads them, %u different, "
+           "%u left as the US game loads them; %u other headers, %u loading otherwise; %u bytes of the US ROM changed elsewhere; "
+           "the other headers that ROM loads otherwise: %s\n", name, code, count, screens, entries, compared, mismatched, left, others, changed_others, outside,
+           *redrawn ? redrawn : "none");
+    CHECK(count == a->count && compared > 0 && mismatched == 0 && left == a->left && changed_others == 0 && !strcmp(redrawn, a->redrawn) && outside == 0);
+}
+
+/* The Polish graphics: those of the screens the Polish ROM translates and its table of PRESS START, the HUD's bytes left. */
+static void check_polish_graphics(const char *name, OraclesGame game, const OraclesLanguagePack *pack, const rom_file *us, const rom_file *pl,
+                                  const uint8_t *image, size_t size, const expected_polish *e)
+{
+    const alone_graphics a = { ORACLES_LANGUAGE_POLISH, pl, language_gfx_headers_polish(game), language_press_start_polish(game), polish_screen,
+                               { { 0x80u, 9u }, { 0, 0 } }, e->graphics, 29u, e->graphics_left, e->press_start_bank, e->press_start_address, e->redrawn };
+    check_alone_graphics(name, game, pack, us, image, size, &a);
 }
 /* The texts corrected, what each holds then and no more. */
 static const correction polish_corrected[] = {
@@ -2183,6 +2221,266 @@ static int check_polish(const char *dir, const char *work, const expected_polish
     return 1;
 }
 
+/* Brazilian Portuguese from the Brazilian Portuguese ROM of a game, or from Kl3b1nh0's patch 1.0 of the directory (an
+ * .ips) applied to the US ROM (the same image when the directory holds both): the getTextAddress the patch rewrites read
+ * as the source, its seven bases chosen by the group's high nibble; every US text served as that ROM has it, those whose
+ * choices run past the box corrected first (Ages' TX_2477 with both its choices shortened), each text holding the US text's
+ * commands and lines, the same pack by the public extraction; the pack holding Brazilian Portuguese alone, the
+ * graphics of the screens that ROM translates and the fourteen glyphs the patch adds in blank slots of the US font, byte
+ * for byte that ROM's; its table of the title's sprites of START, which its code names where the US code names the US
+ * table, written over the US table, the US code kept; nothing else of the US ROM changed in the composed image but
+ * those glyphs, the graphics and their headers' entries, and the header's sums; the compact text laid out in Brazilian
+ * Portuguese, its accented letters letters of its words; the pack's file read back.  The coverage printed. */
+typedef struct expected_brazilian {
+    OraclesGame game;
+    OraclesRomRevision us, br;
+    unsigned texts, corrected, kept;
+    expected_layout layout;
+    const char *graphics;   /* the US graphics replaced, the table of the title's sprites of PRESS START among them */
+    unsigned graphics_count;
+    unsigned press_start_bank, press_start_address;   /* the US table of the title's sprites of PRESS START */
+    unsigned title_code;    /* the operand of intro_titlescreen's `ld hl,` that names that table, in bank 3 */
+} expected_brazilian;
+static const expected_brazilian brazilian_expected[] = {
+    { ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US, ORACLES_ROM_REVISION_AGES_PT_BR, 2824, 37, 0, { 1747, 17, 0, 8449, 6517, 0 },
+      "29:56ac 29:5a51 29:5b5f 29:5ca9 29:5de7 29:5f33 29:6071 29:61ac 29:62ff 29:644d 29:6589 29:66cc 29:67dd 30:7885 30:7de1 31:7163 31:7524 "
+      "37:4f5d 37:7544 37:7cba 37:7e5d 37:7edf 38:4470 38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:5274 38:5426 38:55bb 38:5641 38:57cd 38:5982 "
+      "38:5b12 38:5d07 38:664f 3f:59aa", 38, 0x3f, 0x59aa, 0x4da0 },
+    { ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_US, ORACLES_ROM_REVISION_SEASONS_PT_BR, 1885, 46, 0, { 1016, 23, 0, 5180, 4149, 0 },
+      "03:4e65 28:5199 28:5542 28:5646 28:57d2 28:593e 28:5a9b 28:5c23 28:5d56 28:5e99 28:5feb 28:6184 28:628f 31:4089 31:4619 31:6801 31:6bc2 "
+      "37:4e59 37:7440 37:7bbc 37:7d5f 37:7de1 38:4372 38:446c 38:460f 38:47b7 38:4832 38:4d0c 38:5176 38:5328 38:54bd 38:5543 38:56d4 38:5889 "
+      "38:5a19 38:5c0e 38:6556", 37, 0x03, 0x4e65, 0x4d9e },
+};
+
+/* Whether the Brazilian Portuguese ROM translates the screen of header h: the title, the file select and its screens,
+ * the save menu and game over, the secrets' screens and the error, the inventory's label of the save, the dungeons'
+ * names, "to be continued" and the credits' end. */
+static int brazilian_screen(OraclesGame game, unsigned h)
+{
+    const int ages = game == ORACLES_GAME_AGES;
+    return h == 0x02 || h == 0x05 || h == 0x06 || h == 0x07 || h == 0x08 || (h >= 0x10 && h <= (ages ? 0x1fu : 0x1bu)) || h == 0x97 || h == 0x98
+        || h == 0x9f || h == 0xa1 || (h >= 0xa3 && h <= 0xa5) || (h >= 0xa7 && h <= 0xaa) || h == 0xae || h == 0xaf || h == 0xba
+        || (ages ? h == 0x96 : (h >= 0x80 && h <= 0x82) || h == 0x84);
+}
+
+static const correction brazilian_corrected[] = {
+    { SEASONS, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x0e02, 0x0e02, "\\n \\x0c\\x10OK \\x0c\\x10Não, valeu", "  \\x0c\\x10OK" },
+    { SEASONS, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x4401, 0x4401, "\\n\\x0c\\x10Sim \\x0c\\x10Talvez não", " \\x0c\\x10Sim" },
+    { SEASONS, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x0b49, 0x0b49, "\\x0c\\x10Sim \\x0c\\x10Talvez não", "Claro" },
+    { SEASONS, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x300a, 0x300a, "Avaliação\\x0c\\x10Caixa", "Avaliação \\x0c\\x10" },
+    { AGES, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x4d00, 0x4d00, "\\n \\x0c\\x10OK \\x0c\\x10Não, valeu", "  \\x0c\\x10OK" },
+    { AGES, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x300a, 0x300a, "Avaliação\\x0c\\x10Caixa", "Avaliação \\x0c\\x10" },
+    { AGES, ORACLES_LANGUAGE_PORTUGUESE_BR, 0x2477, 0x2477, "\\x0c\\x10Esq. \\x0c\\x10Dir.", "Esquerda" },
+};
+
+/* The Brazilian Portuguese ROM of `game` made by a patch of `dir` (Kl3b1nh0's, an .ips, by its SHA-1) applied to the US
+ * ROM, or an empty one. */
+static rom_file brazilian_patched(const char *dir, OraclesGame game, const rom_file *us)
+{
+    rom_file made = { NULL, 0 };
+    DIR *listing = opendir(dir);
+    struct dirent *entry;
+    while (listing && us->data && !made.data && (entry = readdir(listing))) {
+        const size_t n = strlen(entry->d_name);
+        if (n < 4 || strcmp(entry->d_name + n - 4, ".ips")) continue;
+        char path[1024], error[256], sha1[41];
+        snprintf(path, sizeof path, "%s/%s", dir, entry->d_name);
+        size_t size = 0;
+        uint8_t *patch = oracles_bps_read_file(path, &size, error, sizeof error);
+        if (patch) oracles_sha1_hex(patch, size, sha1);
+        if (patch && oracles_language_patch_game(sha1, ORACLES_LANGUAGE_PORTUGUESE_BR) == game)
+            made.data = oracles_ips_apply(us->data, us->size, patch, size, &made.size, error, sizeof error);
+        free(patch);
+    }
+    if (listing) closedir(listing);
+    return made;
+}
+
+static int check_brazilian(const char *dir, const char *work, const expected_brazilian *e)
+{
+    const OraclesGame game = e->game;
+    const OraclesLanguage pt = ORACLES_LANGUAGE_PORTUGUESE_BR;
+    const char *name = game == ORACLES_GAME_AGES ? "ages" : "seasons";
+    rom_file us = find(dir, e->us), br = find(dir, e->br), patched = brazilian_patched(dir, game, &us);
+    if (!us.data || (!br.data && !patched.data)) {
+        printf("%s: no US ROM and Brazilian Portuguese ROM or patch in %s: Brazilian Portuguese not checked\n", name, dir);
+        free(us.data); free(br.data); free(patched.data);
+        return 0;
+    }
+    /* The patch makes the Brazilian Portuguese ROM itself. */
+    if (br.data && patched.data) CHECK(br.size == patched.size && !memcmp(br.data, patched.data, br.size));
+    if (!br.data) { br = patched; patched.data = NULL; }
+    free(patched.data);
+    OraclesRomInfo info;
+    char error[256];
+    CHECK(oracles_rom_identify(br.data, br.size, &info, error, sizeof error) == 0 && info.revision == e->br && language_brazilian(&info));
+    language_corrections *corrections = language_corrections_load_brazilian(game, error, sizeof error);
+    CHECK(corrections != NULL);
+    OraclesLanguagePack *pack = corrections ? language_pack_extract_with(br.data, br.size, us.data, us.size, corrections, error, sizeof error) : NULL;
+    CHECK(pack != NULL);
+    if (!pack) {
+        fprintf(stderr, "%s pt-br: %s\n", name, error);
+        language_corrections_free(corrections);
+        free(us.data); free(br.data);
+        return 1;
+    }
+    for (OraclesLanguage language = ORACLES_LANGUAGE_ENGLISH_EU; language < pt; language++)
+        CHECK(!oracles_language_pack_count(pack, language) && !oracles_language_pack_graphic_count(pack, language));
+    /* The public extraction loads the Brazilian Portuguese corrections itself: the same pack. */
+    OraclesLanguagePack *public_pack = oracles_language_pack_extract(br.data, br.size, us.data, us.size, error, sizeof error);
+    char digest[41] = "", public_digest[41] = "";
+    oracles_language_pack_digest(pack, digest);
+    if (public_pack) oracles_language_pack_digest(public_pack, public_digest);
+    CHECK(public_pack && !strcmp(digest, public_digest));
+    oracles_language_pack_free(public_pack);
+    check_corrections_used(name, corrections);
+
+    /* The source: seven bases, by the group's high nibble, every one in the image. */
+    const OraclesRom us_rom = { us.data, us.size }, br_rom = { br.data, br.size };
+    OraclesTextSource source, br_source;
+    CHECK(language_source_us(&us_rom, game, &source) == 0 && language_source_brazilian(&br_rom, game, &br_source) == 0);
+    CHECK(br_source.sixteens == 7u && br_source.table == 0x100000u);
+    for (unsigned k = 0; k < 7u; k++) CHECK(br_source.bases[k] > br_source.table && br_source.bases[k] < br.size);
+    CHECK(language_source_brazilian(&us_rom, game, &source) != 0 && language_source_us(&us_rom, game, &source) == 0);
+    const unsigned count = oracles_language_pack_count(pack, pt), br_groups = oracles_text_groups(&br_rom, &br_source);
+    CHECK(br_groups == oracles_text_groups(&us_rom, &source));
+    unsigned counts[ORACLES_LANGUAGE_SOURCE_COUNT], long_lines = 0, unheld = 0, differ = 0;
+    oracles_language_pack_tally(pack, pt, counts);
+    for (unsigned n = 0; n < count; n++) {
+        unsigned id = 0;
+        size_t length = 0, original_length = 0, official_length = 0;
+        OraclesLanguageSource from;
+        const uint8_t *text = oracles_language_pack_nth(pack, pt, n, &id, &from, &length);
+        if (!text) continue;
+        if (oracles_text_longest_line(text, length) > 16u) long_lines++;
+        uint8_t original[ORACLES_TEXT_MAX], official[ORACLES_TEXT_MAX];
+        CHECK(oracles_text_decode(&us_rom, &source, (id >> 8) + ORACLES_TEXT_DICTIONARY_GROUPS, id & 0xffu, original, sizeof original, &original_length) == ORACLES_OK);
+        if (!oracles_text_same_commands(original, original_length, text, length)) unheld++;
+        /* The Brazilian Portuguese ROM's text of the same identifier, but those corrected. */
+        CHECK(language_text_of(&br_rom, &br_source, br_groups, id, official, &official_length) == 0);
+        differ += official_length != length || memcmp(official, text, length);
+    }
+    const unsigned served = counts[ORACLES_LANGUAGE_SOURCE_SAME];
+    printf("%s pt-br: %u texts: %u same, %u moved, %u adapted, %u own, %u kept, %u refused, %u missing: %.2f %% translated; %u corrected; "
+           "%u lines over 16\n", name, count, served, counts[ORACLES_LANGUAGE_SOURCE_MOVED], counts[ORACLES_LANGUAGE_SOURCE_ADAPTED],
+           counts[ORACLES_LANGUAGE_SOURCE_OWN], counts[ORACLES_LANGUAGE_SOURCE_KEPT], counts[ORACLES_LANGUAGE_SOURCE_REFUSED],
+           counts[ORACLES_LANGUAGE_SOURCE_MISSING], 100.0 * served / (count ? count : 1u), differ, long_lines);
+    /* Every US text in Brazilian Portuguese, the text of its identifier: none refused, none missing, none kept in
+     * English but those the table keeps (none). */
+    CHECK(count == e->texts && served + e->kept == count && counts[ORACLES_LANGUAGE_SOURCE_KEPT] == e->kept && long_lines == 0 && unheld == 0
+          && differ == e->corrected);
+    for (size_t c = 0; c < sizeof brazilian_corrected / sizeof brazilian_corrected[0]; c++) {
+        if (brazilian_corrected[c].game != game) continue;
+        uint8_t present[64], absent[64];
+        size_t present_length = 0, absent_length = 0, length = 0;
+        CHECK(language_text_encode_in(pt, brazilian_corrected[c].present, strlen(brazilian_corrected[c].present), present, sizeof present, &present_length) == 0);
+        CHECK(language_text_encode_in(pt, brazilian_corrected[c].absent, strlen(brazilian_corrected[c].absent), absent, sizeof absent, &absent_length) == 0);
+        const uint8_t *text = oracles_language_pack_text(pack, pt, brazilian_corrected[c].first, &length);
+        CHECK(text && holds(text, length, present, present_length - 1u) && !holds(text, length, absent, absent_length - 1u));
+    }
+
+    /* The fourteen glyphs the patch adds, its seven accented capitals from $91 and their small letters from $b1, the Brazilian
+     * Portuguese ROM's, in slots the US font leaves blank. */
+    const uint8_t *characters, *bitmaps;
+    const unsigned glyphs = oracles_language_pack_glyphs(pack, &characters, &bitmaps);
+    const size_t font = language_font_us(game);
+    CHECK(glyphs == 14u);
+    for (unsigned g = 0; g < glyphs && g < 14u; g++) {
+        const unsigned c = g < 7u ? 0x91u + g : 0xb1u + g - 7u;
+        CHECK(characters[g] == c && !memcmp(bitmaps + g * GLYPH_BYTES, br.data + font + c * GLYPH_BYTES, GLYPH_BYTES));
+    }
+
+    uint8_t *image = NULL;
+    size_t size = 0;
+    OraclesLanguageReport report;
+    CHECK(oracles_language_compose(pack, pt, us.data, us.size, NULL, &image, &size, &report, error, sizeof error) == 0);
+    if (image) {
+        CHECK(report.served == count - e->kept && report.english == e->kept && report.missing == 0);
+        CHECK(report.graphics == oracles_language_pack_graphic_count(pack, pt));
+        CHECK(!memcmp(image + (size_t)ORACLES_IMAGE_LANGUAGE_BANK * 0x4000u + ORACLES_LANGUAGE_INDEX_CODE, "pt-br", 6));
+        CHECK(!memcmp(image + font + 0x91u * GLYPH_BYTES, br.data + font + 0x91u * GLYPH_BYTES, 7u * GLYPH_BYTES)
+              && !memcmp(image + font + 0xb1u * GLYPH_BYTES, br.data + font + 0xb1u * GLYPH_BYTES, 7u * GLYPH_BYTES));
+        printf("%s pt-br composed: %u texts served, %u kept in English, %u bytes; %u graphics, %u bytes\n", name, report.served, report.english,
+               report.bytes, report.graphics, report.graphics_bytes);
+        /* The title's sprites of START: the patch's code names its own table where the US code names the US one. */
+        const size_t operand = oracles_rom_offset(0x03, e->title_code), press_start = language_press_start_brazilian(game);
+        CHECK(us.data[operand - 1u] == 0x21u && read16(us.data + operand) == e->press_start_address);
+        CHECK(br.data[operand - 1u] == 0x21u && oracles_rom_offset(e->press_start_bank, read16(br.data + operand)) == press_start);
+        const alone_graphics a = { pt, &br, language_gfx_headers_us(game), press_start, brazilian_screen, { { 0x91u, 7u }, { 0xb1u, 7u } },
+                                   e->graphics, e->graphics_count, 0, e->press_start_bank, e->press_start_address, "" };
+        check_alone_graphics(name, game, pack, &us, image, size, &a);
+    }
+    /* An image that no longer holds the US table of the title's sprites of PRESS START, its first or its last byte, is
+     * refused, not written over. */
+    uint8_t *other = malloc(us.size);
+    CHECK(other != NULL);
+    for (unsigned k = 0; other && k < 2u; k++) {
+        memcpy(other, us.data, us.size);
+        other[oracles_rom_offset(e->press_start_bank, e->press_start_address) + (k ? 0x28u : 0u)] ^= 0x01u;
+        uint8_t *refused = NULL;
+        size_t refused_size = 0;
+        CHECK(oracles_language_compose(pack, pt, other, us.size, NULL, &refused, &refused_size, &report, error, sizeof error) != 0 && !refused);
+        CHECK(strstr(error, "does not hold the US table") != NULL);
+        free(refused);
+    }
+    free(other);
+
+    /* The compact text in Brazilian Portuguese: every text laid out again holds, as measured. */
+    const OraclesLanguageLayout layout = { 128, 0, 0, NULL };
+    uint8_t *laid = NULL;
+    size_t laid_size = 0;
+    CHECK(oracles_language_compose(pack, pt, us.data, us.size, &layout, &laid, &laid_size, &report, error, sizeof error) == 0);
+    if (laid) {
+        const OraclesRom composed = { laid, laid_size };
+        const OraclesGuestTables *t = game == ORACLES_GAME_AGES ? &oracles_guest_tables_ages : &oracles_guest_tables_seasons;
+        OraclesTextFont laid_font;
+        CHECK(oracles_text_font(&composed, oracles_rom_offset(t->font_start.bank, t->font_start.addr), &laid_font) == ORACLES_OK);
+        language_wrap *wrap = language_wrap_new(&laid_font, layout.width, pt);
+        const size_t first = (size_t)ORACLES_IMAGE_LANGUAGE_BANK * 0x4000u;
+        const layout_count n = count_layout(laid, laid_size, first, &us_rom, &source, oracles_text_groups(&us_rom, &source), pack, pt, wrap);
+        printf("%s pt-br laid out for the compact text: %u texts laid out again (%u in the index), %u kept by the table or a call, %u that did not hold; "
+               "%u boxes for %u; the texts of the box without a choice, a call, a secret or a jump: %u boxes for %u; %u hyphens joined\n",
+               name, report.laid_out, n.flagged, report.layout_kept, report.layout_failed, report.boxes_laid_out, report.boxes, n.boxes_laid_out, n.boxes,
+               n.joined);
+        CHECK(wrap && n.flagged == report.laid_out && n.unheld == 0);
+        CHECK(report.laid_out == e->layout.laid_out && report.layout_kept == e->layout.kept && report.layout_failed == e->layout.failed);
+        CHECK(report.boxes == e->layout.boxes && report.boxes_laid_out == e->layout.boxes_laid_out && n.joined == e->layout.joined);
+        language_wrap_free(wrap);
+        free(laid);
+    }
+    /* The host's wide box, the classic text and the compact one: every text laid out again holds. */
+    for (int fixed = 1; fixed >= 0; fixed--) {
+        const OraclesLanguageLayout wide = { 192, fixed, 0, NULL };
+        CHECK(oracles_language_compose(pack, pt, us.data, us.size, &wide, &laid, &laid_size, &report, error, sizeof error) == 0);
+        printf("%s pt-br laid out on 192 pixels (%s): %u texts laid out again, %u kept, %u that did not hold; %u boxes for %u\n", name,
+               fixed ? "classic" : "compact", report.laid_out, report.layout_kept, report.layout_failed, report.boxes_laid_out, report.boxes);
+        CHECK(laid && report.laid_out > 0 && report.layout_failed == 0 && report.boxes_laid_out < report.boxes);
+        free(laid);
+        laid = NULL;
+    }
+
+    char path[1024];
+    snprintf(path, sizeof path, "%s/%s-pt-br.pack", work, name);
+    CHECK(oracles_language_pack_write(pack, path, error, sizeof error) == 0);
+    OraclesLanguagePack *back = oracles_language_pack_read(path, error, sizeof error);
+    CHECK(back != NULL);
+    if (back && image) {
+        uint8_t *again = NULL;
+        size_t again_size = 0;
+        CHECK(oracles_language_compose(back, pt, us.data, us.size, NULL, &again, &again_size, &report, error, sizeof error) == 0);
+        CHECK(again && again_size == size && !memcmp(again, image, size));
+        free(again);
+    }
+    oracles_language_pack_free(back);
+    remove(path);
+    free(image);
+    oracles_language_pack_free(pack);
+    language_corrections_free(corrections);
+    free(us.data);
+    free(br.data);
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = getenv("ORACLES_ROM_DIR");
@@ -2193,6 +2491,8 @@ int main(int argc, char **argv)
         checked += (unsigned)check_japanese(dir, argc > 1 ? argv[1] : ".", &japanese_expected[i]);
     for (size_t i = 0; i < sizeof polish_expected / sizeof polish_expected[0]; i++)
         checked += (unsigned)check_polish(dir, argc > 1 ? argv[1] : ".", &polish_expected[i]);
+    for (size_t i = 0; i < sizeof brazilian_expected / sizeof brazilian_expected[0]; i++)
+        checked += (unsigned)check_brazilian(dir, argc > 1 ? argv[1] : ".", &brazilian_expected[i]);
     const unsigned combined = check_combined(dir);
     printf("Oracles Combined: %u image(s) of its release checked\n", combined);
     checked += combined;

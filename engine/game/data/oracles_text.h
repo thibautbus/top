@@ -2,7 +2,8 @@
  *
  * A text is found as getTextAddress finds it: the language's table gives, per
  * internal group, the offset of a list of 16-bit offsets, one per text, which
- * count from one of up to three bases chosen by the group.  Internal groups 0
+ * count from one of up to three bases chosen by the group (or, in a fan translation's getTextAddress, one of up to seven
+ * chosen by its high nibble).  Internal groups 0
  * to 3 are the dictionary: the codes 2 to 5 insert one of their fragments; a
  * text TX_GGII is internal group GG + 4, index II.  The decoder expands the
  * dictionary and keeps every other byte, the control codes and their
@@ -20,11 +21,13 @@ extern "C" {
 
 #define ORACLES_TEXT_DICTIONARY_GROUPS 4u   /* internal groups of the dictionary, before the texts' */
 #define ORACLES_TEXT_MAX 4096u              /* a decoded text's bytes, its terminator included, at most */
+#define ORACLES_TEXT_BASES_MAX 7u
 
 typedef struct OraclesTextSource {
     size_t table;           /* the language's table of groups */
-    size_t bases[3];        /* where the texts' offsets count from */
+    size_t bases[ORACLES_TEXT_BASES_MAX];   /* where the texts' offsets count from */
     unsigned splits[2];     /* the first internal group counted from bases[1], from bases[2]; 0x100: none is */
+    unsigned sixteens;      /* 0, or the bases counted from by group >> 4, splits aside: an internal group past them has none */
 } OraclesTextSource;
 
 /* The number of internal groups of the table (its first list follows it), or 0 when the table cannot be read. */

@@ -8,7 +8,9 @@
 #include "home_games.h"
 #include "bps.h"
 #include "file_dialog.h"
+#include "language.h"
 #include "rom.h"
+#include "sha1.h"
 #include "ui_home_nav.h"
 #include "ui_page_nav.h"
 
@@ -26,6 +28,7 @@ typedef struct found_files {
     char eu_ages[1024], eu_seasons[1024], us_seasons[1024], combined[1024], other[1024], older[1024];
     char older_sha1[41];   /* the image `older` makes of the two joined */
     char us_ages[1024], jp_ages[1024], jp_seasons[1024], pl_ages[1024], pl_seasons[1024];   /* the editions' test: Kaxus's patches, found by name */
+    char pt_ages[1024], pt_seasons[1024];   /* Kl3b1nh0's patches 1.0, found by their SHA-1 */
 } found_files;
 
 static OraclesRomRevision revision_of(const char *path)
@@ -60,6 +63,21 @@ static void find_files(const char *dir, found_files *f)
     while (listing && (entry = readdir(listing)))
         if (!strcmp(entry->d_name, "Oracle of Ages - Patch PL.bps")) snprintf(f->pl_ages, sizeof f->pl_ages, "%s/%s", dir, entry->d_name);
         else if (!strcmp(entry->d_name, "Oracle of Seasons - Patch PL.bps")) snprintf(f->pl_seasons, sizeof f->pl_seasons, "%s/%s", dir, entry->d_name);
+    if (listing) closedir(listing);
+    /* Kl3b1nh0's patches, by their SHA-1. */
+    listing = opendir(dir);
+    while (listing && (entry = readdir(listing))) {
+        const size_t n = strlen(entry->d_name);
+        if (n < 4 || strcmp(entry->d_name + n - 4, ".ips")) continue;
+        char path[1024], error[160], sha1[41];
+        snprintf(path, sizeof path, "%s/%s", dir, entry->d_name);
+        size_t size = 0;
+        uint8_t *patch = oracles_bps_read_file(path, &size, error, sizeof error);
+        if (patch) oracles_sha1_hex(patch, size, sha1);
+        const OraclesGame game = patch ? oracles_language_patch_game(sha1, ORACLES_LANGUAGE_PORTUGUESE_BR) : ORACLES_GAME_UNKNOWN;
+        free(patch);
+        if (game != ORACLES_GAME_UNKNOWN) snprintf(game == ORACLES_GAME_AGES ? f->pt_ages : f->pt_seasons, sizeof f->pt_ages, "%s", path);
+    }
     if (listing) closedir(listing);
     /* The English patch of Oracles Combined 1.6: the one whose image of the two joined is it; another, made for other
      * ROMs. */
@@ -424,6 +442,86 @@ int main(int argc, char **argv)
     } else {
         printf("home-games: no US ROM of Ages, Japanese ROMs of Ages and Seasons or Kaxus's patch of Ages in %s: the editions skipped\n", dir);
     }
+
+    /* Cartridge › Editions' Brazilian Portuguese source of Seasons: Kl3b1nh0's patch chosen in its dialog, kept and
+     * recognized, Brazilian Portuguese then shown and played; the command line's --eu-rom taken for it only when it is that
+     * patch; Ages' patch dropped on the home screen filed as Ages' source, and given to Choose ROM… never Ages' ROM;
+     * removed on the page and stored, gone with the language it gave. */
+    if (f.us_ages[0] && f.us_seasons[0] && f.pt_ages[0] && f.pt_seasons[0]) {
+        snprintf(settings.rom[ORACLES_SETTINGS_AGES], sizeof settings.rom[0], "%s", f.us_ages);
+        snprintf(settings.rom[ORACLES_SETTINGS_SEASONS], sizeof settings.rom[0], "%s", f.us_seasons);
+        message[0] = 0;
+        host.file_chosen(host.opaque, ORACLES_HOME_GAME_SEASONS, ORACLES_DIALOG_PT_BR_ROM, ORACLES_DIALOG_CHOSEN, f.pt_seasons, 0, message, sizeof message);
+        CHECK(!strcmp(settings.pt_br_rom[ORACLES_SETTINGS_SEASONS], f.pt_seasons) && !settings.pt_br_rom[ORACLES_SETTINGS_AGES][0] && !message[0]);
+        settings.language[ORACLES_SETTINGS_SEASONS] = ORACLES_SETTINGS_PORTUGUESE_BR;
+        refresh();
+        OraclesHomeGame *seasons = &nav.games[ORACLES_HOME_GAME_SEASONS];
+        CHECK(seasons->editions[2].state == ORACLES_ROM_ORIGINAL && seasons->editions[2].patch == 1 && seasons->editions[1].state == ORACLES_ROM_NONE);
+        CHECK(oracles_page_language(&nav, seasons) == ORACLES_PAGE_PORTUGUESE_BR && oracles_page_language_visible(seasons, ORACLES_PAGE_PORTUGUESE_BR));
+        CHECK(oracles_home_own_source(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, NULL) == settings.pt_br_rom[ORACLES_SETTINGS_SEASONS]);
+        CHECK(oracles_home_own_source(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, f.pt_ages) == settings.pt_br_rom[ORACLES_SETTINGS_SEASONS]);
+        CHECK(oracles_home_own_source(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, f.us_seasons) == settings.pt_br_rom[ORACLES_SETTINGS_SEASONS]);
+        OraclesSessionOptions o = { .eu_rom_path = f.pt_seasons };
+        char note[ORACLES_HOME_TEXT_LENGTH + 128];
+        oracles_home_own_language(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, 1, &o, note, sizeof note);
+        CHECK(o.eu_rom_path == f.pt_seasons && o.language && !strcmp(o.language, "pt-br") && !note[0]);
+        o = (OraclesSessionOptions){ .eu_rom_path = f.pt_ages };
+        settings.pt_br_rom[ORACLES_SETTINGS_SEASONS][0] = 0;
+        oracles_home_own_language(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, 1, &o, note, sizeof note);
+        CHECK(!o.eu_rom_path && !o.language && !strncmp(note, "No Brazilian Portuguese ROM of Oracle of Seasons: the game played in English.", 77));
+        snprintf(settings.pt_br_rom[ORACLES_SETTINGS_SEASONS], sizeof settings.pt_br_rom[0], "%s", f.pt_ages);
+        o = (OraclesSessionOptions){ 0 };
+        oracles_home_own_language(&games, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, 1, &o, note, sizeof note);
+        CHECK(!o.language && strstr(note, "is not the Brazilian Portuguese ROM of Oracle of Seasons nor its patch: the game played in English."));
+        refresh();
+        CHECK(seasons->editions[2].state == ORACLES_ROM_UNRECOGNISED && oracles_page_language(&nav, seasons) == 0
+              && !oracles_page_language_available(seasons, ORACLES_PAGE_PORTUGUESE_BR));
+        /* An IPS patch that is not Kl3b1nh0's 1.0 (another translation, a later version: here his own, a byte changed),
+         * dropped on the home screen or an Oracle's page: refused naming the version the port reads, nothing kept. */
+        char other_ips[1100];
+        snprintf(other_ips, sizeof other_ips, "%s/other-translation.ips", argv[1]);
+        size_t ips_size = 0;
+        uint8_t *ips = oracles_rom_read_file(f.pt_seasons, &ips_size, message, sizeof message);
+        FILE *out = ips ? fopen(other_ips, "wb") : NULL;
+        if (ips) ips[ips_size / 2u] ^= 0x01u;
+        CHECK(out && fwrite(ips, 1, ips_size, out) == ips_size);
+        if (out) fclose(out);
+        free(ips);
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, other_ips, -1, message, sizeof message) == -1
+              && !strcmp(message, "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of Oracle of Ages or Oracle of Seasons."));
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, other_ips, ORACLES_HOME_GAME_SEASONS, message, sizeof message) == -1
+              && !strcmp(message, "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of Oracle of Seasons."));
+        CHECK(!strcmp(settings.pt_br_rom[ORACLES_SETTINGS_SEASONS], f.pt_ages) && !strcmp(settings.rom[ORACLES_SETTINGS_SEASONS], f.us_seasons));
+        remove(other_ips);
+        oracles_home_files_forget(&games.files);
+        /* Ages' patch dropped on the home screen: Ages' source, the home screen then on Ages; to Choose ROM…, the same. */
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, f.pt_ages, -1, message, sizeof message) == ORACLES_HOME_AGES);
+        CHECK(!strcmp(settings.pt_br_rom[ORACLES_SETTINGS_AGES], f.pt_ages)
+              && !strcmp(message, "Oracle of Ages Brazilian Portuguese ROM or patch set in Cartridge \xe2\x80\xba Editions"));
+        settings.pt_br_rom[ORACLES_SETTINGS_AGES][0] = 0;
+        host.file_chosen(host.opaque, ORACLES_HOME_GAME_AGES, ORACLES_DIALOG_ROM, ORACLES_DIALOG_CHOSEN, f.pt_ages, 0, message, sizeof message);
+        CHECK(!strcmp(settings.rom[ORACLES_SETTINGS_AGES], f.us_ages) && !strcmp(settings.pt_br_rom[ORACLES_SETTINGS_AGES], f.pt_ages));
+        /* Brazilian Portuguese chosen, then its source removed on Cartridge › Editions: the setting and the language go. */
+        settings.language[ORACLES_SETTINGS_AGES] = ORACLES_SETTINGS_PORTUGUESE_BR;
+        refresh();
+        OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES];
+        CHECK(oracles_page_language(&nav, ages) == ORACLES_PAGE_PORTUGUESE_BR);
+        nav.entry = ORACLES_HOME_AGES;
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.editions = 1;
+        nav.row = ORACLES_ROW_PT_BR_ROM;
+        nav.eu_action = 1;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && ages->language == 0);
+        host.store(host.opaque, &nav);
+        CHECK(!settings.pt_br_rom[ORACLES_SETTINGS_AGES][0] && settings.language[ORACLES_SETTINGS_AGES] == 0);
+        settings.rom[ORACLES_SETTINGS_AGES][0] = settings.rom[ORACLES_SETTINGS_SEASONS][0] = settings.pt_br_rom[ORACLES_SETTINGS_SEASONS][0] = 0;
+        settings.language[ORACLES_SETTINGS_SEASONS] = 0;
+        nav.editions = 0;
+        nav.screen = ORACLES_SCREEN_HOME;
+    } else printf("home-games: no US ROMs or Kl3b1nh0's patches in %s: the Brazilian Portuguese editions skipped\n", dir);
     oracles_home_files_forget(&games.files);
     if (!f.older[0]) printf("home-games: no patch of Oracles Combined 1.5 in %s: an older release's image not checked\n", dir);
     printf("home-games: Oracles Combined's base, its ROMs chosen and dropped, its patch and its image, and an Oracle's editions checked\n");

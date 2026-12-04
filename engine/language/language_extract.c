@@ -1,5 +1,6 @@
-/* The extraction of a pack: for each language, a text for each US text, and the European or Polish glyphs or the
- * Japanese font; and the graphics that carry text of the European, Polish or Japanese ROM (language_gfx.c).
+/* The extraction of a pack: for each language, a text for each US text, and the European, Polish or Brazilian
+ * Portuguese glyphs or the Japanese font; and the graphics that carry text of the European, Polish or Japanese ROM
+ * (language_gfx.c).
  *
  * A US text TX_GGII takes, in order: what the game's table of exceptions names for it in that language (the European
  * or Japanese text of another identifier, that text adapted by a rule, the port's own text, or the US English); else
@@ -16,7 +17,8 @@
  * A Polish text, the Polish ROM's text of the same identifier, is corrected before it is checked
  * (config/language_corrections_pl.tsv): the Polish ROM writes a few lines past the box, which the correction breaks
  * again.  The identifiers the Polish ROM adds past the US ones (its own items' texts) stand for no US text: none is
- * read. */
+ * read.  A Brazilian Portuguese text, the Brazilian Portuguese ROM's text of the same identifier, is corrected first the
+ * same way (config/language_corrections_pt_br.tsv). */
 #include "language_internal.h"
 
 #include <stdio.h>
@@ -41,10 +43,13 @@ static int extract_language(OraclesLanguagePack *pack, const language_table *tab
                             const OraclesRom *us, OraclesLanguage language, char *error, size_t capacity)
 {
     const char *code = oracles_language_code(language);
-    const int japanese = language == ORACLES_LANGUAGE_JAPANESE, polish = language == ORACLES_LANGUAGE_POLISH;
+    const int japanese = language == ORACLES_LANGUAGE_JAPANESE, brazilian = language == ORACLES_LANGUAGE_PORTUGUESE_BR;
+    /* A fan translation's text is corrected before it is checked. */
+    const int fan = language == ORACLES_LANGUAGE_POLISH || brazilian;
     OraclesTextSource eu_source, us_source;
     if ((japanese ? language_source_japanese(eu, pack->game, &eu_source)
-         : polish ? language_source_polish(eu, pack->game, &eu_source) : language_source_european(eu, pack->game, language, &eu_source)) != 0) {
+         : brazilian ? language_source_brazilian(eu, pack->game, &eu_source)
+         : language == ORACLES_LANGUAGE_POLISH ? language_source_polish(eu, pack->game, &eu_source) : language_source_european(eu, pack->game, language, &eu_source)) != 0) {
         snprintf(error, capacity, "the %s texts' tables cannot be read", code);
         return -1;
     }
@@ -71,7 +76,7 @@ static int extract_language(OraclesLanguagePack *pack, const language_table *tab
             case ORACLES_LANGUAGE_SOURCE_MOVED:
                 text = found;
                 if (language_text_of(eu, &eu_source, eu_groups, listed ? e.id : from, found, &length) != 0) source = listed ? ORACLES_LANGUAGE_SOURCE_REFUSED : ORACLES_LANGUAGE_SOURCE_MISSING;
-                else if (polish && language_correct(corrections, language, id, found, &length, sizeof found) < 0) source = ORACLES_LANGUAGE_SOURCE_REFUSED;
+                else if (fan && language_correct(corrections, language, id, found, &length, sizeof found) < 0) source = ORACLES_LANGUAGE_SOURCE_REFUSED;
                 else if (!holds(language, original, us_length, found, length)) source = ORACLES_LANGUAGE_SOURCE_REFUSED;
                 break;
             case ORACLES_LANGUAGE_SOURCE_ADAPTED: {
@@ -90,7 +95,7 @@ static int extract_language(OraclesLanguagePack *pack, const language_table *tab
                 break;
             }
             /* A mistake of the official translation, corrected when the corrected text still stands for the US one. */
-            if (!polish && source <= ORACLES_LANGUAGE_SOURCE_ADAPTED) {
+            if (!fan && source <= ORACLES_LANGUAGE_SOURCE_ADAPTED) {
                 uint8_t corrected[ORACLES_TEXT_MAX];
                 size_t corrected_length = length;
                 memcpy(corrected, text, length);
@@ -115,7 +120,8 @@ OraclesLanguagePack *oracles_language_pack_extract(const uint8_t *european, size
     OraclesRomInfo eu_info;
     if (oracles_rom_identify(european, european_size, &eu_info, error, capacity) != 0) return NULL;
     language_corrections *corrections = language_polish(&eu_info) ? language_corrections_load_polish(eu_info.game, error, capacity)
-                                                                   : language_corrections_load(oracles_language_source_game(&eu_info), error, capacity);
+                                      : language_brazilian(&eu_info) ? language_corrections_load_brazilian(eu_info.game, error, capacity)
+                                                                     : language_corrections_load(oracles_language_source_game(&eu_info), error, capacity);
     if (!corrections) return NULL;
     OraclesLanguagePack *pack = language_pack_extract_with(european, european_size, us, us_size, corrections, error, capacity);
     language_corrections_free(corrections);
@@ -129,17 +135,22 @@ OraclesLanguagePack *language_pack_extract_with(const uint8_t *european, size_t 
     if (oracles_rom_identify(european, european_size, &eu_info, error, capacity) != 0) return NULL;
     if (language_own_check(error, capacity) != 0) return NULL;
     const language_edition kind = language_edition_of(&eu_info);
-    const int japanese = kind == EDITION_JAPANESE, polish = kind == EDITION_POLISH;
-    const OraclesGame game = japanese || polish ? eu_info.game : oracles_language_source_game(&eu_info);
-    const char *edition = japanese ? "Japanese" : polish ? "Polish" : "European";
-    if (game == ORACLES_GAME_UNKNOWN) { snprintf(error, capacity, "not a European, Japanese or Polish ROM the port knows (SHA-1 %s)", eu_info.sha1); return NULL; }
+    const int japanese = kind == EDITION_JAPANESE, polish = kind == EDITION_POLISH, brazilian = kind == EDITION_BRAZILIAN;
+    const OraclesLanguage alone = language_edition_language(kind);
+    const OraclesGame game = kind != EDITION_EUROPEAN ? eu_info.game : oracles_language_source_game(&eu_info);
+    const char *edition = kind != EDITION_EUROPEAN ? oracles_language_name(alone) : "European";
+    if (game == ORACLES_GAME_UNKNOWN) {
+        snprintf(error, capacity, "not a European, Japanese, Polish or Brazilian Portuguese ROM the port knows (SHA-1 %s)", eu_info.sha1);
+        return NULL;
+    }
     if (oracles_rom_identify(us, us_size, &us_info, error, capacity) != 0) return NULL;
     if (!oracles_rom_is_original(&us_info) || us_info.game != game) {
         snprintf(error, capacity, "the %s ROM of %s needs the US ROM of the same game beside it", edition, oracles_game_name(game));
         return NULL;
     }
     language_table *table = japanese ? language_table_load_japanese(game, error, capacity)
-                          : polish ? language_table_load_polish(game, error, capacity) : language_table_load(game, error, capacity);
+                          : polish ? language_table_load_polish(game, error, capacity)
+                          : brazilian ? language_table_load_brazilian(game, error, capacity) : language_table_load(game, error, capacity);
     if (!table) return NULL;
     if (strcmp(language_table_rom(table), eu_info.sha1) != 0) {
         snprintf(error, capacity, "the table of exceptions of %s was measured on the %s ROM %s, not %s", oracles_game_name(game), edition, language_table_rom(table), eu_info.sha1);
@@ -149,19 +160,22 @@ OraclesLanguagePack *language_pack_extract_with(const uint8_t *european, size_t 
     OraclesLanguagePack *pack = language_pack_new(game, eu_info.sha1, us_info.sha1);
     if (!pack) snprintf(error, capacity, "out of memory");
     const OraclesRom eu_rom = { european, european_size }, us_rom = { us, us_size };
-    const OraclesLanguage first = japanese ? ORACLES_LANGUAGE_JAPANESE : polish ? ORACLES_LANGUAGE_POLISH : ORACLES_LANGUAGE_ENGLISH_EU;
-    const OraclesLanguage end = japanese ? ORACLES_LANGUAGE_JAPANESE + 1 : polish ? ORACLES_LANGUAGE_POLISH + 1 : ORACLES_LANGUAGE_EUROPEAN_END;
+    const OraclesLanguage first = kind != EDITION_EUROPEAN ? alone : ORACLES_LANGUAGE_ENGLISH_EU;
+    const OraclesLanguage end = kind != EDITION_EUROPEAN ? alone + 1 : ORACLES_LANGUAGE_EUROPEAN_END;
     for (OraclesLanguage language = first; pack && language < end; language++)
         if (extract_language(pack, table, corrections, &eu_rom, &us_rom, language, error, capacity) != 0) { oracles_language_pack_free(pack); pack = NULL; }
     language_table_free(table);
     if (!pack) return NULL;
     if (kind == EDITION_EUROPEAN && language_gfx_extract(pack, &eu_rom, &us_rom, error, capacity) != 0) { oracles_language_pack_free(pack); return NULL; }
     if (polish && language_gfx_extract_polish(pack, &eu_rom, &us_rom, error, capacity) != 0) { oracles_language_pack_free(pack); return NULL; }
+    if (brazilian && language_gfx_extract_brazilian(pack, &eu_rom, &us_rom, error, capacity) != 0) { oracles_language_pack_free(pack); return NULL; }
     if (japanese && language_gfx_extract_japanese(pack, &eu_rom, &us_rom, error, capacity) != 0) { oracles_language_pack_free(pack); return NULL; }
     /* The glyphs that differ: those the US font lacks (its slots past the accents hold one filler tile) and those the
-     * European or Polish font redraws (the Polish letters where the US font has its accented capitals); or the whole
-     * Japanese font, its kana where the US font has its lower-case and accented letters. */
-    const size_t eu_font = japanese ? language_font_japanese(game) : polish ? language_font_polish(game) : language_font_european(game), us_font = language_font_us(game);
+     * European or Polish font redraws (the Polish letters where the US font has its accented capitals); the Brazilian
+     * Portuguese font's, in the US font's place, its letters in slots the US font leaves blank; or the whole Japanese
+     * font, its kana where the US font has its lower-case and accented letters. */
+    const size_t eu_font = japanese ? language_font_japanese(game) : polish ? language_font_polish(game) : brazilian ? language_font_us(game) : language_font_european(game),
+                 us_font = language_font_us(game);
     const int fonts = eu_font + 0x100u * GLYPH_BYTES <= european_size && us_font + 0x100u * GLYPH_BYTES <= us_size;
     for (unsigned c = japanese ? GLYPH_FIRST : FONT_FIRST; fonts && c < 0x100u; c++) {
         const uint8_t *mine = european + eu_font + c * GLYPH_BYTES, *theirs = us + us_font + c * GLYPH_BYTES;

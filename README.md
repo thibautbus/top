@@ -22,7 +22,7 @@ The Oracles Project runs your own ROM of Oracle of Ages or Oracle of Seasons, un
 - **Easier to play**: item hotkeys (four keys that use or equip an item without the menu), swimming with a button held rather than tapped, continuous transitions (Link keeps walking as the screen scrolls), and cheats if you want them (no damage, ammo and rupees that never run out).
 - **Easier to read**: a compact text whose letters take their own width, a wider text box, a larger text for small screens, and instant text.
 - **[Filters](docs/PLAYING.md#display--picture)**: Scanlines, CRT, LCD (the grid of a Game Boy screen), Smooth, xBR, HQ2x or OmniScale over the game's picture, with a preview as you choose.
-- **[Languages](docs/PLAYING.md#languages)**: French, German, Italian, Spanish and the European English, taken from your own European ROM; Japanese, from your own Japanese ROM; and Polish, Kaxus's fan translation, from your Polish ROM or his patch.
+- **[Languages](docs/PLAYING.md#languages)**: French, German, Italian, Spanish and the European English, taken from your own European ROM; Japanese, from your own Japanese ROM; Polish, Kaxus's fan translation, from your Polish ROM or his patch; and Brazilian Portuguese, Kl3b1nh0's fan translation, from your Brazilian Portuguese ROM or his patch.
 - **[RetroAchievements](docs/PLAYING.md#retroachievements)**, if you want them: log in with your account for achievements on Ages and Seasons' original ROMs, in casual mode, savestates included.
 - **Saves**: import a save from another emulator or from the European game; on Android, export a copy to play it elsewhere.
 - **[Portable mode](docs/PLAYING.md#portable-mode)**: on Windows, and on Linux with the `.tar.gz`, the settings and mods stay in the game folder, to play from a USB stick or keep several copies side by side.
@@ -68,7 +68,7 @@ The [latest release](https://github.com/thibautbus/top/releases/latest) has a fi
 
 ## What you need
 
-Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. The other editions are needed only for the languages: the European ROM, the Japanese ROM, or, for Polish, Kaxus's Polish ROM or patch; a fan game needs its BPS patch, from its authors, as they distribute it, and the US ROM it is built on (Oracles Combined, the two European ROMs). A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
+Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. The other editions are needed only for the languages: the European ROM, the Japanese ROM, Kaxus's Polish ROM or patch for Polish, or Kl3b1nh0's Brazilian Portuguese ROM or patch for Brazilian Portuguese; a fan game needs its BPS patch, from its authors, as they distribute it, and the US ROM it is built on (Oracles Combined, the two European ROMs). A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
 
 | File you provide | Expected SHA-1 |
 |---|---|
@@ -80,6 +80,8 @@ Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, whic
 | Oracle of Seasons (JP), for Japanese | `08bf49d7e225c695f64d38131cb720decb84b663` |
 | Kaxus's Polish translation 1.0 patch (`.bps`), on Ages (US), or the patched ROM | `5173a7aa608597ae7d5ac054d610914d0a292c0d` |
 | Kaxus's Polish translation 1.0 patch (`.bps`), on Seasons (US), or the patched ROM | `b8cac23dd9e7129eafb66cffebd06e718f81213d` |
+| Kl3b1nh0's Brazilian Portuguese translation 1.0 patch (`.ips`, E4T), on Ages (US), or the patched ROM | `59885133e38300f7c287c633947376095713b8b3` |
+| Kl3b1nh0's Brazilian Portuguese translation 1.0 patch (`.ips`, E4T), on Seasons (US), or the patched ROM | `588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6` |
 | Gifts of Kinomi 1.1.2 patch (`.bps`), on Ages (US) | `bb0837fd2c62a8b3ea05da22ed6049ab57cfa1e2` |
 | Moonrise Regalia 1.0.6 patch (`.bps`), on Ages (US) | `fcef50de31ce3e57d3e23cd846c0749e42098e08` |
 | Oracles Combined 1.6 patch (`.bps`, one per language), on both Ages (EU) and Seasons (EU) | in [Oracles Combined](docs/PLAYING.md#oracles-combined) |
@@ -98,7 +100,7 @@ In the game, the arrows move Link, X is A, Z is B, Enter is Start and Backspace 
 
 ## FAQ
 
-**Which ROM do I need?** Your own dump of the US cartridge of Oracle of Ages or Oracle of Seasons, which the port checks by its SHA-1 ([What you need](#what-you-need)); a `.zip` holding it works too, 7z and RAR do not. A language other than English (US) needs its edition besides the US ROM: the European ROM for English (EU), French, German, Italian and Spanish, the Japanese ROM for Japanese, Kaxus's Polish ROM or patch for Polish, each chosen in the game's **Cartridge › Editions**. Any other ROM of an Oracle plays in Faithful only.
+**Which ROM do I need?** Your own dump of the US cartridge of Oracle of Ages or Oracle of Seasons, which the port checks by its SHA-1 ([What you need](#what-you-need)); a `.zip` holding it works too, 7z and RAR do not. A language other than English (US) needs its edition besides the US ROM: the European ROM for English (EU), French, German, Italian and Spanish, the Japanese ROM for Japanese, Kaxus's Polish ROM or patch for Polish, Kl3b1nh0's Brazilian Portuguese ROM or patch for Brazilian Portuguese, each chosen in the game's **Cartridge › Editions**. Any other ROM of an Oracle plays in Faithful only.
 
 **Which device can run it?** On a computer, **Display › Quality** starts on Max, the farthest view on the accurate core; on Android, on High or Medium, by the device's processor and memory. On any system, after a game that ran slowly, the home screen suggests a lighter quality. On a Steam Deck, run the Linux AppImage, added to Steam as a non-Steam game so that the Deck's controls reach the port.
 
@@ -143,8 +145,7 @@ This repository was developed with AI assistance. Every change, whoever writes i
   - Moonrise Regalia, by PontiusStone
   - Oracles Combined, by soaresden, continuing Crossworld, by vinheim3
   - Temple of Seasons, by Jay (like the bird, not the letter) and Ralfaro
-- The fan translations the port recognizes, and their authors:
-  - Polish, of Ages and Seasons, by Kaxus
+- The fan translations the port recognizes, and their authors: Polish, of Ages and Seasons, by Kaxus; Brazilian Portuguese, of Ages and Seasons, by Kl3b1nh0 (E4T), revising R_Lopes and Fserve's of Seasons (Tradu-Roms, 2005) and Luccasdavid's of Ages (Disco Voador Romhacking, 2011)
 
 ## License
 

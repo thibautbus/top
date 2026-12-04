@@ -291,13 +291,14 @@ int oracles_page_language_shown(const OraclesHomeNav *nav, const OraclesHomeGame
 }
 
 const char *const oracles_page_language_names[ORACLES_PAGE_LANGUAGES] = {
-    "English (US)", "English (EU)", "Fran\xc3\xa7" "ais", "Deutsch", "Italiano", "Espa\xc3\xb1" "ol", "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e", "Polski"
+    "English (US)", "English (EU)", "Fran\xc3\xa7" "ais", "Deutsch", "Italiano", "Espa\xc3\xb1" "ol", "\xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e", "Polski",
+    "Portugu\xc3\xaa" "s (BR)"
 };
 
 int oracles_page_language_available(const OraclesHomeGame *game, int language)
 {
     const int european = game->eu == ORACLES_ROM_ORIGINAL && (!game->fan || game->rom == ORACLES_ROM_ORIGINAL);
-    if (language == ORACLES_PAGE_JAPANESE || language == ORACLES_PAGE_POLISH)
+    if (language >= ORACLES_PAGE_JAPANESE && language < ORACLES_PAGE_LANGUAGES)
         return !game->fan && game->editions[language - ORACLES_PAGE_JAPANESE].state == ORACLES_ROM_ORIGINAL;
     return language == 0 || (language > 0 && language < ORACLES_PAGE_EUROPEAN_LANGUAGES && european);
 }
@@ -329,6 +330,7 @@ const char *oracles_page_language_reason(const OraclesHomeGame *game, int langua
     if (oracles_page_language_available(game, language)) return NULL;
     if (language == ORACLES_PAGE_JAPANESE) return "Needs your Japanese ROM: Cartridge \xe2\x80\xba Editions.";
     if (language == ORACLES_PAGE_POLISH) return "Needs your Polish ROM or patch: Cartridge \xe2\x80\xba Editions.";
+    if (language == ORACLES_PAGE_PORTUGUESE_BR) return "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions.";
     if (language <= 0 || language >= ORACLES_PAGE_EUROPEAN_LANGUAGES) return NULL;
     if (!game->fan) return "Needs your European ROM: Cartridge \xe2\x80\xba Editions.";
     return game->fan->base == ORACLES_HOME_GAME_AGES ? "Needs your European ROM of Oracle of Ages: its Cartridge \xe2\x80\xba Editions."
@@ -342,7 +344,8 @@ int oracles_page_language_focus(const OraclesHomeNav *nav, const OraclesHomeGame
     return oracles_page_language(nav, game);
 }
 
-const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS] = { "European ROM", "Japanese ROM", "Polish ROM or patch" };
+const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS] = { "European ROM", "Japanese ROM", "Polish ROM or patch",
+                                                                         "Brazilian Portuguese ROM or patch" };
 const char oracles_page_editions_explanation[] = "Other editions of the game, and fan translations.";
 
 OraclesRomState oracles_page_edition_state(const OraclesHomeGame *game, int edition)
@@ -352,7 +355,7 @@ OraclesRomState oracles_page_edition_state(const OraclesHomeGame *game, int edit
 
 void oracles_page_editions_summary(const OraclesHomeGame *game, char *out, size_t capacity)
 {
-    static const char *const names[ORACLES_PAGE_EDITIONS] = { "European", "Japanese", "Polish" };
+    static const char *const names[ORACLES_PAGE_EDITIONS] = { "European", "Japanese", "Polish", "Brazilian Portuguese" };
     size_t used = 0;
     if (capacity) out[0] = 0;
     for (int e = 0; e < ORACLES_PAGE_EDITIONS && used < capacity; e++)
@@ -363,7 +366,7 @@ void oracles_page_editions_summary(const OraclesHomeGame *game, char *out, size_
 const char *oracles_page_section(const OraclesHomeNav *nav) { return nav->editions ? "Cartridge \xe2\x80\xba Editions" : "Cartridge"; }
 
 unsigned oracles_page_edition_row(int edition) { return ORACLES_ROW_EU_ROM + (unsigned)edition; }
-int oracles_page_row_edition(unsigned row) { return row >= ORACLES_ROW_EU_ROM && row <= ORACLES_ROW_PL_ROM ? (int)(row - ORACLES_ROW_EU_ROM) : -1; }
+int oracles_page_row_edition(unsigned row) { return row >= ORACLES_ROW_EU_ROM && row <= ORACLES_ROW_PT_BR_ROM ? (int)(row - ORACLES_ROW_EU_ROM) : -1; }
 
 const char *oracles_page_edition_file(const OraclesHomeGame *game, int edition)
 {
@@ -386,22 +389,27 @@ static void edition_status(const OraclesHomeGame *game, int g, int edition, char
     if (edition == 0) { eu_status(game, g, out, capacity, tone); return; }
     const OraclesHomeEdition *e = &game->editions[edition - 1];
     const char *name = g == ORACLES_HOME_GAME_SEASONS ? "Seasons" : "Ages";
-    const int polish = edition == 2;
+    const int polish = edition == 2, brazilian = edition == 3;
     switch (e->state) {
         case ORACLES_ROM_ORIGINAL:
-            if (!polish) snprintf(out, capacity, "Recognized: Oracle of %s (Japan)", name);
+            /* The translation and the one it revises, credited where its source is chosen too. */
+            if (brazilian) snprintf(out, capacity, "Kl3b1nh0's %s 1.0 (E4T), after %s", e->patch ? "patch" : "ROM",
+                                    g == ORACLES_HOME_GAME_SEASONS ? "R_Lopes and Fserve (Tradu-Roms, 2005)" : "Luccasdavid (Disco Voador Romhacking, 2011)");
+            else if (!polish) snprintf(out, capacity, "Recognized: Oracle of %s (Japan)", name);
             else snprintf(out, capacity, "%s", e->patch == 2 ? "Kaxus's patch, from its zip, applied to your US ROM"
                                              : e->patch ? "Kaxus's patch, applied to your US ROM" : "Recognized: Kaxus's translation, already in this ROM");
             *tone = ORACLES_TONE_OK;
             break;
         case ORACLES_ROM_UNRECOGNISED:
-            if (polish) snprintf(out, capacity, "Not Kaxus's Polish translation of Oracle of %s", name);
+            if (brazilian) snprintf(out, capacity, "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of %s", name);
+            else if (polish) snprintf(out, capacity, "Not Kaxus's Polish translation of Oracle of %s", name);
             else snprintf(out, capacity, "Not the Japanese ROM of Oracle of %s", name);
             *tone = ORACLES_TONE_ERROR;
             break;
         case ORACLES_ROM_REFUSED: snprintf(out, capacity, "Refused: %s.", e->reason); *tone = ORACLES_TONE_ERROR; break;
         default:
-            snprintf(out, capacity, "%s", polish ? "Optional: Polski, Kaxus's fan translation" : "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e");
+            snprintf(out, capacity, "%s", brazilian ? "Optional: Portugu\xc3\xaa" "s (Brasil), Kl3b1nh0's fan translation"
+                                        : polish ? "Optional: Polski, Kaxus's fan translation" : "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e");
             *tone = ORACLES_TONE_NONE;
             break;
     }
@@ -515,7 +523,7 @@ unsigned oracles_page_eu_buttons(const OraclesHomeGame *game, const char *labels
     return 2;
 }
 
-const char *oracles_page_language_explanation(const OraclesHomeGame *game)
+const char *oracles_page_language_explanation(const OraclesHomeNav *nav, const OraclesHomeGame *game)
 {
     if (game->fan) {
         const int ages = game->fan->base == ORACLES_HOME_GAME_AGES;
@@ -529,6 +537,9 @@ const char *oracles_page_language_explanation(const OraclesHomeGame *game)
     const int language = chosen_language(game);
     if (language == ORACLES_PAGE_JAPANESE) return "The Japanese edition's text and font, from your Japanese ROM.";
     if (language == ORACLES_PAGE_POLISH) return "Polish fan translation by Kaxus, from your Polish ROM or patch.";
+    if (language == ORACLES_PAGE_PORTUGUESE_BR)
+        return page_game(nav) == ORACLES_HOME_GAME_SEASONS ? "Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms, 2005)."
+                                                           : "Fan translation by Kl3b1nh0 (E4T), after Luccasdavid (Disco Voador Romhacking, 2011).";
     return language ? "The European edition's text, from your European ROM." : "The original text of your US ROM.";
 }
 
@@ -567,7 +578,7 @@ static OraclesHomeCommand advance_shop_set(OraclesHomeNav *nav, int on)
 static int has_row(const OraclesHomeNav *nav, unsigned row)
 {
     const OraclesHomeGame *game = oracles_page_game_const(nav);
-    /* Cartridge › Editions: its three rows alone. */
+    /* Cartridge › Editions: its rows alone. */
     if (nav->editions && oracles_page_eu_shown(game)) return oracles_page_row_edition(row) >= 0;
     if (oracles_page_row_edition(row) >= 0) return 0;
     if (row == ORACLES_ROW_EDITIONS) return oracles_page_eu_shown(game);
@@ -591,7 +602,7 @@ static OraclesHomeCommand remove_eu(OraclesHomeNav *nav)
     return ORACLES_HOME_STORE;
 }
 
-/* The Japanese ROM or the Polish source gone: no file, and English (US) for a game in its language; the host forgets them
+/* The Japanese ROM or a fan translation's source gone: no file, and English (US) for a game in its language; the host forgets them
  * (ORACLES_HOME_STORE). */
 static OraclesHomeCommand remove_edition(OraclesHomeNav *nav, int edition)
 {
@@ -657,10 +668,11 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav, unsigned row)
             return ORACLES_HOME_STAY;
         case ORACLES_ROW_EU_ROM: return game->eu != ORACLES_ROM_NONE && nav->eu_action == 1 ? remove_eu(nav) : ORACLES_HOME_CHOOSE_EU_ROM;
         case ORACLES_ROW_JP_ROM:
-        case ORACLES_ROW_PL_ROM: {
+        case ORACLES_ROW_PL_ROM:
+        case ORACLES_ROW_PT_BR_ROM: {
             const int edition = oracles_page_row_edition(row);
             if (game->editions[edition - 1].state != ORACLES_ROM_NONE && nav->eu_action == 1) return remove_edition(nav, edition);
-            return edition == 1 ? ORACLES_HOME_CHOOSE_JP_ROM : ORACLES_HOME_CHOOSE_PL_ROM;
+            return edition == 1 ? ORACLES_HOME_CHOOSE_JP_ROM : edition == 2 ? ORACLES_HOME_CHOOSE_PL_ROM : ORACLES_HOME_CHOOSE_PT_BR_ROM;
         }
         case ORACLES_ROW_LANGUAGE: return language_step(nav, 1);
         case ORACLES_ROW_ADVANCE_SHOP: return advance_shop_set(nav, !game->advance_shop);

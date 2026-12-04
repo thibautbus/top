@@ -77,7 +77,7 @@ static void test_decoder(void)
 
     /* Two bases, as the US ROMs: group 5 counts from the second. */
     write_texts(data, BASE0, BASE0, 0x20000u);
-    const OraclesTextSource two = { TABLE, { BASE0, 0x20000u, 0x20000u }, { 5, 0x100 } };
+    const OraclesTextSource two = { TABLE, { BASE0, 0x20000u, 0x20000u }, { 5, 0x100 }, 0 };
     CHECK(oracles_text_groups(&rom, &two) == 7);
     CHECK(oracles_text_count(&rom, &two, 4) == 3);
     CHECK(oracles_text_count(&rom, &two, 5) == 2);   /* the last list ends where the first base begins */
@@ -99,7 +99,7 @@ static void test_decoder(void)
     memset(data, 0, MIB);
     write_table(data);
     write_texts(data, BASE0, 0x30000u, 0x40000u);
-    const OraclesTextSource three = { TABLE, { BASE0, 0x30000u, 0x40000u }, { 4, 5 } };
+    const OraclesTextSource three = { TABLE, { BASE0, 0x30000u, 0x40000u }, { 4, 5 }, 0 };
     CHECK(decoded(&rom, &three, 4, 0, text0, sizeof text0));
     CHECK(decoded(&rom, &three, 4, 2, text2, sizeof text2));
     CHECK(decoded(&rom, &three, 5, 0, five0, sizeof five0));
@@ -1455,11 +1455,185 @@ static void test_polish(void)
     CHECK(language_own_table_check("# a comment\n\nk\tde\tabc\nl\ten-eu\tdef\n", 0, error, sizeof error) == 0);
 }
 
+/* A source whose bases are chosen by the group's high nibble (a fan translation's getTextAddress): groups 4, $10 and $20
+ * each count from their sixteen's base; a group past the bases has none. */
+static void test_sixteens(void)
+{
+    uint8_t *data = calloc(MIB, 1);
+    const size_t table = 0x10000u, list = table + 2u * 0x22u, base0 = list + 8u, base1 = 0x20000u, base2 = 0x30000u;
+    for (unsigned g = 0; g < 0x22u; g++) put16(data + table + 2u * g, (unsigned)(list - table));   /* every group group 0's list */
+    put16(data + table + 2u * 0x04u, (unsigned)(list + 2u - table));
+    put16(data + table + 2u * 0x10u, (unsigned)(list + 4u - table));
+    put16(data + table + 2u * 0x20u, (unsigned)(list + 6u - table));
+    for (unsigned k = 0; k < 4u; k++) put16(data + list + 2u * k, 0x10u);
+    memcpy(data + base0 + 0x10u, "a", 2);
+    memcpy(data + base1 + 0x10u, "b", 2);
+    memcpy(data + base2 + 0x10u, "c", 2);
+    const OraclesRom rom = { data, MIB };
+    OraclesTextSource source = { table, { base0, base1, base2 }, { 0x100, 0x100 }, 3 };
+    CHECK(oracles_text_groups(&rom, &source) == 0x22u && oracles_text_count(&rom, &source, 0x10) == 1 && oracles_text_count(&rom, &source, 0x20) == 1);
+    CHECK(decoded(&rom, &source, 0x04, 0, (const uint8_t *)"a", 2) && decoded(&rom, &source, 0x10, 0, (const uint8_t *)"b", 2)
+          && decoded(&rom, &source, 0x20, 0, (const uint8_t *)"c", 2));
+    CHECK(oracles_text_address(&rom, &source, 0x20, 0) == (long)(base2 + 0x10u));
+    source.sixteens = 2;
+    CHECK(oracles_text_address(&rom, &source, 0x20, 0) == ORACLES_ERR_FORMAT && oracles_text_address(&rom, &source, 0x10, 0) == (long)(base1 + 0x10u));
+    free(data);
+}
+
+static void test_brazilian(const char *dir)
+{
+    const OraclesLanguage pt = ORACLES_LANGUAGE_PORTUGUESE_BR;
+    OraclesLanguage parsed;
+    CHECK(oracles_language_parse("pt-br", &parsed) == 0 && parsed == pt && !strcmp(oracles_language_code(parsed), "pt-br"));
+    CHECK(!strcmp(oracles_language_name(pt), "Brazilian Portuguese") && oracles_language_compact_text(pt) && oracles_language_parse("pt", &parsed) == -1);
+    OraclesRomInfo ages, seasons, us;
+    CHECK(oracles_rom_known("73b405634120a4ffe596b02b7df1a3d63d583afa", &ages) == 0 && ages.game == ORACLES_GAME_AGES && language_brazilian(&ages)
+          && !language_polish(&ages) && !oracles_rom_is_original(&ages));
+    CHECK(oracles_rom_known("bac4adff8dd769ba734b22d3584a15cbe7969686", &seasons) == 0 && seasons.game == ORACLES_GAME_SEASONS && language_brazilian(&seasons));
+    CHECK(oracles_rom_known("ba1268290fb2b1b70505d2d7b5825fc8a4816a4b", &us) == 0 && !language_brazilian(&us));
+    CHECK(language_edition_of(&ages) == EDITION_BRAZILIAN && language_edition_language(EDITION_BRAZILIAN) == pt
+          && language_edition_language(EDITION_EUROPEAN) == ORACLES_LANGUAGE_COUNT);
+    CHECK(oracles_language_source_game_of(&seasons, pt) == ORACLES_GAME_SEASONS && oracles_language_source_game_of(&seasons, ORACLES_LANGUAGE_POLISH) == ORACLES_GAME_UNKNOWN
+          && oracles_language_source_game_of(&us, pt) == ORACLES_GAME_UNKNOWN && oracles_language_source_game(&seasons) == ORACLES_GAME_UNKNOWN);
+    /* Kl3b1nh0's patches 1.0, by their SHA-1, for Brazilian Portuguese alone; the image a patch makes is no patch. */
+    CHECK(oracles_language_patch_game("59885133e38300f7c287c633947376095713b8b3", pt) == ORACLES_GAME_AGES);
+    CHECK(oracles_language_patch_game("588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6", pt) == ORACLES_GAME_SEASONS);
+    CHECK(oracles_language_patch_game("588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6", ORACLES_LANGUAGE_POLISH) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_game("5173a7aa608597ae7d5ac054d610914d0a292c0d", pt) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_game("bac4adff8dd769ba734b22d3584a15cbe7969686", pt) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_ips(pt) && !oracles_language_patch_ips(ORACLES_LANGUAGE_POLISH) && !oracles_language_patch_name(ORACLES_LANGUAGE_JAPANESE)
+          && !strcmp(oracles_language_patch_name(pt), "Kl3b1nh0's patch 1.0 (E4T)"));
+
+    /* Its letters: the fourteen its font adds from $91 and $b1, and the US font's accented ones; no other. */
+    uint8_t out[64];
+    size_t length = 0;
+    static const uint8_t letters[] = { 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0xb1, 0xb2, 0xb3, 0xb4, 0xb5, 0xb6, 0xb7, ' ',
+                                       0x80, 0x81, 0x84, 0x86, 0x87, 0xa0, 0xa1, 0xa4, 0xa6, 0xa7, 0x01, 0 };
+    const char *written = "ÁÃÍÓÔÕÚáãíóôõú ÀÂÇÉÊàâçéê\\n";
+    CHECK(language_text_encode_in(pt, written, strlen(written), out, sizeof out, &length) == 0 && length == sizeof letters && !memcmp(out, letters, length));
+    CHECK(language_text_encode_in(pt, "ß", strlen("ß"), out, sizeof out, &length) == -1 && language_text_encode_in(pt, "ñ", strlen("ñ"), out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_in(pt, "ą", strlen("ą"), out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_in(ORACLES_LANGUAGE_GERMAN, "ß", strlen("ß"), out, sizeof out, &length) == 0 && out[0] == 0x91);
+
+    /* The tables: they pin the Brazilian Portuguese ROMs, with no row.  A row of another
+     * language, or a moved text by another edition's prefix, refused there; a Brazilian Portuguese row refused in a
+     * European, Japanese or Polish table. */
+    char error[256];
+    language_exception e;
+    language_table *table = language_table_load_brazilian(ORACLES_GAME_AGES, error, sizeof error);
+    CHECK(table && !strcmp(language_table_rom(table), "73b405634120a4ffe596b02b7df1a3d63d583afa") && !language_table_find(table, pt, 0x2477, &e));
+    language_table_free(table);
+    table = language_table_load_brazilian(ORACLES_GAME_SEASONS, error, sizeof error);
+    unsigned tally[ORACLES_LANGUAGE_SOURCE_COUNT];
+    if (table) language_table_tally(table, tally);
+    CHECK(table && !strcmp(language_table_rom(table), "bac4adff8dd769ba734b22d3584a15cbe7969686") && tally[ORACLES_LANGUAGE_SOURCE_KEPT] == 0);
+    language_table_free(table);
+    static const char *const refused[] = {
+        "rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0001\tfr\tpt-br:TX_0002\tmoved\n",
+        "rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0001\tpt-br,pl\tenglish\twhy\n",
+        "rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0001\tpt-br\tpl:TX_0002\tmoved\n",
+        "rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0001\tpt-br\teu:TX_0002\tmoved\n",
+        "rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0001\tpl\tenglish\twhy\n",
+        "rom\t360b9408e569ba826212eac1ebea1b09573cb48c\n0001\tpt-br\tenglish\twhy\n",
+        "rom\t08bf49d7e225c695f64d38131cb720decb84b663\n0001\tpt-br\tenglish\twhy\n",
+        "rom\t0255e2c5d4b8eb2ec192d6dbe4d0cd5bc10b5e56\n0001\tpt-br\tenglish\twhy\n",
+    };
+    for (size_t i = 0; i < sizeof refused / sizeof refused[0]; i++) {
+        language_table *refusal = language_table_parse(refused[i], error, sizeof error);
+        CHECK(refusal == NULL);
+        language_table_free(refusal);
+    }
+    language_table *moved = language_table_parse("rom\tbac4adff8dd769ba734b22d3584a15cbe7969686\n0003\tpt-br\tpt-br:TX_0002\tmoved\n", error, sizeof error);
+    CHECK(moved && language_table_find(moved, pt, 0x0003, &e) && e.source == ORACLES_LANGUAGE_SOURCE_MOVED && e.id == 2);
+    language_table_free(moved);
+
+    /* The corrections: each choice run past the box mended, in Brazilian Portuguese alone. */
+    language_corrections *corrections = language_corrections_load_brazilian(ORACLES_GAME_SEASONS, error, sizeof error);
+    CHECK(corrections && language_corrections_count(corrections) == 6u);
+    if (corrections) {
+        static const struct { unsigned id; const char *before, *after; } fixed[] = {
+            { 0x0e02, " 10 Rupias\x01  \x0c\x10OK \x0c\x10N\xb2o, valeu\x08\x0f", " 10 Rupias\x01 \x0c\x10OK \x0c\x10N\xb2o, valeu\x08\x0f" },
+            { 0x4401, "?\x01 \x0c\x10Sim \x0c\x10Talvez n\xb2o", "?\x01\x0c\x10Sim \x0c\x10Talvez n\xb2o" },
+            { 0x0b49, "?\x01\x0c\x10" "Claro \x0c\x10Talvez n\xb2o", "?\x01\x0c\x10Sim \x0c\x10Talvez n\xb2o" },
+            { 0x300a, "\x0c\x10" "Avalia\xa4\xb2o \x0c\x10" "Caixa", "\x0c\x10" "Avalia\xa4\xb2o\x0c\x10" "Caixa" },
+        };
+        for (size_t i = 0; i < sizeof fixed / sizeof fixed[0]; i++) {
+            uint8_t text[64];
+            size_t n = strlen(fixed[i].before);
+            memcpy(text, fixed[i].before, n);
+            CHECK(language_correct(corrections, pt, fixed[i].id, text, &n, sizeof text) == 1 && n == strlen(fixed[i].after) && !memcmp(text, fixed[i].after, n));
+            n = strlen(fixed[i].before);
+            memcpy(text, fixed[i].before, n);
+            CHECK(language_correct(corrections, ORACLES_LANGUAGE_POLISH, fixed[i].id, text, &n, sizeof text) == 0);
+        }
+    }
+    language_corrections_free(corrections);
+    corrections = language_corrections_load_brazilian(ORACLES_GAME_AGES, error, sizeof error);
+    CHECK(corrections && language_corrections_count(corrections) == 4u);
+    if (corrections) {
+        /* TX_2477's two choices, two cells past the box without a space to drop: both words shortened alike. */
+        static const char before[] = "\x01\x0c\x10" "Esquerda \x0c\x10" "Direita", after[] = "\x01\x0c\x10" "Esq. \x0c\x10" "Dir.";
+        uint8_t text[64];
+        size_t n = strlen(before);
+        memcpy(text, before, n);
+        CHECK(language_correct(corrections, pt, 0x2477, text, &n, sizeof text) == 1 && n == strlen(after) && !memcmp(text, after, n)
+              && oracles_text_longest_line(text, n) == 11u);
+    }
+    language_corrections_free(corrections);
+    static const char *const refused_rows[] = { "ages\t0001\tpl\tab\tcd\twhy\n", "ages\t0001\tfr\tab\tcd\twhy\n", "ages\t0001\tall\tab\tcd\twhy\n",
+                                                "ages\t0001\tpt-br\tab\tcß\twhy\n", "ages\t0001\tpt-br,fr\tab\tcd\twhy\n" };
+    for (size_t i = 0; i < sizeof refused_rows / sizeof refused_rows[0]; i++) {
+        language_corrections *refusal = language_corrections_parse_in(refused_rows[i], pt, ORACLES_GAME_AGES, error, sizeof error);
+        CHECK(refusal == NULL);
+        language_corrections_free(refusal);
+    }
+    corrections = language_corrections_parse("ages\t0001\tpt-br\tab\tcd\twhy\n", 0, ORACLES_GAME_AGES, error, sizeof error);
+    CHECK(corrections == NULL);
+    corrections = language_corrections_parse("ages\t0001\tpt-br\tab\tcd\twhy\n", 1, ORACLES_GAME_AGES, error, sizeof error);
+    CHECK(corrections == NULL);
+    corrections = language_corrections_parse_in("ages\t0001\tpt-br\tab\tcã\twhy\n", pt, ORACLES_GAME_AGES, error, sizeof error);
+    CHECK(corrections && language_corrections_count(corrections) == 1u);
+    language_corrections_free(corrections);
+    CHECK(language_fingerprint_tables_brazilian(ORACLES_GAME_AGES, (const unsigned char *[LANGUAGE_FINGERPRINT_TABLES]){ 0 }) == 2u);
+    /* Its pack's fingerprint is its own: none of another edition's, for the same image. */
+    language_target target;
+    char fingerprints[4][41];
+    CHECK(language_target_of("ba1268290fb2b1b70505d2d7b5825fc8a4816a4b", &target) == 0);
+    for (int k = 0; k < 4; k++) language_fingerprint(&target, (language_edition)k, fingerprints[k]);
+    for (int k = 0; k < 3; k++) CHECK(strcmp(fingerprints[EDITION_BRAZILIAN], fingerprints[k]) != 0);
+    CHECK(language_edition_of(&seasons) == EDITION_BRAZILIAN);
+
+    /* A pack read holds its edition's language alone: a Brazilian Portuguese pack with French, a European one with
+     * Brazilian Portuguese, refused; each with its own, read. */
+    static const uint8_t word[] = { 'o', 'i', 0 };
+    static const struct { const char *source; OraclesLanguage language; int read; } packs[] = {
+        { "bac4adff8dd769ba734b22d3584a15cbe7969686", ORACLES_LANGUAGE_PORTUGUESE_BR, 1 },
+        { "bac4adff8dd769ba734b22d3584a15cbe7969686", ORACLES_LANGUAGE_FRENCH, 0 },
+        { "360b9408e569ba826212eac1ebea1b09573cb48c", ORACLES_LANGUAGE_PORTUGUESE_BR, 0 },
+        { "360b9408e569ba826212eac1ebea1b09573cb48c", ORACLES_LANGUAGE_FRENCH, 1 },
+    };
+    char path[1024];
+    snprintf(path, sizeof path, "%s/pt-br-edition.pack", dir);
+    for (size_t i = 0; i < sizeof packs / sizeof packs[0]; i++) {
+        OraclesLanguagePack *pack = language_pack_new(ORACLES_GAME_SEASONS, packs[i].source, "ba1268290fb2b1b70505d2d7b5825fc8a4816a4b");
+        CHECK(pack && language_pack_add(pack, packs[i].language, 0x0001, ORACLES_LANGUAGE_SOURCE_SAME, word, sizeof word) == 0);
+        CHECK(pack && oracles_language_pack_write(pack, path, error, sizeof error) == 0);
+        OraclesLanguagePack *back = oracles_language_pack_read(path, error, sizeof error);
+        CHECK((back != NULL) == packs[i].read);
+        if (back) CHECK(oracles_language_pack_text(back, packs[i].language, 0x0001, &length) && length == sizeof word);
+        oracles_language_pack_free(back);
+        oracles_language_pack_free(pack);
+    }
+    remove(path);
+}
+
 int main(int argc, char **argv)
 {
     test_decoder();
+    test_sixteens();
     test_japanese();
     test_polish();
+    test_brazilian(argc > 1 ? argv[1] : ".");
     test_gfx_compression();
     test_gfx_pack(argc > 1 ? argv[1] : ".");
     test_gfx_compose();

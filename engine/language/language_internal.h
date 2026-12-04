@@ -88,10 +88,16 @@ int language_japanese(const OraclesRomInfo *info);
 int language_source_polish(const OraclesRom *rom, OraclesGame game, OraclesTextSource *source);
 /* Whether a known image is a Polish ROM (rom.h's revisions). */
 int language_polish(const OraclesRomInfo *info);
+/* The texts' source of the Brazilian Portuguese ROM of `game`: its getTextAddress checked to be the one Kl3b1nh0's
+ * patch writes, its seven bases where it reads them, its table of groups where the US textTableTable points; 0 or -1. */
+int language_source_brazilian(const OraclesRom *rom, OraclesGame game, OraclesTextSource *source);
+/* Whether a known image is a Brazilian Portuguese ROM (rom.h's revisions). */
+int language_brazilian(const OraclesRomInfo *info);
 /* A language's index in the European ROM's tables: 0 English (both Englishes), 1 French, 2 German, 3 Italian, 4 Spanish. */
 #define EUROPEAN_LANGUAGES 5u
 unsigned language_european_index(OraclesLanguage language);
-/* The physical offset of character 0 of the US font, of the European font. */
+/* The physical offset of character 0 of the US font, of the European font (the Brazilian Portuguese ROM's is the US
+ * one's). */
 size_t language_font_us(OraclesGame game);
 size_t language_font_european(OraclesGame game);
 size_t language_font_japanese(OraclesGame game);
@@ -104,6 +110,8 @@ size_t language_gfx_headers_european(OraclesGame game);
 size_t language_gfx_headers_polish(OraclesGame game);
 /* The physical offset of the Polish ROM's table of the title's sprites of PRESS START (0 for another game). */
 size_t language_press_start_polish(OraclesGame game);
+/* The physical offset of the Brazilian Portuguese ROM's table of the title's sprites of START (0 for another game). */
+size_t language_press_start_brazilian(OraclesGame game);
 /* The physical offsets of the Japanese ROM's graphics headers' table, of its palette headers' table and of its table of
  * the title's sprites (0 for another game). */
 size_t language_gfx_headers_japanese(OraclesGame game);
@@ -129,11 +137,15 @@ unsigned language_fingerprint_tables(OraclesGame game, const unsigned char *tabl
  * Polish ROM: config/language_exceptions_<game>_pl.tsv and language_corrections_pl.tsv. */
 unsigned language_fingerprint_tables_japanese(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
 unsigned language_fingerprint_tables_polish(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
+/* Of the Brazilian Portuguese ROM: config/language_exceptions_<game>_pt_br.tsv and language_corrections_pt_br.tsv. */
+unsigned language_fingerprint_tables_brazilian(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
 void language_fingerprint_of(unsigned revision, const unsigned char *const *tables, unsigned count, const language_target *target, char out[41]);
 /* The edition of the ROM a pack comes from: its tables and its revision. */
-typedef enum language_edition { EDITION_EUROPEAN = 0, EDITION_JAPANESE, EDITION_POLISH } language_edition;
-/* The edition of a known ROM: Japanese, Polish, or European for any other. */
+typedef enum language_edition { EDITION_EUROPEAN = 0, EDITION_JAPANESE, EDITION_POLISH, EDITION_BRAZILIAN } language_edition;
+/* The edition of a known ROM: Japanese, Polish, Brazilian Portuguese, or European for any other. */
 language_edition language_edition_of(const OraclesRomInfo *info);
+/* The one language a pack of `edition` holds; ORACLES_LANGUAGE_COUNT for the European ROM's five. */
+OraclesLanguage language_edition_language(language_edition edition);
 void language_fingerprint(const language_target *target, language_edition edition, char out[41]);
 /* language_pack.c: an empty pack, from the European ROM `source`, for the texts of the image `image` (a target the port knows, whose
  * fingerprint it takes); an entry appended to a language (in increasing identifiers): a text of `length`
@@ -160,6 +172,9 @@ int language_gfx_extract(OraclesLanguagePack *pack, const OraclesRom *eu, const 
 /* The graphics of the screens the Polish ROM translates that differ from the US ones, added to the pack in Polish; 0
  * or -1. */
 int language_gfx_extract_polish(OraclesLanguagePack *pack, const OraclesRom *pl, const OraclesRom *us, char *error, size_t capacity);
+/* The graphics of the screens the Brazilian Portuguese ROM translates that differ from the US ones, its title's sprites of
+ * START with them, added to the pack in Brazilian Portuguese; 0 or -1. */
+int language_gfx_extract_brazilian(OraclesLanguagePack *pack, const OraclesRom *pt, const OraclesRom *us, char *error, size_t capacity);
 /* The graphics of the screens the Japanese ROM draws in Japanese that differ from the US ones, its title's colours and
  * sprites with them, added to the pack in Japanese; 0 or -1. */
 int language_gfx_extract_japanese(OraclesLanguagePack *pack, const OraclesRom *jp, const OraclesRom *us, char *error, size_t capacity);
@@ -229,12 +244,16 @@ int language_same_commands(OraclesLanguage language, const uint8_t *us, size_t u
 /* Whether a text's lines fit: none over LINE_CHARACTERS, none empty at its end. */
 int language_text_fits(const uint8_t *text, size_t length);
 /* The corrections of config/language_corrections.tsv for `game`, embedded at configure, their words encoded; NULL with
- * the reason when a row is not one.  The Polish ones, config/language_corrections_pl.tsv, name Polish alone. */
+ * the reason when a row is not one.  The Polish ones, config/language_corrections_pl.tsv, name Polish alone; the
+ * Brazilian Portuguese ones, config/language_corrections_pt_br.tsv, Brazilian Portuguese alone. */
 typedef struct language_corrections language_corrections;
 language_corrections *language_corrections_load(OraclesGame game, char *error, size_t capacity);
 language_corrections *language_corrections_load_polish(OraclesGame game, char *error, size_t capacity);
-/* The same from a table's text, the Polish table's (`polish`) or the European languages' (the tests'). */
+language_corrections *language_corrections_load_brazilian(OraclesGame game, char *error, size_t capacity);
+/* The same from a table's text, the Polish table's (`polish`) or the European languages' (the tests'); and from a fan
+ * translation's table, whose rows name `language` alone. */
 language_corrections *language_corrections_parse(const char *text, int polish, OraclesGame game, char *error, size_t capacity);
+language_corrections *language_corrections_parse_in(const char *text, OraclesLanguage language, OraclesGame game, char *error, size_t capacity);
 void language_corrections_free(language_corrections *corrections);
 /* The corrections for text `id` in `language`, made in `text` (`*length` bytes of `capacity`): 1 when one applied, 0
  * when none, -1 when the text would not fit `capacity`. */
@@ -264,10 +283,12 @@ typedef struct language_table language_table;
 /* The table of `game`, config/language_exceptions_<game>.tsv embedded at configure; NULL with the reason when a row
  * is not one, names another language than the European ROM's, or names a text and a language twice.  The Japanese one,
  * config/language_exceptions_<game>_ja.tsv, names Japanese alone, its moved texts by jp:TX_GGII; the Polish one,
- * config/language_exceptions_<game>_pl.tsv, Polish alone, by pl:TX_GGII. */
+ * config/language_exceptions_<game>_pl.tsv, Polish alone, by pl:TX_GGII; the Brazilian Portuguese one,
+ * config/language_exceptions_<game>_pt_br.tsv, Brazilian Portuguese alone, by pt-br:TX_GGII. */
 language_table *language_table_load(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_japanese(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_polish(OraclesGame game, char *error, size_t capacity);
+language_table *language_table_load_brazilian(OraclesGame game, char *error, size_t capacity);
 /* The same from a table's text (the tests'). */
 language_table *language_table_parse(const char *text, char *error, size_t capacity);
 void language_table_free(language_table *table);

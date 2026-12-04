@@ -3,7 +3,8 @@
  *
  * A row: a key, a language and the text, separated by tabs; a line starting with # is a comment.  The text is the
  * font's characters in UTF-8 (ASCII, and the accented letters and marks of the European font; in Japanese, the
- * Japanese font's kana and marks and the kanji font's kanji; in Polish, the Polish ROM's nine letters), \n a line
+ * Japanese font's kana and marks and the kanji font's kanji; in Polish, the Polish ROM's nine letters; in Brazilian
+ * Portuguese, the US font's accented letters and the fourteen the Brazilian Portuguese ROM adds), \n a line
  * break, \stop the end of a box, \col(N) a colour (N hexadecimal), \\ a backslash, \xNN any other byte.  A table's
  * rows name its own languages alone: the European ROM's in config/language_own.tsv, Japanese in language_own_ja.tsv. */
 #include "language_internal.h"
@@ -48,6 +49,11 @@ static const uint16_t letters[0x60] = {
 
 /* The Polish ROM's letters, from $80 (ROM_DATA_FORMATS, section 8.6): where the US font has its accented capitals. */
 static const uint16_t polish_letters[] = { 0x0105, 0x0107, 0x0119, 0x015b, 0x0142, 0x0144, 0x00f3, 0x017c, 0x017a };
+
+/* The letters the Brazilian Portuguese ROM's font adds, from $91 the capitals A acute, A tilde, I acute, O acute, O
+ * circumflex, O tilde, U acute, from $b1 the small ones (ROM_DATA_FORMATS, section 8.7); its other accented letters are
+ * the US font's, where the European font has them. */
+static const uint16_t brazilian_letters[] = { 0x00c1, 0x00c3, 0x00cd, 0x00d3, 0x00d4, 0x00d5, 0x00da };
 
 /* The UTF-8 character at *at, its code point; *at past it.  0 for a sequence that is not one. */
 static unsigned utf8(const char **at, const char *end)
@@ -108,6 +114,22 @@ static unsigned polish_bytes(unsigned c, uint8_t out[2])
     return 0;
 }
 
+/* The byte the US font with the Brazilian Portuguese glyphs prints a character by; 0 when it has it not: ASCII, the US
+ * font's accented letters (A grave, A circumflex, C cedilla, E acute, E circumflex and their small ones) and the
+ * fourteen the patch adds. */
+static unsigned brazilian_bytes(unsigned c, uint8_t out[2])
+{
+    static const uint16_t us_letters[] = { 0x00c0, 0x00c2, 0x00c7, 0x00c9, 0x00ca, 0x00e0, 0x00e2, 0x00e7, 0x00e9, 0x00ea };
+    if (c >= 0x20u && c < 0x7fu && c != '\\') { out[0] = (uint8_t)c; return 1; }
+    for (unsigned i = 0; c && i < sizeof brazilian_letters / sizeof brazilian_letters[0]; i++) {
+        if (brazilian_letters[i] == c) { out[0] = (uint8_t)(0x91u + i); return 1; }
+        if (brazilian_letters[i] + 0x20u == c) { out[0] = (uint8_t)(0xb1u + i); return 1; }
+    }
+    for (unsigned i = 0; c && i < sizeof us_letters / sizeof us_letters[0]; i++)
+        if (us_letters[i] == c) return european_bytes(c, out);
+    return 0;
+}
+
 /* The n-th code point of a UTF-8 string that holds no other, 0 past its end. */
 static unsigned nth_code_point(const char *string, unsigned n)
 {
@@ -137,7 +159,8 @@ int language_text_encode_in(OraclesLanguage language, const char *text, size_t l
         uint8_t bytes[2];
         const unsigned count = *at == '\\' ? escape_bytes(&at, end, bytes)
                              : language == ORACLES_LANGUAGE_JAPANESE ? japanese_bytes(utf8(&at, end), bytes)
-                             : language == ORACLES_LANGUAGE_POLISH ? polish_bytes(utf8(&at, end), bytes) : european_bytes(utf8(&at, end), bytes);
+                             : language == ORACLES_LANGUAGE_POLISH ? polish_bytes(utf8(&at, end), bytes)
+                             : language == ORACLES_LANGUAGE_PORTUGUESE_BR ? brazilian_bytes(utf8(&at, end), bytes) : european_bytes(utf8(&at, end), bytes);
         if (!count || n + count >= capacity) return -1;
         memcpy(out + n, bytes, count);
         n += count;

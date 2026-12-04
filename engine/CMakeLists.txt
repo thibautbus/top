@@ -3,7 +3,7 @@
 # its headers.
 add_library(oracles_core STATIC
     core/core.c core/core_sameboy.c core/core_mgba.c core/colour.c core/state.c core/cgb_boot_rom.c core/cgb_boot_rom_mgba.c
-    rom/rom.c rom/sha1.c rom/bps.c rom/zip.c rom/save.c)
+    rom/rom.c rom/sha1.c rom/bps.c rom/ips.c rom/zip.c rom/save.c)
 target_include_directories(oracles_core PUBLIC core rom)
 string(SUBSTRING ${ORACLES_MGBA_COMMIT} 0 8 ORACLES_MGBA_VERSION)
 target_compile_definitions(oracles_core PRIVATE ORACLES_SAMEBOY_VERSION="${ORACLES_SAMEBOY_VERSION}" ORACLES_MGBA_VERSION="${ORACLES_MGBA_VERSION}")
@@ -94,13 +94,14 @@ target_include_directories(oracles_mods PUBLIC mods)
 target_link_libraries(oracles_mods PUBLIC oracles_guest oracles_data oracles_lua)
 oracles_set_warnings(oracles_mods)
 
-# The official translations, from the user's European or Japanese ROM, and Kaxus's Polish, from the user's Polish ROM,
-# composed into the US image.  The tables of exceptions and the port's own texts are config/language_exceptions_*.tsv,
-# config/language_own.tsv and config/language_own_ja.tsv, and the corrections of the translations
-# config/language_corrections.tsv and config/language_corrections_pl.tsv, embedded as C strings.
+# The official translations, from the user's European or Japanese ROM, Kaxus's Polish, from the user's Polish ROM, and
+# Kl3b1nh0's Brazilian Portuguese, from the user's Brazilian Portuguese ROM, composed into the US image.  The tables of
+# exceptions and the port's own texts are config/language_exceptions_*.tsv, config/language_own.tsv and
+# config/language_own_ja.tsv, and the corrections of the translations config/language_corrections.tsv,
+# config/language_corrections_pl.tsv and config/language_corrections_pt_br.tsv, embedded as C strings.
 set(ORACLES_LANGUAGE_CONFIG_C "/* Generated from config/language_*.tsv at configure; do not edit. */\n")
-foreach(ORACLES_LANGUAGE_CONFIG exceptions_ages exceptions_seasons exceptions_ages_ja exceptions_seasons_ja exceptions_ages_pl exceptions_seasons_pl own_texts
-        own_texts_ja corrections corrections_pl)
+foreach(ORACLES_LANGUAGE_CONFIG exceptions_ages exceptions_seasons exceptions_ages_ja exceptions_seasons_ja exceptions_ages_pl exceptions_seasons_pl
+        exceptions_ages_pt_br exceptions_seasons_pt_br own_texts own_texts_ja corrections corrections_pl corrections_pt_br)
     string(REPLACE "own_texts" "own" ORACLES_LANGUAGE_CONFIG_FILE ${ORACLES_LANGUAGE_CONFIG})
     set(ORACLES_LANGUAGE_CONFIG_PATH ${CMAKE_CURRENT_SOURCE_DIR}/../config/language_${ORACLES_LANGUAGE_CONFIG_FILE}.tsv)
     file(READ ${ORACLES_LANGUAGE_CONFIG_PATH} ORACLES_LANGUAGE_CONFIG_HEX HEX)

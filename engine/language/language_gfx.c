@@ -22,9 +22,10 @@
  * Data only, no code changed but the operand of a pointer to a table a language moves (pointers, below); nothing at all
  * without a language.
  *
- * The Polish and the Japanese ROMs' graphics are found the same way, their loads against the US ones, in the headers of
- * the screens they translate (polish_headers, japanese_headers, below); and a few tables that no header names come with
- * them, written raw at a pinned place (raw_tables): the Polish title's sprites of PRESS START, the Japanese title's
+ * The Polish, Brazilian Portuguese and Japanese ROMs' graphics are found the same way, their loads against the US ones,
+ * in the headers of the screens they translate (polish_headers, brazilian_headers, japanese_headers, below); and a few
+ * tables that no header names come with them, written raw at a pinned place (raw_tables): the Polish and the Brazilian
+ * Portuguese titles' sprites of PRESS START, the Japanese title's
  * colours and its sprites, the furigana among them, the code's pointer to those set to their new place. */
 #include "language_internal.h"
 
@@ -317,7 +318,7 @@ typedef struct graphic {
 } graphic;
 
 typedef struct extraction {
-    const OraclesRom *eu, *us;                     /* the European ROM, or the Polish one */
+    const OraclesRom *eu, *us;                     /* the European ROM, or the Polish, Brazilian Portuguese or Japanese one */
     size_t eu_table, us_table;
     graphic *graphics;
     unsigned count, capacity;
@@ -532,6 +533,24 @@ static void polish_headers(OraclesGame game, uint8_t marks[GFX_HEADERS])
     marks[0x04] = HEADER_UNUSED;
 }
 
+/* The headers of the screens the Brazilian Portuguese ROM translates: the title, the file select and its screens, the
+ * save menu and game over, the secrets' screens and the error, the inventory's label of the save, the dungeons' names,
+ * "to be continued" and the credits' end.  Its headers are the US ones, where they are, those entries pointed to its
+ * graphics; it redraws nothing else, so every other header loads what the US one loads. */
+static void brazilian_headers(OraclesGame game, uint8_t marks[GFX_HEADERS])
+{
+    static const uint8_t ages[] = { 0x02, 0x05, 0x06, 0x07, 0x08, 0x96, 0x97, 0x98, 0x9f, 0xa1, 0xa3, 0xa4, 0xa5, 0xa7, 0xa8, 0xa9, 0xaa, 0xae, 0xaf, 0xba };
+    static const uint8_t seasons[] = { 0x02, 0x05, 0x06, 0x07, 0x08, 0x80, 0x81, 0x82, 0x84, 0x97, 0x98, 0x9f, 0xa1, 0xa3, 0xa4, 0xa5, 0xa7, 0xa8, 0xa9,
+                                       0xaa, 0xae, 0xaf, 0xba };
+    const int is_ages = game == ORACLES_GAME_AGES;
+    const uint8_t *screens = is_ages ? ages : seasons;
+    const size_t count = is_ages ? sizeof ages : sizeof seasons;
+    memset(marks, HEADER_OTHER, GFX_HEADERS);
+    for (size_t i = 0; i < count; i++) marks[screens[i]] = HEADER_TEXT;
+    for (unsigned h = 0x10; h <= (is_ages ? 0x1fu : 0x1bu); h++) marks[h] = HEADER_TEXT;
+    marks[0x04] = HEADER_UNUSED;
+}
+
 /* The headers of the screens the Japanese ROM draws in Japanese: the title and the end of the intro, the secrets'
  * screens, the error, the inventory's labels (the save's, Ages' present and past, Seasons' seasons), Ages' maps' label of
  * the present and the past, the dungeons' names, the secret for the linked game, the file select and its screens, the
@@ -562,8 +581,9 @@ static const struct kept { uint8_t header, entry; } japanese_kept[] = {
 };
 
 /* The tables written raw at a pinned place of the US ROM, which no header names, each a raw graphic of whole blocks no
- * larger than the place: the Polish ROM's title's sprites of PRESS START (titlescreenPressStartSprites), drawn in fewer
- * sprites, over the US table (the Polish table, then the US bytes past it); the Japanese ROM's title's colours,
+ * larger than the place: the Polish and the Brazilian Portuguese ROMs' title's sprites of PRESS START
+ * (titlescreenPressStartSprites), drawn in fewer sprites, over the US table (the language's table, then the US bytes past
+ * it); the Japanese ROM's title's colours,
  * PALH_03's (eight palettes for the background, eight for the sprites, which no other palette header reads), over the US
  * ones; the Japanese ROM's title's sprites (titlescreenMakuSeedSprite: the seed, the logo's sprites and the furigana
  * over its kanji, 25 where the US ROMs have 19 and 18), in the free tail of the bank the title screen reads them from
@@ -648,15 +668,14 @@ static int extract_raw(extraction *x, const struct raw_table *t, OraclesLanguage
     return 0;
 }
 
-/* The Polish table of the title's sprites of PRESS START (their count, then 4 bytes a sprite: y, x, tile and
- * attributes); 0 or -1. */
-static int extract_press_start(extraction *x, OraclesGame game)
+/* The language's table of the title's sprites of PRESS START (their count, then 4 bytes a sprite: y, x, tile and
+ * attributes), at `from` in its ROM; 0 or -1. */
+static int extract_press_start(extraction *x, OraclesGame game, OraclesLanguage language, size_t from)
 {
-    const size_t from = language_press_start_polish(game);
     if (!from || from >= x->eu->size) return -1;
     const size_t length = 1u + 4u * x->eu->data[from];
     if (from + length > x->eu->size) return -1;
-    return extract_raw(x, raw_table_of(game, RAW_PRESS_START), ORACLES_LANGUAGE_POLISH, x->eu->data + from, length, 16u * (PRESS_START_BLOCKS + 1u));
+    return extract_raw(x, raw_table_of(game, RAW_PRESS_START), language, x->eu->data + from, length, 16u * (PRESS_START_BLOCKS + 1u));
 }
 
 /* Palette header h of the table at `table` (physical): its entries (a control byte and the address of its colours in
@@ -1017,10 +1036,26 @@ int language_gfx_extract_polish(OraclesLanguagePack *pack, const OraclesRom *pl,
     polish_headers(pack->game, marks);
     int status = extraction_alone(&x, marks);
     for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) if (marks[h] == HEADER_TEXT) status = extract_header_alone(&x, h, ORACLES_LANGUAGE_POLISH);
-    if (status == 0) status = extract_press_start(&x, pack->game);
+    if (status == 0) status = extract_press_start(&x, pack->game, ORACLES_LANGUAGE_POLISH, language_press_start_polish(pack->game));
     if (status == 0) status = add_graphics(pack, &x, ORACLES_LANGUAGE_POLISH, ORACLES_LANGUAGE_POLISH + 1);
     extraction_free(&x);
     if (status != 0) snprintf(error, capacity, "the graphics of the Polish ROM cannot be read");
+    return status;
+}
+
+/* The Brazilian Portuguese table of START, five sprites where the US one has ten, is written over the US table, which the
+ * US code names: the code the patch changes to name its own table stays the US one. */
+int language_gfx_extract_brazilian(OraclesLanguagePack *pack, const OraclesRom *pt, const OraclesRom *us, char *error, size_t capacity)
+{
+    extraction x = { pt, us, language_gfx_headers_us(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL };
+    uint8_t marks[GFX_HEADERS];
+    brazilian_headers(pack->game, marks);
+    int status = extraction_alone(&x, marks);
+    for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) if (marks[h] == HEADER_TEXT) status = extract_header_alone(&x, h, ORACLES_LANGUAGE_PORTUGUESE_BR);
+    if (status == 0) status = extract_press_start(&x, pack->game, ORACLES_LANGUAGE_PORTUGUESE_BR, language_press_start_brazilian(pack->game));
+    if (status == 0) status = add_graphics(pack, &x, ORACLES_LANGUAGE_PORTUGUESE_BR, ORACLES_LANGUAGE_PORTUGUESE_BR + 1);
+    extraction_free(&x);
+    if (status != 0) snprintf(error, capacity, "the graphics of the Brazilian Portuguese ROM cannot be read");
     return status;
 }
 
