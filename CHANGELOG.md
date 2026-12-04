@@ -13,7 +13,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 - **Chinese and Korean.** Simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean, Herrero and team's. Languages come from **Cartridge › Editions**, which now names each by its language.
 - **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
 - **Display › Panels.** Color, layout, opacity, size and corner of the Floating panels.
-- **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible.
+- **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible (thanks gabe565).
 - **Saves folder.** **Settings › Saves folder** keeps all saves and savestates in one folder; older copies go to `Backups`.
 - **Pause when unfocused.** On desktop, the game pauses when its window loses focus.
 - **Softer flashes.** **Display › Picture › Flashes › Soft** turns white flashes into quick fades.
