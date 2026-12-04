@@ -62,7 +62,6 @@ struct OraclesGhost {
     int level_request;                  /* Ages: the group a run crosses the sea's surface to before priming, -1 none (oracles_ghost_set_level_change) */
     int job_level;                      /* the request's, copied under the mutex */
     int run_level;                      /* the run's */
-    int shop_request, job_shop, run_shop;   /* the Advance Shop cheat answered in the runs (oracles_ghost_set_advance_shop): the request's, the job's, the run's */
     int release_request;                /* a run lets go of what holds its state (oracles_ghost_set_release) */
     int job_release;                    /* the request's, copied under the mutex */
     int run_release;                    /* the run's */

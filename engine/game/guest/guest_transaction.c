@@ -342,7 +342,6 @@ static void read_transition_state(OraclesGuest *guest, OraclesGuestTransitionSta
             if (at) { *bytes[i].to = *at; s->load.given |= bytes[i].bit; }
         }
     }
-    s->load.advance_shop = (oracles_guest_cheats(guest) & ORACLES_CHEAT_ADVANCE_SHOP) != 0;
     s->load.room_code_replay = (uint8_t)oracles_compat_room_code_replay(oracles_guest_profile(guest));
     s->load.tileset_override_rules = (uint8_t)oracles_compat_tileset_override_rules(oracles_guest_profile(guest));
     s->load.scene_wait_rules = (uint8_t)oracles_compat_scene_wait_rules(oracles_guest_profile(guest));

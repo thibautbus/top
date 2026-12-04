@@ -1,9 +1,5 @@
-/* The rupees' and the Advance Shop's cheats in the games themselves, on the user's ROMs found by their SHA-1 in
- * $ORACLES_ROM_DIR, the fan games made from them by the BPS patches there (skipped, exit 77, without any).  The Advance
- * Shop: the room's own code that opens its door, called in bank 4 by a few instructions written in WRAM (`di / ld a,4 /
- * ld ($2000),a / call <routine> / jr $`), leaves the room's layout as it was with the cheat off and writes the door
- * with it on, hGameboyType still the Game Boy Color's; the fan games have no such routine and refuse the cheat.  The
- * rupees: the game's own removeRupeeValue, the routine
+/* The rupees' cheat in the games themselves, on the user's ROMs found by their SHA-1 in $ORACLES_ROM_DIR, the fan games
+ * made from them by the BPS patches there (skipped, exit 77, without any): the game's own removeRupeeValue, the routine
  * the cheat's point is in, called in the core as a shop calls it, the price in a (the value 4, 10 rupees), from the main
  * loop's wait for the vblank (`halt / nop / bit 7,(hl)`, its hl given back by a `pop hl / ret` of bank 0 on the way
  * out).  The wallet the profile binds, 50 rupees, loses 10 with the cheat off and keeps them with it on, the guest
@@ -125,59 +121,6 @@ static const game games[] = {
     { "temple", ORACLES_ROM_REVISION_TEMPLE_1_073, ORACLES_ROM_REVISION_SEASONS_US, 1 },
 };
 
-/* Runs the Advance Shop's routine `routine` (bank 4) from WRAM at once, interrupts off, and the frame after. */
-static void call_shop_routine(session *s, OraclesGuestSym routine)
-{
-    static const uint16_t at = 0xc800u;   /* WRAM bank 0, past what the title screen uses: the game is left stuck after */
-    const uint8_t code[] = { 0xf3, 0x3e, (uint8_t)routine.bank, 0xea, 0x00, 0x20, 0xcd, (uint8_t)routine.addr, (uint8_t)(routine.addr >> 8), 0x18, 0xfe };
-    memcpy(wram0(s) + (at - 0xc000u), code, sizeof code);
-    OraclesCoreRegisters r = oracles_core_registers(s->core);
-    r.pc = at;
-    oracles_core_set_registers(s->core, &r);
-    oracles_core_run_frame(s->core);
-}
-
-static void check_advance_shop(const game *g, const rom_file *rom, const OraclesCompatProfile *profile, OraclesCoreKind kind)
-{
-    const OraclesGuestTables *t = oracles_compat_guest_tables(profile);
-    const int original = g->base == ORACLES_ROM_REVISION_UNKNOWN;
-    CHECK(((oracles_guest_cheats_available(t) & ORACLES_CHEAT_ADVANCE_SHOP) != 0) == original);
-    OraclesCoreOptions options = { 0 };
-    options.no_video = 1;
-    options.kind = kind;
-    session s = { oracles_core_create(rom->data, rom->size, &options), NULL, rom, 0 };
-    CHECK(s.core != NULL);
-    if (!s.core) return;
-    s.guest = oracles_guest_attach(s.core, profile);
-    CHECK(s.guest != NULL);
-    if (!original) {
-        CHECK(oracles_guest_set_cheats(s.guest, ORACLES_CHEAT_ADVANCE_SHOP) != 0);
-        oracles_guest_detach(s.guest);
-        oracles_core_destroy(s.core);
-        return;
-    }
-    /* The point: the `rlca` of `ldh a,(hGameboyType) / rlca / ret nc / ld hl,wRoomLayout+n / ld (hl),<door> / ret`. */
-    const uint16_t point = oracles_guest_find_cheat_point(t, rom->data, rom->size, ORACLES_CHEAT_ADVANCE_SHOP, 0);
-    const uint8_t *code = rom->data + oracles_rom_offset(t->advance_shop_door.bank, t->advance_shop_door.addr);
-    CHECK(point == t->advance_shop_door.addr + 2u && code[3] == 0xd0 && code[4] == 0x21 && code[7] == 0x36 && code[9] == 0xc9);
-    const uint16_t door = (uint16_t)(code[5] | code[6] << 8);
-    CHECK(door >= t->room_layout.addr && door < t->room_layout.addr + 0xb0u);
-    for (int f = 0; f < 1200; f++) oracles_core_run_frame(s.core);
-    uint8_t *layout = wram0(&s) + (door - 0xc000u);
-    *layout = 0x00;
-    call_shop_routine(&s, t->advance_shop_door);
-    CHECK(*layout == 0x00 && oracles_core_peek(s.core, t->gameboy_type.addr) == 0x01);   /* off: a Game Boy Color's closed door */
-    CHECK(oracles_guest_set_cheats(s.guest, ORACLES_CHEAT_ADVANCE_SHOP) == 0);
-    call_shop_routine(&s, t->advance_shop_door);
-    OraclesGuestCheatCounts counts;
-    oracles_guest_cheat_counts(s.guest, &counts);
-    CHECK(*layout == code[8] && counts.shop_doors == 1u && oracles_core_peek(s.core, t->gameboy_type.addr) == 0x01);
-    printf("cheats-roms: %s on %s: the Advance Shop's door ($%02x at $%04x) opened with the cheat alone, hGameboyType $01\n", g->name,
-           kind == ORACLES_CORE_MGBA ? "mGBA" : "SameBoy", code[8], door);
-    oracles_guest_detach(s.guest);
-    oracles_core_destroy(s.core);
-}
-
 static void check_game(const game *g, const rom_file *rom, OraclesCoreKind kind)
 {
     char error[128];
@@ -240,11 +183,6 @@ int main(void)
         if (!roms[i].data) { printf("cheats-roms: %s not in %s: not checked\n", games[i].name, dir); continue; }
         check_game(&games[i], &roms[i], ORACLES_CORE_SAMEBOY);
         check_game(&games[i], &roms[i], ORACLES_CORE_MGBA);
-        char error[128];
-        OraclesRomInfo info;
-        const OraclesCompatProfile *profile = oracles_rom_identify(roms[i].data, roms[i].size, &info, error, sizeof error) == 0 ? oracles_compat_find(&info) : NULL;
-        CHECK(profile != NULL);
-        if (profile) { check_advance_shop(&games[i], &roms[i], profile, ORACLES_CORE_SAMEBOY); check_advance_shop(&games[i], &roms[i], profile, ORACLES_CORE_MGBA); }
         checked++;
     }
     for (size_t i = 0; i < sizeof games / sizeof games[0]; i++) free(roms[i].data);

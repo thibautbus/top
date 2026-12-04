@@ -227,10 +227,6 @@ OraclesGhost *oracles_ghost_create(const uint8_t *rom, size_t rom_size, const Or
         return NULL;
     }
     oracles_guest_set_event_sink(g->guest, on_event, g);
-    /* The Advance Shop cheat's point, armed once and answering only in the runs that ask for it. */
-    if ((oracles_guest_cheats_available(oracles_guest_tables(g->guest)) & ORACLES_CHEAT_ADVANCE_SHOP) && oracles_compat_cheats(profile)
-        && oracles_guest_set_cheats(g->guest, ORACLES_CHEAT_ADVANCE_SHOP) == 0)
-        oracles_guest_set_cheats(g->guest, 0);
     read_data(g, rom, rom_size);
     pthread_mutex_init(&g->mutex, NULL);
     pthread_cond_init(&g->cond, NULL);
@@ -337,14 +333,6 @@ void oracles_ghost_set_held_season(OraclesGhost *g, int season)
     pthread_mutex_lock(&g->mutex);
     g->hold_request = (season >= 0 && season <= 3) || season == ORACLES_GHOST_HOLD_OWN ? season : -1;
     if (!g->thread_started) g->run_hold = g->hold_request;   /* synchronous runs read it directly */
-    pthread_mutex_unlock(&g->mutex);
-}
-
-void oracles_ghost_set_advance_shop(OraclesGhost *g, int on)
-{
-    pthread_mutex_lock(&g->mutex);
-    g->shop_request = on != 0;
-    if (!g->thread_started) g->run_shop = g->shop_request;   /* synchronous runs read it directly */
     pthread_mutex_unlock(&g->mutex);
 }
 
@@ -708,8 +696,6 @@ static int set_level_change(OraclesGhost *g)
 int oracles_ghost_begin_ex(OraclesGhost *g, const uint8_t *state, size_t size, OraclesGhostDirection direction,
                            int settle, const uint32_t *colours, OraclesGhostResult *result)
 {
-    if (oracles_guest_cheats(g->guest) != (g->run_shop ? (unsigned)ORACLES_CHEAT_ADVANCE_SHOP : 0u))
-        oracles_guest_set_cheats(g->guest, g->run_shop ? ORACLES_CHEAT_ADVANCE_SHOP : 0u);   /* refused where it was never armed: the door stays the game's */
     memset(result, 0, sizeof *result);
     g->active = 0;
     if (atomic_load(&g->half_failed)) { result->status = ORACLES_GHOST_LOAD_FAILED; g->last_reason = "the ghost could not follow the game to the other half"; return -1; }
@@ -912,7 +898,6 @@ static void *worker(void *arg)
         const int settle = g->job_settle;
         g->run_hold = g->job_hold;
         g->run_level = g->job_level;
-        g->run_shop = g->job_shop;
         g->run_release = g->job_release;
         const uint32_t *colours = g->job_has_colours ? g->job_colours_copy : NULL;
         pthread_mutex_unlock(&g->mutex);
@@ -966,7 +951,6 @@ int oracles_ghost_request_ex(OraclesGhost *g, const uint8_t *state, size_t size,
     g->job_max_frames = max_frames;
     g->job_hold = g->hold_request;
     g->job_level = g->level_request;
-    g->job_shop = g->shop_request;
     g->job_release = g->release_request;
     g->job_pending = 1;
     g->job_done = 0;

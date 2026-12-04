@@ -9,23 +9,19 @@
 #include <stdio.h>
 #include <string.h>
 
-const char *const oracles_cheats_labels[ORACLES_CHEATS_ROWS] = { "No damage", "Ammo never runs out", "Rupees never run out", "Advance Shop" };
+const char *const oracles_cheats_labels[ORACLES_CHEATS_ROWS] = { "No damage", "Ammo never runs out", "Rupees never run out" };
 const char *const oracles_cheats_texts[ORACLES_CHEATS_ROWS] = {
     "Enemies, spikes and falls no longer cost hearts.",
     "Seeds, bombs and Bombchus are not used up.",
     "Buying costs nothing.",
-    "The shop a Game Boy Advance opens is open.",
 };
-const char *const oracles_cheats_notes[ORACLES_CHEATS_ROWS] = { "Link is still knocked back.", "", "Mods still charge.", "The colors stay the Game Boy Color's." };
-static const char advance_shop_fan_note[] = "Ages and Seasons only.";
+const char *const oracles_cheats_notes[ORACLES_CHEATS_ROWS] = { "Link is still knocked back.", "", "Mods still charge." };
 const char oracles_cheats_note[] = "Cheats play with your usual save: what you keep stays in it.";
 
 const char *oracles_cheats_row_note(const OraclesHomeNav *nav, unsigned row)
 {
     if (row >= ORACLES_CHEATS_ROWS) return "";
-    const int fan = oracles_home_fan_game(oracles_home_game(nav)) != NULL;
-    if (fan && row == ORACLES_CHEATS_ROW_ADVANCE_SHOP) return advance_shop_fan_note;
-    return row == 2u && fan ? "" : oracles_cheats_notes[row];
+    return row == 2u && oracles_home_fan_game(oracles_home_game(nav)) ? "" : oracles_cheats_notes[row];
 }
 
 void oracles_cheats_explanation(const OraclesHomeNav *nav, unsigned row, char *out, size_t capacity)
@@ -42,11 +38,7 @@ static int cheats_game(const OraclesHomeNav *nav)
     return g >= 0 ? g : ORACLES_HOME_GAME_AGES;
 }
 
-int oracles_cheats_row_live(const OraclesHomeNav *nav, unsigned row)
-{
-    if (row == ORACLES_CHEATS_ROW_ADVANCE_SHOP && oracles_home_fan_game(cheats_game(nav))) return 0;   /* the original games' routine */
-    return row < ORACLES_CHEATS_ROWS && !nav->cheats_fixed;
-}
+int oracles_cheats_row_live(const OraclesHomeNav *nav, unsigned row) { return row < ORACLES_CHEATS_ROWS && !nav->cheats_fixed; }
 
 int oracles_cheats_on(const OraclesHomeNav *nav, unsigned row)
 {

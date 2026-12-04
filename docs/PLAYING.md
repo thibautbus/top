@@ -331,16 +331,14 @@ The key, the button, Hold or Toggle and the speed hold for every game, in Faithf
 | **No damage** | Off, On | Enemies, spikes and falls no longer cost hearts. Link is still knocked back. |
 | **Ammo never runs out** | Off, On | Seeds, bombs and Bombchus are not used up. |
 | **Rupees never run out** | Off, On | Buying costs nothing. Mods still charge. (A fan game, which has no mods, says the first sentence alone.) |
-| **Advance Shop** | Off, On | The shop a Game Boy Advance opens is open. The colors stay the Game Boy Color's. (Ages and Seasons only: grayed in a fan game.) |
 
 The Cheats page is in the menu of Ages, Seasons and the fan games, after Achievements; each game has its own cheats. Under its title it says: "Cheats play with your usual save: what you keep stays in it.". Left, right and Enter turn the highlighted cheat off and on; each change is kept at once, for the next Play.
 
 - **No damage**: a hit still knocks Link back, with its sound and its flash, but costs no heart, so a hit never ends the game. A fall into a hole, water or lava sends him back at no cost. The few moments where the story itself takes hearts still do.
 - **Ammo never runs out**: a seed, a bomb or a Bombchu used is not taken from its count. With none left there is still none.
 - **Rupees never run out**: a price is free, as long as the wallet holds it, which the game checks first. A mod's prices still apply.
-- **Advance Shop**: the secret shop the game opens only on a Game Boy Advance is open, with its rings and its other wares: in Ages in the past, beside Lynna Village's shooting gallery, and in Seasons in the northwest of Horon Village. The game's colors stay the Game Boy Color's: a Game Boy Advance would brighten them all. The door follows the cheat from the next room the game loads.
 
-The cheats change nothing else in the game: what they leave, such as rupees kept, items bought or ammunition kept, is in your usual save. They play in Faithful and Enhanced, in Ages and Seasons on their original ROMs and in the fan games, in both halves of Oracles Combined. In Temple of Seasons, **Ammo never runs out** keeps its seeds as it keeps its bombs, and **Rupees never run out** makes every purchase free. From the pause, **Cheats** changes the cheats of the game running, from when it resumes. A cheat turned on suspends [achievements](#retroachievements) until the game starts again, except **Advance Shop**, which opens what a Game Boy Advance opens. In Faithful, the first cheat turned on from the pause makes the game a little heavier to run until it ends, which a small device may feel.
+The cheats change nothing else in the game: what they leave, such as rupees kept, items bought or ammunition kept, is in your usual save. They play in Faithful and Enhanced, in Ages and Seasons on their original ROMs and in the fan games, in both halves of Oracles Combined. In Temple of Seasons, **Ammo never runs out** keeps its seeds as it keeps its bombs, and **Rupees never run out** makes every purchase free. From the pause, **Cheats** changes the cheats of the game running, from when it resumes. A cheat turned on suspends [achievements](#retroachievements) until the game starts again. In Faithful, the first cheat turned on from the pause makes the game a little heavier to run until it ends, which a small device may feel.
 
 ## RetroAchievements
 

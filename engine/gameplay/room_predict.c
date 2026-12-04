@@ -433,8 +433,8 @@ static OraclesRoomPredictVerdict room_code_ages_replay(const OraclesGuestTransit
     case 0x32:
         if (s->load.essences_obtained & 0x04u) put(layout, 0x54, 0xdd);
         return ORACLES_ROOM_PREDICTED;
-    case 0x34:   /* tileReplacement_group1Map58: the advance shop, on a Game Boy Advance or with its cheat */
-        if ((s->load.gameboy_type & 0x80u) || s->load.advance_shop) put(layout, 0x35, 0xde);
+    case 0x34:   /* tileReplacement_group1Map58: the advance shop, on a Game Boy Advance */
+        if (s->load.gameboy_type & 0x80u) put(layout, 0x35, 0xde);
         return ORACLES_ROOM_PREDICTED;
     case 0x35:   /* tileReplacement_group0Map98: the dirt removed, unless Ricky waits for his gloves */
         if ((s->load.ricky_state & 0x20u) || !(s->load.ricky_state & 0x01u)
@@ -460,8 +460,8 @@ static OraclesRoomPredictVerdict room_code_seasons_replay(const OraclesGuestTran
     const uint8_t f = s->load.room_flags;
     uint8_t other = 0;
     switch (index) {
-    case 0x00:   /* tileReplacement_group0Mapc5: the GBA shop, on a Game Boy Advance or with its cheat */
-        if ((s->load.gameboy_type & 0x80u) || s->load.advance_shop) put(layout, 0x14, 0xea);
+    case 0x00:   /* tileReplacement_group0Mapc5: the GBA shop */
+        if (s->load.gameboy_type & 0x80u) put(layout, 0x14, 0xea);
         return ORACLES_ROOM_PREDICTED;
     case 0x01:   /* tileReplacement_group0Mapd9: the Maku Tree's gates */
         if (f & 0x80u) { fill(layout, 0x14, 1, 2, 0xbf); put(layout, 0x24, 0xa9); put(layout, 0x25, 0xaa); }

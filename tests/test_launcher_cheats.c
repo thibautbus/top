@@ -19,7 +19,7 @@
 
 #define CHECK(condition) do { if (!(condition)) { fprintf(stderr, "FAIL %s:%d: %s\n", __FILE__, __LINE__, #condition); layout_fail(); } } while (0)
 
-static const char *const ids[ORACLES_CHEATS_ROWS] = { "damage", "ammo", "rupees", "shop" };
+static const char *const ids[ORACLES_CHEATS_ROWS] = { "damage", "ammo", "rupees" };
 
 /* The page of Ages, played on 21 Sep 2026, opened from its menu, No damage on, the highlight on `row`. */
 static void page(OraclesHomeNav *nav, unsigned row)
@@ -135,26 +135,21 @@ static void hints_22j(void)
     }
 }
 
-/* The keys and the pointer: up and down wrap over the four rows; left, right and OK turn a cheat off and on, each
+/* The keys and the pointer: up and down wrap over the three rows; left, right and OK turn a cheat off and on, each
  * change a command to store the settings; Back returns to Cheats in the menu, or in the pause from a game. */
 static void keys(void)
 {
     OraclesHomeNav nav;
     page(&nav, 0);
     CHECK(oracles_cheats_on(&nav, 0) && !oracles_cheats_on(&nav, 1));
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_CHEATS_ROW_ADVANCE_SHOP);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == 2);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == 0);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && !oracles_cheats_on(&nav, 0) && nav.games[0].cheats == 0);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && oracles_cheats_on(&nav, 0));
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.games[0].cheats == 5u);
-    /* Down on Rupees never run out reaches Advance Shop, an Oracle's own, which turns on and off as the others. */
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_CHEATS_ROW_ADVANCE_SHOP);
-    CHECK(oracles_cheats_row_live(&nav, ORACLES_CHEATS_ROW_ADVANCE_SHOP));
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.games[0].cheats == 13u);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.games[0].cheats == 5u);
-    /* Down on Advance Shop wraps to No damage: no row after it. */
+    /* Down on Rupees never run out wraps to No damage: no row after it. */
     CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == 0);
     CHECK(!oracles_cheats_row_live(&nav, ORACLES_CHEATS_ROWS) && !oracles_cheats_on(&nav, ORACLES_CHEATS_ROWS));
     /* A click on a row highlights it; on Off or On, sets it; the same choice again changes nothing. */
@@ -233,11 +228,6 @@ static void fan_games(void)
     oracles_cheats_explanation(&nav, 2, explanation, sizeof explanation);
     CHECK(!strcmp(oracles_cheats_row_note(&nav, 2), "") && !strcmp(explanation, "Buying costs nothing."));
     CHECK(!strcmp(oracles_cheats_row_note(&nav, 0), "Link is still knocked back."));
-    /* Nor has it the Advance Shop's routine: the row is grayed, says why, and does not change. */
-    CHECK(!oracles_cheats_row_live(&nav, ORACLES_CHEATS_ROW_ADVANCE_SHOP) && !strcmp(oracles_cheats_row_note(&nav, ORACLES_CHEATS_ROW_ADVANCE_SHOP), "Ages and Seasons only."));
-    nav.row = ORACLES_CHEATS_ROW_ADVANCE_SHOP;
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.games[ORACLES_HOME_GAME_KINOMI].cheats == 1u);
-    nav.row = 0;
     oracles_home_init(&nav);
     fan_profiles(&nav);
     oracles_home_pause(&nav, ORACLES_HOME_GAME_TEMPLE, ORACLES_PROFILE_ENHANCED, 0);

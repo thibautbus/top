@@ -2,8 +2,7 @@
  * in settings.txt and an account logged in (achievements.txt, --achievements-login).  The Oracles' own ROMs alone:
  * a fan game has no achievements.  Never with a route replayed or recorded, nor without a window: the routes, the
  * harness and the tests ask no server.  The memory is read between frames, after the frame's hooks have written what
- * they write.  A cheat turned on suspends them until the game starts again, save the Advance Shop, which opens what a
- * Game Boy Advance opens (ORACLES_CHEATS_HARDWARE); a savestate loaded resets their progress
+ * they write.  A cheat turned on suspends them until the game starts again; a savestate loaded resets their progress
  * (casual mode allows it); so does a mod's first change of the game (an item given, rupees paid, a flag set).  The
  * unlocks not yet acknowledged are kept (achievements_pending.h), the badges' images fetched into the settings' folder
  * (achievements_badges.h).  With the developer's offline answers, none of the player's files is read or written: the
@@ -182,7 +181,7 @@ void oracles_session_achievements_start(session *s, const OraclesSessionOptions 
     if (!sa->client) { free(sa); return; }
     s->achievements = sa;
     sa->toasts = oracles_pause_achievements(s->pause, sa->badges_folder);
-    if (s->cheats & ~ORACLES_CHEATS_HARDWARE) oracles_session_achievements_cheats(s);
+    if (s->cheats) oracles_session_achievements_cheats(s);
     if (o->start_house) oracles_achievements_suspend(sa->client, ORACLES_ACHIEVEMENTS_MODS_REASON);   /* the save moved by a mod */
     oracles_achievements_login(sa->client, a.user, NULL, a.token);
     oracles_achievements_load_game(sa->client, s->achievements_hash, s->core);

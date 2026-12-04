@@ -333,7 +333,6 @@ const OraclesGuestTables oracles_guest_tables_seasons = {
     .general_purpose_hram_end = { 0x00, 0xff94 },
     .tmp_cec0 = { 0x00, 0xcec0 },
     .tmp_cec0_end = { 0x00, 0xcf00 },
-    .advance_shop_door = { 0x04, 0x6195 },
     .game_state = { 0x00, 0xc2ee },
     .cutscene_index = { 0x00, 0xc2ef },
     .maku_tree_tileset_room_flags = { ORACLES_GUEST_ABSENT, 0 },

@@ -221,8 +221,7 @@ static OraclesRomState rom_found(OraclesHomeGames *games, OraclesSettingsGame g,
 
 /* A game as the launcher finds it: its ROM identified, its save, its item hotkeys' mode. */
 /* Cheats' rows are the guest's cheats, bit for bit. */
-_Static_assert(ORACLES_CHEAT_NO_DAMAGE == 1u && ORACLES_CHEAT_AMMO == 2u && ORACLES_CHEAT_RUPEES == 4u
-               && ORACLES_CHEAT_ADVANCE_SHOP == 1u << ORACLES_CHEATS_ROW_ADVANCE_SHOP && ORACLES_CHEATS == ORACLES_CHEATS_ROWS,
+_Static_assert(ORACLES_CHEAT_NO_DAMAGE == 1u && ORACLES_CHEAT_AMMO == 2u && ORACLES_CHEAT_RUPEES == 4u && ORACLES_CHEATS == ORACLES_CHEATS_ROWS,
                "Cheats' rows are the cheats' bits");
 
 static void inspect(OraclesHomeGames *games, OraclesSettingsGame g, OraclesHomeGame *state)

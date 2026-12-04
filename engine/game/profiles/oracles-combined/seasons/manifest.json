@@ -239,7 +239,6 @@
    "address": "0x192e"
   },
   "bomb_fairy_lose_all_bombs": null,
-  "advance_shop_door": null,
   "draw_line_of_text": {
    "bank": 63,
    "address": "0x50ef"
@@ -1357,8 +1356,7 @@
   "link_name": "Japanese names in capitals: Japanese is not served in Oracles Combined",
   "kid_name": "Japanese names in capitals: Japanese is not served in Oracles Combined",
   "name_buffer": "Japanese names in capitals: Japanese is not served in Oracles Combined",
-  "name_buffer_end": "Japanese names in capitals: Japanese is not served in Oracles Combined",
-  "advance_shop_door": "the Advance Shop cheat plays on the original ROMs only"
+  "name_buffer_end": "Japanese names in capitals: Japanese is not served in Oracles Combined"
  },
  "guest_table_sizes": {
   "global_flags_size": 16,

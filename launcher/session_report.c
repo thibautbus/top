@@ -156,9 +156,8 @@ void oracles_session_finish(session *s, const OraclesSessionOptions *o)
     if (s->ran && s->cheats_used) {
         OraclesGuestCheatCounts c;
         oracles_guest_cheat_counts(s->guest, &c);
-        fprintf(stderr, "oracles: cheats: %u hits cost no heart, %u seeds, bombs or Bombchus kept, %u payments cost nothing (%u rupees kept), %u payments of a mod charged, "
-                        "the Advance Shop's door opened %u times\n",
-                c.hits, c.ammo_kept, c.payments, c.rupees_kept, c.calls_charged, c.shop_doors);
+        fprintf(stderr, "oracles: cheats: %u hits cost no heart, %u seeds, bombs or Bombchus kept, %u payments cost nothing (%u rupees kept), %u payments of a mod charged\n",
+                c.hits, c.ammo_kept, c.payments, c.rupees_kept, c.calls_charged);
     }
     if (s->ran && oracles_guest_text_instant_armed(s->guest)) {
         OraclesGuestTextInstantCounts c;
