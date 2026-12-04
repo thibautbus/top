@@ -169,7 +169,7 @@ static OraclesUiBox panel_piece(double x, double y, double w, double h, double k
 /* A pixel of the panels in the game's, as the screen shows it. */
 static double panels_pixel(const OraclesDisplayTextPreview *p)
 {
-    if (p->panels_pixel > 0.0f) return (double)p->panels_pixel;
+    if (p->panels_pixel > 0.0) return p->panels_pixel;
     return p->quarters && p->quarters < 4u ? (double)p->quarters / 4.0 : 1.0;
 }
 

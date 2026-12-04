@@ -114,7 +114,8 @@ int oracles_page_profile(const OraclesHomeGame *game, OraclesProfile chosen);
 /* The page's texts. */
 const char *oracles_page_rom_file(const OraclesHomeGame *game);         /* "None" without a ROM */
 void oracles_page_rom_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
-/* A fan game's: its patch's file ("None" without one) and status, and the line on the image the two files make. */
+/* A fan game's: its patch's file ("None" without one) and status, and the line on the image the two files make (an image
+ * not recognized names the version that is, "Not Moonrise Regalia 1.0.6: Faithful only"). */
 const char *oracles_page_patch_file(const OraclesHomeGame *game);
 void oracles_page_patch_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
 void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t capacity, OraclesTone *tone);
@@ -232,7 +233,7 @@ int oracles_page_row_edition(unsigned row);
  * Japanese ROM's "Recognized: Oracle of Ages (Japan)", "Optional: 日本語", "Not the Japanese ROM of Oracle of Ages"; the
  * Polish source's "Kaxus's patch, applied to your US ROM" (its zip: "Kaxus's patch, from its zip, applied to your US
  * ROM"), "Recognized: Kaxus's translation, already in this ROM", "Optional: Polski, Kaxus's fan translation", "Not
- * Kaxus's Polish translation of Oracle of Ages"; the Brazilian Portuguese source's crediting the translation and the
+ * Kaxus's Polish translation 1.0 of Oracle of Ages"; the Brazilian Portuguese source's crediting the translation and the
  * one it revises ("Kl3b1nh0's patch 1.0 (E4T), after Luccasdavid (Disco Voador Romhacking, 2011)", "Kl3b1nh0's ROM
  * 1.0 (E4T), after ..."), "Optional:", the language's name and "Kl3b1nh0's fan translation", "Not Kl3b1nh0's
  * translation 1.0 (E4T) of Oracle of Ages". */

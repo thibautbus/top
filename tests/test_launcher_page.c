@@ -307,8 +307,25 @@ static void layout_1k_1l(void)
     g->image = ORACLES_ROM_UNRECOGNISED;
     g->usable = 1;
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image not recognized, Faithful only") && tone == ORACLES_TONE_WARN);
+    CHECK(!strcmp(text, "Not Moonrise Regalia 1.0.6: Faithful only") && tone == ORACLES_TONE_WARN);
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL && oracles_page_rom_note(&nav)[0] == 0);
+    /* Each fan game made of one ROM names its version so, whole on its line (no ellipsis) in 16:9 and in 4:3. */
+    const OraclesHomeFanGame *const moonrise = g->fan;
+    for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) {
+        if (oracles_home_fan_games[f].joined) continue;
+        g->fan = &oracles_home_fan_games[f];
+        char expected[ORACLES_HOME_TEXT_LENGTH];
+        snprintf(expected, sizeof expected, "Not %s: Faithful only", g->fan->image_name);
+        for (int four_three = 0; four_three < 2; four_three++) {
+            nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+            texts_of(&nav, &t, state);
+            OraclesUiGameLayout fit;
+            oracles_ui_layout_game(nav.layout, &t, &fit);
+            CHECK(!strcmp(t.image_status, expected));
+        }
+    }
+    g->fan = moonrise;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
     g->rom = ORACLES_ROM_UNRECOGNISED;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Unrecognized ROM, not Oracle of Ages (USA)"));
@@ -379,7 +396,7 @@ static void combined_page(void)
     CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && !oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image not recognized, Faithful only") && tone == ORACLES_TONE_WARN);
+    CHECK(!strcmp(text, "Not the Oracles Combined v1.6 release: Faithful only") && tone == ORACLES_TONE_WARN);
     CHECK(oracles_page_image_notes(g, 0, notes) == 1);
     /* An image of release 1.5 the same, its line naming it and the release to take. */
     g->image_older = "1.5";
@@ -636,8 +653,8 @@ static void layout_combined(void)
     layout_box(p, "Play row", &l.rows[ORACLES_ROW_PLAY]);
     layout_box(p, "panel", &l.panel);
 
-    /* A patch of release 1.5: its image's line, in place of "not recognized", whole on its line in 16:9 and in 4:3; the rows
-     * where they were. */
+    /* A patch of release 1.5: its image's line, in place of "Not the Oracles Combined v1.6 release", whole on its line in 16:9 and in 4:3,
+     * as that one; the rows where they were. */
     g = game_combined(&nav, "Oracles Combined v1.5 EN.bps", NULL);
     g->image = ORACLES_ROM_UNRECOGNISED;
     OraclesUiGameLayout unrecognized;
@@ -649,6 +666,7 @@ static void layout_combined(void)
         g->image_older = NULL;
         texts_of(&nav, &t, state);
         oracles_ui_layout_game(shape, &t, &unrecognized);
+        CHECK(!strcmp(t.image_status, "Not the Oracles Combined v1.6 release: Faithful only"));
         g->image_older = "1.5";
         oracles_page_image_status(g, whole, sizeof whole, &tone);
         texts_of(&nav, &t, state);
@@ -1253,7 +1271,7 @@ static void frames_54(void)
         OraclesHomeEdition *e = &s->editions[2];
         e->state = ORACLES_ROM_ORIGINAL;
         e->patch = 1;
-        snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR (Kl3b1nh0).ips");
+        snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR v1.0.ips");
         snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
         s->language = ORACLES_PAGE_PORTUGUESE_BR;
         nav.entry = ORACLES_HOME_SEASONS;
@@ -1278,7 +1296,7 @@ static void frames_54(void)
         e = &nav.games[0].editions[2];
         e->state = ORACLES_ROM_ORIGINAL;
         e->patch = 1;
-        snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR (Kl3b1nh0).ips");
+        snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR v1.0.ips");
         snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
         texts_of(&nav, &t, state);
         oracles_ui_layout_game(layout, &t, &l);
@@ -1287,12 +1305,75 @@ static void frames_54(void)
         if (!four_three) layout_box(frame, "panel", &l.panel);
         if (four_three) {
             e->state = ORACLES_ROM_UNRECOGNISED;
-            snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR (Kl3b1nh0).ips");
+            snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR v1.0.ips");
             texts_of(&nav, &t, state);
             oracles_ui_layout_game(layout, &t, &l);
             edition_rows("54h", &t, &l, 1);
         }
     }
+}
+
+/* Turn 55: the messages that name the version a file is not.  Moonrise Regalia's Cartridge at 640x480 on Android, its
+ * patched image another than Moonrise Regalia 1.0.6, Faithful only (55a); Seasons' Cartridge › Editions with a Polish
+ * file not Kaxus's translation 1.0, Polish ROM or patch highlighted (55b). */
+static void frames_55(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    game_1k(&nav);
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.row = ORACLES_ROW_ROM;
+    OraclesHomeGame *g = &nav.games[ORACLES_HOME_GAME_MOONRISE];
+    g->image = ORACLES_ROM_UNRECOGNISED;
+    snprintf(g->patch_file, sizeof g->patch_file, "Moonrise Regalia (older).bps");
+    snprintf(g->save_file, sizeof g->save_file, "Moonrise Regalia (older).sav");
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.image_status, "Not Moonrise Regalia 1.0.6: Faithful only"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    layout_line("55a", "title", &l.head.title.lines[0]);
+    layout_line("55a", "state", &l.head.state);
+    layout_text("55a", "credit text", &l.head.credit);
+    layout_line("55a", "Base ROM", &l.label_rom);
+    layout_line("55a", "Patch", &l.label_patch);
+    layout_line("55a", "Save", &l.label_save);
+    layout_box("55a", "base row", &l.rows[ORACLES_ROW_ROM]);
+    layout_box("55a", "patch row", &l.rows[ORACLES_ROW_PATCH]);
+    layout_box("55a", "Save row", &l.rows[ORACLES_ROW_SAVE]);
+    layout_box("55a", "Play row", &l.rows[ORACLES_ROW_PLAY]);
+    layout_line("55a", "patch file", &l.patch_file);
+    CHECK(l.patch_status.count == 1);
+    layout_line("55a", "patch status", &l.patch_status.lines[0]);
+    layout_line("55a", "patch folder", &l.patch_folder);
+    layout_line("55a", "image status", &l.image_status);
+    layout_box("55a", "image dot", &l.image_dot);
+
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.entry = ORACLES_HOME_SEASONS;
+    OraclesHomeGame *s = &nav.games[1];
+    eu_recognized(s, 0);
+    snprintf(s->eu_file, sizeof s->eu_file, "Oracle of Seasons (Europe).gbc");
+    OraclesHomeEdition *polish = &s->editions[1];
+    polish->state = ORACLES_ROM_UNRECOGNISED;
+    polish->patch = 1;
+    snprintf(polish->file, sizeof polish->file, "Oracle of Ages PL (Kaxus).bps");
+    snprintf(polish->folder, sizeof polish->folder, "C:\\Users\\sam\\Games\\Oracles");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_PL_ROM;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.section, "Cartridge \xe2\x80\xba Editions") && !strcmp(t.edition_status[2], "Not Kaxus's Polish translation 1.0 of Oracle of Seasons"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("55b", &t, &l, 0);
+    layout_box("55b", "panel", &l.panel);
 }
 
 /* Brazilian Portuguese, which the mockup does not draw yet: the ninth language, on a third line, its frame the others'
@@ -1386,6 +1467,24 @@ static void layout_brazilian(void)
         CHECK(!strcmp(t.edition_status[3], "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of Ages") && oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_ERROR);
         CHECK(oracles_page_language_visible(g, ORACLES_PAGE_PORTUGUESE_BR) && !oracles_page_language_available(g, ORACLES_PAGE_PORTUGUESE_BR)
               && oracles_page_language(&nav, g) == 0);
+        /* Another file than Kaxus's Polish translation 1.0, the version named as for Brazilian Portuguese, whole in its
+         * line (no ellipsis) on either game, Seasons' the longer. */
+        for (int game = 0; game < 2; game++) {
+            nav.games[1] = *g;
+            OraclesHomeEdition *polish = &nav.games[game].editions[1];
+            polish->state = ORACLES_ROM_UNRECOGNISED;
+            snprintf(polish->file, sizeof polish->file, "Oracle of %s PL v0.9 (Kaxus).bps", game ? "Seasons" : "Ages");
+            snprintf(polish->folder, sizeof polish->folder, "C:\\Users\\sam\\Games\\Oracles");
+            nav.entry = game ? ORACLES_HOME_SEASONS : ORACLES_HOME_AGES;
+            texts_of(&nav, &t, state);
+            OraclesUiGameLayout fit;
+            oracles_ui_layout_game(layout, &t, &fit);
+            char expected[ORACLES_HOME_TEXT_LENGTH];
+            snprintf(expected, sizeof expected, "Not Kaxus's Polish translation 1.0 of Oracle of %s", game ? "Seasons" : "Ages");
+            CHECK(!strcmp(t.edition_status[2], expected));
+            memset(polish, 0, sizeof *polish);
+        }
+        nav.entry = ORACLES_HOME_AGES;
         memset(e, 0, sizeof *e);
         texts_of(&nav, &t, state);
         CHECK(!strcmp(t.edition_status[3], "Optional: Portugu\xc3\xaa" "s (Brasil), Kl3b1nh0's fan translation") && t.edition_buttons[3] == 1);
@@ -1465,6 +1564,18 @@ static void layout_turn_16(void)
     CHECK(!oracles_page_language_dimmed(g));
     oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
     fan_language_rows("16d", &t, &l, 0);
+    /* As the canvas draws 16d, without the patch: its status on two lines, the rows under it lower (16d no patch). */
+    const OraclesHomeGame saved = *g;
+    g->patch = g->image = ORACLES_ROM_NONE;
+    g->patch_file[0] = g->patch_folder[0] = g->save_file[0] = 0;
+    g->usable = 0;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.patch_status, "No patch: the BPS patch of Gifts of Kinomi 1.1.2 is expected"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    CHECK(l.patch_status.count == 2u);
+    fan_language_rows("16d no patch", &t, &l, 0);
+    layout_text("16d no patch", "patch status", &l.patch_status.lines[0]);
+    *g = saved;
     nav.language_shown = -1;
     /* Recognized, but its Oracle's ROM not the original: English (US) alone, the European languages hidden, the row
      * dimmed. */
@@ -4409,6 +4520,7 @@ int main(int argc, char **argv)
     layout_turn_48();
     layout_brazilian();
     frames_54();
+    frames_55();
     layout_turn_16();
     languages_navigation();
     kept_row();

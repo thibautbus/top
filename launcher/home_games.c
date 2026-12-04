@@ -1328,7 +1328,7 @@ static int dropped(void *opaque, const char *path, int page_game, char *message,
         const int found = !fan;   /* the patch's own fan game, found once */
         if (found) fan = fan_of_patch(games, path);
         if (!fan) {
-            snprintf(message, capacity, "No fan game is made of this patch and the ROMs chosen: drop it on its page");
+            snprintf(message, capacity, "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page");
             return page_game >= 0 ? -1 : ORACLES_HOME_FAN;
         }
         const int kept = offer_patch(games, fan, found, path, error, sizeof error);

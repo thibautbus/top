@@ -16,6 +16,7 @@
 #include "ui_page_layout.h"
 #include "ui_page_nav.h"
 #include "text_box_enlarge.h"
+#include "floating.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -221,7 +222,7 @@ static void floating_preview(void)
         nav.display.hud_size = sizes[s];
         lay_out(&nav, &t, &l);
         at3[s] = l;
-        CHECK(t.preview.quarters == 2u && fabsf(t.preview.panels_pixel - 2.0f / 3.0f) < 1e-6f);
+        CHECK(t.preview.quarters == 2u && fabs(t.preview.panels_pixel - 2.0 / 3.0) < 1e-12);
         for (unsigned p = 0; p < l.preview_panel_count; p++)
             CHECK(fabsf(l.preview_panels[p].w - 2.0f / 3.0f * normal.preview_panels[p].w) <= 1.0f && fabsf(l.preview_panels[p].h - 2.0f / 3.0f * normal.preview_panels[p].h) <= 1.0f);
     }
@@ -230,7 +231,7 @@ static void floating_preview(void)
     nav.display.picture_scale = 2.5f;
     nav.display.hud_size = 2;
     lay_out(&nav, &t, &l);
-    CHECK(t.preview.quarters == 3u && fabsf(t.preview.panels_pixel - 0.8f) < 1e-6f);
+    CHECK(t.preview.quarters == 3u && fabs(t.preview.panels_pixel - 0.8) < 1e-6);
     for (unsigned p = 0; p < l.preview_panel_count; p++) CHECK(fabsf(l.preview_panels[p].w - 0.8f * normal.preview_panels[p].w) <= 1.0f);
     nav.display.picture_scale = 0.0f;
     nav.display.hud_size = 0;
@@ -313,7 +314,9 @@ static void panels_page(void)
             }
         }
     /* B and A's bar alone in Panels' preview, the item hotkeys on or off, its right tile's letter at its right: Size on
-     * Medium (51g, 51g 640x480), Layout on ABXY at Small, A first (52e, 52e 640x480). */
+     * Medium (51g, 51g 640x480), Layout on ABXY at Small, A first (52e, 52e 640x480).  The preview at the picture's real
+     * scale: Far's 3x window on a 1920x1080 screen, Medium as Small at two thirds; the 640x480 screen's 1x, both at the
+     * game's size, under their notes. */
     for (int abxy = 0; abxy < 2; abxy++)
         for (int four_three = 0; four_three < 2; four_three++) {
             const char *frame = abxy ? (four_three ? "52e 640x480" : "52e") : four_three ? "51g 640x480" : "51g";
@@ -324,12 +327,15 @@ static void panels_page(void)
             nav.games[0].hotkeys = 1;
             nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
             nav.display.hud_layout = abxy;
-            if (!four_three) nav.display.window = 3;   /* fullscreen: the picture at 4x, as the mockup's screen takes it */
             nav.row = ORACLES_DISPLAY_PANELS;
             oracles_display_act(&nav, ORACLES_HOME_OK);
             CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_SIZE, abxy ? 2 : 1) == ORACLES_HOME_STORE);
             lay_out(&nav, &t, &l);
             CHECK(!t.preview.pad && t.preview.abxy == abxy && !strstr(t.preview.label, "hotkeys"));
+            CHECK(oracles_display_filter_scale(&nav) == (four_three ? 1.0f : 3.0f) && t.preview.quarters == (four_three ? 4u : 2u));
+            CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE),
+                          four_three ? (abxy ? "Under 2\xc3\x97, the panels keep their size." : "Under 2.5\xc3\x97, the panels keep their size.")
+                                     : abxy ? "" : "At 3\xc3\x97, Medium matches Small."));
             panels_probes(frame, &l, four_three);
             CHECK(l.preview_badges[1].x > l.preview_panels[3].x + l.preview_panels[3].w * 0.5f);   /* the second tile's letter at its right */
         }
@@ -350,6 +356,58 @@ static void panels_page(void)
         preview_panel_probes(frame, &l, 2u);
         /* A first, at the left, at the keyboard (16:9's frame) as with a controller: B and A alone follow Layout alone. */
         CHECK(l.preview_badge_names[0] == 5 && l.preview_badge_names[1] == 4);
+    }
+}
+
+/* Display › Panels' preview at the picture's real scale in the window, as the game draws the panels there: Far's 2x,
+ * 3x and 4x windows on a 1920x1080 screen (4x reduced to 3x to fit it), fullscreen at 4x, Android always fullscreen
+ * (4x at 1920x1080, 1x at 640x480), and Fill's scale (3.2x at 1536x864, where Medium matches Small, 3.33x at 1600x900),
+ * Fill in a 3x window keeping its whole scale.
+ * Medium and Small each against Normal at that scale: the screen's whole pixels a pixel, over the scale. */
+static void panels_real_scale(void)
+{
+    static const struct { int w, h, window, android, fill; float scale; unsigned medium, small; } cases[] = {
+        { 1920, 1080, 0, 0, 0, 2.0f, 4u, 2u }, { 1920, 1080, 1, 0, 0, 3.0f, 2u, 2u }, { 1920, 1080, 2, 0, 0, 3.0f, 2u, 2u },
+        { 1920, 1080, 3, 0, 0, 4.0f, 3u, 2u }, { 1920, 1080, 1, 1, 0, 4.0f, 3u, 2u }, { 640, 480, 1, 1, 0, 1.0f, 4u, 4u },
+        { 1536, 864, 3, 0, 1, 3.2f, 2u, 2u }, { 1600, 900, 3, 0, 1, 10.0f / 3.0f, 3u, 2u }, { 1920, 1080, 1, 0, 1, 3.0f, 2u, 2u },
+    };
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l, normal;
+    for (unsigned i = 0; i < sizeof cases / sizeof cases[0]; i++) {
+        const OraclesUiLayout layout = cases[i].w * 3 == cases[i].h * 4 ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        ages(&nav, layout, cases[i].w, cases[i].h);
+        nav.android = nav.display.fullscreen_only = cases[i].android;
+        nav.display.window = cases[i].window;
+        nav.display.scaling = cases[i].fill;
+        oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+        nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+        nav.row = ORACLES_DISPLAY_PANELS;
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.panels_page);
+        const float k = oracles_display_filter_scale(&nav);
+        if (fabsf(k - cases[i].scale) > 1e-4f) fprintf(stderr, "FAIL panels at %dx%d (case %u): scale %g, not %g\n", cases[i].w, cases[i].h, i, (double)k, (double)cases[i].scale);
+        CHECK(fabsf(k - cases[i].scale) < 1e-4f);
+        lay_out(&nav, &t, &normal);
+        CHECK(t.preview.quarters == 4u && t.preview.panels_pixel == 0.0);
+        for (int small = 0; small < 2; small++) {
+            nav.display.hud_size = small ? (int)ORACLES_FLOATING_SMALL : (int)ORACLES_FLOATING_MEDIUM;
+            lay_out(&nav, &t, &l);
+            const unsigned quarters = small ? cases[i].small : cases[i].medium;
+            CHECK(t.preview.quarters == quarters);
+            const float share = quarters == 4u ? 1.0f : floorf(k * (float)quarters / 4.0f + 0.5f) / k;
+            CHECK(quarters == 4u ? t.preview.panels_pixel == 0.0 : fabs(t.preview.panels_pixel - (double)share) < 1e-5);
+            CHECK(l.preview_panel_count == normal.preview_panel_count);
+            for (unsigned p = 0; p < l.preview_panel_count; p++)
+                CHECK(fabsf(l.preview_panels[p].w - share * normal.preview_panels[p].w) <= 1.0f && fabsf(l.preview_panels[p].h - share * normal.preview_panels[p].h) <= 1.0f);
+            const char *note = oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE);
+            if (!small && quarters == 2u) CHECK(!strncmp(note, "At ", 3) && strstr(note, ", Medium matches Small."));
+            else if (!small && k < 2.5f) CHECK(!strcmp(note, "Under 2.5\xc3\x97, the panels keep their size."));
+            else if (small && k < 2.0f) CHECK(!strcmp(note, "Under 2\xc3\x97, the panels keep their size."));
+            else CHECK(!note[0]);
+        }
+        /* Normal says nothing, whatever the scale. */
+        nav.display.hud_size = (int)ORACLES_FLOATING_NORMAL;
+        CHECK(!oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
     }
 }
 
@@ -882,6 +940,7 @@ int main(int argc, char **argv)
     japanese_and_floating();
     floating_preview();
     panels_page();
+    panels_real_scale();
     link();
     keys();
     preview_sizes();

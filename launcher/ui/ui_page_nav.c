@@ -86,11 +86,13 @@ void oracles_page_image_status(const OraclesHomeGame *game, char *out, size_t ca
             *tone = ORACLES_TONE_OK;
             break;
         case ORACLES_ROM_UNRECOGNISED:
-            /* An older release of Oracles Combined: the one recognised is named. */
+            /* An older release of Oracles Combined: the one recognized is named; any other image names the version
+             * the launcher recognizes, the player's being another one (for Oracles Combined, another build of it). */
             if (game->image_older)
                 snprintf(out, capacity, "Oracles Combined v%s: please use the patch of its %s release.", game->image_older,
                          oracles_home_combined_release);
-            else snprintf(out, capacity, "Patched image not recognized, Faithful only");
+            else if (game->fan && game->fan->joined) snprintf(out, capacity, "Not the %s release: Faithful only", game->fan->image_name);
+            else snprintf(out, capacity, "Not %s: Faithful only", game->fan ? game->fan->image_name : "?");
             *tone = ORACLES_TONE_WARN;
             break;
         case ORACLES_ROM_REFUSED: snprintf(out, capacity, "Refused: %s.", game->image_reason); *tone = ORACLES_TONE_ERROR; break;
@@ -404,7 +406,7 @@ static void edition_status(const OraclesHomeGame *game, int g, int edition, char
             break;
         case ORACLES_ROM_UNRECOGNISED:
             if (brazilian) snprintf(out, capacity, "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of %s", name);
-            else if (polish) snprintf(out, capacity, "Not Kaxus's Polish translation of Oracle of %s", name);
+            else if (polish) snprintf(out, capacity, "Not Kaxus's Polish translation 1.0 of Oracle of %s", name);
             else snprintf(out, capacity, "Not the Japanese ROM of Oracle of %s", name);
             *tone = ORACLES_TONE_ERROR;
             break;

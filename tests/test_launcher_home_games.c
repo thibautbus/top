@@ -743,6 +743,31 @@ int main(int argc, char **argv)
               && !strcmp(message, "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of Oracle of Seasons."));
         CHECK(!strcmp(settings.pt_br_rom[ORACLES_SETTINGS_SEASONS], f.pt_ages) && !strcmp(settings.rom[ORACLES_SETTINGS_SEASONS], f.us_seasons));
         remove(other_ips);
+        /* A BPS patch whose checksums hold but that makes none of the games nor a translation from the ROMs chosen (one
+         * byte of a one-byte ROM), dropped on the home screen and on an Oracle's page: the toast says so, nothing kept. */
+        char other_bps[1100];
+        snprintf(other_bps, sizeof other_bps, "%s/other-game.bps", argv[1]);
+        uint8_t bps[32] = { 'B', 'P', 'S', '1', 0x81, 0x81, 0x80, 0x81, 'x' };
+        size_t bps_size = 9;
+        const uint8_t one_source = 'a', one_target = 'x';
+        const uint32_t sums[2] = { oracles_crc32(&one_source, 1), oracles_crc32(&one_target, 1) };
+        for (int k = 0; k < 2; k++)
+            for (int b = 0; b < 4; b++) bps[bps_size++] = (uint8_t)(sums[k] >> (8 * b));
+        const uint32_t own = oracles_crc32(bps, bps_size);
+        for (int b = 0; b < 4; b++) bps[bps_size++] = (uint8_t)(own >> (8 * b));
+        out = fopen(other_bps, "wb");
+        CHECK(out && fwrite(bps, 1, bps_size, out) == bps_size);
+        if (out) fclose(out);
+        char bps_error[160];
+        CHECK(oracles_bps_check(bps, bps_size, bps_error, sizeof bps_error) == 0);
+        static const char none[] = "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page";
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, other_bps, -1, message, sizeof message) == ORACLES_HOME_FAN && !strcmp(message, none));
+        message[0] = 0;
+        CHECK(host.drop(host.opaque, other_bps, ORACLES_HOME_GAME_SEASONS, message, sizeof message) == -1 && !strcmp(message, none));
+        for (unsigned p = 0; p < ORACLES_HOME_FAN_GAMES; p++) CHECK(strcmp(settings.patch[p], other_bps) != 0);
+        CHECK(!strcmp(settings.rom[ORACLES_SETTINGS_SEASONS], f.us_seasons) && !strcmp(settings.pt_br_rom[ORACLES_SETTINGS_SEASONS], f.pt_ages));
+        remove(other_bps);
         oracles_home_files_forget(&games.files);
         /* Ages' patch dropped on the home screen: Ages' source, the home screen then on Ages; to Choose ROM…, the same. */
         message[0] = 0;

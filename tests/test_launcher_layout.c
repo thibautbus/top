@@ -323,6 +323,10 @@ static void toast(void)
     oracles_ui_layout_toast(ORACLES_UI_LAYOUT_4_3, "Refused: not an Oracle of Ages or Seasons ROM", &t);
     layout_box("toast 4:3", "toast", &t.box);
     layout_line("toast 4:3", "toast text", &t.text);
+    /* A patch dropped on the home screen that makes nothing, at 640x480: one line, at the toasts' size (55c). */
+    oracles_ui_layout_toast(ORACLES_UI_LAYOUT_4_3, "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page", &t);
+    layout_box("55c", "toast", &t.box);
+    layout_line("55c", "toast text", &t.text);
     /* The longest refusals of a savestate the pause shows, on one line inside the scene in both layouts. */
     static const char *const refusals[] = {
         "Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
@@ -334,6 +338,16 @@ static void toast(void)
         for (int layout = 0; layout < 2; layout++) {
             oracles_ui_layout_toast(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, refusals[i], &t);
             if (t.box.x < 0.0f) { fprintf(stderr, "FAIL toast: \"%s\" wider than the %s scene\n", refusals[i], layout ? "4:3" : "16:9"); layout_fail(); }
+        }
+    /* The longest toasts of a patch dropped on the home screen, on one line inside the scene in both layouts too. */
+    static const char *const patches[] = {
+        "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page",
+        "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of Oracle of Ages or Oracle of Seasons.",
+    };
+    for (unsigned i = 0; i < sizeof patches / sizeof patches[0]; i++)
+        for (int layout = 0; layout < 2; layout++) {
+            oracles_ui_layout_toast(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, patches[i], &t);
+            if (t.box.x < 0.0f) { fprintf(stderr, "FAIL toast: \"%s\" wider than the %s scene\n", patches[i], layout ? "4:3" : "16:9"); layout_fail(); }
         }
 }
 

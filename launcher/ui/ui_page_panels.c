@@ -99,7 +99,7 @@ const char *oracles_display_panels_note(const OraclesHomeNav *nav, unsigned row)
         snprintf(matches, sizeof matches, "At %s\xc3\x97, Medium matches Small.", scale);
         return matches;
     }
-    if (row == ORACLES_DISPLAY_PANEL_SIZE && below_twice(nav)) return "Under 2\xc3\x97, the panels keep their size.";
+    if (row == ORACLES_DISPLAY_PANEL_SIZE && nav->display.hud_size == (int)ORACLES_FLOATING_SMALL && below_twice(nav)) return "Under 2\xc3\x97, the panels keep their size.";
     return "";
 }
 
@@ -136,7 +136,7 @@ void oracles_display_floating_look(const OraclesHomeNav *nav, OraclesDisplayText
     out->quarters = oracles_display_panels_quarters(nav);
     /* Medium and Small at the screen's whole pixels, as the game draws them; Near's at half. */
     const float scale = oracles_display_filter_scale(nav);
-    out->panels_pixel = nav->display.view != 0 && out->quarters < 4u && scale > 0.0f ? oracles_floating_screen_unit(scale, out->quarters) / scale : 0.0f;
+    out->panels_pixel = nav->display.view != 0 && out->quarters < 4u && scale > 0.0f ? (double)oracles_floating_screen_unit(scale, out->quarters) / (double)scale : 0.0;
     out->right = d->hud_corner != 0 && !oracles_display_panels_touch(nav);
     out->keyboard = nav->device == ORACLES_INPUT_KEYBOARD;
     /* X, Y, LB, RB, B, A: the pad's buttons, or the keys bound to them. */

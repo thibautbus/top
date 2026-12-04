@@ -22649,6 +22649,251 @@
     "h": 712
    }
   },
+  "16d no patch": {
+   "Language label": {
+    "x": 689,
+    "w": 146.969,
+    "glyph_top": 517,
+    "glyph_h": 27,
+    "top": 517,
+    "h": 27,
+    "baseline": 538,
+    "width": 146.969,
+    "lines": 1
+   },
+   "language row": {
+    "x": 949,
+    "y": 499,
+    "w": 882,
+    "h": 188
+   },
+   "language en": {
+    "x": 969,
+    "y": 511,
+    "w": 200,
+    "h": 41
+   },
+   "language en-eu": {
+    "x": 1177,
+    "y": 511,
+    "w": 200,
+    "h": 41
+   },
+   "language fr": {
+    "x": 1385,
+    "y": 511,
+    "w": 200,
+    "h": 41
+   },
+   "language de": {
+    "x": 969,
+    "y": 560,
+    "w": 200,
+    "h": 41
+   },
+   "language it": {
+    "x": 1177,
+    "y": 560,
+    "w": 200,
+    "h": 41
+   },
+   "language es": {
+    "x": 1385,
+    "y": 560,
+    "w": 200,
+    "h": 41
+   },
+   "language en name": {
+    "x": 1005.078,
+    "w": 127.828,
+    "glyph_top": 516,
+    "glyph_h": 31,
+    "top": 516,
+    "h": 31,
+    "baseline": 540,
+    "width": 127.828,
+    "lines": 1
+   },
+   "language en-eu name": {
+    "x": 1212.641,
+    "w": 128.703,
+    "glyph_top": 516,
+    "glyph_h": 31,
+    "top": 516,
+    "h": 31,
+    "baseline": 540,
+    "width": 128.703,
+    "lines": 1
+   },
+   "language fr name": {
+    "x": 1440.734,
+    "w": 88.516,
+    "glyph_top": 516,
+    "glyph_h": 31,
+    "top": 516,
+    "h": 31,
+    "baseline": 540,
+    "width": 88.516,
+    "lines": 1
+   },
+   "language de name": {
+    "x": 1023.563,
+    "w": 90.859,
+    "glyph_top": 565,
+    "glyph_h": 31,
+    "top": 565,
+    "h": 31,
+    "baseline": 589,
+    "width": 90.859,
+    "lines": 1
+   },
+   "language it name": {
+    "x": 1235.313,
+    "w": 83.375,
+    "glyph_top": 565,
+    "glyph_h": 31,
+    "top": 565,
+    "h": 31,
+    "baseline": 589,
+    "width": 83.375,
+    "lines": 1
+   },
+   "language es name": {
+    "x": 1443.047,
+    "w": 83.891,
+    "glyph_top": 565,
+    "glyph_h": 31,
+    "top": 565,
+    "h": 31,
+    "baseline": 589,
+    "width": 83.891,
+    "lines": 1
+   },
+   "Play row": {
+    "x": 689,
+    "y": 697,
+    "w": 1142,
+    "h": 76
+   },
+   "Play": {
+    "x": 1680.25,
+    "w": 95.672,
+    "glyph_top": 701,
+    "glyph_h": 68,
+    "top": 701,
+    "h": 68,
+    "baseline": 754,
+    "width": 95.672,
+    "lines": 1
+   },
+   "Base ROM": {
+    "x": 689,
+    "w": 139.469,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 139.469,
+    "lines": 1
+   },
+   "Patch": {
+    "x": 689,
+    "w": 87.828,
+    "glyph_top": 201,
+    "glyph_h": 27,
+    "top": 201,
+    "h": 27,
+    "baseline": 222,
+    "width": 87.828,
+    "lines": 1
+   },
+   "Save": {
+    "x": 689,
+    "w": 64.953,
+    "glyph_top": 410,
+    "glyph_h": 27,
+    "top": 410,
+    "h": 27,
+    "baseline": 431,
+    "width": 64.953,
+    "lines": 1
+   },
+   "base row": {
+    "x": 949,
+    "y": 81,
+    "w": 882,
+    "h": 92
+   },
+   "patch row": {
+    "x": 949,
+    "y": 183,
+    "w": 882,
+    "h": 122
+   },
+   "Save row": {
+    "x": 949,
+    "y": 392,
+    "w": 882,
+    "h": 97
+   },
+   "Play dot": {
+    "x": 1799.922,
+    "w": 11.078,
+    "glyph_top": 701,
+    "glyph_h": 68,
+    "top": 701,
+    "h": 68,
+    "baseline": 754,
+    "width": 11.078,
+    "lines": 1
+   },
+   "language expl": {
+    "x": 969,
+    "w": 825.703,
+    "glyph_top": 611,
+    "glyph_h": 24,
+    "top": 609,
+    "h": 29,
+    "baseline": 630,
+    "width": 825.703,
+    "lines": 1
+   },
+   "language note box": {
+    "x": 969,
+    "y": 646,
+    "w": 842,
+    "h": 29
+   },
+   "language note": {
+    "x": 969,
+    "w": 522.219,
+    "glyph_top": 649,
+    "glyph_h": 22,
+    "top": 646,
+    "h": 29,
+    "baseline": 667,
+    "width": 522.219,
+    "lines": 1
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 742
+   },
+   "patch status": {
+    "x": 993,
+    "w": 446.953,
+    "glyph_top": 235,
+    "glyph_h": 25,
+    "top": 233,
+    "h": 30,
+    "baseline": 255,
+    "width": 446.953,
+    "lines": 2
+   }
+  },
   "16e": {
    "Language label": {
     "x": 689,
@@ -84266,7 +84511,7 @@
     "x": 689,
     "y": 81,
     "w": 1142,
-    "h": 490
+    "h": 518
    },
    "section": {
     "x": 96,
@@ -84301,11 +84546,11 @@
     "x": 689,
     "y": 385,
     "w": 1142,
-    "h": 86
+    "h": 114
    },
    "corner grid": {
     "x": 689,
-    "y": 485,
+    "y": 513,
     "w": 1142,
     "h": 86
    },
@@ -84331,11 +84576,11 @@
     "x": 909,
     "y": 385,
     "w": 922,
-    "h": 86
+    "h": 114
    },
    "corner row": {
     "x": 909,
-    "y": 485,
+    "y": 513,
     "w": 922,
     "h": 86
    },
@@ -84386,11 +84631,11 @@
    "corner label": {
     "x": 689,
     "w": 109.422,
-    "glyph_top": 503,
+    "glyph_top": 531,
     "glyph_h": 27,
-    "top": 503,
+    "top": 531,
     "h": 27,
-    "baseline": 524,
+    "baseline": 552,
     "width": 109.422,
     "lines": 1
    },
@@ -84438,31 +84683,31 @@
    },
    "psize normal": {
     "x": 1453.734,
-    "y": 407.5,
+    "y": 421.5,
     "w": 118.359,
     "h": 41
    },
    "psize medium": {
     "x": 1580.094,
-    "y": 407.5,
+    "y": 421.5,
     "w": 130.438,
     "h": 41
    },
    "psize small": {
     "x": 1718.531,
-    "y": 407.5,
+    "y": 421.5,
     "w": 92.469,
     "h": 41
    },
    "corner left": {
     "x": 1457.875,
-    "y": 507.5,
+    "y": 535.5,
     "w": 164.031,
     "h": 41
    },
    "corner right": {
     "x": 1629.906,
-    "y": 507.5,
+    "y": 535.5,
     "w": 181.094,
     "h": 41
    },
@@ -84546,55 +84791,55 @@
    "psize normal text": {
     "x": 1470.734,
     "w": 84.359,
-    "glyph_top": 412.5,
+    "glyph_top": 426.5,
     "glyph_h": 31,
-    "top": 412.5,
+    "top": 426.5,
     "h": 31,
-    "baseline": 436.5,
+    "baseline": 450.5,
     "width": 84.359,
     "lines": 1
    },
    "psize medium text": {
     "x": 1597.094,
     "w": 96.438,
-    "glyph_top": 412.5,
+    "glyph_top": 426.5,
     "glyph_h": 31,
-    "top": 412.5,
+    "top": 426.5,
     "h": 31,
-    "baseline": 436.5,
+    "baseline": 450.5,
     "width": 96.438,
     "lines": 1
    },
    "psize small text": {
     "x": 1735.531,
     "w": 58.469,
-    "glyph_top": 412.5,
+    "glyph_top": 426.5,
     "glyph_h": 31,
-    "top": 412.5,
+    "top": 426.5,
     "h": 31,
-    "baseline": 436.5,
+    "baseline": 450.5,
     "width": 58.469,
     "lines": 1
    },
    "corner left text": {
     "x": 1474.875,
     "w": 130.031,
-    "glyph_top": 512.5,
+    "glyph_top": 540.5,
     "glyph_h": 31,
-    "top": 512.5,
+    "top": 540.5,
     "h": 31,
-    "baseline": 536.5,
+    "baseline": 564.5,
     "width": 130.031,
     "lines": 1
    },
    "corner right text": {
     "x": 1646.906,
     "w": 147.094,
-    "glyph_top": 512.5,
+    "glyph_top": 540.5,
     "glyph_h": 31,
-    "top": 512.5,
+    "top": 540.5,
     "h": 31,
-    "baseline": 536.5,
+    "baseline": 564.5,
     "width": 147.094,
     "lines": 1
    },
@@ -84632,7 +84877,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 540
+    "h": 568
    },
    "pcolor explanation": {
     "x": 929,
@@ -84681,61 +84926,61 @@
    "corner explanation": {
     "x": 929,
     "w": 332.547,
-    "glyph_top": 501,
+    "glyph_top": 529,
     "glyph_h": 24,
-    "top": 499,
+    "top": 527,
     "h": 29,
-    "baseline": 520,
+    "baseline": 548,
     "width": 332.547,
     "lines": 1
    },
    "preview panel 0": {
-    "x": 102,
-    "y": 369,
-    "w": 54,
-    "h": 16
+    "x": 101,
+    "y": 368,
+    "w": 48,
+    "h": 14
    },
    "preview panel 1": {
-    "x": 590,
-    "y": 369,
-    "w": 22,
-    "h": 16
+    "x": 593,
+    "y": 368,
+    "w": 19,
+    "h": 14
    },
    "preview panel 2": {
-    "x": 102,
-    "y": 635,
-    "w": 27,
-    "h": 16
+    "x": 101,
+    "y": 638,
+    "w": 24,
+    "h": 14
    },
    "preview panel 3": {
-    "x": 132,
-    "y": 635,
-    "w": 27,
-    "h": 16
+    "x": 128,
+    "y": 638,
+    "w": 24,
+    "h": 14
    },
    "preview heart 0": {
-    "x": 104,
-    "y": 371,
-    "w": 6,
-    "h": 6
+    "x": 103,
+    "y": 370,
+    "w": 5,
+    "h": 5
    },
    "preview heart 14": {
-    "x": 143,
-    "y": 377,
-    "w": 6,
-    "h": 6
+    "x": 138,
+    "y": 376,
+    "w": 5,
+    "h": 5
    },
    "preview badge 0": {
-    "x": 103,
-    "y": 636,
+    "x": 102,
+    "y": 638,
     "w": 4,
-    "h": 6
+    "h": 5
    },
    "preview badge 1": {
-    "x": 154,
-    "y": 636,
+    "x": 148,
+    "y": 638,
     "w": 4,
-    "h": 6
+    "h": 5
    },
    "preview label text": {
     "x": 96,
@@ -85645,52 +85890,52 @@
     "lines": 1
    },
    "preview panel 0": {
-    "x": 100,
-    "y": 367,
-    "w": 36,
-    "h": 11
+    "x": 101,
+    "y": 368,
+    "w": 48,
+    "h": 14
    },
    "preview panel 1": {
-    "x": 599,
-    "y": 367,
-    "w": 15,
-    "h": 11
+    "x": 593,
+    "y": 368,
+    "w": 19,
+    "h": 14
    },
    "preview panel 2": {
-    "x": 100,
-    "y": 642,
-    "w": 18,
-    "h": 11
+    "x": 101,
+    "y": 638,
+    "w": 24,
+    "h": 14
    },
    "preview panel 3": {
-    "x": 120,
-    "y": 642,
-    "w": 18,
-    "h": 11
+    "x": 128,
+    "y": 638,
+    "w": 24,
+    "h": 14
    },
    "preview heart 0": {
-    "x": 102,
-    "y": 368,
-    "w": 4,
-    "h": 4
+    "x": 103,
+    "y": 370,
+    "w": 5,
+    "h": 5
    },
    "preview heart 14": {
-    "x": 128,
-    "y": 373,
-    "w": 4,
-    "h": 4
+    "x": 138,
+    "y": 376,
+    "w": 5,
+    "h": 5
    },
    "preview badge 0": {
-    "x": 101,
-    "y": 643,
-    "w": 3,
-    "h": 4
+    "x": 102,
+    "y": 638,
+    "w": 4,
+    "h": 5
    },
    "preview badge 1": {
-    "x": 135,
-    "y": 643,
-    "w": 3,
-    "h": 4
+    "x": 148,
+    "y": 638,
+    "w": 4,
+    "h": 5
    },
    "preview label text": {
     "x": 96,
@@ -87867,13 +88112,13 @@
    },
    "PT file": {
     "x": 969,
-    "w": 388.516,
+    "w": 311.984,
     "glyph_top": 513,
     "glyph_h": 28,
     "top": 510,
     "h": 34,
     "baseline": 535,
-    "width": 388.516,
+    "width": 311.984,
     "lines": 1
    },
    "PT folder": {
@@ -88663,13 +88908,13 @@
    },
    "PT file": {
     "x": 418,
-    "w": 499.516,
+    "w": 401.125,
     "glyph_top": 696,
     "glyph_h": 36,
     "top": 693,
     "h": 43,
     "baseline": 725,
-    "width": 499.516,
+    "width": 401.125,
     "lines": 1
    },
    "PT folder": {
@@ -89312,13 +89557,13 @@
    },
    "PT file": {
     "x": 418,
-    "w": 544.109,
+    "w": 445.719,
     "glyph_top": 696,
     "glyph_h": 36,
     "top": 693,
     "h": 43,
     "baseline": 725,
-    "width": 544.109,
+    "width": 445.719,
     "lines": 1
    },
    "PT folder": {
@@ -89387,6 +89632,556 @@
     "y": 690,
     "w": 150.281,
     "h": 45
+   }
+  },
+  "55a": {
+   "title": {
+    "x": 64,
+    "w": 471.047,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 471.047,
+    "lines": 1
+   },
+   "state": {
+    "x": 64,
+    "w": 487.656,
+    "glyph_top": 138,
+    "glyph_h": 27,
+    "top": 136,
+    "h": 32,
+    "baseline": 160,
+    "width": 487.656,
+    "lines": 1
+   },
+   "credit text": {
+    "x": 64,
+    "w": 169.563,
+    "glyph_top": 173,
+    "glyph_h": 27,
+    "top": 172,
+    "h": 30,
+    "baseline": 195,
+    "width": 169.563,
+    "lines": 1
+   },
+   "Base ROM": {
+    "x": 84,
+    "w": 180.594,
+    "glyph_top": 228,
+    "glyph_h": 37,
+    "top": 228,
+    "h": 37,
+    "baseline": 257,
+    "width": 180.594,
+    "lines": 1
+   },
+   "Patch": {
+    "x": 84,
+    "w": 113.766,
+    "glyph_top": 348,
+    "glyph_h": 37,
+    "top": 348,
+    "h": 37,
+    "baseline": 377,
+    "width": 113.766,
+    "lines": 1
+   },
+   "Save": {
+    "x": 84,
+    "w": 83.766,
+    "glyph_top": 552,
+    "glyph_h": 37,
+    "top": 552,
+    "h": 37,
+    "baseline": 581,
+    "width": 83.766,
+    "lines": 1
+   },
+   "base row": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 112
+   },
+   "patch row": {
+    "x": 64,
+    "y": 328,
+    "w": 1312,
+    "h": 112
+   },
+   "Save row": {
+    "x": 64,
+    "y": 532,
+    "w": 1312,
+    "h": 112
+   },
+   "Play row": {
+    "x": 64,
+    "y": 652,
+    "w": 1312,
+    "h": 100
+   },
+   "patch file": {
+    "x": 418,
+    "w": 402.625,
+    "glyph_top": 348,
+    "glyph_h": 36,
+    "top": 345,
+    "h": 43,
+    "baseline": 377,
+    "width": 402.625,
+    "lines": 1
+   },
+   "patch status": {
+    "x": 444,
+    "w": 165.641,
+    "glyph_top": 393,
+    "glyph_h": 30,
+    "top": 390,
+    "h": 36,
+    "baseline": 417,
+    "width": 165.641,
+    "lines": 1
+   },
+   "patch folder": {
+    "x": 418,
+    "w": 421.203,
+    "glyph_top": 448,
+    "glyph_h": 36,
+    "top": 448,
+    "h": 36,
+    "baseline": 476,
+    "width": 421.203,
+    "lines": 1
+   },
+   "image status": {
+    "x": 444,
+    "w": 464.859,
+    "glyph_top": 491,
+    "glyph_h": 30,
+    "top": 488,
+    "h": 36,
+    "baseline": 515,
+    "width": 464.859,
+    "lines": 1
+   },
+   "image dot": {
+    "x": 418,
+    "y": 499,
+    "w": 14,
+    "h": 14
+   }
+  },
+  "55b": {
+   "section": {
+    "x": 96,
+    "w": 377.813,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 377.813,
+    "lines": 1
+   },
+   "EU label": {
+    "x": 689,
+    "w": 217.625,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 217.625,
+    "lines": 1
+   },
+   "EU row": {
+    "x": 949,
+    "y": 81,
+    "w": 882,
+    "h": 128
+   },
+   "JP label": {
+    "x": 689,
+    "w": 200.578,
+    "glyph_top": 237,
+    "glyph_h": 27,
+    "top": 237,
+    "h": 27,
+    "baseline": 258,
+    "width": 200.578,
+    "lines": 1
+   },
+   "JP row": {
+    "x": 949,
+    "y": 219,
+    "w": 882,
+    "h": 128
+   },
+   "PL label": {
+    "x": 689,
+    "w": 219.5,
+    "glyph_top": 369,
+    "glyph_h": 27,
+    "top": 369,
+    "h": 28,
+    "baseline": 390,
+    "width": 219.5,
+    "lines": 2
+   },
+   "PL row": {
+    "x": 949,
+    "y": 357,
+    "w": 882,
+    "h": 128
+   },
+   "PT label": {
+    "x": 689,
+    "w": 143,
+    "glyph_top": 507,
+    "glyph_h": 27,
+    "top": 507,
+    "h": 28,
+    "baseline": 528,
+    "width": 212.609,
+    "lines": 3
+   },
+   "PT row": {
+    "x": 949,
+    "y": 495,
+    "w": 882,
+    "h": 128
+   },
+   "EU folder box": {
+    "x": 969,
+    "y": 137,
+    "w": 842,
+    "h": 26
+   },
+   "EU status": {
+    "x": 993,
+    "w": 587.453,
+    "glyph_top": 169,
+    "glyph_h": 25,
+    "top": 167,
+    "h": 30,
+    "baseline": 189,
+    "width": 587.453,
+    "lines": 1
+   },
+   "EU file": {
+    "x": 969,
+    "w": 334.891,
+    "glyph_top": 99,
+    "glyph_h": 28,
+    "top": 96,
+    "h": 34,
+    "baseline": 121,
+    "width": 334.891,
+    "lines": 1
+   },
+   "EU folder": {
+    "x": 969,
+    "w": 327.609,
+    "glyph_top": 136,
+    "glyph_h": 27,
+    "top": 137,
+    "h": 26,
+    "baseline": 157,
+    "width": 327.609,
+    "lines": 1
+   },
+   "EU change": {
+    "x": 1503.266,
+    "w": 130.266,
+    "glyph_top": 93,
+    "glyph_h": 40,
+    "top": 93,
+    "h": 40,
+    "baseline": 124,
+    "width": 130.266,
+    "lines": 1
+   },
+   "EU change dot": {
+    "x": 1647.531,
+    "w": 6.563,
+    "glyph_top": 93,
+    "glyph_h": 40,
+    "top": 93,
+    "h": 40,
+    "baseline": 124,
+    "width": 6.563,
+    "lines": 1
+   },
+   "EU change box": {
+    "x": 1503.266,
+    "y": 93,
+    "w": 150.828,
+    "h": 40
+   },
+   "EU remove": {
+    "x": 1674.094,
+    "w": 116.344,
+    "glyph_top": 93,
+    "glyph_h": 40,
+    "top": 93,
+    "h": 40,
+    "baseline": 124,
+    "width": 116.344,
+    "lines": 1
+   },
+   "EU remove dot": {
+    "x": 1804.438,
+    "w": 6.563,
+    "glyph_top": 93,
+    "glyph_h": 40,
+    "top": 93,
+    "h": 40,
+    "baseline": 124,
+    "width": 6.563,
+    "lines": 1
+   },
+   "EU remove box": {
+    "x": 1674.094,
+    "y": 93,
+    "w": 136.906,
+    "h": 40
+   },
+   "JP folder box": {
+    "x": 969,
+    "y": 275,
+    "w": 842,
+    "h": 26
+   },
+   "JP status": {
+    "x": 993,
+    "w": 170.141,
+    "glyph_top": 307,
+    "glyph_h": 25,
+    "top": 305,
+    "h": 30,
+    "baseline": 327,
+    "width": 170.141,
+    "lines": 1
+   },
+   "JP file": {
+    "x": 969,
+    "w": 59.875,
+    "glyph_top": 237,
+    "glyph_h": 28,
+    "top": 234,
+    "h": 34,
+    "baseline": 259,
+    "width": 59.875,
+    "lines": 1
+   },
+   "JP choose": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 231,
+    "glyph_h": 40,
+    "top": 231,
+    "h": 40,
+    "baseline": 262,
+    "width": 126.656,
+    "lines": 1
+   },
+   "JP choose dot": {
+    "x": 1804.438,
+    "w": 6.563,
+    "glyph_top": 231,
+    "glyph_h": 40,
+    "top": 231,
+    "h": 40,
+    "baseline": 262,
+    "width": 6.563,
+    "lines": 1
+   },
+   "JP choose box": {
+    "x": 1663.781,
+    "y": 231,
+    "w": 147.219,
+    "h": 40
+   },
+   "PL folder box": {
+    "x": 969,
+    "y": 413,
+    "w": 842,
+    "h": 26
+   },
+   "PL status": {
+    "x": 993,
+    "w": 512.281,
+    "glyph_top": 445,
+    "glyph_h": 25,
+    "top": 443,
+    "h": 30,
+    "baseline": 465,
+    "width": 512.281,
+    "lines": 1
+   },
+   "PL file": {
+    "x": 969,
+    "w": 318.953,
+    "glyph_top": 375,
+    "glyph_h": 28,
+    "top": 372,
+    "h": 34,
+    "baseline": 397,
+    "width": 318.953,
+    "lines": 1
+   },
+   "PL folder": {
+    "x": 969,
+    "w": 327.609,
+    "glyph_top": 412,
+    "glyph_h": 27,
+    "top": 413,
+    "h": 26,
+    "baseline": 433,
+    "width": 327.609,
+    "lines": 1
+   },
+   "PL change": {
+    "x": 1503.266,
+    "w": 130.266,
+    "glyph_top": 369,
+    "glyph_h": 40,
+    "top": 369,
+    "h": 40,
+    "baseline": 400,
+    "width": 130.266,
+    "lines": 1
+   },
+   "PL change dot": {
+    "x": 1647.531,
+    "w": 6.563,
+    "glyph_top": 369,
+    "glyph_h": 40,
+    "top": 369,
+    "h": 40,
+    "baseline": 400,
+    "width": 6.563,
+    "lines": 1
+   },
+   "PL change box": {
+    "x": 1503.266,
+    "y": 369,
+    "w": 150.828,
+    "h": 40
+   },
+   "PL remove": {
+    "x": 1674.094,
+    "w": 116.344,
+    "glyph_top": 369,
+    "glyph_h": 40,
+    "top": 369,
+    "h": 40,
+    "baseline": 400,
+    "width": 116.344,
+    "lines": 1
+   },
+   "PL remove dot": {
+    "x": 1804.438,
+    "w": 6.563,
+    "glyph_top": 369,
+    "glyph_h": 40,
+    "top": 369,
+    "h": 40,
+    "baseline": 400,
+    "width": 6.563,
+    "lines": 1
+   },
+   "PL remove box": {
+    "x": 1674.094,
+    "y": 369,
+    "w": 136.906,
+    "h": 40
+   },
+   "PT folder box": {
+    "x": 969,
+    "y": 551,
+    "w": 842,
+    "h": 26
+   },
+   "PT status": {
+    "x": 993,
+    "w": 526.234,
+    "glyph_top": 583,
+    "glyph_h": 25,
+    "top": 581,
+    "h": 30,
+    "baseline": 603,
+    "width": 526.234,
+    "lines": 1
+   },
+   "PT file": {
+    "x": 969,
+    "w": 59.875,
+    "glyph_top": 513,
+    "glyph_h": 28,
+    "top": 510,
+    "h": 34,
+    "baseline": 535,
+    "width": 59.875,
+    "lines": 1
+   },
+   "PT choose": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 507,
+    "glyph_h": 40,
+    "top": 507,
+    "h": 40,
+    "baseline": 538,
+    "width": 126.656,
+    "lines": 1
+   },
+   "PT choose dot": {
+    "x": 1804.438,
+    "w": 6.563,
+    "glyph_top": 507,
+    "glyph_h": 40,
+    "top": 507,
+    "h": 40,
+    "baseline": 538,
+    "width": 6.563,
+    "lines": 1
+   },
+   "PT choose box": {
+    "x": 1663.781,
+    "y": 507,
+    "w": 147.219,
+    "h": 40
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 592
+   }
+  },
+  "55c": {
+   "toast": {
+    "x": 27.188,
+    "y": 890,
+    "w": 1385.625,
+    "h": 70
+   },
+   "toast text": {
+    "x": 56.188,
+    "w": 1327.625,
+    "glyph_top": 910,
+    "glyph_h": 30,
+    "top": 907,
+    "h": 36,
+    "baseline": 934,
+    "width": 1327.625,
+    "lines": 1
    }
   }
  },

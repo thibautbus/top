@@ -88,10 +88,11 @@ typedef struct OraclesDisplayTextPreview {
      * alone, no box; their pixel in quarters of the game's (oracles_display_panels_quarters): 2 at half scale (Near, or
      * Small at 2x or more), 3 at three quarters (Medium at 2.5x or more), else 4 (0 taken as 4); and that pixel in the
      * game's as the screen shows it with Medium or Small, rounded to its whole pixels (oracles_floating_screen_unit over
-     * the picture's scale: 0.75 at 4x, 2/3 at 3x; 0, as in Near, taken as quarters / 4). */
+     * the picture's scale: 0.75 at 4x, 2/3 at 3x; 0, as in Near, taken as quarters / 4), in double precision as the
+     * mockup's script divides: at 3x the float's 2/3 rounds the preview's half pixels up where the mockup's rounds them down. */
     int abxy, right, keyboard, pad, panels_page;
     unsigned quarters;
-    float panels_pixel;
+    double panels_pixel;
     unsigned opacity;
     char badges[6][3];
     uint8_t sample[ORACLES_DISPLAY_SAMPLE_H][ORACLES_DISPLAY_SAMPLE_W];   /* the text's ink, 1, its first `text_w` columns */
