@@ -62,6 +62,9 @@ typedef struct OraclesPauseSession {
      * (OraclesAchievementsSuspension), the list the menu's Achievements shows. */
     int achievements, achievements_suspended;
     const OraclesAchievementsList *achievements_list;
+    /* Its language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0 neither; Display › Text greys
+     * Compact and Wide with the reason. */
+    int text_cjk;
 } OraclesPauseSession;
 
 typedef enum OraclesPauseResult {

@@ -1,4 +1,4 @@
-/* Chinese: the 2011 fan translation's texts, aligned to the US texts as Japanese is, and its fonts.
+/* Chinese: the Chinese fan translation's texts, aligned to the US texts as Japanese is, and its fonts.
  *
  * The Chinese ROM keeps the Japanese ROM's identifiers and its table of groups' shape: a US text takes what the Chinese
  * table of exceptions names (a Chinese text by its identifier, the Chinese text of its representative adapted by a

@@ -613,15 +613,13 @@ if(BUILD_TESTING)
             set_tests_properties(oracles-launcher-without-rom-${option} PROPERTIES PASS_REGULAR_EXPRESSION "usage: the-oracles-project" TIMEOUT 20
                 ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
         endforeach()
-
-        # Chinese, which the launcher does not play yet: refused at once, whatever else is given.
-        add_test(NAME oracles-launcher-refuses-chinese COMMAND oracles --rom nowhere.gbc --language zh-cn)
-        set_tests_properties(oracles-launcher-refuses-chinese PROPERTIES PASS_REGULAR_EXPRESSION "the launcher does not play Chinese yet" TIMEOUT 20
-            ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
-        # Korean the same.
-        add_test(NAME oracles-launcher-refuses-korean COMMAND oracles --rom nowhere.gbc --language ko)
-        set_tests_properties(oracles-launcher-refuses-korean PROPERTIES PASS_REGULAR_EXPRESSION "the launcher does not play Korean yet" TIMEOUT 20
-            ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
+        # Chinese and Korean taken by the launcher: a missing ROM said, the language not refused.
+        foreach(language zh-cn ko)
+            add_test(NAME oracles-launcher-takes-${language} COMMAND oracles --rom nowhere.gbc --language ${language})
+            set_tests_properties(oracles-launcher-takes-${language} PROPERTIES PASS_REGULAR_EXPRESSION "cannot open the ROM file"
+                FAIL_REGULAR_EXPRESSION "does not play|--language" TIMEOUT 20
+                ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
+        endforeach()
 
         # A route written before scene walks were left to the game, replayed by the launcher as it was recorded: skipped
         # unless ORACLES_ROM_DIR names a directory with Ages' ROM.

@@ -34,7 +34,6 @@
 #include "home.h"
 #include "home_choices.h"
 #include "home_games.h"
-#include "language.h"
 #include "portable.h"
 #include "session.h"
 #include "settings.h"
@@ -225,13 +224,15 @@ static int usage(void)
                     "                           [--ghosts auto|1|2]   (Enhanced: the ghosts preparing the rooms around at once, for this run; auto: two on four processor threads or more)\n"
                     "                           [--mods DIR]...   (a mod in Lua, run during the game, --mods repeated for up to 8; its conversations hold the keys and draw over the screen)\n"
                     "                           [--start-at-house NAME]   (with --mods: every file of the save starts in front of the house NAME, or MOD/NAME)\n"
-                    "                           [--language en|en-eu|fr|de|it|es|ja|pl|pt-br [--eu-rom FILE|DIR] [--language-pack FILE]]   (Ages or Seasons in a language of\n"
-                    "                           the European ROM, its English or its official translations, in Japanese (ja) from the Japanese ROM, in Polish (pl), Kaxus's\n"
-                    "                           fan translation, from the Polish ROM or his patch, or in Brazilian Portuguese (pt-br), Kl3b1nh0's fan translation 1.0, from\n"
-                    "                           the Brazilian Portuguese ROM or his patch, which --eu-rom then names, a file or a directory where it is found;\n"
+                    "                           [--language en|en-eu|fr|de|it|es|ja|pl|pt-br|zh-cn|zh-tw|ko [--eu-rom FILE|DIR] [--language-pack FILE]]   (Ages or Seasons in a\n"
+                    "                           language of the European ROM, its English or its official translations, in Japanese (ja) from the Japanese ROM, in Polish (pl),\n"
+                    "                           Kaxus's fan translation, from the Polish ROM or its patch, in Brazilian Portuguese (pt-br), Kl3b1nh0's fan translation 1.0,\n"
+                    "                           from the Brazilian Portuguese ROM or its patch, in Chinese, simplified (zh-cn) or traditional (zh-tw), the Chinese fan\n"
+                    "                           translation, from the Chinese ROM or its patch with the Japanese ROM beside it, or in Korean (ko), Herrero and team's\n"
+                    "                           fan translation, from the Korean ROM or its patch, which --eu-rom then names, a file or a directory where it is found;\n"
                     "                           its pack read, or written once extracted;\n"
-                    "                           a fan game with --patch: its texts that are the US game's, the European ROM being its Oracle's; not in Japanese, Polish or\n"
-                    "                           Brazilian Portuguese)\n"
+                    "                           a fan game with --patch: its texts that are the US game's, the European ROM being its Oracle's; not in Japanese nor in a fan\n"
+                    "                           translation)\n"
                     "                           [--item-hotkeys=off|use|equip]   (item hotkeys: four keys that use or equip an item without the menu, for this run; the slots and the keys are remembered)\n"
                     "                           [--pretend-slow]   (each game in Enhanced counts as one that ran slowly: the home screen suggests a lighter quality)\n"
                     "       --patch: a fan game, the BPS patch applied to --rom in memory at each start; its save beside the patch\n"
@@ -486,15 +487,6 @@ int main(int argc, char **argv)
     oracles_session_defaults(&options);
     launcher_options launcher = { 0, NULL, NULL, NULL, SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, NULL, NULL, ORACLES_HOME_STAY };
     if (parse(argc, argv, &options, &launcher) != 0) return usage();
-    /* Chinese and Korean have no row, no pack of their own and no greyed text options in the launcher yet: refused, not
-     * played. */
-    OraclesLanguage requested;
-    if (options.language && oracles_language_parse(options.language, &requested) == 0 && oracles_language_wide(requested)) {
-        fprintf(stderr, "oracles: --language %s: the launcher does not play %s yet (the harness does)\n", options.language,
-                oracles_language_chinese(requested) ? "Chinese" : "Korean");
-        return 2;
-    }
-
     /* The settings are allocated: they hold a path per game. */
     oracles_settings *prefs = malloc(sizeof *prefs);
     if (!prefs) { fprintf(stderr, "oracles: out of memory\n"); return 1; }

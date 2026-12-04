@@ -1,5 +1,5 @@
 # The texts of Seasons whose Chinese is not what the Japanese table of exceptions (config/language_exceptions_seasons_ja.tsv)
-# makes of the 2011 fan translation's texts, which keep the Japanese identifiers: those the Japanese table serves with
+# makes of the Chinese fan translation's texts, which keep the Japanese identifiers: those the Japanese table serves with
 # Japanese words, or whose Chinese does not hold. The first row pins the simplified Chinese ROM the table was measured on,
 # by its SHA-1; the traditional one holds the same texts. A row then: the texts (TX_GGII, four hexadecimal digits each,
 # or a range first-last, space-separated), the languages (zh-cn,zh-tw), the source of their text, and why. A source is

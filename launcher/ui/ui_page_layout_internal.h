@@ -174,7 +174,7 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define DISPLAY_ROW_GAP_4_3 6.0f
 #define ROWS_ROOM_TOP_4_3 204.0f          /* the rows' room: its top, 4 above the rows, and its height */
 #define ROWS_ROOM_H_4_3 778.0f
-#define ROWS_FADE_4_3 40.0f               /* a row kept that far from an edge more lies past */
+#define ROWS_CLEAR 40.0f                  /* a row kept that far from an edge more lies past (16:9 too) */
 #define DISPLAY_LABEL_W_4_3 300.0f
 #define DISPLAY_PAD_Y_4_3 5.0f
 #define OPTION_MIN_W_4_3 110.0f

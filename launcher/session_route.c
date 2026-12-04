@@ -99,7 +99,7 @@ int oracles_session_replay_route(session *s, const OraclesSessionOptions *o, cha
         fprintf(stderr, "oracles: the route was recorded with the %s text: the replay plays with it\n", route_compact ? "compact" : "classic");
     s->compact_text = route_compact;
     /* The wide text box: the same. */
-    const int route_wide = oracles_route_has_option(&s->play.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE);
+    const int route_wide = oracles_route_has_option(&s->play.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE) && oracles_session_wide_box_language(o->language);
     if (route_wide != s->text_box_wide)
         fprintf(stderr, "oracles: the route was recorded with the %s text box: the replay plays with it\n", route_wide ? "wide" : "game's");
     s->text_box_wide = route_wide;

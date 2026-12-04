@@ -29,20 +29,20 @@
  * whose text lies where its own does), else what the game's Japanese table of exceptions names; its pack holds the
  * whole Japanese font, kana where the US font has its lower-case and accented letters, written over the US one.
  *
- * Polish comes from Kaxus's fan translation, the Polish ROM his patch makes of the US ROM of a game: an image rebuilt
+ * Polish comes from Kaxus's fan translation, the Polish ROM its patch makes of the US ROM of a game: an image rebuilt
  * from the disassembly, whose getTextAddress and text format are the US ones, its texts under the US identifiers.  A US
  * text takes the Polish text of its identifier, corrected first where a line runs past the box
  * (config/language_corrections_pl.tsv); its pack holds the nine glyphs of the Polish letters, written over the US
  * accented capitals the English texts never print.  The player gives the Polish ROM, or the patch, which is applied to
  * the US ROM in memory: the port holds neither.
  *
- * Brazilian Portuguese comes the same way from Kl3b1nh0's fan translation 1.0 (E4T), the ROM his IPS patch makes of the
+ * Brazilian Portuguese comes the same way from Kl3b1nh0's fan translation 1.0 (E4T), the ROM its IPS patch makes of the
  * US ROM of a game: the US code, but for getTextAddress, rewritten in place to count a group's texts from one of seven
  * bases, chosen by the group's high nibble; its texts under the US identifiers, in the US format.  Its pack holds the
  * fourteen glyphs his font adds in blank slots of the US font ($91-$97, $b1-$b7); the other accented letters it prints
  * are the US font's.
  *
- * Chinese comes from the 2011 fan translation, simplified (zh-cn) and traditional (zh-tw), the ROMs its patches make of
+ * Chinese comes from the Chinese fan translation, simplified (zh-cn) and traditional (zh-tw), the ROMs its patches make of
  * the Japanese ROM of a game: the Japanese text engine, its texts under the Japanese identifiers, aligned to the US ones
  * as Japanese is (its table of exceptions too), a character two bytes, a prefix ($10-$13, $23-$26) and the low byte of
  * one of 2048 glyphs of 11 x 11 pixels, which the guest draws into the game's own text box tiles (guest.h,
@@ -51,7 +51,7 @@
  * font's, which a typed name needs), and the graphics of the screens it redraws, read as the Japanese ROM's are.  The
  * player gives the Chinese ROM, or the patch beside the Japanese ROM, which it is applied to in memory.
  *
- * Korean comes from Herrero's 2010 fan translation (1.02 for Ages, 1.00 for Seasons), the ROM his IPS patch makes of the
+ * Korean comes from Herrero and team's fan translation (1.02 for Ages, 1.00 for Seasons), the ROM its IPS patch makes of the
  * US ROM of a game: the US engine, its texts under the US identifiers, which its groups' lists number in a table of
  * pointers of its own, without a dictionary; a character two bytes, a lead ($80-$89) and a second byte, one syllable of
  * 8 x 16 pixels in the US font's format, which the guest draws into the game's own text box tiles (guest.h,
@@ -83,9 +83,9 @@ typedef enum OraclesLanguage {
     ORACLES_LANGUAGE_JAPANESE,      /* the Japanese ROM's, a pack of its own */
     ORACLES_LANGUAGE_POLISH,        /* the Polish ROM's, Kaxus's fan translation, a pack of its own */
     ORACLES_LANGUAGE_PORTUGUESE_BR, /* the Brazilian Portuguese ROM's, Kl3b1nh0's fan translation, a pack of its own */
-    ORACLES_LANGUAGE_CHINESE_SIMPLIFIED,    /* the simplified Chinese ROM's, the 2011 fan translation, a pack of its own */
+    ORACLES_LANGUAGE_CHINESE_SIMPLIFIED,    /* the simplified Chinese ROM's, the Chinese fan translation, a pack of its own */
     ORACLES_LANGUAGE_CHINESE_TRADITIONAL,   /* and the traditional one's */
-    ORACLES_LANGUAGE_KOREAN,        /* the Korean ROM's, Herrero's fan translation, a pack of its own */
+    ORACLES_LANGUAGE_KOREAN,        /* the Korean ROM's, Herrero and team's fan translation, a pack of its own */
     ORACLES_LANGUAGE_COUNT
 } OraclesLanguage;
 /* Past the languages of the European ROM. */
@@ -102,7 +102,7 @@ OraclesGame oracles_language_source_game(const OraclesRomInfo *info);
  * Chinese ROM for its Chinese, its Korean ROM for Korean; ORACLES_GAME_UNKNOWN for any other image or language. */
 OraclesGame oracles_language_source_game_of(const OraclesRomInfo *info, OraclesLanguage language);
 /* The game whose ROM of `language` the patch of SHA-1 `sha1` makes of the game's US ROM (Kaxus's Polish patches, in
- * BPS, Kl3b1nh0's Brazilian Portuguese ones and Herrero's Korean ones, in IPS), or of its Japanese ROM (the Chinese
+ * BPS, Kl3b1nh0's Brazilian Portuguese ones and Herrero and team's Korean ones, in IPS), or of its Japanese ROM (the Chinese
  * translation's, in BPS);
  * ORACLES_GAME_UNKNOWN for any other patch or language. */
 OraclesGame oracles_language_patch_game(const char *sha1, OraclesLanguage language);

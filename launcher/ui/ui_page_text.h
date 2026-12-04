@@ -46,6 +46,14 @@ const char *const *oracles_display_text_row_choices(unsigned row, unsigned *coun
 int oracles_display_japanese(const OraclesHomeNav *nav);
 extern const char oracles_display_japanese_reason[];
 int oracles_display_text_shown(const OraclesHomeNav *nav);
+/* The game shown plays in Chinese (1) or Korean (2), 0 in another language: from the home screen its page's language,
+ * in the pause the running game's (nav->text_cjk).  Text keeps Classic and Text box Standard, Compact and Wide greyed,
+ * "Chinese keeps the game's text box." or "Korean keeps the game's text box." (oracles_display_cjk_reasons) in both
+ * rows' notes' place; the choices kept stay for the other languages.  The Text box the game takes, so: Standard in
+ * Chinese and Korean, else the one chosen. */
+int oracles_display_cjk(const OraclesHomeNav *nav);
+extern const char *const oracles_display_cjk_reasons[2];
+int oracles_display_text_box_shown(const OraclesHomeNav *nav);
 /* Text, Text box and Text size apply in Enhanced chosen. */
 int oracles_display_text_applies(const OraclesHomeNav *nav);
 /* The Text link applies where one of its rows does: Text speed's everywhere but for a game whose profile has no

@@ -1,4 +1,4 @@
-/* The Chinese text (guest.h, oracles_guest_arm_chinese): the 2011 fan translation's glyphs of two bytes, drawn by the
+/* The Chinese text (guest.h, oracles_guest_arm_chinese): the Chinese fan translation's glyphs of two bytes, drawn by the
  * host into the game's own text box tiles and the inventory's line, at the game's pace, in either profile.  The language
  * transaction serves its texts (guest_text.c); this one draws them.
  *

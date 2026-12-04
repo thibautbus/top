@@ -101,22 +101,30 @@ static uint8_t *build_image(OraclesHomeGames *games, const char *base_path, cons
 static OraclesGame game_of(OraclesSettingsGame game) { return game == ORACLES_SETTINGS_AGES ? ORACLES_GAME_AGES : ORACLES_GAME_SEASONS; }
 
 /* An Oracle's own editions, from 0 (Cartridge › Editions' rows past the European ROM's): Japanese, Polish, Brazilian
- * Portuguese.  Each's language, whose settings index is ORACLES_SETTINGS_JAPANESE + e; its file in settings.txt; its
- * row's label, as the toasts and stderr name it. */
-static OraclesLanguage edition_language(int e)
-{
-    return e == 0 ? ORACLES_LANGUAGE_JAPANESE : e == 1 ? ORACLES_LANGUAGE_POLISH : ORACLES_LANGUAGE_PORTUGUESE_BR;
-}
+ * Portuguese, simplified and traditional Chinese, Korean.  Each's language, whose settings index is
+ * ORACLES_SETTINGS_JAPANESE + e; its file in settings.txt; what the toasts and stderr call it, the file it takes ("Polish
+ * ROM or patch"), where its row is named by its language alone ("Polish"). */
+#define EDITION_JAPANESE 0
+static OraclesLanguage edition_language(int e) { return (OraclesLanguage)(ORACLES_LANGUAGE_JAPANESE + e); }
 static char *edition_setting(oracles_settings *settings, OraclesSettingsGame g, int e)
 {
-    return e == 0 ? settings->jp_rom[g] : e == 1 ? settings->pl_rom[g] : settings->pt_br_rom[g];
+    char(*const files[ORACLES_HOME_OWN_EDITIONS])[ORACLES_SETTINGS_PATH_LENGTH] = { settings->jp_rom, settings->pl_rom, settings->pt_br_rom,
+                                                                                    settings->zh_cn_rom, settings->zh_tw_rom, settings->ko_rom };
+    return files[e][g];
 }
 static const char *edition_label(int e)
 {
-    return e == 0 ? "Japanese ROM" : e == 1 ? "Polish ROM or patch" : "Brazilian Portuguese ROM or patch";
+    static const char *const labels[ORACLES_HOME_OWN_EDITIONS] = { "Japanese ROM", "Polish ROM or patch", "Brazilian Portuguese ROM or patch",
+                                                                   "Simplified Chinese ROM or patch", "Traditional Chinese ROM or patch",
+                                                                   "Korean ROM or patch" };
+    return labels[e];
 }
-_Static_assert(ORACLES_SETTINGS_POLISH == ORACLES_SETTINGS_JAPANESE + 1 && ORACLES_SETTINGS_PORTUGUESE_BR == ORACLES_SETTINGS_JAPANESE + 2,
+_Static_assert(ORACLES_SETTINGS_POLISH == ORACLES_SETTINGS_JAPANESE + 1 && ORACLES_SETTINGS_PORTUGUESE_BR == ORACLES_SETTINGS_JAPANESE + 2
+                   && ORACLES_SETTINGS_CHINESE_SIMPLIFIED == ORACLES_SETTINGS_JAPANESE + 3 && ORACLES_SETTINGS_CHINESE_TRADITIONAL == ORACLES_SETTINGS_JAPANESE + 4
+                   && ORACLES_SETTINGS_KOREAN == ORACLES_SETTINGS_JAPANESE + 5 && ORACLES_SETTINGS_LANGUAGES == ORACLES_SETTINGS_JAPANESE + ORACLES_HOME_OWN_EDITIONS,
                "an own edition's language follows Japanese's in settings.txt");
+_Static_assert(ORACLES_LANGUAGE_KOREAN == ORACLES_LANGUAGE_JAPANESE + 5 && ORACLES_LANGUAGE_COUNT == ORACLES_LANGUAGE_JAPANESE + ORACLES_HOME_OWN_EDITIONS,
+               "an own edition's language follows Japanese's in language.h");
 
 /* The file's name and its folder, whichever separator the path uses. */
 static void split_path(const char *path, char *file, size_t file_capacity, char *folder, size_t folder_capacity)
@@ -254,9 +262,9 @@ static OraclesRomState eu_state(OraclesHomeGames *games, const char *path, Oracl
     return own ? ORACLES_ROM_ORIGINAL : ORACLES_ROM_UNRECOGNISED;
 }
 
-/* What the file at `path` is for Oracle `game` in `language`, Japanese, Polish or Brazilian Portuguese, as eu_state says
- * it of a European ROM: the language's ROM of the game, or for a fan translation the patch that makes it (Kaxus's .bps,
- * Kl3b1nh0's .ips, or a zip of one), by its SHA-1. */
+/* What the file at `path` is for Oracle `game` in `language`, Japanese or a fan translation, as eu_state says it of a
+ * European ROM: the language's ROM of the game, or for a fan translation the patch that makes it (Kaxus's .bps,
+ * Kl3b1nh0's .ips, the Chinese translation's .bps, Herrero and team's .ips, or a zip of one), by its SHA-1. */
 static OraclesRomState own_rom_state(OraclesHomeGames *games, const char *path, OraclesGame game, OraclesLanguage language, char *reason, size_t capacity)
 {
     size_t size = 0;
@@ -299,9 +307,23 @@ void oracles_home_own_language(OraclesHomeGames *games, OraclesSettingsGame g, i
     if (!recognized) return;
     char reason[ORACLES_HOME_TEXT_LENGTH] = "";
     char key[32];
-    snprintf(key, sizeof key, "%s_rom_%s", e == 0 ? "jp" : e == 1 ? "pl" : "pt_br", game_of(g) == ORACLES_GAME_AGES ? "ages" : "seasons");
+    static const char *const keys[ORACLES_HOME_OWN_EDITIONS] = { "jp", "pl", "pt_br", "zh_cn", "zh_tw", "ko" };
+    snprintf(key, sizeof key, "%s_rom_%s", keys[e], game_of(g) == ORACLES_GAME_AGES ? "ages" : "seasons");
     const OraclesRomState found = o->eu_rom_path ? own_rom_state(games, o->eu_rom_path, game_of(g), edition_language(e), reason, sizeof reason) : ORACLES_ROM_NONE;
     o->language = found == ORACLES_ROM_ORIGINAL ? code : NULL;
+    /* The Chinese translation's patch applies to the Japanese ROM of Cartridge › Editions, wherever either file is. */
+    const int on_japanese = oracles_language_patch_base(edition_language(e)) == ORACLES_LANGUAGE_JAPANESE;
+    if (found == ORACLES_ROM_ORIGINAL && on_japanese && oracles_zip_is_patch_file(o->eu_rom_path) == 1) {
+        const char *japanese = edition_setting(games->settings, g, EDITION_JAPANESE);
+        char why[ORACLES_HOME_TEXT_LENGTH];
+        if (japanese[0] && own_rom_state(games, japanese, game_of(g), ORACLES_LANGUAGE_JAPANESE, why, sizeof why) == ORACLES_ROM_ORIGINAL)
+            o->language_base = japanese;
+        else {
+            o->language = NULL;
+            snprintf(note, capacity, "The %s patch of %s applies to its Japanese ROM, not chosen or not recognized: the game played in English. Choose it in Cartridge \xe2\x80\xba Editions.",
+                     edition, oracle_name);
+        }
+    }
     if (found == ORACLES_ROM_UNRECOGNISED)
         snprintf(note, capacity, "%s is not the %s ROM of %s%s: the game played in English.", o->eu_rom_path, edition, oracle_name, patched ? " nor its patch" : "");
     else if (found == ORACLES_ROM_NONE) {
@@ -913,20 +935,26 @@ static void choose_edition(void *opaque, int game, int edition, struct SDL_Windo
     const OraclesSettingsGame g = rom_setting(game);
     const char *current = edition_setting(games->settings, g, edition - 1);
     /* The dialog opens where the file is, or else where the game's ROM is. */
-    choose(window, edition == 1 ? ORACLES_DIALOG_JP_ROM : edition == 2 ? ORACLES_DIALOG_PL_ROM : ORACLES_DIALOG_PT_BR_ROM, current[0] ? current : games->settings->rom[g],
-           game);
+    choose(window, (OraclesDialogKind)(ORACLES_DIALOG_JP_ROM + edition - 1), current[0] ? current : games->settings->rom[g], game);
 }
 
 /* A Japanese ROM or a fan translation's source for Oracle `g`: kept in settings.txt whatever it is, its row saying
- * whether it is the game's; another file sets a language it gave back to English. */
+ * whether it is the game's; another file sets a language it gave back to English, and so does another Japanese ROM
+ * Chinese from the Chinese translation's patch, which applies to it. */
 static void offer_edition(OraclesHomeGames *games, OraclesSettingsGame g, int edition, const char *path)
 {
     char *setting = edition_setting(games->settings, g, edition - 1);
     snprintf(setting, ORACLES_SETTINGS_PATH_LENGTH, "%s", path);
     OraclesHomeEdition e;
     inspect_edition(games, g, edition - 1, &e);
-    const int language = ORACLES_SETTINGS_JAPANESE + edition - 1;
-    if (e.state != ORACLES_ROM_ORIGINAL && games->settings->language[g] == language) games->settings->language[g] = 0;
+    const int language = ORACLES_SETTINGS_JAPANESE + edition - 1, chosen = games->settings->language[g];
+    if (e.state != ORACLES_ROM_ORIGINAL && chosen == language) games->settings->language[g] = 0;
+    if (edition - 1 == EDITION_JAPANESE && e.state != ORACLES_ROM_ORIGINAL && chosen > ORACLES_SETTINGS_JAPANESE && chosen < ORACLES_SETTINGS_LANGUAGES
+        && oracles_language_patch_base(edition_language(chosen - ORACLES_SETTINGS_JAPANESE)) == ORACLES_LANGUAGE_JAPANESE) {
+        OraclesHomeEdition chinese;
+        inspect_edition(games, g, chosen - ORACLES_SETTINGS_JAPANESE, &chinese);
+        if (chinese.patch) games->settings->language[g] = 0;
+    }
     oracles_settings_store(games->settings);
     fprintf(stderr, "oracles: %s %s set to %s (%s)\n", oracles_game_name(game_of(g)), edition_label(edition - 1), path,
             e.state == ORACLES_ROM_ORIGINAL ? "recognized" : e.state == ORACLES_ROM_UNRECOGNISED ? "not its own" : e.reason);
@@ -971,8 +999,9 @@ static void file_taken(void *opaque, int game, int kind, int result, const char 
 {
     OraclesHomeGames *games = opaque;
     char error[ORACLES_HOME_TEXT_LENGTH];
-    const char *what = kind == ORACLES_DIALOG_PATCH ? "patch" : kind == ORACLES_DIALOG_EU_ROM ? "European ROM" : kind == ORACLES_DIALOG_JP_ROM ? edition_label(0)
-                     : kind == ORACLES_DIALOG_PL_ROM ? edition_label(1) : kind == ORACLES_DIALOG_PT_BR_ROM ? edition_label(2) : "ROM";
+    const int own_edition = kind >= ORACLES_DIALOG_JP_ROM && kind <= ORACLES_DIALOG_KO_ROM;
+    const char *what = kind == ORACLES_DIALOG_PATCH ? "patch" : kind == ORACLES_DIALOG_EU_ROM ? "European ROM"
+                     : own_edition ? edition_label(kind - ORACLES_DIALOG_JP_ROM) : "ROM";
     switch ((OraclesDialogResult)result) {
         case ORACLES_DIALOG_UNAVAILABLE:
             snprintf(message, capacity, "No file dialog on this system: drop the %s on this window", what);
@@ -986,8 +1015,8 @@ static void file_taken(void *opaque, int game, int kind, int result, const char 
     /* An Oracle's European ROM is kept whatever it is, its page saying whether it is the game's: a copy made for it stays;
      * so are its Japanese ROM and its fan translations' sources. */
     const OraclesHomeFanGame *fan = oracles_home_fan_game(game);
-    if ((kind == ORACLES_DIALOG_JP_ROM || kind == ORACLES_DIALOG_PL_ROM || kind == ORACLES_DIALOG_PT_BR_ROM) && !fan) {
-        offer_edition(games, rom_setting(game), kind == ORACLES_DIALOG_JP_ROM ? 1 : kind == ORACLES_DIALOG_PL_ROM ? 2 : 3, path);
+    if (own_edition && !fan) {
+        offer_edition(games, rom_setting(game), kind - ORACLES_DIALOG_JP_ROM + 1, path);
         return;
     }
     /* Choose ROM… given a Japanese ROM, a fan translation's ROM or its patch: never the game's ROM, filed in Cartridge ›
@@ -1265,8 +1294,9 @@ static void open_mods(void *opaque, char *message, size_t capacity)
 #endif
 }
 
-/* The Oracle and the edition (1 Japanese, 2 Polish, 3 Brazilian Portuguese) a file is the source of, the Oracle whose page
- * is open looked at first: a Japanese ROM, a fan translation's ROM, its patch or its zip; 0 for none. */
+/* The Oracle and the edition (1 Japanese, 2 Polish, 3 Brazilian Portuguese, 4 simplified Chinese, 5 traditional Chinese,
+ * 6 Korean) a file is the source of, the Oracle whose page is open looked at first: a Japanese ROM, a fan translation's
+ * ROM, its patch or its zip; 0 for none. */
 static int edition_of(OraclesHomeGames *games, const char *path, int page_game, OraclesSettingsGame *g)
 {
     const OraclesSettingsGame first = page_game == ORACLES_HOME_GAME_SEASONS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES;
@@ -1286,8 +1316,8 @@ static int dropped(void *opaque, const char *path, int page_game, char *message,
 {
     OraclesHomeGames *games = opaque;
     char error[200];
-    /* A Japanese ROM, a fan translation's ROM or its patch is the source of its Oracle's Japanese, Polish or Brazilian
-     * Portuguese (Cartridge › Editions), never a game's ROM: kept there, a toast naming it; the Oracle's page stays, else
+    /* A Japanese ROM, a fan translation's ROM or its patch is the source of its Oracle's Japanese or fan translation
+     * (Cartridge › Editions), never a game's ROM: kept there, a toast naming it; the Oracle's page stays, else
      * the home screen shows that Oracle. */
     OraclesSettingsGame edition_game;
     const int edition = edition_of(games, path, page_game, &edition_game);
@@ -1300,13 +1330,13 @@ static int dropped(void *opaque, const char *path, int page_game, char *message,
      * whose directory cannot be read, there; elsewhere to the fan game whose image it makes of its Oracle's ROM, a toast
      * saying so, and the home screen then shows the list of fan games. */
     const int patch = oracles_zip_is_patch_file(path);
-    /* An IPS patch is no fan game's but a fan translation's, Kl3b1nh0's 1.0 alone: another one (an older translation, a
-     * later version) is refused naming the one the port reads, on the home screen and an Oracle's page. */
+    /* An IPS patch is no fan game's but a fan translation's, Kl3b1nh0's 1.0 or Herrero and team's: another one (an older translation, a
+     * later version) is refused naming the ones the port reads, on the home screen and an Oracle's page. */
     if (patch > 0 && !oracles_home_fan_game(page_game)) {
         size_t size = 0;
         const uint8_t *data = oracles_home_file(&games->files, path, ORACLES_ZIP_PATCH, &size, error, sizeof error);
         if (data && oracles_ips_is_patch(data, size)) {
-            snprintf(message, capacity, "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of %s.",
+            snprintf(message, capacity, "Refused: not Kl3b1nh0's patch 1.0 (E4T) nor Herrero and team's of %s.",
                      page_game == ORACLES_HOME_GAME_AGES ? "Oracle of Ages" : page_game == ORACLES_HOME_GAME_SEASONS ? "Oracle of Seasons"
                                                                                                     : "Oracle of Ages or Oracle of Seasons");
             return -1;
@@ -1424,13 +1454,14 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
     }
     /* The language of the game's page: an Oracle's on its original ROM, with its European ROM recognized; with the fan
      * games' languages on, a fan game's on its recognized image, with its Oracle's European ROM; else English.
-     * Japanese, Polish and Brazilian Portuguese (language_<game>=ja, =pl, =pt-br) play with the Oracle's Japanese ROM
-     * (jp_rom_<game>=), its Polish ROM or Kaxus's patch (pl_rom_<game>=), its Brazilian Portuguese ROM or Kl3b1nh0's
-     * patch (pt_br_rom_<game>=), found as a session finds them; so do --language ja, pl and pt-br without --eu-rom,
-     * never with the European ROM.
+     * Japanese and the fan translations (language_<game>=ja, pl, pt-br, zh-cn, zh-tw, ko) play with the Oracle's Japanese
+     * ROM (jp_rom_<game>=), its Polish ROM or Kaxus's patch (pl_rom_<game>=), its Brazilian Portuguese ROM or Kl3b1nh0's
+     * patch (pt_br_rom_<game>=), its Chinese ROM or the Chinese translation's patch, on its Japanese ROM (zh_cn_rom_<game>=,
+     * zh_tw_rom_<game>=), its Korean ROM or Herrero and team's patch (ko_rom_<game>=), found as a session finds them; so does
+     * --language with one of them without --eu-rom, never with the European ROM.
      * The command line's --language and --eu-rom win, for the session alone; --eu-rom without --language serves
      * Japanese or a fan translation only when it is that language's ROM or patch, by its SHA-1, a European ROM there set
-     * aside for jp_rom_<game>=, pl_rom_<game>= or pt_br_rom_<game>= (oracles_home_own_language).  The pack is the game's own, beside
+     * aside for the setting of that language's source (oracles_home_own_language).  The pack is the game's own, beside
      * settings.txt, extracted at the first game in a language and read after; never --language-pack's, which names one
      * game's pack: the home screen starts several, and a session extracting another game's would write it over that
      * file.  A European ROM gone, or another file there since, plays in English, and the toast says why. */
@@ -1448,9 +1479,6 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
         if (o.language ? !strcmp(o.language, oracles_settings_language_names[l]) : language == l) own = l;
     if (fan) oracles_settings_fan_language_pack(games->settings, fan_index(fan), pack, sizeof pack);
     else oracles_settings_language_pack(games->settings, g, own, pack, sizeof pack);
-    OraclesLanguage requested;   /* a language the settings do not list (Chinese, Korean): a pack of its own name */
-    if (!fan && !own && o.language && oracles_language_parse(o.language, &requested) == 0 && oracles_language_wide(requested))
-        oracles_settings_code_language_pack(games->settings, g, o.language, pack, sizeof pack);
     o.language_pack = pack[0] ? pack : NULL;
     oracles_home_own_language(games, g, own, recognized, &o, language_note, sizeof language_note);
     if (!own && !o.eu_rom_path && games->settings->eu_rom[g][0]) o.eu_rom_path = games->settings->eu_rom[g];

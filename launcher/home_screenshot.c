@@ -116,6 +116,9 @@ static void pause(OraclesHomeNav *nav, int game, int width)
 {
     const int profile = oracles_page_profile(&nav->games[game], nav->display.profile);
     oracles_home_pause(nav, game, profile < 0 ? ORACLES_PROFILE_FAITHFUL : (OraclesProfile)profile, oracles_ui_layout_narrow(nav->layout, width));
+    /* The game plays in its page's language, as the session's pause has it. */
+    const int language = oracles_page_language(nav, &nav->games[game]);
+    nav->text_cjk = language == ORACLES_PAGE_KOREAN ? 2 : language == ORACLES_PAGE_CHINESE_SIMPLIFIED || language == ORACLES_PAGE_CHINESE_TRADITIONAL;
 }
 
 int oracles_home_screenshot(const OraclesHomeHost *host, const char *path, int width, int height, const char *inputs,

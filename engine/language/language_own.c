@@ -39,7 +39,7 @@ static const struct { uint16_t code_point; uint8_t byte; } marks[] = {
 static const char kanji[] = "姫村下木東西南北地図出入口水氷池見門手力知恵勇気火金銀??実上四季春夏秋冬右左大小本王国男女少年"
                             "山人世中々剣花闇将軍真支配者鉄目詩死心節甲邪悪魔聖川結界生時炎?天空暗黒塔海仙?";
 
-/* The Chinese characters our texts write in Ages (config/language_own_zh.tsv): the glyph of each in the 2011
+/* The Chinese characters our texts write in Ages (config/language_own_zh.tsv): the glyph of each in the Chinese
  * translation's fonts of two bytes (oracles_text_wide_glyph), which draw the simplified form in the simplified ROM and
  * the traditional one in the traditional ROM at the same place, as their texts share their bytes.  Seasons has none:
  * its own texts are all the translation's. */
@@ -181,14 +181,14 @@ int language_chinese_character(OraclesGame game, unsigned n, unsigned *simplifie
     return 0;
 }
 
-/* The 2011 translation's one-byte marks its texts print, from its Japanese font: the code point each stands for. */
+/* The Chinese translation's one-byte marks its texts print, from its Japanese font: the code point each stands for. */
 static const struct { uint16_t code_point; uint8_t byte; } chinese_marks[] = {
     { ' ', 0x20 }, { '!', 0x21 }, { ',', 0x2c }, { '.', 0x2e }, { '?', 0x3f }, { ':', 0x3a }, { '(', 0x28 }, { ')', 0x29 }, { '-', 0x2d },
     { 0x3000, 0x20 }, { 0x300c, 0x1b }, { 0x300d, 0x1c }, { 0x3001, 0x1e }, { 0x201c, 0x1a }, { 0x201d, 0x22 }, { 0xff5eu, 0x5c }, { 0x301c, 0x5c },
 };
 #define CHINESE_DOT 0x5fu   /* a middle dot: three make the ellipsis, as the translation writes it */
 
-/* The bytes the 2011 translation's fonts print a character by in `game`: a character of the table above, its lead and
+/* The bytes the Chinese translation's fonts print a character by in `game`: a character of the table above, its lead and
  * the glyph's low byte; one of its marks or a digit (ASCII or at full width) its one-byte glyph; the ellipsis its three
  * dots; 0 when they have it not. */
 static unsigned chinese_bytes(OraclesGame game, unsigned c, uint8_t out[3])

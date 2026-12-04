@@ -215,7 +215,10 @@ int oracles_session_load_state(session *s, char *message, size_t capacity);
  * loads changes the settings to them (stored) and asks for that (s->state_restart): 1 then too. */
 int oracles_session_load_state_or_restart(session *s, char *message, size_t capacity);
 /* Whether the compact text plays in the language of code `language` (NULL: English (US)): not in Japanese, whose words
- * the layout cannot cut (oracles_language_compact_text), which keeps the classic text. */
+ * the layout cannot cut, nor in Chinese and Korean, whose characters are drawn a cell at a time
+ * (oracles_language_compact_text): they keep the classic text. */
 int oracles_session_compact_language(const char *language);
+/* Whether the host's wide box lays out the language's texts: not Chinese's nor Korean's (oracles_language_wide_box). */
+int oracles_session_wide_box_language(const char *language);
 
 #endif

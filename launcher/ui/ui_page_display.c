@@ -699,6 +699,7 @@ static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int val
     }
     const int text_row = row >= ORACLES_DISPLAY_LETTERS && row <= ORACLES_DISPLAY_TEXT_SPEED;
     if (row == ORACLES_DISPLAY_LETTERS && oracles_display_japanese(nav)) return ORACLES_HOME_STAY;   /* Classic alone in Japanese */
+    if ((row == ORACLES_DISPLAY_LETTERS || row == ORACLES_DISPLAY_TEXT_BOX) && oracles_display_cjk(nav)) return ORACLES_HOME_STAY;   /* and in Chinese and Korean, Standard */
     const int size_row = row == ORACLES_DISPLAY_MENUS || row == ORACLES_DISPLAY_FAR_SIZE || row == ORACLES_DISPLAY_UNVISITED;
     if (row >= ORACLES_DISPLAY_ROWS || !fields[row] || (enhanced_only && !oracles_display_transitions_apply(nav))
         || (row == ORACLES_DISPLAY_HUD && !oracles_display_hud_applies(nav)) || (text_row && !oracles_display_text_row_live(nav, row))
@@ -718,7 +719,7 @@ static int display_value(const OraclesHomeNav *nav, unsigned row)
 {
     const int values[ORACLES_DISPLAY_ROWS] = { (int)nav->display.profile, 0, nav->display.window, nav->display.view, nav->display.hud, 0,
                                                nav->display.colour, 0, nav->display.core, nav->display.transitions, nav->display.vsync, nav->display.workers,
-                                               nav->display.scaling, oracles_display_camera(nav), nav->display.margin, oracles_display_text_shown(nav), nav->display.text_box,
+                                               nav->display.scaling, oracles_display_camera(nav), nav->display.margin, oracles_display_text_shown(nav), oracles_display_text_box_shown(nav),
                                                nav->display.text_size, nav->display.text_speed, 0, nav->display.menus, nav->display.far_fixed,
                                                oracles_display_unvisited_choice(nav->display.unvisited), oracles_display_filter_shown(nav), 0 };
     if (row >= ORACLES_DISPLAY_PANEL_COLOR && row <= ORACLES_DISPLAY_PANEL_CORNER) return oracles_display_panels_choice(nav, row);
@@ -785,7 +786,8 @@ static void display_panels_page(OraclesHomeNav *nav, int open)
 static OraclesHomeCommand display_act(OraclesHomeNav *nav, OraclesHomeAction action);
 static OraclesHomeCommand display_click(OraclesHomeNav *nav, unsigned row, int option);
 
-/* The page's rows scrolled to keep the highlight in sight in 4:3, from where they were; from the top on another page. */
+/* The page's rows scrolled to keep the highlight in sight in 4:3 (16:9: Picture's), from where they were; from the top on
+ * another page. */
 static OraclesHomeCommand followed(OraclesHomeNav *nav, int page, OraclesHomeCommand command)
 {
     const int now = nav->advanced | nav->picture_page << 1 | nav->text_page << 2 | nav->panels_page << 3;

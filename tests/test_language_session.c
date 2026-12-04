@@ -9,9 +9,9 @@
  * directory, applied to the US ROM, or the Polish ROM it makes, the same pack either way, every text in Polish; the
  * patch of the other game, or one cut short or damaged, refused with the reason.  Brazilian Portuguese the same from
  * Kl3b1nh0's IPS patch 1.0, found in a directory, given itself, in the zip E4T gives it in, or the ROM it makes.  Chinese
- * from the 2011 translation's patch beside the Japanese ROM, given itself, or the ROM it makes: the same pack; the patch
+ * from the Chinese translation's patch beside the Japanese ROM, given itself, or the ROM it makes: the same pack; the patch
  * without the Japanese ROM, or the other variant's absence, said; laid out, refused at the composition.  Korean from
- * Herrero's IPS patch found in a directory, given itself, or the ROM it makes: the same pack, its glyphs in the
+ * Herrero and team's IPS patch found in a directory, given itself, or the ROM it makes: the same pack, its glyphs in the
  * language's last three banks; the other game's patch, or one damaged, said; laid out, refused at the composition. */
 #include "bps.h"
 #include "ips.h"
@@ -610,8 +610,8 @@ int main(int argc, char **argv)
     free(patch.data);
     free(seasons_patch.data);
 
-    /* Chinese, the 2011 fan translation: from its simplified patch found beside the Japanese ROM, the patch given itself,
-     * or the ROM it makes: the same pack, its glyphs of two bytes in the language's last two banks, which the index names;
+    /* Chinese, the Chinese fan translation: from its simplified patch found beside the Japanese ROM, the patch given itself,
+     * the patch alone on the Japanese ROM named elsewhere, or the ROM it makes: the same pack, its glyphs of two bytes in the language's last two banks, which the index names;
      * the patch without the Japanese ROM beside it, or a directory without the traditional patch, said; the compact text
      * and the wide box refused at the composition; a fan game, refused. */
     rom_file zh_patch = { NULL, 0 };
@@ -644,11 +644,11 @@ int main(int argc, char **argv)
         CHECK(write_file(zh_bps, zh_patch.data, zh_patch.size) && write_file(zh_jp, ages_jp2.data, ages_jp2.size) && write_file(alone_bps, zh_patch.data, zh_patch.size));
         session = NULL;
         CHECK(oracles_language_session_start(&session, "zh-cn", NULL, zh_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
-              && strstr(error, "needs the Simplified Chinese ROM of Oracle of Ages (the 2011 fan translation) or its patch"));
+              && strstr(error, "needs the Simplified Chinese ROM of Oracle of Ages (the Chinese fan translation) or its patch"));
         CHECK(oracles_language_session_start(&session, "zh-cn", alone_dir, zh_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
               && strstr(error, "applies to the Japanese ROM of Oracle of Ages, which is not beside it"));
         CHECK(oracles_language_session_start(&session, "zh-tw", zh_dir, zh_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
-              && strstr(error, "no Traditional Chinese ROM of Oracle of Ages (the 2011 fan translation) nor its patch there"));
+              && strstr(error, "no Traditional Chinese ROM of Oracle of Ages (the Chinese fan translation) nor its patch there"));
         CHECK(oracles_language_session_start(&session, "zh-cn", zh_dir, zh_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == 0 && session);
         CHECK(strstr(report(session), "pack of the Simplified Chinese ROM 9ad2cb57f01395ff853f00fba4b8848e32449576") && strstr(report(session), "OoA_JP_to_ZHCN.bps"));
         snprintf(digest, sizeof digest, "%s", session ? oracles_language_session_identity(session) : "");
@@ -675,6 +675,20 @@ int main(int argc, char **argv)
                   && session && !strcmp(oracles_language_session_identity(session), digest));
             oracles_language_session_stop(session);
         }
+        /* The patch alone in its folder, on the Japanese ROM the launcher names (base_path): the same pack; another file
+         * named there refused; a patched ROM needs none, base_path not read. */
+        remove(zh_pack);
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "zh-cn", alone_bps, zh_pack, zh_jp, &info, ages.data, ages.size, error, sizeof error) == 0
+              && session && !strcmp(oracles_language_session_identity(session), digest));
+        oracles_language_session_stop(session);
+        remove(zh_pack);
+        session = NULL;
+        CHECK(oracles_language_session_start(&session, "zh-cn", alone_bps, zh_pack, zh_rom, &info, ages.data, ages.size, error, sizeof error) == -1
+              && strstr(error, "is not the Japanese ROM of Oracle of Ages, which the patch") && !session);
+        CHECK(oracles_language_session_start(&session, "zh-cn", zh_rom, zh_pack, alone_dir, &info, ages.data, ages.size, error, sizeof error) == 0
+              && session && !strcmp(oracles_language_session_identity(session), digest));
+        oracles_language_session_stop(session);
         session = NULL;
         CHECK(oracles_language_session_start(&session, "zh-cn", NULL, zh_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == 0 && session
               && strstr(report(session), "read from") && !strcmp(oracles_language_session_identity(session), digest));
@@ -702,7 +716,7 @@ int main(int argc, char **argv)
     free(zh_patch.data);
     free(ages_jp2.data);
 
-    /* Korean, Herrero's fan translation: from his patch found in a directory, given itself, or the ROM it makes: the same
+    /* Korean, Herrero and team's fan translation: from its patch found in a directory, given itself, or the ROM it makes: the same
      * pack, its syllables' glyphs in banks $7d-$7f, which the index names; the other game's patch, or one damaged, said;
      * the compact text and the wide box refused at the composition; a fan game, refused. */
     rom_file ko_patch = { NULL, 0 }, ko_seasons_patch = { NULL, 0 };
@@ -735,14 +749,14 @@ int main(int argc, char **argv)
         CHECK(write_file(ko_ips, ko_patch.data, ko_patch.size) && write_file(other_ips, ko_seasons_patch.data, ko_seasons_patch.size));
         session = NULL;
         CHECK(oracles_language_session_start(&session, "ko", NULL, ko_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
-              && strstr(error, "needs the Korean ROM of Oracle of Ages (Herrero's 2010 fan translation) or its patch"));
+              && strstr(error, "needs the Korean ROM of Oracle of Ages (Herrero and team's fan translation) or its patch"));
         CHECK(oracles_language_session_start(&session, "ko", other_dir, ko_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
-              && strstr(error, "other.ips: this is Herrero's patch (1.02 for Ages, 1.00 for Seasons) of Oracle of Seasons, not of Oracle of Ages"));
+              && strstr(error, "other.ips: this is Herrero and team's patch (1.02 for Ages, 1.00 for Seasons) of Oracle of Seasons, not of Oracle of Ages"));
         ko_patch.data[ko_patch.size / 2u] ^= 0x01u;
         CHECK(write_file(other_ips, ko_patch.data, ko_patch.size));
         ko_patch.data[ko_patch.size / 2u] ^= 0x01u;
         CHECK(oracles_language_session_start(&session, "ko", other_ips, ko_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == -1
-              && strstr(error, "not Herrero's patch (1.02 for Ages, 1.00 for Seasons) of Oracle of Ages: damaged, cut short or another patch (SHA-1 "));
+              && strstr(error, "not Herrero and team's patch (1.02 for Ages, 1.00 for Seasons) of Oracle of Ages: damaged, cut short or another patch (SHA-1 "));
         CHECK(oracles_language_session_start(&session, "ko", ko_dir, ko_pack, NULL, &info, ages.data, ages.size, error, sizeof error) == 0 && session);
         CHECK(strstr(report(session), "pack of the Korean ROM 425348bf21203b6e59c2f9829f2e1ce21b4f4825") && strstr(report(session), "Ages_Korean_1.02.IPS"));
         snprintf(digest, sizeof digest, "%s", session ? oracles_language_session_identity(session) : "");

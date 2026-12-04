@@ -119,7 +119,7 @@ static const struct brazilian {
       { 0xa3, 0xcb, 0xcb, 0x37, 0xe6, 0x0f, 0x87, 0x21, 0xe2, 0x4f, 0xdf, 0x2a, 0x5f, 0x2a, 0x66, 0x6f }, { 0x03, 0x7e00 } },
 };
 
-/* The Chinese ROMs, as the 2011 fan translation's patches (their SHA-1) make them of the Japanese ROMs, simplified and
+/* The Chinese ROMs, as the Chinese fan translation's patches (their SHA-1) make them of the Japanese ROMs, simplified and
  * traditional: the Japanese code, but for getTextAddress' constants, its table of groups in bank $42 (the operand of
  * readByteFromW7TextTableBank), its first base read from the Japanese table, its second from its own operands (`ld
  * hl,$1ec8 ; ld e,$46` in Ages), counted from group `split`; the glyphs of two bytes from $40:4000, two banks; the
@@ -147,7 +147,7 @@ static const struct chinese {
       "08bf49d7e225c695f64d38131cb720decb84b663", { 0x42, 0x4000 }, { 0x3f, 0x4f92 }, { 0x46, 0x5786 }, 0x34, { 0x40, 0x4000 } },
 };
 
-/* The Korean ROMs, as Herrero's IPS patches (their SHA-1) make them of the US ROMs: the US code, but for
+/* The Korean ROMs, as Herrero and team's IPS patches (their SHA-1) make them of the US ROMs: the US code, but for
  * checkInitialTextCommands, which reads a text group's list entry as a number in a table of 4-byte pointers (CPU
  * address big-endian, bank, 0) at $4b:4000; the US table of groups, its lists in place, and the US bases for the
  * dictionary, which its texts never use; the glyphs of two bytes from $48:4000, three banks, a lead's 256 cells each,
@@ -270,9 +270,9 @@ const char *oracles_language_patch_name(OraclesLanguage language)
 {
     return language == ORACLES_LANGUAGE_POLISH ? "Kaxus's patch"
          : language == ORACLES_LANGUAGE_PORTUGUESE_BR ? "Kl3b1nh0's patch 1.0 (E4T)"
-         : language == ORACLES_LANGUAGE_CHINESE_SIMPLIFIED ? "the 2011 fan translation's simplified Chinese patch"
-         : language == ORACLES_LANGUAGE_CHINESE_TRADITIONAL ? "the 2011 fan translation's traditional Chinese patch"
-         : language == ORACLES_LANGUAGE_KOREAN ? "Herrero's patch (1.02 for Ages, 1.00 for Seasons)" : NULL;
+         : language == ORACLES_LANGUAGE_CHINESE_SIMPLIFIED ? "the simplified Chinese fan translation's patch"
+         : language == ORACLES_LANGUAGE_CHINESE_TRADITIONAL ? "the traditional Chinese fan translation's patch"
+         : language == ORACLES_LANGUAGE_KOREAN ? "Herrero and team's patch (1.02 for Ages, 1.00 for Seasons)" : NULL;
 }
 
 const char *oracles_language_name(OraclesLanguage language) { return language < ORACLES_LANGUAGE_COUNT ? names[language] : "?"; }

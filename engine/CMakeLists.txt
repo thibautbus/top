@@ -98,7 +98,7 @@ target_link_libraries(oracles_mods PUBLIC oracles_guest oracles_data oracles_lua
 oracles_set_warnings(oracles_mods)
 
 # The official translations, from the user's European or Japanese ROM, Kaxus's Polish, from the user's Polish ROM, and
-# Kl3b1nh0's Brazilian Portuguese, from the user's Brazilian Portuguese ROM, and Herrero's Korean, from the user's Korean
+# Kl3b1nh0's Brazilian Portuguese, from the user's Brazilian Portuguese ROM, and Herrero and team's Korean, from the user's Korean
 # ROM, composed into the US image.  The tables of
 # exceptions and the port's own texts are config/language_exceptions_*.tsv, config/language_own.tsv,
 # config/language_own_ja.tsv and config/language_own_zh.tsv, and the corrections of the translations config/language_corrections.tsv,

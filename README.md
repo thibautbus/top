@@ -22,7 +22,7 @@ The Oracles Project runs your own ROM of Oracle of Ages or Oracle of Seasons, un
 - **Easier to play**: item hotkeys (four keys that use or equip an item without the menu), swimming with a button held rather than tapped, continuous transitions (Link keeps walking as the screen scrolls), a turbo that plays twice or four times as fast, and cheats if you want them (no damage, ammo and rupees that never run out).
 - **Easier to read**: a compact text whose letters take their own width, a wider text box, a larger text for small screens, and instant text.
 - **[Filters](docs/PLAYING.md#display--picture)**: Scanlines, CRT, LCD (the grid of a Game Boy screen), Smooth, xBR, HQ2x or OmniScale over the game's picture, with a preview as you choose.
-- **[Languages](docs/PLAYING.md#languages)**: French, German, Italian, Spanish and the European English, taken from your own European ROM; Japanese, from your own Japanese ROM; Polish, Kaxus's fan translation, from your Polish ROM or his patch; and Brazilian Portuguese, Kl3b1nh0's fan translation, from your Brazilian Portuguese ROM or his patch.
+- **[Languages](docs/PLAYING.md#languages)**: French, German, Italian, Spanish and the European English, taken from your own European ROM; Japanese, from your own Japanese ROM; Polish, Kaxus's fan translation, from your Polish ROM or its patch; Brazilian Portuguese, Kl3b1nh0's fan translation, from your Brazilian Portuguese ROM or its patch; simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, from your Chinese ROM or its patch on your Japanese ROM; and Korean, the fan translation by Herrero and team, from your Korean ROM or its patch.
 - **[RetroAchievements](docs/PLAYING.md#retroachievements)**, if you want them: log in with your account for achievements on Ages and Seasons' original ROMs, in casual mode, savestates included.
 - **Saves**: import a save from another emulator or from the European game; on a computer, keep every save in one folder of your choice; on Android, export a copy to play it elsewhere.
 - **[Portable mode](docs/PLAYING.md#portable-mode)**: on Windows, and on Linux with the `.tar.gz`, the settings and mods stay in the game folder, to play from a USB stick or keep several copies side by side.
@@ -64,7 +64,7 @@ The [latest release](https://github.com/thibautbus/top/releases/latest) has a fi
 
 ## What you need
 
-Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. Everything else is optional: the European and Japanese ROMs for their languages, a fan translation's patch for its language, and a fan game's patch, from its authors, as they distribute it. A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
+Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, which the port recognizes by its SHA-1. Everything else is optional: the European and Japanese ROMs for their languages, a fan translation's patch for its language (on the US ROM, or the Japanese ROM for Chinese), and a fan game's patch, from its authors, as they distribute it. A `.zip` holding the ROM or the patch works too; 7z and RAR archives do not. Any other ROM of an Oracle plays in Faithful only.
 
 | Cartridge ROM | Expected SHA-1 |
 |---|---|
@@ -79,6 +79,12 @@ Your own ROM of Oracle of Ages or Oracle of Seasons, from the US cartridge, whic
 |---|---|
 | Brazilian Portuguese 1.0, by Kl3b1nh0 (`.ips`, E4T), on Ages (US) | `59885133e38300f7c287c633947376095713b8b3` |
 | Brazilian Portuguese 1.0, by Kl3b1nh0 (`.ips`, E4T), on Seasons (US) | `588e386a0ec6ebbdd568c0b46d7912a15f1b3cf6` |
+| Chinese (Simplified), by 啪嗒啪嗒, 小笨笨 and 怕淋 (`.bps`), on Ages (JP) | `0f04323abf61f991686f23b35a6bf46b3f7bff62` |
+| Chinese (Simplified), by 啪嗒啪嗒, 小笨笨 and 怕淋 (`.bps`), on Seasons (JP) | `282ed2d0299fa02d86bffc8e24f564aafe64cf1e` |
+| Chinese (Traditional), by 啪嗒啪嗒, 小笨笨 and 怕淋 (`.bps`), on Ages (JP) | `be7d62439771c785ed4729203082d4bb62ccf861` |
+| Chinese (Traditional), by 啪嗒啪嗒, 小笨笨 and 怕淋 (`.bps`), on Seasons (JP) | `d2e0ac6c0183bfa27027165f6a6ff770c7b8b3ad` |
+| Korean 1.02, by Herrero and team (`.ips`), on Ages (US) | `b00087bffe22c772a8eee0bf76cc5d226fba0a23` |
+| Korean 1.00, by Herrero and team (`.ips`), on Seasons (US) | `7787669c0fcb59e0fc739e13961fcc7dd925600a` |
 | Polish 1.0, by Kaxus (`.bps`), on Ages (US) | `5173a7aa608597ae7d5ac054d610914d0a292c0d` |
 | Polish 1.0, by Kaxus (`.bps`), on Seasons (US) | `b8cac23dd9e7129eafb66cffebd06e718f81213d` |
 
@@ -102,7 +108,7 @@ In the game, the arrows move Link, X is A, Z is B, Enter is Start and Backspace 
 
 ## FAQ
 
-**Which ROM do I need?** Your own dump of the US cartridge of Oracle of Ages or Oracle of Seasons, which the port checks by its SHA-1 ([What you need](#what-you-need)); a `.zip` holding it works too, 7z and RAR do not. A language other than English (US) needs its edition besides the US ROM: the European ROM for English (EU), French, German, Italian and Spanish, the Japanese ROM for Japanese, Kaxus's Polish ROM or patch for Polish, Kl3b1nh0's Brazilian Portuguese ROM or patch for Brazilian Portuguese, each chosen in the game's **Cartridge › Editions**. Any other ROM of an Oracle plays in Faithful only.
+**Which ROM do I need?** Your own dump of the US cartridge of Oracle of Ages or Oracle of Seasons, which the port checks by its SHA-1 ([What you need](#what-you-need)); a `.zip` holding it works too, 7z and RAR do not. A language other than English (US) needs its edition besides the US ROM: the European ROM for English (EU), French, German, Italian and Spanish, the Japanese ROM for Japanese, Kaxus's Polish ROM or patch for Polish, Kl3b1nh0's Brazilian Portuguese ROM or patch for Brazilian Portuguese, the Chinese ROM, or its patch with the Japanese ROM, for simplified or traditional Chinese, Herrero and team's Korean ROM or patch for Korean, each chosen in the game's **Cartridge › Editions**. Any other ROM of an Oracle plays in Faithful only.
 
 **Which device can run it?** On a computer, **Display › Quality** starts on Max, the farthest view on the accurate core; on Android, on High or Medium, by the device's processor and memory. On any system, after a game that ran slowly, the home screen suggests a lighter quality. On a Steam Deck, run the Linux AppImage, added to Steam as a non-Steam game so that the Deck's controls reach the port.
 
@@ -147,7 +153,7 @@ This repository was developed with AI assistance. Every change, whoever writes i
   - Moonrise Regalia, by PontiusStone
   - Oracles Combined, by soaresden, continuing Crossworld, by vinheim3
   - Temple of Seasons, by Jay (like the bird, not the letter) and Ralfaro
-- The fan translations the port recognizes, and their authors: Polish, of Ages and Seasons, by Kaxus; Brazilian Portuguese, of Ages and Seasons, by Kl3b1nh0 (E4T), revising R_Lopes and Fserve's of Seasons (Tradu-Roms, 2005) and Luccasdavid's of Ages (Disco Voador Romhacking, 2011)
+- The fan translations the port recognizes, and their authors: Polish, of Ages and Seasons, by Kaxus; Brazilian Portuguese, of Ages and Seasons, by Kl3b1nh0 (E4T), revising R_Lopes and Fserve's of Seasons (Tradu-Roms) and Luccasdavid's of Ages (Disco Voador Romhacking); Chinese, simplified and traditional, of Ages and Seasons, by 啪嗒啪嗒, 小笨笨 and 怕淋; Korean, of Ages and Seasons, by 헬레오 (Herrero) and team: 마니놓기, text; 스타킬러, art
 
 ## License
 

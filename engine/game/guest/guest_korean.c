@@ -1,4 +1,4 @@
-/* The Korean text (guest.h, oracles_guest_arm_korean): Herrero's fan translation's syllables, drawn by the host into the
+/* The Korean text (guest.h, oracles_guest_arm_korean): Herrero and team's fan translation's syllables, drawn by the host into the
  * game's own text box tiles, at the game's pace, in either profile.  The language transaction serves its texts
  * (guest_text.c); this one draws them.
  *

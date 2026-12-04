@@ -35,9 +35,9 @@ typedef struct OraclesTextSource {
 
 /* A language's characters of two bytes, as a fan translation adds them to the game's text: a lead byte, which the text
  * engine reads as a character, and a second byte, which the guest reads past it (guest.h) to draw the glyph of the
- * pair.  Chinese (the 2011 translation): a lead $10-$13 or $23-$26, any second byte, 2048 glyphs of 11 x 11 pixels, a
+ * pair.  Chinese (the Chinese translation): a lead $10-$13 or $23-$26, any second byte, 2048 glyphs of 11 x 11 pixels, a
  * bit a pixel from the least significant, a clear bit ink; two characters in three cells of a line when the second
- * follows the first, one alone in two.  Korean (Herrero's 2010 translation): a lead $80-$89, a second byte $10 or
+ * follows the first, one alone in two.  Korean (Herrero and team's translation): a lead $80-$89, a second byte $10 or
  * more, never a control code, (lead - $80) x 240 + second - $10 the syllable's place in KS X 1001, a glyph of 8 x 16
  * pixels in the US font's format (16 bytes, a row a byte, bit 7 the left column, a clear bit ink) and one cell. */
 typedef enum OraclesTextWide {

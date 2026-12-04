@@ -723,7 +723,7 @@ static void navigation(void)
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_OPEN_FOLDER);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY);
-    /* An original ROM: Editions, then Language, after Save; OK on Editions opens Cartridge › Editions, its four rows
+    /* An original ROM: Editions, then Language, after Save; OK on Editions opens Cartridge › Editions, its seven rows
      * going round, Back returning on Editions. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_EDITIONS && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.editions);
@@ -734,6 +734,12 @@ static void navigation(void)
     CHECK(nav.row == ORACLES_ROW_PL_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_PL_ROM);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_PT_BR_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_PT_BR_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ZH_CN_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_ZH_CN_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ZH_TW_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_ZH_TW_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_KO_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_KO_ROM);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_EU_ROM);
     CHECK(oracles_home_hints(&nav, hints) == 4);
@@ -880,6 +886,16 @@ static void game_fan(OraclesHomeNav *nav, const fan_frames *f)
 
 /* ---- European ROM and Language (turns 14, 15 and 16) --------------------------------------------------------------- */
 
+/* Left from English (US) past 한국어, 繁體中文 and 简体中文, each shown greyed without its source and not kept. */
+static void left_past_cjk(OraclesHomeNav *nav)
+{
+    const int language = oracles_page_game_const(nav)->language;
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_KOREAN);
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_CHINESE_TRADITIONAL);
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_CHINESE_SIMPLIFIED);
+    CHECK(oracles_page_game_const(nav)->language == language);
+}
+
 /* The European ROM of frames 14b, 14d, 14e and 15a to 15c: recognized, `language` chosen. */
 static void eu_recognized(OraclesHomeGame *g, int language)
 {
@@ -894,7 +910,7 @@ static void eu_recognized(OraclesHomeGame *g, int language)
  * the note while there is one, the other line not laid out; then Play. */
 static void language_row(const char *frame, const OraclesUiGameTexts *t, const OraclesUiGameLayout *l, int four_three)
 {
-    static const char *const ids[ORACLES_PAGE_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br" };
+    static const char *const ids[ORACLES_PAGE_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br", "zh-cn", "zh-tw", "ko" };
     void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
     line(frame, "Language label", &l->label_language);
     layout_box(frame, "language row", &l->rows[ORACLES_ROW_LANGUAGE]);
@@ -936,12 +952,12 @@ static void editions_link(const char *frame, const OraclesUiGameLayout *l, int f
     layout_box(frame, "Save row", &l->rows[ORACLES_ROW_SAVE]);
 }
 
-/* Cartridge › Editions of a frame: each edition's label, row, file, folder's line, status, and buttons with their dots
- * and boxes; the four the mockup draws since its turn 54 bis. */
-#define REFERENCE_EDITIONS 4
+/* Cartridge › Editions of a frame: each edition's label, row, file, folder's line (or an empty row's help, highlighted),
+ * status, and buttons with their dots and boxes; the seven the mockup draws since its turn 56. */
+#define REFERENCE_EDITIONS 7
 static void edition_rows(const char *frame, const OraclesUiGameTexts *t, const OraclesUiGameLayout *l, int four_three)
 {
-    static const char *const names[REFERENCE_EDITIONS] = { "EU", "JP", "PL", "PT" };
+    static const char *const names[REFERENCE_EDITIONS] = { "EU", "JP", "PL", "PT", "ZHS", "ZHT", "KO" };
     void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
     line(frame, "section", &l->head.section);
     for (int e = 0; e < REFERENCE_EDITIONS; e++) {
@@ -960,6 +976,7 @@ static void edition_rows(const char *frame, const OraclesUiGameTexts *t, const O
             snprintf(what, sizeof what, "%s choose", n); line(frame, what, &l->edition_buttons[e][0]);
             snprintf(what, sizeof what, "%s choose dot", n); line(frame, what, &l->edition_button_dots[e][0]);
             snprintf(what, sizeof what, "%s choose box", n); layout_box(frame, what, &l->edition_button_boxes[e][0]);
+            if (t->edition_help[e]) { snprintf(what, sizeof what, "%s help", n); layout_text(frame, what, &l->edition_folders[e]); }
         } else {
             snprintf(what, sizeof what, "%s folder", n);
             layout_near(frame, what, "x", l->edition_folders[e].x);
@@ -1013,7 +1030,7 @@ static void layout_turn_14(void)
     texts_of(&nav, &t, state);
     CHECK(t.editions && !t.languages && t.edition_buttons[0] == 1 && !strcmp(t.edition_file[0], "None"));
     CHECK(!strcmp(t.edition_status[0], "Optional: " EUROPEAN_LANGUAGES) && !strcmp(t.edition_status[1], "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e"));
-    CHECK(!strcmp(t.edition_status[2], "Optional: Polski, Kaxus's fan translation"));
+    CHECK(!strcmp(t.edition_status[2], "ROM or patch") && !t.edition_help[2]);
     oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
     edition_rows("14h", &t, &l, 0);
     layout_box("14h", "panel", &l.panel);
@@ -1145,7 +1162,7 @@ static void layout_turn_48(void)
         g->language = ORACLES_PAGE_POLISH;
         nav.row = ORACLES_ROW_LANGUAGE;
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(t.language_explanation, "Polish fan translation by Kaxus, from your Polish ROM or patch.") && !t.language_note[0]);
+        CHECK(!strcmp(t.language_explanation, "Polish fan translation by Kaxus.") && !t.language_note[0]);
         CHECK(!strcmp(t.editions_summary, "European, Polish"));
         oracles_ui_layout_game(layout, &t, &l);
         snprintf(frame, sizeof frame, "48g%s", suffix);
@@ -1161,10 +1178,11 @@ static void layout_turn_48(void)
         snprintf(frame, sizeof frame, "48b%s", suffix);
         editions_link(frame, &l, four_three);
         language_row(frame, &t, &l, four_three);
-        /* 48c: no Japanese ROM: left from English (US) to Brazilian Portuguese and Polski, then 日本語, each shown greyed with
-         * its reason and not kept, English (US) still chosen; right goes back. */
+        /* 48c: no Japanese ROM: left from English (US) past the Chinese and Korean, to Brazilian Portuguese and Polski,
+         * then 日本語, each shown greyed with its reason and not kept, English (US) still chosen; right goes back. */
         memset(&g->editions[0], 0, sizeof g->editions[0]);
         g->language = 0;
+        left_past_cjk(&nav);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_POLISH && g->language == 0);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE && g->language == 0);
@@ -1316,6 +1334,332 @@ static void frames_55(void)
     layout_box("55b", "panel", &l.panel);
 }
 
+/* An edition of Ages or Seasons in the mockup's folder, `state` with `patch` and `file`. */
+static void edition_set(OraclesHomeGame *g, int edition, OraclesRomState state, int patch, const char *file)
+{
+    OraclesHomeEdition *e = &g->editions[edition - 1];
+    memset(e, 0, sizeof *e);
+    e->state = state;
+    e->patch = patch;
+    snprintf(e->file, sizeof e->file, "%s", file);
+    snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+}
+
+#define ZH_SIMPLIFIED "\xe7\xae\x80\xe4\xbd\x93\xe4\xb8\xad\xe6\x96\x87"
+#define ZH_TRADITIONAL "\xe7\xb9\x81\xe9\xab\x94\xe4\xb8\xad\xe6\x96\x87"
+#define KOREAN "\xed\x95\x9c\xea\xb5\xad\xec\x96\xb4"
+#define ZH_AUTHORS "\xe5\x95\xaa\xe5\x97\x92\xe5\x95\xaa\xe5\x97\x92, \xe5\xb0\x8f\xe7\xac\xa8\xe7\xac\xa8 and \xe6\x80\x95\xe6\xb7\x8b"
+#define ZH_CREDIT "Fan translation by " ZH_AUTHORS "."
+#define KO_CREDIT "Fan translation by \xed\x97\xac\xeb\xa0\x88\xec\x98\xa4 (Herrero) and team."
+#define KO_CREDIT_LONG "Fan translation by \xed\x97\xac\xeb\xa0\x88\xec\x98\xa4 (Herrero) and team: \xeb\xa7\x88\xeb\x8b\x88\xeb\x86\x93\xea\xb8\xb0, " \
+                       "text; \xec\x8a\xa4\xed\x83\x80\xed\x82\xac\xeb\x9f\xac, art."
+#define ZH_NO_JP "Needs your Japanese ROM, the patch's base: Japanese ROM above"
+
+/* Turn 56: 简体中文, 繁體中文 and 한국어, each frame with Ages' European ROM recognized as the mockup's defaults have it.
+ * Language without their sources, the focus on 简体中文 greyed, its reason in the note's place (56a, 56b at 640x480);
+ * 한국어 chosen from Herrero and team's patch, its credit under the grid, the team named in 16:9 alone (56c, 56d); Seasons'
+ * Editions with its Japanese ROM, the simplified Chinese patch and the Korean one, Korean highlighted (56g); Ages' at
+ * 640x480 with the traditional Chinese patch and no Japanese ROM, the row orange (56h), and with a Korean file not
+ * Herrero and team's translation, red (56i). */
+static void frames_56(void)
+{
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        eu_recognized(&nav.games[0], 0);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        nav.row = ORACLES_ROW_LANGUAGE;
+        nav.language_shown = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+        texts_of(&nav, &t, state);
+        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && !strcmp(t.editions_summary, "European"));
+        CHECK(!strcmp(t.language_note, "Needs your Simplified Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+        oracles_ui_layout_game(layout, &t, &l);
+        const char *frame = four_three ? "56b" : "56a";
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+        /* The three on the third line, after Brazilian Portuguese, the grid as tall as with nine. */
+        CHECK(l.languages[ORACLES_PAGE_CHINESE_SIMPLIFIED].box.y == l.languages[ORACLES_PAGE_PORTUGUESE_BR].box.y);
+        CHECK(l.languages[ORACLES_PAGE_KOREAN].box.y == l.languages[ORACLES_PAGE_PORTUGUESE_BR].box.y);
+        CHECK(l.languages[ORACLES_PAGE_KOREAN].box.x > l.languages[ORACLES_PAGE_CHINESE_TRADITIONAL].box.x
+              && l.languages[ORACLES_PAGE_CHINESE_TRADITIONAL].box.x > l.languages[ORACLES_PAGE_CHINESE_SIMPLIFIED].box.x);
+        /* 한국어 from Herrero and team's patch. */
+        nav.language_shown = -1;
+        edition_set(&nav.games[0], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 1, "Ages_v1.02.ips");
+        nav.games[0].language = ORACLES_PAGE_KOREAN;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.editions_summary, "European, Korean") && !t.language_note[0]);
+        CHECK(!strcmp(t.language_explanation, four_three ? KO_CREDIT : KO_CREDIT_LONG));
+        oracles_ui_layout_game(layout, &t, &l);
+        frame = four_three ? "56d" : "56c";
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+    }
+    /* 56g: Seasons' Editions, 16:9. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.entry = ORACLES_HOME_SEASONS;
+    OraclesHomeGame *s = &nav.games[1];
+    eu_recognized(s, 0);
+    snprintf(s->eu_file, sizeof s->eu_file, "Oracle of Seasons (Europe).gbc");
+    edition_set(s, 1, ORACLES_ROM_ORIGINAL, 0, "Oracle of Seasons (Japan).gbc");
+    edition_set(s, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoS_JP_to_ZHCN.bps");
+    edition_set(s, ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 1, "Season_v1.00.ips");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_KO_ROM;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.edition_status[1], "Recognized: Oracle of Seasons (Japan)"));
+    CHECK(!strcmp(t.edition_status[4], "The patch by " ZH_AUTHORS ", on your Japanese ROM"));
+    CHECK(!strcmp(t.edition_status[5], "ROM or patch") && !t.edition_help[5]);
+    CHECK(!strcmp(t.edition_status[6], "Herrero and team's patch 1.00") && !t.edition_help[6]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("56g", &t, &l, 0);
+    /* The panel's room 906 high, the rows past it scrolled to: the highlighted Korean row in sight, 40 px clear of the
+     * room's foot when more lies past it, its own the page's last. */
+    CHECK(l.rows_room.h == 906.0f && l.scroll_max > 0.0f);
+    CHECK(l.panel.h == 1.0f + 24.0f + 906.0f + 24.0f + 1.0f);
+    const float follow = oracles_ui_game_follow(&nav);
+    CHECK(follow == l.scroll_max);
+    nav.row = ORACLES_ROW_EU_ROM;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f);
+    nav.game_scroll = follow;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f);   /* back to the top for the first row */
+    CHECK(oracles_ui_game_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_game_scrolled(&nav, -1e6f) == 0.0f);
+    /* Cartridge's own rows fit: no scroll. */
+    nav.editions = 0;
+    nav.row = ORACLES_ROW_PLAY;
+    nav.game_scroll = 0.0f;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f && oracles_ui_game_scrolled(&nav, 100.0f) == 0.0f);
+    /* 56h and 56i: Ages' Editions at 640x480. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    eu_recognized(&nav.games[0], 0);
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHTW.bps");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_ZH_TW_ROM;
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[5], ZH_NO_JP) && tones.editions[5] == ORACLES_TONE_WARN && tones.editions_worst == ORACLES_TONE_WARN);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("56h", &t, &l, 1);
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_NONE, 0, "");
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_UNRECOGNISED, 1, "Season_v1.00.ips");
+    nav.row = ORACLES_ROW_KO_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[6], "Not Herrero and team's Korean translation of Oracle of Ages") && tones.editions[6] == ORACLES_TONE_ERROR);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("56i", &t, &l, 1);
+    /* 640x480's room scrolls Editions too. */
+    CHECK(l.rows_room.h == 774.0f && l.scroll_max > 0.0f && oracles_ui_game_follow(&nav) > 0.0f);
+}
+
+/* Turn 57: Editions' rows named by their language, an empty one "ROM or patch" in grey, highlighted its help in its
+ * folder's place; a Chinese patch without the Japanese ROM orange on its own row alone, its language's note asking for
+ * that ROM.  Ages' Editions with nothing given, Korean highlighted (57g); at 640x480 with the Polish ROM and the
+ * simplified Chinese patch, Simplified Chinese highlighted (57h), then nothing given, Brazilian Portuguese highlighted
+ * (57i); Language with the simplified Chinese patch alone, the focus on 简体中文 greyed (57j). */
+static void frames_57(void)
+{
+    static const char *const labels[ORACLES_PAGE_EDITIONS] = { "European ROM", "Japanese ROM", "Polish", "Brazilian Portuguese", "Simplified Chinese",
+                                                               "Traditional Chinese", "Korean" };
+    for (int e = 0; e < ORACLES_PAGE_EDITIONS; e++) CHECK(!strcmp(oracles_page_edition_labels[e], labels[e]));
+    CHECK(!oracles_page_edition_help(0) && !oracles_page_edition_help(1));
+    CHECK(!strcmp(oracles_page_edition_help(2), "Your Polish ROM, or Kaxus's patch: it goes on your US ROM."));
+    CHECK(!strcmp(oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED), "Your Chinese ROM, or the patch by " ZH_AUTHORS " on your Japanese ROM.")
+          && !strcmp(oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL), oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED)));
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    OraclesUiGameTones tones;
+    /* 57g: 16:9, nothing given but the European ROM, Korean highlighted. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    eu_recognized(&nav.games[0], 0);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_KO_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[1], "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e") && !t.edition_help[1]);
+    for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++)
+        CHECK(!strcmp(t.edition_status[e], "ROM or patch") && tones.editions[e] == ORACLES_TONE_NONE && t.edition_help[e] == (e == ORACLES_PAGE_EDITION_KOREAN));
+    CHECK(!strcmp(t.edition_folder[ORACLES_PAGE_EDITION_KOREAN], "Your Korean ROM, or Herrero and team's patch: it goes on your US ROM."));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("57g", &t, &l, 0);
+    layout_box("57g", "panel", &l.panel);
+    /* Its help, as tall as the folder's line: the row keeps its height. */
+    OraclesUiGameLayout other;
+    nav.row = ORACLES_ROW_PL_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(t.edition_help[2] && !t.edition_help[ORACLES_PAGE_EDITION_KOREAN] && !t.edition_folder[ORACLES_PAGE_EDITION_KOREAN][0]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &other);
+    CHECK(other.rows[ORACLES_ROW_KO_ROM].h == l.rows[ORACLES_ROW_KO_ROM].h && other.rows[ORACLES_ROW_PL_ROM].h == l.rows[ORACLES_ROW_PL_ROM].h);
+    /* A file chosen: its folder again, no help. */
+    edition_set(&nav.games[0], 2, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Polish, Kaxus).gbc");
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!t.edition_help[2] && !strcmp(t.edition_status[2], "Recognized: Kaxus's translation, already in this ROM"));
+    /* 57h: 640x480, the Polish ROM and the simplified Chinese patch, no Japanese ROM: the Chinese row alone orange. */
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    nav.row = ORACLES_ROW_ZH_CN_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(tones.editions[2] == ORACLES_TONE_OK && tones.editions[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED] == ORACLES_TONE_WARN);
+    CHECK(!strcmp(t.edition_status[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED], ZH_NO_JP) && !t.edition_help[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("57h", &t, &l, 1);
+    /* A Polish or Brazilian Portuguese patch without the Japanese ROM stays green: the Japanese ROM is the Chinese
+     * patch's base alone. */
+    edition_set(&nav.games[0], 2, ORACLES_ROM_ORIGINAL, 1, "Oracle of Ages PL (Kaxus).bps");
+    edition_set(&nav.games[0], 3, ORACLES_ROM_ORIGINAL, 1, "Oracle of Ages PT-BR v1.0.ips");
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(tones.editions[2] == ORACLES_TONE_OK && tones.editions[3] == ORACLES_TONE_OK && tones.editions_worst == ORACLES_TONE_WARN);
+    /* 57i: nothing given, Brazilian Portuguese highlighted: the longest help, whole on its line. */
+    for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++) edition_set(&nav.games[0], e, ORACLES_ROM_NONE, 0, "");
+    nav.row = ORACLES_ROW_PT_BR_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(t.edition_help[3] && !strcmp(t.edition_folder[3], oracles_page_edition_help(3)));
+    edition_rows("57i", &t, &l, 1);
+    /* Every help whole on its line in either layout. */
+    for (int layout = 0; layout < 2; layout++)
+        for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++) {
+            nav.layout = layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+            nav.row = oracles_page_edition_row(e);
+            oracles_ui_game_texts(&nav, &t, state, &tones);
+            oracles_ui_layout_game(nav.layout, &t, &l);
+            CHECK(t.edition_help[e] && !strcmp(t.edition_folder[e], oracles_page_edition_help(e)));
+        }
+    /* 57j: Language, 16:9, the simplified Chinese patch alone, the focus on 简体中文 greyed: the note asks for the
+     * Japanese ROM; the dot on Editions. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.android = 0;
+    oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
+    nav.editions = 0;
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    nav.row = ORACLES_ROW_LANGUAGE;
+    nav.language_shown = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.language_note, "Needs your Japanese ROM, the patch's base: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(t.editions_summary, "European") && t.editions_dot);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    editions_link("57j", &l, 0);
+    layout_box("57j", "editions dot", &l.editions_dot);
+    language_row("57j", &t, &l, 0);
+    /* 繁體中文, without a source of its own, asks for it. */
+    nav.language_shown = ORACLES_PAGE_CHINESE_TRADITIONAL;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.language_note, "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+}
+
+static OraclesHomeAlert alert_of(OraclesHomeNav *nav, int game);
+
+/* The Chinese and Korean sources: each language's reason without it; a Chinese ROM giving its language alone, the
+ * patch with the Japanese ROM recognized alone, orange without it ("!" beside Cartridge, the dot on Editions), its
+ * language greyed; removing the Japanese ROM, or the source, setting the language back to English (US); Korean's
+ * ROM and its versions; the statuses red for another file; never a fan game's. */
+static void chinese_and_korean_sources(void)
+{
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameTones tones;
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    OraclesHomeGame *a = &nav.games[0];
+    CHECK(!strcmp(oracles_page_language_names[ORACLES_PAGE_CHINESE_SIMPLIFIED], ZH_SIMPLIFIED)
+          && !strcmp(oracles_page_language_names[ORACLES_PAGE_CHINESE_TRADITIONAL], ZH_TRADITIONAL)
+          && !strcmp(oracles_page_language_names[ORACLES_PAGE_KOREAN], KOREAN));
+    CHECK(!strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED], "Simplified Chinese")
+          && !strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL], "Traditional Chinese")
+          && !strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_KOREAN], "Korean"));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_TRADITIONAL), "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_KOREAN), "Needs your Korean ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    char status[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone tone;
+    nav.editions = 1;
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "ROM or patch") && tone == ORACLES_TONE_NONE);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "ROM or patch") && tone == ORACLES_TONE_NONE);
+    /* A simplified Chinese ROM: the language, without the Japanese ROM. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (ZHCN).gbc");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "The translation by " ZH_AUTHORS ", already in this ROM") && tone == ORACLES_TONE_OK);
+    CHECK(oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_NONE);
+    a->language = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+    nav.editions = 0;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.language_explanation, ZH_CREDIT) && !t.language_note[0] && !strcmp(t.editions_summary, "Simplified Chinese"));
+    /* Its patch: orange without the Japanese ROM, the language greyed, "!" beside Cartridge and the dot on Editions. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    CHECK(!oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_language(&nav, a) == 0);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, ZH_NO_JP) && tone == ORACLES_TONE_WARN);
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_WARN);
+    nav.screen = ORACLES_SCREEN_GAME;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(t.editions_dot && tones.editions_worst == ORACLES_TONE_WARN && !strcmp(t.editions_summary, "None"));
+    /* Language asks for what the patch misses, the ROM it applies to; the other Chinese, with no source, for its own. */
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_SIMPLIFIED), "Needs your Japanese ROM, the patch's base: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_TRADITIONAL), "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    /* With the Japanese ROM: the language, green. */
+    edition_set(a, 1, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Japan).gbc");
+    CHECK(oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_language(&nav, a) == ORACLES_PAGE_CHINESE_SIMPLIFIED);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "The patch by " ZH_AUTHORS ", on your Japanese ROM") && tone == ORACLES_TONE_OK);
+    CHECK(oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_NONE);
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!t.editions_dot && !strcmp(t.editions_summary, "Japanese, Simplified Chinese"));
+    /* Removing the Japanese ROM: back to English (US). */
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_JP_ROM;
+    nav.eu_action = 1;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && a->editions[0].state == ORACLES_ROM_NONE && a->language == 0);
+    /* Removing a Korean source: its language back to English (US) too; the others' kept. */
+    edition_set(a, ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Korean, Herrero).gbc");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Herrero and team's ROM 1.02, already patched") && tone == ORACLES_TONE_OK);
+    a->language = ORACLES_PAGE_KOREAN;
+    nav.row = ORACLES_ROW_KO_ROM;
+    nav.eu_action = 1;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && a->language == 0);
+    nav.eu_action = 0;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_KO_ROM);
+    /* Red for another file. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_UNRECOGNISED, 1, "OoS_JP_to_ZHTW.bps");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Not the Chinese fan translation of Oracle of Ages") && tone == ORACLES_TONE_ERROR);
+    CHECK(oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_ERROR);
+    /* Seasons' Korean version. */
+    edition_set(&nav.games[1], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 0, "Oracle of Seasons (Korean, Herrero).gbc");
+    nav.entry = ORACLES_HOME_SEASONS;
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Herrero and team's ROM 1.00, already patched"));
+    /* Never a fan game's: its six languages. */
+    nav.games[ORACLES_HOME_GAME_MOONRISE].fan = oracles_home_fan_game(ORACLES_HOME_GAME_MOONRISE);
+    CHECK(oracles_page_language_count(&nav.games[ORACLES_HOME_GAME_MOONRISE]) == ORACLES_PAGE_EUROPEAN_LANGUAGES);
+    nav.games[ORACLES_HOME_GAME_MOONRISE].editions[ORACLES_PAGE_EDITION_KOREAN - 1].state = ORACLES_ROM_ORIGINAL;
+    CHECK(!oracles_page_language_available(&nav.games[ORACLES_HOME_GAME_MOONRISE], ORACLES_PAGE_KOREAN));
+}
+
 /* Brazilian Portuguese, which the mockup does not draw yet: the ninth language, on a third line, its frame the others'
  * size, its short name held in it with a margin either side; greyed without its source, with its reason; with it, its
  * credit by game in the explanation's place, no note; Cartridge › Editions' fourth row with Kl3b1nh0's patch, its zip,
@@ -1340,27 +1684,31 @@ static void layout_brazilian(void)
               && !oracles_page_language_available(g, ORACLES_PAGE_PORTUGUESE_BR));
         CHECK(!strcmp(oracles_page_language_reason(g, ORACLES_PAGE_PORTUGUESE_BR), "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
         oracles_ui_layout_game(layout, &t, &without);
-        /* Left from English (US): Brazilian Portuguese, greyed, with its reason in the note's place, not kept. */
+        /* Left from English (US) past the Chinese and Korean: Brazilian Portuguese, greyed, with its reason in the note's
+         * place, not kept. */
+        left_past_cjk(&nav);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
         texts_of(&nav, &t, state);
         CHECK(!strcmp(t.language_note, "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
         nav.language_shown = -1;
-        /* Kl3b1nh0's patch in its zip: the ninth language, last; left from English (US) takes it. */
+        /* Kl3b1nh0's patch in its zip: the ninth language; left from English (US) past the Chinese and Korean takes it. */
         OraclesHomeEdition *e = &g->editions[2];
         e->state = ORACLES_ROM_ORIGINAL;
         e->patch = 2;
         snprintf(e->file, sizeof e->file, "Oracle_of_Ages_PT-BR_v1.0.zip");
         snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
         CHECK(oracles_page_language_visible(g, ORACLES_PAGE_PORTUGUESE_BR) && oracles_page_languages_available(g) == ORACLES_PAGE_EUROPEAN_LANGUAGES + 1);
+        left_past_cjk(&nav);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == ORACLES_PAGE_PORTUGUESE_BR);
         texts_of(&nav, &t, state);
-        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && t.language_order[ORACLES_PAGE_LANGUAGES - 1] == ORACLES_PAGE_PORTUGUESE_BR && t.language_columns == 4);
-        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after Luccasdavid (Disco Voador Romhacking, 2011).") && !t.language_note[0]);
+        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && t.language_order[ORACLES_PAGE_PORTUGUESE_BR] == ORACLES_PAGE_PORTUGUESE_BR && t.language_columns == 4);
+        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after Luccasdavid (Disco Voador Romhacking).") && !t.language_note[0]);
         CHECK(!strcmp(t.editions_summary, "European, Brazilian Portuguese"));
         CHECK(!strcmp(oracles_page_language_names[ORACLES_PAGE_PORTUGUESE_BR], "Portugu\xc3\xaa" "s (BR)"));
         oracles_ui_layout_game(layout, &t, &l);
         const OraclesUiBox *pt = &l.languages[ORACLES_PAGE_PORTUGUESE_BR].box, *first = &l.languages[0].box, *row = &l.rows[ORACLES_ROW_LANGUAGE];
-        CHECK(pt->y > l.languages[ORACLES_PAGE_POLISH].box.y && pt->x == first->x && pt->h == first->h);
+        /* Its line the Chinese and Korean names' too, as tall as theirs, the fallback's glyphs taller than the Latin ones. */
+        CHECK(pt->y > l.languages[ORACLES_PAGE_POLISH].box.y && pt->x == first->x && pt->h == l.languages[ORACLES_PAGE_KOREAN].box.h);
         CHECK(pt->y + pt->h <= row->y + row->h && row->h == without.rows[ORACLES_ROW_LANGUAGE].h);
         /* Its short name held in its frame, the others' width (and the first line's height), with at least 6 pixels
          * either side, as every name. */
@@ -1374,7 +1722,7 @@ static void layout_brazilian(void)
         nav.games[1] = *g;
         nav.entry = ORACLES_HOME_SEASONS;
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms, 2005)."));
+        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms)."));
         nav.entry = ORACLES_HOME_AGES;
         /* Cartridge › Editions: the fourth row, its zip; the patch itself, the ROM it makes, another file. */
         nav.row = ORACLES_ROW_EDITIONS;
@@ -1391,7 +1739,7 @@ static void layout_brazilian(void)
                 texts_of(&nav, &t, state);
                 char expected[ORACLES_HOME_TEXT_LENGTH];
                 snprintf(expected, sizeof expected, "Kl3b1nh0's %s 1.0 (E4T), after %s", kind ? "patch" : "ROM",
-                         game ? "R_Lopes and Fserve (Tradu-Roms, 2005)" : "Luccasdavid (Disco Voador Romhacking, 2011)");
+                         game ? "R_Lopes and Fserve (Tradu-Roms)" : "Luccasdavid (Disco Voador Romhacking)");
                 OraclesUiGameLayout fit;
                 oracles_ui_layout_game(layout, &t, &fit);
                 CHECK(!strcmp(t.edition_status[3], expected) && t.edition_buttons[3] == 2);
@@ -1399,7 +1747,7 @@ static void layout_brazilian(void)
         nav.entry = ORACLES_HOME_AGES;
         e->patch = 2;
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(oracles_page_edition_labels[3], "Brazilian Portuguese ROM or patch") && !strcmp(t.edition_file[3], "Oracle_of_Ages_PT-BR_v1.0.zip"));
+        CHECK(!strcmp(oracles_page_edition_labels[3], "Brazilian Portuguese") && !strcmp(t.edition_file[3], "Oracle_of_Ages_PT-BR_v1.0.zip"));
         oracles_ui_layout_game(layout, &t, &l);
         CHECK(l.rows[ORACLES_ROW_PT_BR_ROM].y > l.rows[ORACLES_ROW_PL_ROM].y && l.edition_labels[3].count >= 1);
         e->state = ORACLES_ROM_UNRECOGNISED;
@@ -1427,7 +1775,13 @@ static void layout_brazilian(void)
         nav.entry = ORACLES_HOME_AGES;
         memset(e, 0, sizeof *e);
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(t.edition_status[3], "Optional: Portugu\xc3\xaa" "s (Brasil), Kl3b1nh0's fan translation") && t.edition_buttons[3] == 1);
+        CHECK(!strcmp(t.edition_status[3], "ROM or patch") && t.edition_buttons[3] == 1);
+        /* Empty and highlighted, its help in its folder's place, whole on its line, the longest of the helps. */
+        static const char pt_help[] = "Your Brazilian Portuguese ROM, or Kl3b1nh0's patch: it goes on your US ROM.";
+        CHECK(t.edition_help[3] && !strcmp(t.edition_folder[3], pt_help) && !strcmp(oracles_page_edition_help(3), pt_help));
+        for (int other = 0; other < ORACLES_PAGE_EDITIONS; other++) CHECK(other == 3 || !t.edition_help[other]);
+        oracles_ui_layout_game(layout, &t, &l);
+        CHECK(!strcmp(t.edition_folder[3], pt_help));
         /* Recognized again, then removed on its row: no file, English (US). */
         e->state = ORACLES_ROM_ORIGINAL;
         snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR v1.0.ips");
@@ -1581,13 +1935,13 @@ static void languages_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == 2);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == -1);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_KOREAN);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.language_shown == -1 && g->language == 0);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 2) == ORACLES_HOME_STAY && nav.language_shown == 2 && g->language == 0);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your European ROM: Cartridge \xe2\x80\xba Editions."));
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 0) == ORACLES_HOME_STAY && nav.language_shown == -1 && g->language == 0);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_KOREAN);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, ORACLES_PAGE_JAPANESE) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your Japanese ROM: Cartridge \xe2\x80\xba Editions.") && g->language == 0);
@@ -1599,6 +1953,7 @@ static void languages_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && g->language == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && g->language == 2);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == 0);
+    left_past_cjk(&nav);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
@@ -4467,6 +4822,9 @@ int main(int argc, char **argv)
     layout_brazilian();
     frames_54();
     frames_55();
+    frames_56();
+    frames_57();
+    chinese_and_korean_sources();
     layout_turn_16();
     languages_navigation();
     kept_row();

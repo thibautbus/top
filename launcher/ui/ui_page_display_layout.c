@@ -149,6 +149,13 @@ static float filter_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, f
     return pl_max_f(LABEL_PAD_TOP + out->labels[r].h, out->rows[r].h);
 }
 
+/* Display › Picture's rows' room in 16:9, the panel above the hints' line: a page taller scrolls in it.  Only a test
+ * changes it (oracles_ui_picture_room_for_tests). */
+#define PICTURE_ROOM_H_16_9 896.0f
+static float picture_room = PICTURE_ROOM_H_16_9;
+
+void oracles_ui_picture_room_for_tests(float h) { picture_room = h > 0.0f ? h : PICTURE_ROOM_H_16_9; }
+
 static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *out)
 {
     pl_page_head_16_9(t->section ? t->section : "Display", t->over, t->title, NULL, &out->head);
@@ -252,7 +259,12 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
                                         &out->size_explanations[n], notes_out,
                                         size_options[i], &out->rows[row]);
         }
-        out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, y + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
+        /* A page taller than its room scrolls in it, the panel kept above the hints' line. */
+        const float top = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y, full = y - top;
+        out->rows_room = pl_box(left, top, width, picture_room);
+        out->scroll_max = full > picture_room + 1.0f ? full - picture_room : 0.0f;
+        out->scroll = fminf(pl_max_f(t->scroll, 0.0f), out->scroll_max);
+        out->panel = pl_box(PANEL_X, PANEL_Y, PANEL_W, top + fminf(full, picture_room) + PANEL_PAD_Y + PANEL_BORDER - PANEL_Y);
         return;
     }
     if (t->advanced) {
@@ -442,15 +454,16 @@ static void rows_room_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout
     out->scroll = fminf(pl_max_f(t->scroll, 0.0f), out->scroll_max);
 }
 
-/* The scroll that keeps row `row` in sight from `scroll`, as little moved as can be. */
-static float follow_4_3(const OraclesUiDisplayLayout *out, unsigned row, float scroll)
+/* The scroll that keeps row `row` in sight from `scroll`, as little moved as can be: the rows from `rows_y`, in a room
+ * `room` high. */
+static float follow_in(const OraclesUiDisplayLayout *out, unsigned row, float scroll, float rows_y, float room)
 {
     if (out->scroll_max <= 0.0f) return 0.0f;
-    const float room = ROWS_ROOM_H_4_3 - (ROWS_Y_4_3 - ROWS_ROOM_TOP_4_3), full = out->scroll_max + room;
+    const float full = out->scroll_max + room;
     float o = fminf(pl_max_f(scroll, 0.0f), out->scroll_max);
     if (row < ORACLES_DISPLAY_ROWS && row != out->link && out->rows[row].h > 0.0f) {
-        const float top = out->rows[row].y - ROWS_Y_4_3, bottom = top + out->rows[row].h;
-        const float clear_below = bottom < full - 1.0f ? ROWS_FADE_4_3 : 0.0f, clear_above = top > 1.0f ? ROWS_FADE_4_3 : 0.0f;
+        const float top = out->rows[row].y - rows_y, bottom = top + out->rows[row].h;
+        const float clear_below = bottom < full - 1.0f ? ROWS_CLEAR : 0.0f, clear_above = top > 1.0f ? ROWS_CLEAR : 0.0f;
         if (bottom - o > room - clear_below) o = bottom - room + clear_below;
         if (top - o < clear_above) o = top - clear_above;
     }
@@ -745,24 +758,28 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
     if (oracles_display_pause_locked(nav, row) && row != ORACLES_DISPLAY_FAR_SIZE) t->help_note = oracles_display_pause_reason;
 }
 
+/* Whether Display's page as `nav` has it can scroll: every 4:3 one, Picture's in 16:9. */
+static int display_may_scroll(const OraclesHomeNav *nav) { return nav->layout == ORACLES_UI_LAYOUT_4_3 || nav->picture_page; }
+
 float oracles_ui_display_follow(const OraclesHomeNav *nav)
 {
     /* The keys may act before anything is drawn (a capture's inputs): the fonts the layout measures with, loaded here. */
-    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || !oracles_ui_fonts_load()) return 0.0f;
+    if (!display_may_scroll(nav) || !oracles_ui_fonts_load()) return 0.0f;
     static OraclesUiDisplayTexts t;
     static OraclesUiDisplayLayout l;
     oracles_ui_display_texts(nav, &t);
-    oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
-    return follow_4_3(&l, t.row, nav->display_scroll);
+    oracles_ui_layout_display(nav->layout, &t, &l);
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3) return follow_in(&l, t.row, nav->display_scroll, l.rows_room.y, l.rows_room.h);
+    return follow_in(&l, t.row, nav->display_scroll, ROWS_Y_4_3, ROWS_ROOM_H_4_3 - (ROWS_Y_4_3 - ROWS_ROOM_TOP_4_3));
 }
 
 float oracles_ui_display_scrolled(const OraclesHomeNav *nav, float dy)
 {
-    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || !oracles_ui_fonts_load()) return 0.0f;
+    if (!display_may_scroll(nav) || !oracles_ui_fonts_load()) return 0.0f;
     static OraclesUiDisplayTexts t;
     static OraclesUiDisplayLayout l;
     oracles_ui_display_texts(nav, &t);
-    oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    oracles_ui_layout_display(nav->layout, &t, &l);
     return roundf(fminf(fmaxf(nav->display_scroll + dy, 0.0f), l.scroll_max));
 }
 

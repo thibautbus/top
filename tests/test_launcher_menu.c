@@ -946,6 +946,102 @@ static void pages_over_the_image(SDL_Renderer *renderer)
     oracles_ui_draw_destroy(draw);
 }
 
+/* Oracle of Ages with its original ROM, Enhanced, Display › Picture open on `row`, at a `width` x `height` screen. */
+static void picture_page(OraclesHomeNav *nav, OraclesUiLayout layout, int width, int height, unsigned row)
+{
+    oracles_home_init(nav);
+    nav->games[0].usable = 1;
+    nav->games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav->layout = layout;
+    nav->screen = ORACLES_SCREEN_DISPLAY;
+    nav->display.profile = ORACLES_PROFILE_ENHANCED;
+    nav->display.window = layout == ORACLES_UI_LAYOUT_4_3 ? 2 : 1;
+    nav->display.cores = 8;
+    nav->display.screen_w = nav->display.room_w = width;
+    nav->display.screen_h = height;
+    nav->display.room_h = height - 64;
+    nav->row = ORACLES_DISPLAY_PICTURE;
+    CHECK(oracles_display_act(nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav->picture_page);
+    nav->row = row;
+}
+
+/* Display › Picture from the pause in 16:9: its rows fit their room, 896 high, the panel above the hints' line; the room
+ * lowered, they scroll in it as Editions' do: the highlight kept in sight 40 px clear of a faded edge, the panel as tall
+ * as the room, the pointer finding a row only where it is drawn (marked faded under an edge), the wheel's scroll kept
+ * within the page's ends.  At 1280x960 in 4:3, Far size shown, the page outgrows its own room and scrolls the same. */
+static void picture_scroll(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_UNVISITED);
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.rows_room.h == 896.0f && l.scroll_max == 0.0f && oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
+    const float fits = l.panel.h;
+    OraclesHomeHint h[ORACLES_HOME_MAX_HINTS];
+    OraclesUiHintLayout hl[ORACLES_HOME_MAX_HINTS];
+    const unsigned count = oracles_home_hints(&nav, h);
+    oracles_ui_layout_hints(nav.layout, h, count, hl);
+    CHECK(count > 0 && l.rows_room.y + 896.0f + 24.0f + 1.0f <= hl[0].box.y);
+    oracles_ui_picture_room_for_tests(400.0f);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.scroll_max > 0.0f && l.scroll == 0.0f && l.panel.h == 1.0f + 24.0f + 400.0f + 24.0f + 1.0f && l.panel.h < fits);
+    const OraclesUiBox *room = &l.rows_room, *unvisited = &l.rows[ORACLES_DISPLAY_UNVISITED], *scaling = &l.rows[ORACLES_DISPLAY_SCALING];
+    int option;
+    /* At the top: Unvisited rooms past the room takes nothing there; the row under the faded foot is found, marked. */
+    CHECK(unvisited->y > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + 10.0f, &option) == -1);
+    const int foot = oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + room->h - 10.0f, &option);
+    CHECK(foot >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, scaling->y + 10.0f, &option) == ORACLES_DISPLAY_SCALING);
+    /* The highlight on the last row: scrolled to the end, the row whole in the room, where the pointer finds it. */
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(nav.display_scroll == l.scroll_max && l.scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.unvisited[2].box.x + 4.0f, l.unvisited[2].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+          && option == 2);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + 10.0f, &option) >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y - 4.0f, &option) == -1);
+    /* The wheel: past either end, kept there; the first row highlighted, back to the top. */
+    CHECK(oracles_ui_display_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_display_scrolled(&nav, -1e6f) == 0.0f);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_SCALING);
+    CHECK(nav.display_scroll == 0.0f);
+    /* A middle row from the end: brought in, 40 px clear of the faded top edge. */
+    nav.display_scroll = l.scroll_max;
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_COLOUR);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y - l.scroll >= room->y + 40.0f || l.scroll == 0.0f);
+    CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y + l.rows[ORACLES_DISPLAY_COLOUR].h - l.scroll <= room->y + room->h);
+    oracles_ui_picture_room_for_tests(0.0f);
+    /* 4:3 on a handheld, Far size shown: Unvisited rooms past the room, found once scrolled to. */
+    picture_page(&nav, ORACLES_UI_LAYOUT_4_3, 1280, 960, ORACLES_DISPLAY_SCALING);
+    nav.android = 1;
+    nav.display.fullscreen_only = 1;
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(t.far_size && l.scroll_max > 0.0f && unvisited->y + unvisited->h > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + unvisited->h - 10.0f, &option) == -1);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(nav.display_scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.unvisited[0].box.x + 4.0f, l.unvisited[0].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+          && option == 0);
+    /* Display's own page in 16:9 never scrolls. */
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_SCALING);
+    nav.picture_page = 0;
+    nav.row = ORACLES_DISPLAY_PROFILE;
+    nav.display_scroll = 0.0f;
+    CHECK(oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
+}
+
 /* Display in 4:3 at 640x480 with HUD on Floating, taller than its room: at the top and scrolled to the end, the pointer
  * finds a row only where it is drawn, in its room; under the room (the hints), no row; the wheel's and the drag's scroll
  * kept within the page's ends. */
@@ -1080,17 +1176,19 @@ static void cartridge_scroll_hits(void)
     CHECK(nav.display_scroll > 0.0f && nav.display_scroll == oracles_ui_display_follow(&nav));
 }
 
-/* Settings drawn at 1440x1080, its 4:3 scene at one pixel a point: the surface it is drawn on. */
-static SDL_Surface *settings_drawn(const OraclesHomeNav *nav)
+/* The page of `nav` drawn at its scene's size (1440x1080 in 4:3, 1920x1080 in 16:9), one pixel a point: the surface it
+ * is drawn on. */
+static SDL_Surface *page_drawn(const OraclesHomeNav *nav)
 {
-    SDL_Surface *surface = SDL_CreateSurface(1440, 1080, SDL_PIXELFORMAT_ARGB8888);
+    const int w = nav->layout == ORACLES_UI_LAYOUT_4_3 ? 1440 : 1920;
+    SDL_Surface *surface = SDL_CreateSurface(w, 1080, SDL_PIXELFORMAT_ARGB8888);
     SDL_Renderer *renderer = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
     OraclesUiDraw *draw = renderer ? oracles_ui_draw_create(renderer) : NULL;
     if (draw) {
         OraclesUiHome view;
         oracles_ui_home_start(&view, nav);
-        oracles_ui_draw_layout(draw, ORACLES_UI_LAYOUT_4_3);
-        if (oracles_ui_draw_begin(draw, 1440, 1080, 0.0)) {
+        oracles_ui_draw_layout(draw, nav->layout);
+        if (oracles_ui_draw_begin(draw, w, 1080, 0.0)) {
             oracles_ui_home_draw(draw, &view, nav, 0.0);
             oracles_ui_draw_end(draw);
         }
@@ -1100,6 +1198,9 @@ static SDL_Surface *settings_drawn(const OraclesHomeNav *nav)
     if (renderer) SDL_DestroyRenderer(renderer);
     return surface;
 }
+
+/* Settings drawn at 1440x1080, its 4:3 scene at one pixel a point. */
+static SDL_Surface *settings_drawn(const OraclesHomeNav *nav) { return page_drawn(nav); }
 
 /* The largest difference of a channel from the scene's ground (0x0c0b0f) along line `y`, from `x0` to `x1`. */
 static int off_ground(SDL_Surface *s, int y, int x0, int x1)
@@ -1124,6 +1225,70 @@ static int same_lines(SDL_Surface *a, SDL_Surface *b, int y0, int y1)
             if (memcmp(p, q, 3)) return 0;
         }
     return 1;
+}
+
+/* Whether the box `b` of two surfaces is the same. */
+static int same_box(SDL_Surface *a, SDL_Surface *b, const OraclesUiBox *box)
+{
+    for (int y = (int)box->y; y < (int)(box->y + box->h); y++)
+        for (int x = (int)box->x; x < (int)(box->x + box->w); x++) {
+            Uint8 p[4], q[4];
+            if (!SDL_ReadSurfacePixel(a, x, y, &p[0], &p[1], &p[2], &p[3]) || !SDL_ReadSurfacePixel(b, x, y, &q[0], &q[1], &q[2], &q[3])) return 0;
+            if (memcmp(p, q, 3)) return 0;
+        }
+    return 1;
+}
+
+/* The largest difference of a channel from pixel (gx, gy) along line `y`, from `x0` to `x1`. */
+static int off_pixel(SDL_Surface *s, int y, int x0, int x1, int gx, int gy)
+{
+    Uint8 g[4];
+    if (!SDL_ReadSurfacePixel(s, gx, gy, &g[0], &g[1], &g[2], &g[3])) return 255;
+    int most = 0;
+    for (int x = x0; x < x1; x++) {
+        Uint8 r, gg, b, a;
+        if (!SDL_ReadSurfacePixel(s, x, y, &r, &gg, &b, &a)) return 255;
+        const int d[3] = { abs(r - g[0]), abs(gg - g[1]), abs(b - g[2]) };
+        for (int i = 0; i < 3; i++) if (d[i] > most) most = d[i];
+    }
+    return most;
+}
+
+/* Display › Picture drawn in 16:9, Filter highlighted, its preview in the diagram's place: as drawn where the rows fit,
+ * so where they scroll in a lowered room, the preview outside their room and their shift; the room's edge that hides
+ * more (its foot at the top, its head at the end) fades into the panel, as the line under the room shows it, and the
+ * rows drawn scrolled differ from the rows at the top. */
+static void picture_drawn(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_FILTER);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(t.filter_preview && l.scroll_max == 0.0f && l.filter_preview.w > 0.0f);
+    const OraclesUiBox preview = { l.filter_preview.x, l.filter_preview.y, l.filter_preview.w,
+                                   l.filter_caption.lines[0].y + l.filter_caption.h - l.filter_preview.y };
+    SDL_Surface *fits = page_drawn(&nav);
+    oracles_ui_picture_room_for_tests(400.0f);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f && l.filter_preview.x + l.filter_preview.w < l.rows_room.x - 16.0f);
+    SDL_Surface *top = page_drawn(&nav);
+    nav.display_scroll = l.scroll_max;
+    SDL_Surface *end = page_drawn(&nav);
+    oracles_ui_picture_room_for_tests(0.0f);
+    if (fits && top && end) {
+        CHECK(same_box(fits, top, &preview) && same_box(fits, end, &preview));
+        const int x0 = (int)l.rows_room.x, x1 = (int)(l.rows_room.x + l.rows_room.w), foot = (int)(l.rows_room.y + l.rows_room.h);
+        CHECK(off_pixel(top, foot - 1, x0, x1, x0, foot + 8) <= 4 && off_pixel(end, (int)l.rows_room.y, x0, x1, x0, foot + 8) <= 4);
+        const OraclesUiBox room = l.rows_room;
+        CHECK(!same_box(top, end, &room));
+    } else CHECK(0);
+    SDL_DestroySurface(fits);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
 }
 
 /* Settings in 4:3 on Windows with Portable mode's hint and status under it, taller than its room, which ends 32 above the key
@@ -1323,6 +1488,8 @@ int main(void)
     filters_refused();
     SDL_Quit();
     display_scroll_hits();
+    picture_scroll();
+    picture_drawn();
     cartridge_scroll_hits();
     focus_click();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }

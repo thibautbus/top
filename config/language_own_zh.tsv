@@ -1,4 +1,4 @@
-# The port's own Chinese texts, unofficial: the US texts the 2011 fan translation has no text of, written for the port
+# The port's own Chinese texts, unofficial: the US texts the Chinese fan translation has no text of, written for the port
 # in its register and with its names (config/language_exceptions_*_zh.tsv says which texts take them). A row: a key,
 # the language (zh-cn: the texts are the same bytes in both variants, the traditional font drawing at each place the
 # traditional form of the simplified character), the text, in config/language_own.tsv's syntax: the simplified

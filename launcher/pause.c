@@ -473,7 +473,7 @@ typedef struct pause_loop {
     int trigger_held;   /* the menu's trigger, when menu_pad= names one (oracles_home_button_action) */
     unsigned glyphs_before;   /* the glyphs rasterised when the pause began, those the margin's change prepared added */
     OraclesPauseResult result;
-    OraclesUiDisplayDrag display_drag;   /* Display in 4:3, its rows scrolled by a press held, as on the home screen */
+    OraclesUiDisplayDrag display_drag;   /* Display in 4:3 (Picture in 16:9), its rows scrolled by a press held, as on the home screen */
     OraclesFocusClick focus_click;       /* the click that brings the focus back, ignored */
 #ifdef ORACLES_RETROACHIEVEMENTS
     OraclesAchievementsDrag drag;   /* a press held over the list of achievements, in the window's points */
@@ -487,11 +487,11 @@ static void changed(pause_loop *p)
     p->dirty = 1;
 }
 
-/* Display in 4:3 has rows to scroll: a page taller than its room. */
+/* Display has rows to scroll: a page taller than its room, in 4:3, or Picture's in 16:9. */
 #define DISPLAY_WHEEL_STEP 34.0f
 static int display_scrolls(const pause_loop *p)
 {
-    return p->nav.screen == ORACLES_SCREEN_DISPLAY && p->nav.layout == ORACLES_UI_LAYOUT_4_3 && oracles_ui_display_scrolled(&p->nav, 1e6f) > 0.0f;
+    return p->nav.screen == ORACLES_SCREEN_DISPLAY && oracles_ui_display_scrolled(&p->nav, 1e6f) > 0.0f;
 }
 
 /* Display's rows moved by `yrel` window points, in the scene's pixels. */
@@ -776,6 +776,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
     p.nav.cheats_fixed = 0;
     p.nav.cheats_refused = !session->has_cheats;
     p.nav.text_speed_refused = !session->has_text_instant;
+    p.nav.text_cjk = session->text_cjk;
     /* RetroAchievements: the menu's Achievements while they run for the game, its list, why they stopped. */
     p.nav.achievements.active = session->achievements;
     p.nav.achievements.suspended = session->achievements_suspended;

@@ -31,6 +31,9 @@ typedef enum OraclesDialogKind {
     ORACLES_DIALOG_JP_ROM,         /* an Oracle's Japanese ROM (Cartridge › Editions) */
     ORACLES_DIALOG_PL_ROM,         /* its Polish ROM, or Kaxus's patch (a .bps, or a zip of one) */
     ORACLES_DIALOG_PT_BR_ROM,      /* its Brazilian Portuguese ROM, or Kl3b1nh0's patch (an .ips, or a zip of one) */
+    ORACLES_DIALOG_ZH_CN_ROM,      /* its simplified Chinese ROM, or the Chinese translation's patch (a .bps, or a zip of one) */
+    ORACLES_DIALOG_ZH_TW_ROM,      /* its traditional Chinese ROM, or that patch */
+    ORACLES_DIALOG_KO_ROM,         /* its Korean ROM, or Herrero and team's patch (an .ips, or a zip of one) */
     ORACLES_DIALOG_SAVES_FOLDER    /* a folder: Settings' Saves folder (oracles_choose_folder) */
 } OraclesDialogKind;
 

@@ -25,7 +25,8 @@ static const char *const profile_names[ORACLES_PROFILES] = { "faithful", "enhanc
 static const char *const view_names[3] = { "near", "medium", "far" };   /* OraclesEnhancedLevel's order */
 const char *const oracles_settings_core_names[2] = { "sameboy", "mgba" };   /* OraclesCoreKind's order */
 const char *const oracles_settings_quality_names[5] = { "low", "medium", "high", "max", "custom" };   /* OraclesQuality's order */
-const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br" };
+const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br",
+                                                                                         "zh-cn", "zh-tw", "ko" };
 
 /* Each profile's view's level (an OraclesEnhancedLevel), core (an OraclesCoreKind) and neighbour workers (0 auto). */
 static const struct { int view, core, ghosts; } qualities[ORACLES_QUALITIES] = {
@@ -279,7 +280,7 @@ void oracles_settings_path_read(const char *base, const char *value, char *out, 
 
 unsigned oracles_settings_games_outside(const oracles_settings *s, const char *exe_dir)
 {
-    const char *paths[ORACLES_SETTINGS_GAMES * 5 + ORACLES_HOME_FAN_GAMES + 1];
+    const char *paths[ORACLES_SETTINGS_GAMES * 8 + ORACLES_HOME_FAN_GAMES + 1];
     unsigned count = 0, outside = 0;
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
         paths[count++] = s->rom[g];
@@ -287,6 +288,9 @@ unsigned oracles_settings_games_outside(const oracles_settings *s, const char *e
         paths[count++] = s->jp_rom[g];
         paths[count++] = s->pl_rom[g];
         paths[count++] = s->pt_br_rom[g];
+        paths[count++] = s->zh_cn_rom[g];
+        paths[count++] = s->zh_tw_rom[g];
+        paths[count++] = s->ko_rom[g];
     }
     for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) paths[count++] = s->patch[f];
     char saves[ORACLES_SETTINGS_PATH_LENGTH + 4];   /* Settings' Saves folder, its saves a file in it */
@@ -338,16 +342,9 @@ void oracles_settings_last_picture(const oracles_settings *s, int title, char *o
 
 void oracles_settings_language_pack(const oracles_settings *s, OraclesSettingsGame g, int language, char *out, size_t capacity)
 {
-    char name[32];
-    snprintf(name, sizeof name, "language-%s%s.pack", game_names[g], language == ORACLES_SETTINGS_JAPANESE ? "-ja" : language == ORACLES_SETTINGS_POLISH ? "-pl"
-                                                              : language == ORACLES_SETTINGS_PORTUGUESE_BR ? "-pt-br" : "");
-    beside(s, name, out, capacity);
-}
-
-void oracles_settings_code_language_pack(const oracles_settings *s, OraclesSettingsGame g, const char *code, char *out, size_t capacity)
-{
     char name[48];
-    snprintf(name, sizeof name, "language-%s-%s.pack", game_names[g], code);
+    const int own = language >= ORACLES_SETTINGS_JAPANESE && language < ORACLES_SETTINGS_LANGUAGES;
+    snprintf(name, sizeof name, "language-%s%s%s.pack", game_names[g], own ? "-" : "", own ? oracles_settings_language_names[language] : "");
     beside(s, name, out, capacity);
 }
 
@@ -394,6 +391,9 @@ void oracles_settings_defaults(oracles_settings *s)
     memset(s->jp_rom, 0, sizeof s->jp_rom);
     memset(s->pl_rom, 0, sizeof s->pl_rom);
     memset(s->pt_br_rom, 0, sizeof s->pt_br_rom);
+    memset(s->zh_cn_rom, 0, sizeof s->zh_cn_rom);
+    memset(s->zh_tw_rom, 0, sizeof s->zh_tw_rom);
+    memset(s->ko_rom, 0, sizeof s->ko_rom);
     memset(s->language, 0, sizeof s->language);   /* English, the US ROM's own */
     memset(s->fan_language, 0, sizeof s->fan_language);
     memset(s->mods, 0, sizeof s->mods);
@@ -606,6 +606,12 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->pl_rom[g], sizeof s->pl_rom[g]); return 1; }
         snprintf(expected, sizeof expected, "pt_br_rom_%s", game_names[g]);
         if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->pt_br_rom[g], sizeof s->pt_br_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "zh_cn_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->zh_cn_rom[g], sizeof s->zh_cn_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "zh_tw_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->zh_tw_rom[g], sizeof s->zh_tw_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "ko_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->ko_rom[g], sizeof s->ko_rom[g]); return 1; }
         snprintf(expected, sizeof expected, "language_%s", game_names[g]);
         if (!strcmp(name, expected)) {
             for (int l = 0; l < ORACLES_SETTINGS_LANGUAGES; l++) if (!strcmp(word, oracles_settings_language_names[l])) s->language[g] = l;
@@ -904,14 +910,19 @@ int oracles_settings_store(const oracles_settings *s)
     for (unsigned g = 0; g < ORACLES_HOME_FAN_GAMES; g++) put(&w, "patch_%s=%s\n", oracles_home_fan_games[g].key, written_path(s, s->patch[g], kept, sizeof kept));
     put(&w, "# Each Oracle's European ROM (Cartridge's European ROM), whose English and official translations it plays in, its\n"
                "# Japanese ROM, whose Japanese it plays in, its Polish ROM or Kaxus's patch, whose Polish it plays in, its\n"
-               "# Brazilian Portuguese ROM or Kl3b1nh0's patch, whose Brazilian Portuguese it plays in, and its language: en\n"
-               "# (English (US), the US ROM's own), en-eu (English (EU), the European ROM's), fr, de, it or es, which need the\n"
-               "# European ROM, ja, which needs the Japanese ROM, pl, which needs the Polish ROM or the patch, or pt-br, which\n"
-               "# needs the Brazilian Portuguese ROM or the patch.\n");
+               "# Brazilian Portuguese ROM or Kl3b1nh0's patch, whose Brazilian Portuguese it plays in, its simplified and\n"
+               "# traditional Chinese ROM or the Chinese fan translation's patch, applied to its Japanese ROM, whose Chinese it plays\n"
+               "# in, its Korean ROM or Herrero and team's patch, whose Korean it plays in, and its language: en (English (US), the\n"
+               "# US ROM's own), en-eu (English (EU), the European ROM's), fr, de, it or es, which need the European ROM, ja, which\n"
+               "# needs the Japanese ROM, pl, pt-br, zh-cn, zh-tw or ko, which need that translation's ROM or patch (zh-cn and\n"
+               "# zh-tw's patch the Japanese ROM too).\n");
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "eu_rom_%s=%s\n", game_names[g], written_path(s, s->eu_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "jp_rom_%s=%s\n", game_names[g], written_path(s, s->jp_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "pl_rom_%s=%s\n", game_names[g], written_path(s, s->pl_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "pt_br_rom_%s=%s\n", game_names[g], written_path(s, s->pt_br_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "zh_cn_rom_%s=%s\n", game_names[g], written_path(s, s->zh_cn_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "zh_tw_rom_%s=%s\n", game_names[g], written_path(s, s->zh_tw_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "ko_rom_%s=%s\n", game_names[g], written_path(s, s->ko_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++)
         put(&w, "language_%s=%s\n", game_names[g],
                 oracles_settings_language_names[s->language[g] > 0 && s->language[g] < ORACLES_SETTINGS_LANGUAGES ? s->language[g] : 0]);

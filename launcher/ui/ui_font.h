@@ -7,7 +7,7 @@
  * line gap are each rounded to whole pixels (the OS/2 typographic metrics
  * when the font sets USE_TYPO_METRICS, else hhea), the leading split with
  * its first half rounded down.  A character a face does not have is drawn
- * from a fallback, a subset of Noto Sans CJK (日本語), at the same size on the
+ * from a fallback, a subset of Noto Sans CJK (日本語, 中文, 한국어), at the same size on the
  * same baseline, the line keeping the face's metrics. */
 #ifndef ORACLES_UI_FONT_H
 #define ORACLES_UI_FONT_H

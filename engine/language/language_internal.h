@@ -354,7 +354,7 @@ language_table *language_table_load_polish(OraclesGame game, char *error, size_t
 language_table *language_table_load_brazilian(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_korean(OraclesGame game, char *error, size_t capacity);
 /* The Chinese one, config/language_exceptions_<game>_zh.tsv, which pins the game's simplified Chinese ROM: both
- * Chinese, by zh:TX_GGII; what it names comes before the Japanese table's.  Its rules add no words to the 2011 text
+ * Chinese, by zh:TX_GGII; what it names comes before the Japanese table's.  Its rules add no words to the Chinese text
  * (lead, one-digit, us-jump, us-call): language_table_chinese_rules, 0, or -1 with the row that names another. */
 language_table *language_table_load_chinese(OraclesGame game, char *error, size_t capacity);
 int language_table_chinese_rules(const language_table *table, char *error, size_t capacity);
@@ -421,7 +421,7 @@ void language_keep_free(language_keep *keep);
  * Japanese, the Japanese font's (kana, full-width letters, digits and marks; an ASCII character is its full-width
  * one, a lower-case letter none) and the kanji of the game's kanji font, which a text prints by a \sym ($06); for
  * Polish, ASCII and the nine Polish letters of the Polish ROM's font, from $80; none for Chinese, whose glyphs are its
- * game's: language_text_encode_chinese, in the 2011 translation's fonts of `game` (the characters of
+ * game's: language_text_encode_chinese, in the Chinese translation's fonts of `game` (the characters of
  * language_chinese_character, two bytes each; the translation's one-byte marks, the space, ! , . ? : ( ) -, 「 」 、 “ ”
  * and ～, and the digits, as ASCII or at full width; … as its three middle dots). */
 int language_text_encode(const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length);

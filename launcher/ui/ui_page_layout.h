@@ -58,7 +58,8 @@ typedef struct OraclesUiGameTexts {
     const char *rom_note, *rom_hotkeys_note, *play_note;
     /* An Oracle with its original ROM (`european`): on Cartridge's own rows the Editions link, its explanation (16:9) and
      * its summary; Cartridge › Editions open (`editions`, `section` its name), its three rows alone: each edition's file,
-     * folder (empty without a file) and status, its buttons (Choose…, or Change… and Remove).  Its Language row, or a fan
+     * folder (empty without a file) and status, its buttons (Choose…, or Change… and Remove); a translation's row empty and
+     * highlighted, its help in the folder's place (`edition_help`), italic.  Its Language row, or a fan
      * game's (`languages`): the languages shown, in order, `language_count` of them in lines of `language_columns` in 16:9
      * (an Oracle's four, a fan game's three; 4:3 four); its explanation, and its note, empty in English (US). */
     int european, editions, languages;
@@ -68,6 +69,7 @@ typedef struct OraclesUiGameTexts {
     int editions_dot;          /* an edition orange or red: the Editions row's dot before the summary, in its worst tone */
     char edition_file[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH], edition_folder[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH * 4];
     char edition_status[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH];
+    int edition_help[ORACLES_PAGE_EDITIONS];
     unsigned edition_buttons[ORACLES_PAGE_EDITIONS];
     const char *edition_button_labels[ORACLES_PAGE_EDITIONS][2];
     int language_order[ORACLES_PAGE_LANGUAGES], language_count, language_columns;
@@ -83,7 +85,7 @@ typedef struct OraclesUiGameTexts {
     /* Advance Shop (`advance_shop_row`): Off or On (`advance_shop`), its explanation. */
     int advance_shop_row, advance_shop;
     const char *advance_shop_explanation;
-    /* 4:3: the highlighted row, which a page taller than its room keeps in sight, and the page's kept scroll
+    /* The highlighted row, which a page taller than its room keeps in sight, and the page's kept scroll
      * (nav->game_scroll, oracles_ui_game_follow). */
     unsigned row;
     float scroll;
@@ -142,8 +144,9 @@ typedef struct OraclesUiGameLayout {
     OraclesUiLine label_advance_shop;
     OraclesUiWrapped advance_shop_explanation;
     OraclesUiOptionLayout advance_shop[2];
-    /* 4:3: the rows' room, the box they show in, and how far they are scrolled up in it (0: they fit); every row's place is
-     * the page's, the drawing and the pointer moving them by `scroll`, as Display's. */
+    /* The rows' room, the box they show in (16:9: the panel's inside, 906 high at most), and how far they are scrolled
+     * up in it (0: they fit); every row's place is the page's, the drawing and the pointer moving them by `scroll`, as
+     * Display's. */
     OraclesUiBox rows_room;
     float scroll, scroll_max;
 } OraclesUiGameLayout;
@@ -158,6 +161,8 @@ extern const OraclesUiTextStyle oracles_ui_row_label_4_3, oracles_ui_row_title_4
 extern const OraclesUiTextStyle oracles_ui_row_note_4_3, oracles_ui_row_button_4_3, oracles_ui_play_4_3, oracles_ui_option_size_4_3;
 extern const OraclesUiTextStyle oracles_ui_diagram_label_4_3, oracles_ui_help_4_3, oracles_ui_mod_games_4_3, oracles_ui_quality_sets_4_3;
 extern const OraclesUiTextStyle oracles_ui_language_4_3;
+/* An empty translation row's help, in its folder's place (16:9: oracles_ui_row_note's). */
+extern const OraclesUiTextStyle oracles_ui_edition_help_4_3;
 /* Cartridge's credit line, a fan game's, under the state. */
 extern const OraclesUiTextStyle oracles_ui_page_credit, oracles_ui_page_credit_4_3;
 /* Settings' Portable mode: its hint and its status under the row. */
@@ -192,10 +197,10 @@ typedef struct OraclesUiGameTones {
 } OraclesUiGameTones;
 void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, char *state, OraclesUiGameTones *tones);
 
-/* 4:3: the scroll that keeps Cartridge's highlighted row in sight, moved as little as can be from nav->game_scroll, the
- * rows kept 40 px clear of the room's edges where more lies past them; 0 where the page fits, and in 16:9. */
+/* The scroll that keeps Cartridge's highlighted row in sight, moved as little as can be from nav->game_scroll, the rows
+ * kept 40 px clear of the room's edges where more lies past them; 0 where the page fits. */
 float oracles_ui_game_follow(const OraclesHomeNav *nav);
-/* 4:3: nav->game_scroll moved by `dy` scene pixels (the wheel, a drag), kept within the page's ends; 0 where it fits. */
+/* nav->game_scroll moved by `dy` scene pixels (the wheel, a drag), kept within the page's ends; 0 where it fits. */
 float oracles_ui_game_scrolled(const OraclesHomeNav *nav, float dy);
 
 /* The head of a page in `layout`, under the section's name ("Cartridge", "Display"); NULL `state`: none. */
@@ -288,14 +293,18 @@ typedef struct OraclesUiDisplayTexts {
     char help_note_text[ORACLES_HOME_TEXT_LENGTH + 1];     /* `help_note` when made: the diagram's line and a period, View's far note */
 } OraclesUiDisplayTexts;
 
+/* Tests only: Display › Picture's rows' room in 16:9 made `h` high, to scroll rows that fit; 0 gives it back its own,
+ * 896, the panel above the hints' line. */
+void oracles_ui_picture_room_for_tests(float h);
 /* Display's texts for the state of `nav`. */
 void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *t);
 /* Panels' line in 16:9, its label 22 px Alegreya Sans, its choices 22 px Marcellus. */
 extern const OraclesUiTextStyle oracles_ui_panels_choice;
-/* 4:3: the scroll that keeps the highlighted row in sight, moved as little as can be from nav->display_scroll, the rows
- * kept 40 px clear of the room's edges where more lies past them; 0 where the page fits. */
+/* 4:3, and Display › Picture in 16:9: the scroll that keeps the highlighted row in sight, moved as little as can be from
+ * nav->display_scroll, the rows kept 40 px clear of the room's edges where more lies past them; 0 where the page fits. */
 float oracles_ui_display_follow(const OraclesHomeNav *nav);
-/* 4:3: nav->display_scroll moved by `dy` scene pixels (the wheel, a drag), kept within the page's ends; 0 where it fits. */
+/* The same pages: nav->display_scroll moved by `dy` scene pixels (the wheel, a drag), kept within the page's ends; 0
+ * where it fits. */
 float oracles_ui_display_scrolled(const OraclesHomeNav *nav, float dy);
 /* A press over Display's scrolling rows: a tap until the pointer goes a 40th of the window's height from where it was
  * pressed (12 points at 480, as the achievements' list counts), straight, the moves back and forth not added up; a drag
@@ -355,8 +364,8 @@ typedef struct OraclesUiDisplayLayout {
     OraclesUiOptionLayout panel_choices[ORACLES_DISPLAY_PANEL_ROWS][3];
     OraclesUiWrapped panel_explanations[ORACLES_DISPLAY_PANEL_ROWS];
     OraclesUiLine panel_notes[ORACLES_DISPLAY_PANEL_ROWS];
-    /* 4:3: the rows' room, the box they show in, and how far they are scrolled up in it (0: they fit); every row's place is
-     * the page's, the drawing and the pointer moving them by `scroll`. */
+    /* 4:3, and Picture's rows in 16:9: the rows' room, the box they show in, and how far they are scrolled up in it (0:
+     * they fit); every row's place is the page's, the drawing and the pointer moving them by `scroll`. */
     OraclesUiBox rows_room;
     float scroll, scroll_max;
     /* The Text and Picture links: each one's summary and its arrow at the right of its row, both in `text_link` or

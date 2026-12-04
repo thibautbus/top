@@ -61,7 +61,18 @@ int oracles_display_japanese(const OraclesHomeNav *nav)
     return !nav->in_game && oracles_page_language(nav, oracles_page_game_const(nav)) == ORACLES_PAGE_JAPANESE;
 }
 
-int oracles_display_text_shown(const OraclesHomeNav *nav) { return oracles_display_japanese(nav) ? 0 : nav->display.text; }
+const char *const oracles_display_cjk_reasons[2] = { "Chinese keeps the game's text box.", "Korean keeps the game's text box." };
+
+int oracles_display_cjk(const OraclesHomeNav *nav)
+{
+    if (nav->in_game) return nav->text_cjk;
+    const int language = oracles_page_language(nav, oracles_page_game_const(nav));
+    return language == ORACLES_PAGE_CHINESE_SIMPLIFIED || language == ORACLES_PAGE_CHINESE_TRADITIONAL ? 1 : language == ORACLES_PAGE_KOREAN ? 2 : 0;
+}
+
+int oracles_display_text_shown(const OraclesHomeNav *nav) { return oracles_display_japanese(nav) || oracles_display_cjk(nav) ? 0 : nav->display.text; }
+
+int oracles_display_text_box_shown(const OraclesHomeNav *nav) { return oracles_display_cjk(nav) ? 0 : nav->display.text_box; }
 
 int oracles_display_text_applies(const OraclesHomeNav *nav) { return nav->display.profile == ORACLES_PROFILE_ENHANCED; }
 
@@ -92,7 +103,7 @@ void oracles_display_text_summary(const OraclesHomeNav *nav, char *out, size_t c
         snprintf(out, capacity, "As the game%s", instant);
         return;
     }
-    const char *const box = box_refused(nav) ? NULL : oracles_display_text_box_choices[clamp(nav->display.text_box, 2)];
+    const char *const box = box_refused(nav) ? NULL : oracles_display_text_box_choices[clamp(oracles_display_text_box_shown(nav), 2)];
     const char *const size = size_refused(nav) ? NULL : oracles_display_text_size_choices[clamp(nav->display.text_size, ORACLES_DISPLAY_TEXT_SIZES)];
     snprintf(out, capacity, "%s%s%s%s%s%s", oracles_display_text_choices[clamp(oracles_display_text_shown(nav), 2)], box ? " \xc2\xb7 " : "", box ? box : "",
              size ? " \xc2\xb7 " : "", size ? size : "", instant);
@@ -118,7 +129,7 @@ const char *oracles_display_text_explanation(unsigned row, int four_three)
 /* The box the game will show: the wide one chosen in Enhanced, on an Oracle's page; the game's otherwise. */
 static int box_width(const OraclesHomeNav *nav, int enhanced, int *text_w)
 {
-    *text_w = enhanced && nav->display.text_box && !box_refused(nav) ? BOX_WIDE_TEXT : BOX_GAME_TEXT;
+    *text_w = enhanced && oracles_display_text_box_shown(nav) && !box_refused(nav) ? BOX_WIDE_TEXT : BOX_GAME_TEXT;
     return *text_w + 2 * BOX_MARGIN;
 }
 
@@ -175,6 +186,9 @@ const char *oracles_display_text_note(const OraclesHomeNav *nav, unsigned row)
         return oracles_display_text_row_live(nav, row) ? "" : oracles_home_refuses(nav, ORACLES_HOME_REFUSES_TEXT_SPEED) ? oracles_display_fan_reason : oracles_display_original_reason;
     if (row == ORACLES_DISPLAY_TEXT_SIZE ? !oracles_display_hud_applies(nav) : !oracles_display_text_applies(nav)) return enhanced_reason;
     if ((row == ORACLES_DISPLAY_TEXT_BOX && box_refused(nav)) || (row == ORACLES_DISPLAY_TEXT_SIZE && size_refused(nav))) return oracles_display_fan_reason;
+    /* The language's reason first: the home screen does not change it either. */
+    const int cjk = oracles_display_cjk(nav);
+    if (cjk && (row == ORACLES_DISPLAY_LETTERS || row == ORACLES_DISPLAY_TEXT_BOX)) return oracles_display_cjk_reasons[cjk - 1];
     if (oracles_display_pause_locked(nav, row)) return oracles_display_pause_reason;
     if (row == ORACLES_DISPLAY_LETTERS) return oracles_display_japanese(nav) ? oracles_display_japanese_reason : "Savestates taken with Compact need Compact.";   /* as Continuous transitions says of its own */
     if (row == ORACLES_DISPLAY_TEXT_BOX) return "Savestates taken with Wide need Wide.";

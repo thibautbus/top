@@ -343,7 +343,7 @@ static void toast(void)
     /* The longest toasts of a patch dropped on the home screen, on one line inside the scene in both layouts too. */
     static const char *const patches[] = {
         "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page",
-        "Refused: not Kl3b1nh0's Brazilian Portuguese patch 1.0 (E4T) of Oracle of Ages or Oracle of Seasons.",
+        "Refused: not Kl3b1nh0's patch 1.0 (E4T) nor Herrero and team's of Oracle of Ages or Oracle of Seasons.",
     };
     for (unsigned i = 0; i < sizeof patches / sizeof patches[0]; i++)
         for (int layout = 0; layout < 2; layout++) {

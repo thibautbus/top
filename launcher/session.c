@@ -101,7 +101,7 @@ static void replay_stopped(session *s, uint32_t frame, const char *why)
 static void frame_begin(void *opaque, uint32_t frame)
 {
     session *s = opaque;
-    if (s->view) {   /* the touch controls shown with the last frame: the bar floating keeps its panels clear of them */
+    if (s->view && s->windowed) {   /* the touch controls shown with the last frame: the bar floating keeps its panels clear of them */
         int32_t covered[4][4];
         const unsigned count = oracles_sdl_backend_touch_covered(&s->backend, covered);
         oracles_enhanced_view_set_floating_avoid(s->view, (const int32_t (*)[4])covered, count);
@@ -296,6 +296,12 @@ int oracles_session_compact_language(const char *language)
     return !language || oracles_language_parse(language, &parsed) != 0 || oracles_language_compact_text(parsed);
 }
 
+int oracles_session_wide_box_language(const char *language)
+{
+    OraclesLanguage parsed;
+    return !language || oracles_language_parse(language, &parsed) != 0 || oracles_language_wide_box(parsed);
+}
+
 /* The compact text lays the texts out again where the language is composed, before the route's replay and the
  * profile's checks settle the option: decided here as they will settle it, from a replayed route's options (the
  * compact text and, which turn Enhanced on, the transitions'); English (US) is then composed too.  A compact text the
@@ -307,7 +313,7 @@ static int lay_out_texts(session *s, const OraclesSessionOptions *o, OraclesSess
     char error[256];
     if (o->play_path && oracles_route_read(o->play_path, &recorded, error, sizeof error) == 0) {
         compact = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_COMPACT) && oracles_session_compact_language(o->language);
-        wide = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE);
+        wide = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE) && oracles_session_wide_box_language(o->language);
         enhanced |= oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_TRANSITIONS)
                   || oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_SWIM)
                   || oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_DIAGONAL)
@@ -336,7 +342,7 @@ static int load_game(session *s, const OraclesSessionOptions *o, OraclesSessionR
             s->profile ? oracles_compat_name(s->profile) : s->info.known ? "authenticated image" : "unknown, header accepted", s->info.sha1);
     oracles_session_achievements_hash(s, o);   /* the image as read, before a mod or a language changes it */
     /* A language's pack comes from the US ROM as read; the language is composed after the mods' houses. */
-    if (o->language && oracles_language_session_start(&s->language, o->language, o->eu_rom_path, o->language_pack, o->patch_path ? o->rom_path : NULL, &s->info, s->rom, s->rom_size, error, sizeof error) != 0)
+    if (o->language && oracles_language_session_start(&s->language, o->language, o->eu_rom_path, o->language_pack, o->patch_path ? o->rom_path : o->language_base, &s->info, s->rom, s->rom_size, error, sizeof error) != 0)
         return failed(result, "%s", error);
     if (oracles_language_session_note(s->language)[0]) {
         fprintf(stderr, "oracles: %s\n", oracles_language_session_note(s->language));
@@ -959,12 +965,18 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
     s->pause_cheats = 0;
     s->swim_setting = s->hotkeys_game = s->window_setting = s->window_line = -1;
     s->compact_text = o->compact_text == 2;
-    /* Japanese keeps the classic text: the compact one cuts the lines at spaces, which its words have not between them. */
+    /* Japanese keeps the classic text: the compact one cuts the lines at spaces, which its words have not between them;
+     * so do Chinese and Korean, whose characters are drawn a cell at a time. */
     if (s->compact_text && !oracles_session_compact_language(o->language)) {
         fprintf(stderr, "oracles: the compact text does not lay out %s; this game plays with the classic text\n", o->language);
         s->compact_text = 0;
     }
     s->text_box_wide = o->text_box_wide == 2;
+    /* Chinese and Korean keep the game's box: their glyphs are drawn into it, which the host's box would lay out again. */
+    if (s->text_box_wide && !oracles_session_wide_box_language(o->language)) {
+        fprintf(stderr, "oracles: the wide text box does not lay out %s; this game plays in the game's box\n", o->language);
+        s->text_box_wide = 0;
+    }
     /* The view's level (--view, Display's View; --zoom-out is far, --enhanced alone near); its size is the options'
      * shape, the screen's, a window taking the surface's, and far fitted to the screen (docs/REFERENCE.md). */
     s->view_level = o->view ? o->view - 1 : o->zoom_out ? ORACLES_ENHANCED_FAR : ORACLES_ENHANCED_NEAR;

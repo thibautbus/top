@@ -18,16 +18,22 @@
  * Editions (OK and right open it, Back returns on it), its sources recognized
  * summed up beside it ("European, Japanese", "None"), and Language: English
  * (US), the US ROM's own, the five languages of the European ROM written in
- * their own, then 日本語, Polski and Brazilian Portuguese's, each always shown, greyed
- * while its source is missing; left, right
+ * their own, then 日本語, Polski, Brazilian Portuguese's, 简体中文, 繁體中文 and 한국어,
+ * each always shown, greyed while its source is missing; left, right
  * and OK change it, stopping on a greyed one, which is shown with its reason
  * and not kept (as Filter's), with English (US) alone too.
  * Cartridge › Editions has the sources' rows: European ROM, Japanese ROM,
- * Polish ROM or patch (Kaxus's fan translation: the patched ROM, his .bps or
- * its zip) and Brazilian Portuguese ROM or patch (Kl3b1nh0's fan translation
- * 1.0: the patched ROM, his .ips or E4T's zip), each Choose…, or Change… and Remove, which left and right move
- * between, a file that is not the game's saying so.  Removing a source, or
- * choosing another file, sets a language it gave back to English (US).  With nav->fan_languages on, a
+ * then a row named by each translation's language, its ROM or patch: Polish
+ * (Kaxus's fan translation: the patched ROM, its .bps or its zip), Brazilian
+ * Portuguese (Kl3b1nh0's fan translation 1.0: the patched ROM, its .ips or
+ * E4T's zip), Simplified and Traditional Chinese (the fan translation by
+ * 啪嗒啪嗒, 小笨笨 and 怕淋: the patched ROM, or its .bps, which applies to the
+ * Japanese ROM above) and Korean (Herrero and team's fan translation: the
+ * patched ROM or its .ips), each Choose…, or
+ * Change… and Remove, which left and right move between, a file that is not
+ * the game's saying so.  Removing a source, or choosing another file, sets a
+ * language it gave back to English (US), and so does removing the Japanese
+ * ROM a Chinese patch applies to.  With nav->fan_languages on, a
  * fan game has the Language row after Save, its languages those of the
  * European ROM of its Oracle's page, shown with its Oracle's original ROM,
  * greyed while that European ROM is missing.
@@ -82,6 +88,9 @@ typedef enum OraclesGameRow {
     ORACLES_ROW_JP_ROM,
     ORACLES_ROW_PL_ROM,
     ORACLES_ROW_PT_BR_ROM,
+    ORACLES_ROW_ZH_CN_ROM,
+    ORACLES_ROW_ZH_TW_ROM,
+    ORACLES_ROW_KO_ROM,
     ORACLES_ROW_LANGUAGE,
     ORACLES_ROW_ADVANCE_SHOP,    /* Ages', Seasons' and Oracles Combined's, on their recognized ROM or image */
     ORACLES_ROW_PLAY,
@@ -181,19 +190,23 @@ int oracles_page_eu_shown(const OraclesHomeGame *game);
 int oracles_page_language_shown(const OraclesHomeNav *nav, const OraclesHomeGame *game);
 /* The languages, each named in its own language, by index (oracles_settings_language_names' order): English (US), the
  * US ROM's, then English (EU), French, German, Italian and Spanish, the European ROM's, then 日本語, the Japanese ROM's,
- * Polski, Kaxus's fan translation, and Brazilian Portuguese's short name, Kl3b1nh0's.  English (US) is always there;
- * the European ones with the European ROM recognized (a fan game's: its Oracle's, with its Oracle's original ROM);
- * 日本語, Polski and Brazilian Portuguese with their source recognized, never a fan game's. */
-#define ORACLES_PAGE_LANGUAGES 9
+ * Polski, Kaxus's fan translation, Brazilian Portuguese's short name, Kl3b1nh0's, 简体中文 and 繁體中文, the Chinese
+ * fan translation's, and 한국어, Herrero and team's.  English (US) is always there; the European ones with the European ROM
+ * recognized (a fan game's: its Oracle's, with its Oracle's original ROM); 日本語 and the fan translations with their
+ * source recognized, the Chinese patch's with the Japanese ROM too, never a fan game's. */
+#define ORACLES_PAGE_LANGUAGES 12
 #define ORACLES_PAGE_EUROPEAN_LANGUAGES 6
 #define ORACLES_PAGE_JAPANESE 6
 #define ORACLES_PAGE_POLISH 7
 #define ORACLES_PAGE_PORTUGUESE_BR 8
+#define ORACLES_PAGE_CHINESE_SIMPLIFIED 9
+#define ORACLES_PAGE_CHINESE_TRADITIONAL 10
+#define ORACLES_PAGE_KOREAN 11
 extern const char *const oracles_page_language_names[ORACLES_PAGE_LANGUAGES];
 int oracles_page_language_available(const OraclesHomeGame *game, int language);
 /* How many languages the game has, their sources there. */
 int oracles_page_languages_available(const OraclesHomeGame *game);
-/* The languages the row lists: an Oracle's nine (`count` 9), a fan game's six. */
+/* The languages the row lists: an Oracle's twelve, a fan game's six. */
 int oracles_page_language_count(const OraclesHomeGame *game);
 /* The row shows the language: every one of an Oracle's, greyed while its source is missing; a fan game's English (US),
  * and its European ones on its Oracle's original ROM, greyed while its Oracle's European ROM is missing.  The ones shown, in order, into `out`; returns how many. */
@@ -207,14 +220,25 @@ int oracles_page_language_focus(const OraclesHomeNav *nav, const OraclesHomeGame
 /* Why a language is greyed, in place of the row's note: "Needs your European ROM: Cartridge › Editions." (a fan game's:
  * "Needs your European ROM of Oracle of Ages: its Cartridge › Editions."), "Needs your Japanese ROM: Cartridge ›
  * Editions.", "Needs your Polish ROM or patch: Cartridge › Editions.", "Needs your Brazilian Portuguese ROM or patch:
+ * Cartridge › Editions.", "Needs your Simplified Chinese ROM or patch: Cartridge › Editions." (Traditional Chinese,
+ * Korean the same), a Chinese patch's without the Japanese ROM it applies to "Needs your Japanese ROM, the patch's base:
  * Cartridge › Editions."; NULL for one that is there. */
 const char *oracles_page_language_reason(const OraclesHomeGame *game, int language);
-/* Cartridge › Editions: its rows (European ROM, Japanese ROM, Polish ROM or patch, Brazilian Portuguese ROM or patch,
- * `edition` 0 to 3), the link's explanation ("Other editions of the game, and fan translations.", 16:9) and summary, the
- * sources recognized in that order, "European, Japanese", or "None". */
-#define ORACLES_PAGE_EDITIONS 4
-/* "European ROM", "Japanese ROM", "Polish ROM or patch", "Brazilian Portuguese ROM or patch" */
+/* Cartridge › Editions: its rows (European ROM, Japanese ROM, then the translations' by their language: Polish, Brazilian
+ * Portuguese, Simplified Chinese, Traditional Chinese, Korean; `edition` 0 to 6), the link's
+ * explanation ("Other editions of the game, and fan translations.", 16:9) and summary, the sources that give their
+ * language in that order, "European, Japanese", or "None" (a Chinese patch without the Japanese ROM gives none). */
+#define ORACLES_PAGE_EDITIONS 7
+#define ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED 4
+#define ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL 5
+#define ORACLES_PAGE_EDITION_KOREAN 6
+/* "European ROM", "Japanese ROM", "Polish", "Brazilian Portuguese", "Simplified Chinese", "Traditional Chinese", "Korean" */
 extern const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS];
+/* What a translation's row takes, said in full under it, in its folder's place, while it is empty and highlighted:
+ * "Your Polish ROM, or Kaxus's patch: it goes on your US ROM.", the Brazilian Portuguese one's with Kl3b1nh0's, the
+ * Chinese ones' "Your Chinese ROM, or the patch by 啪嗒啪嗒, 小笨笨 and 怕淋 on your Japanese ROM.", the Korean one's with
+ * Herrero and team's; NULL for the European and Japanese ROMs. */
+const char *oracles_page_edition_help(int edition);
 extern const char oracles_page_editions_explanation[];
 void oracles_page_editions_summary(const OraclesHomeGame *game, char *out, size_t capacity);
 /* The Advance Shop row, under Language: Ages' and Seasons' on their original ROM, Oracles Combined's on its recognized
@@ -226,17 +250,21 @@ extern const char *const oracles_page_advance_shop_choices[2];   /* "Off", "On" 
 extern const char oracles_page_advance_shop_explanation[];
 /* The section's name: "Cartridge", or "Cartridge › Editions" while its rows show. */
 const char *oracles_page_section(const OraclesHomeNav *nav);
-/* The row of an edition, ORACLES_ROW_EU_ROM to ORACLES_ROW_PT_BR_ROM, and the edition of a row (-1 for none). */
+/* The row of an edition, ORACLES_ROW_EU_ROM to ORACLES_ROW_KO_ROM, and the edition of a row (-1 for none). */
 unsigned oracles_page_edition_row(int edition);
 int oracles_page_row_edition(unsigned row);
 /* An edition's state, file ("None" without one), status and buttons, as the European ROM's (oracles_page_eu_*): the
- * Japanese ROM's "Recognized: Oracle of Ages (Japan)", "Optional: 日本語", "Not the Japanese ROM of Oracle of Ages"; the
- * Polish source's "Kaxus's patch, applied to your US ROM" (its zip: "Kaxus's patch, from its zip, applied to your US
- * ROM"), "Recognized: Kaxus's translation, already in this ROM", "Optional: Polski, Kaxus's fan translation", "Not
- * Kaxus's Polish translation 1.0 of Oracle of Ages"; the Brazilian Portuguese source's crediting the translation and the
- * one it revises ("Kl3b1nh0's patch 1.0 (E4T), after Luccasdavid (Disco Voador Romhacking, 2011)", "Kl3b1nh0's ROM
- * 1.0 (E4T), after ..."), "Optional:", the language's name and "Kl3b1nh0's fan translation", "Not Kl3b1nh0's
- * translation 1.0 (E4T) of Oracle of Ages". */
+ * Japanese ROM's "Recognized: Oracle of Ages (Japan)", "Optional: 日本語", "Not the Japanese ROM of Oracle of Ages"; a
+ * translation's, without a file, "ROM or patch" in grey; the Polish source's "Kaxus's patch, applied to your US ROM"
+ * (its zip: "Kaxus's patch, from its zip, applied to your US ROM"), "Recognized: Kaxus's translation, already in this
+ * ROM", "Not Kaxus's Polish translation 1.0 of Oracle of Ages"; the Brazilian Portuguese source's crediting the
+ * translation and the one it revises ("Kl3b1nh0's patch 1.0 (E4T), after Luccasdavid (Disco Voador Romhacking)",
+ * "Kl3b1nh0's ROM 1.0 (E4T), after ..."), "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of Ages"; a Chinese source's
+ * "The patch by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM", in orange "Needs your Japanese ROM, the patch's base:
+ * Japanese ROM above" while no Japanese ROM is recognized, "The translation by 啪嗒啪嗒, 小笨笨 and 怕淋, already in this
+ * ROM", "Not the Chinese fan translation of Oracle of Ages"; the Korean source's "Herrero and team's patch 1.02"
+ * (Seasons' 1.00), "Herrero and team's ROM 1.02, already patched", "Not Herrero and team's Korean translation of
+ * Oracle of Ages". */
 OraclesRomState oracles_page_edition_state(const OraclesHomeGame *game, int edition);
 const char *oracles_page_edition_file(const OraclesHomeGame *game, int edition);
 const char *oracles_page_edition_folder(const OraclesHomeGame *game, int edition);
@@ -260,9 +288,10 @@ OraclesHomeAlert oracles_page_alert(const OraclesHomeNav *nav, int game);
 const char *oracles_page_refused(const OraclesHomeNav *nav, int game);
 /* Language's explanation, and its note, empty in English (US): an Oracle's corrections, the share of a fan game's texts
  * the language translates; in Japanese the edition's text and font, in Polish the fan translation's credit ("Polish fan
- * translation by Kaxus, from your Polish ROM or patch."), in Brazilian Portuguese the fan translation's credit and the
- * one it was made from ("Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms, 2005)." for Seasons),
- * none with a note.  With the focus on a language whose source is missing, its reason in the note's place
+ * translation by Kaxus."), in Brazilian Portuguese the fan translation's credit and the one it was made from ("Fan
+ * translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms)." for Seasons), in Chinese and Korean the fan
+ * translators ("Fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋."; Korean's naming the
+ * team in 16:9, Herrero alone in 4:3), none with a note.  With the focus on a language whose source is missing, its reason in the note's place
  * (oracles_page_language_reason). */
 const char *oracles_page_language_explanation(const OraclesHomeNav *nav, const OraclesHomeGame *game);
 void oracles_page_language_note(const OraclesHomeNav *nav, const OraclesHomeGame *game, char *out, size_t capacity);

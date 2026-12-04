@@ -88,6 +88,9 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_CHOOSE_JP_ROM,  /* Cartridge › Editions: the system's file dialog for its Japanese ROM */
     ORACLES_HOME_CHOOSE_PL_ROM,  /* Cartridge › Editions: the same for its Polish ROM or Kaxus's patch */
     ORACLES_HOME_CHOOSE_PT_BR_ROM,   /* Cartridge › Editions: the same for its Brazilian Portuguese ROM or Kl3b1nh0's patch */
+    ORACLES_HOME_CHOOSE_ZH_CN_ROM,   /* Cartridge › Editions: the same for its simplified Chinese ROM or the Chinese translation's patch */
+    ORACLES_HOME_CHOOSE_ZH_TW_ROM,   /* the same for its traditional Chinese ROM or that patch */
+    ORACLES_HOME_CHOOSE_KO_ROM,      /* the same for its Korean ROM or Herrero and team's patch */
     ORACLES_HOME_OPEN_FOLDER,    /* the game's page: the folder of its save in the system's file manager */
     ORACLES_HOME_OPEN_MODS,      /* Mods: the mods folder in the system's file manager, made if it is not there */
     ORACLES_HOME_START_AGES_MODS,      /* Mods' Play: the game with the mods active on its page, on its own save */
@@ -229,11 +232,12 @@ typedef struct OraclesHomeEuropean {
     char reason[ORACLES_HOME_TEXT_LENGTH];
 } OraclesHomeEuropean;
 
-/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM, its Polish source or its Brazilian
- * Portuguese source, as the page keeps it: NONE, ORIGINAL when it is this game's (recognized), UNRECOGNISED for another
- * file, REFUSED with the loader's reason when it cannot be read; a fan translation's source as `patch` names it, 0 a
- * patched ROM, 1 the patch (Kaxus's .bps, Kl3b1nh0's .ips), 2 its zip. */
-#define ORACLES_HOME_OWN_EDITIONS 3
+/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM, its Polish, Brazilian Portuguese,
+ * simplified Chinese, traditional Chinese or Korean source, as the page keeps it: NONE, ORIGINAL when it is this game's
+ * (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason when it cannot be read; a fan
+ * translation's source as `patch` names it, 0 a patched ROM, 1 the patch (Kaxus's .bps, Kl3b1nh0's .ips, the
+ * Chinese translation's .bps, Herrero and team's .ips), 2 its zip. */
+#define ORACLES_HOME_OWN_EDITIONS 6
 typedef struct OraclesHomeEdition {
     OraclesRomState state;
     int patch;
@@ -283,9 +287,10 @@ typedef struct OraclesHomeGame {
     char eu_file[ORACLES_HOME_TEXT_LENGTH];
     char eu_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char eu_reason[ORACLES_HOME_TEXT_LENGTH];
-    /* An Oracle's Japanese ROM (`editions[0]`), its Polish ROM or Kaxus's patch (`editions[1]`) and its Brazilian
-     * Portuguese ROM or Kl3b1nh0's patch (`editions[2]`), which Japanese, Polish and Brazilian Portuguese come from; NONE for
-     * a fan game. */
+    /* An Oracle's Japanese ROM (`editions[0]`), its Polish ROM or Kaxus's patch (`editions[1]`), its Brazilian
+     * Portuguese ROM or Kl3b1nh0's patch (`editions[2]`), its simplified and traditional Chinese ROM or the Chinese
+     * translation's patch, which applies to its Japanese ROM (`editions[3]`, `editions[4]`), and its Korean ROM or
+     * Herrero and team's patch (`editions[5]`), which Japanese and the fan translations come from; NONE for a fan game. */
     OraclesHomeEdition editions[ORACLES_HOME_OWN_EDITIONS];
     int language;
     OraclesHomeFont font;                        /* its ROM's, a fan game's base ROM's */
@@ -504,7 +509,7 @@ typedef struct OraclesHomeNav {
     int panels_page;                   /* Display shows its Panels rows in place of its own (Display › Panels) */
     float display_scroll;              /* 4:3: how far Display's rows are scrolled up, a page taller than its room following the
                                         * highlight (oracles_ui_display_follow); 0 where it fits */
-    float game_scroll;                 /* 4:3: how far Cartridge's rows are scrolled up, the same (oracles_ui_game_follow) */
+    float game_scroll;                 /* how far Cartridge's rows are scrolled up, the same (oracles_ui_game_follow) */
     /* The fan games' Language row, their language beside Cartridge and their games started in it: 0 in the product,
      * whose host leaves them off (OraclesHomeGames); 1 lays them out as the mockup's fanLang does. */
     int fan_languages;
@@ -527,6 +532,9 @@ typedef struct OraclesHomeNav {
      * menu reduced in a 16:9 window under 960 pixels wide (oracles_ui_layout_narrow), and Load state's note
      * ("from 22:14"), empty while there is no savestate: Load state is then greyed, "No savestate yet". */
     int in_game, narrow;
+    /* In the pause, the running game's language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0
+     * neither (oracles_display_cjk). */
+    int text_cjk;
     OraclesProfile playing;
     /* The game was started by --play, without the home screen: the pause's last item is Quit game, which ends the
      * launcher. */

@@ -15,10 +15,10 @@
  * applied to the US ROM, every US text served, its corrections made, the graphics of the screens it translates loaded
  * from the composed image as the Polish ROM loads them; and Brazilian Portuguese from each Brazilian Portuguese ROM, or
  * from Kl3b1nh0's IPS patch of the directory applied to the US ROM, every US text served, its corrections made, its
- * fourteen glyphs; and Chinese from the 2011 fan translation's patches of the directory applied to each Japanese ROM,
+ * fourteen glyphs; and Chinese from the Chinese fan translation's patches of the directory applied to each Japanese ROM,
  * simplified and traditional the same texts, every text served holding the US text's commands and lines as the guest
  * draws them, those in English named, its fonts, its pack read back, its composition; and Korean from each Korean ROM,
- * or from Herrero's IPS patch of the directory applied to the US ROM, every US text served, its exceptions adapted as
+ * or from Herrero and team's IPS patch of the directory applied to the US ROM, every US text served, its exceptions adapted as
  * its table names them, its syllables' glyphs, its pack read back, its composition.  Exit 77 when the directory holds
  * no game's ROMs. */
 #include "bps.h"
@@ -2677,9 +2677,9 @@ typedef struct expected_chinese {
     expected_cjk graphics[2];   /* simplified, traditional */
 } expected_chinese;
 /* Every US text in Chinese.  Ages: the 24 texts of the Goron fortune teller the US edition added are our own Chinese;
- * TX_2413 and TX_2433 the 2011 text, its number of rounds, eight at most, one column (the rule `one-digit`); TX_3317
- * the 2011 text with the US text's \jump (the translation's goes on with another text); the Ring Box's count, TX_0034
- * in both games, the 2011 text of its identifier, which has no count, where the Japanese table adapts one in Japanese
+ * TX_2413 and TX_2433 the Chinese text, its number of rounds, eight at most, one column (the rule `one-digit`); TX_3317
+ * the Chinese text with the US text's \jump (the translation's goes on with another text); the Ring Box's count, TX_0034
+ * in both games, the Chinese text of its identifier, which has no count, where the Japanese table adapts one in Japanese
  * words.  Adapted, besides: the texts whose translation leaves out the \pos the US text opens with (Ages TX_1d1d,
  * Seasons TX_002d, TX_1701, TX_171c, TX_2600).  One text served prints a one-byte character of the translation's Latin
  * ($60-$af, in its own order): Ages TX_4d08, whose $61, the translation's b, the US font draws as an a. */
@@ -2908,7 +2908,7 @@ static const expected_korean korean_expected[] = {
         "38:460f 38:47b7 38:4832 38:4d0c 38:5176 38:5328 38:54bd 38:5543 38:56d4 38:5889 38:5a19 38:5a97 38:5c0e 38:6556", 0, 312 } },
 };
 
-/* The Korean ROM of `game` Herrero's patch of `dir` (an .ips, by its SHA-1) makes of the US ROM, or an empty one. */
+/* The Korean ROM of `game` Herrero and team's patch of `dir` (an .ips, by its SHA-1) makes of the US ROM, or an empty one. */
 static rom_file korean_patched(const char *dir, OraclesGame game, const rom_file *us)
 {
     rom_file made = { NULL, 0 };

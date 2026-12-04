@@ -38,6 +38,9 @@ typedef struct OraclesSessionOptions {
     /* --language, the European ROM it comes from (a file or a directory) and its pack (read, or written once extracted):
      * for the session alone, never stored; NULL for none. */
     const char *language, *eu_rom_path, *language_pack;
+    /* The Japanese ROM the Chinese translation's patch (eu_rom_path) applies to: the launcher's, Cartridge › Editions'
+     * Japanese ROM; NULL for the one beside the patch. */
+    const char *language_base;
     /* The command line's --colour-correction (on, off) and --vsync (auto, on, off), or NULL for the settings': for
      * the session alone, never stored, as camera_profile. */
     const char *colour_option, *vsync_option;

@@ -90,12 +90,12 @@ static int local_copy(const char *uri, OraclesDialogKind kind, char *path, size_
     if (!base) return 0;
     char name[256], folder[1024];
     display_name(uri, name, sizeof name);
-    /* A patch goes to patches, Kaxus's for Polish and Kl3b1nh0's for Brazilian Portuguese too (a .bps or an .ips, or the
-     * zip they give it in); a ROM to roms. */
+    /* A patch goes to patches, a fan translation's too (Kaxus's for Polish, Kl3b1nh0's for Brazilian Portuguese, the
+     * Chinese one, Herrero and team's for Korean: a .bps or an .ips, or the zip they give it in); a ROM to roms. */
     const size_t named = strlen(name);
     const int patch_named = named > 4 && (!SDL_strcasecmp(name + named - 4, ".bps") || !SDL_strcasecmp(name + named - 4, ".ips")
                                           || !SDL_strcasecmp(name + named - 4, ".zip"));
-    const int edition = kind == ORACLES_DIALOG_PL_ROM || kind == ORACLES_DIALOG_PT_BR_ROM;
+    const int edition = kind >= ORACLES_DIALOG_PL_ROM && kind <= ORACLES_DIALOG_KO_ROM;
     snprintf(folder, sizeof folder, "%s/%s", base, kind == ORACLES_DIALOG_PATCH || (edition && patch_named) ? "patches" : "roms");
     SDL_IOStream *in = SDL_IOFromFile(uri, "rb");
     if (!in) return 0;
@@ -149,6 +149,9 @@ static const struct {
     { "Choose Japanese ROM", { { "Game Boy Color ROM", "gbc;gb;zip" }, { "All files", "*" } } },
     { "Choose Polish ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
     { "Choose Brazilian Portuguese ROM or patch", { { "ROM or IPS patch", "gbc;gb;ips;zip" }, { "All files", "*" } } },
+    { "Choose Simplified Chinese ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
+    { "Choose Traditional Chinese ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
+    { "Choose Korean ROM or patch", { { "ROM or IPS patch", "gbc;gb;ips;zip" }, { "All files", "*" } } },
     { "Choose saves folder", { { "All files", "*" }, { "All files", "*" } } },   /* a folder's: no filter */
 };
 _Static_assert(sizeof kinds / sizeof kinds[0] == ORACLES_DIALOG_SAVES_FOLDER + 1, "a title and filters for each dialog's kind");

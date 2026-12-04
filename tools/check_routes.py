@@ -27,8 +27,8 @@ options: extra harness flags, `-` for none (a route recorded with
 turns it on by itself); a --mods directory is relative to the repository; a
 row with --language and no --eu-rom gets the ROM directory as its --eu-rom,
 where the harness finds the European ROM (the Japanese one for --language ja, the Polish one or Kaxus's patch for
---language pl, the Brazilian Portuguese one or Kl3b1nh0's patch for --language pt-br, the Chinese one or the 2011
-translation's patch beside the Japanese ROM for --language zh-cn and zh-tw, the Korean one or Herrero's patch for
+--language pl, the Brazilian Portuguese one or Kl3b1nh0's patch for --language pt-br, the Chinese one or the Chinese
+translation's patch beside the Japanese ROM for --language zh-cn and zh-tw, the Korean one or Herrero and team's patch for
 --language ko) by its SHA-1.  expect: `;`-separated `key=value` or `key<=value`
 over the harness summary (--summary), on top of the rules every row must
 satisfy (below); a rule prefixed with a core (`mgba:key<=value`) holds on that
@@ -263,7 +263,7 @@ def european_rom(game: str, table: str = "") -> str:
     `table` "_ja", the Japanese ROM its Japanese comes from (config/language_exceptions_<game>_ja.tsv); with "_pl", the
     Polish ROM its Polish comes from, which Kaxus's patch in the directory makes of the US ROM; with "_pt_br", the
     Brazilian Portuguese ROM, which Kl3b1nh0's IPS patch in the directory makes of it; with "_ko", the Korean ROM, which
-    Herrero's IPS patch in the directory makes of it."""
+    Herrero and team's IPS patch in the directory makes of it."""
     with open(REPO / "config" / f"language_exceptions_{game}{table}.tsv", encoding="utf-8") as f:
         for line in f:
             if line.startswith("rom\t"):
@@ -275,9 +275,9 @@ def european_rom(game: str, table: str = "") -> str:
 # read the translations of its Oracle's European ROM.  A row in Japanese (--language ja, Ages and Seasons alone) reads
 # its game's Japanese ROM, a row in Polish (--language pl) its Polish ROM, and a row in Brazilian Portuguese (--language
 # pt-br) its Brazilian Portuguese ROM, each found as the image a patch of the directory makes; a row in Chinese
-# (--language zh-cn, zh-tw) the Chinese ROM the 2011 translation's patch makes of the Japanese ROM, which its Japanese
+# (--language zh-cn, zh-tw) the Chinese ROM the Chinese translation's patch makes of the Japanese ROM, which its Japanese
 # table aligns, so that no table pins it: its SHA-1 here, as engine/language/language_rom.c pins it; a row in Korean
-# (--language ko) the Korean ROM, found as the image Herrero's patch of the directory makes.
+# (--language ko) the Korean ROM, found as the image Herrero and team's patch of the directory makes.
 EU_ROMS = {"ages": european_rom("ages"), "seasons": european_rom("seasons")}
 EU_ROMS.update({"moonrise-regalia": EU_ROMS["ages"], "gifts-of-kinomi": EU_ROMS["ages"], "temple-of-seasons": EU_ROMS["seasons"]})
 JP_ROMS = {"ages": european_rom("ages", "_ja"), "seasons": european_rom("seasons", "_ja")}

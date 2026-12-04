@@ -1138,6 +1138,53 @@ static void advance_shop_settings(const char *path)
     CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) & ORACLES_HOME_REFUSES_ADVANCE_SHOP);
 }
 
+/* Chinese and Korean: language_<game>=zh-cn, zh-tw and ko, their sources zh_cn_rom_<game>=, zh_tw_rom_<game>= and
+ * ko_rom_<game>= (a ROM or a patch), written and read back; a fan game's written back as English; a file of an earlier
+ * version, without these keys, read as before, its sources empty. */
+static void chinese_korean_settings(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(!s.zh_cn_rom[0][0] && !s.zh_tw_rom[1][0] && !s.ko_rom[0][0]);
+    snprintf(s.jp_rom[ORACLES_SETTINGS_AGES], sizeof s.jp_rom[0], "/roms/Oracle of Ages (Japan).gbc");
+    snprintf(s.zh_cn_rom[ORACLES_SETTINGS_AGES], sizeof s.zh_cn_rom[0], "/patches/OoA_JP_to_ZHCN.bps");
+    snprintf(s.zh_tw_rom[ORACLES_SETTINGS_SEASONS], sizeof s.zh_tw_rom[0], "/roms/Oracle of Seasons (ZHTW).gbc");
+    snprintf(s.ko_rom[ORACLES_SETTINGS_SEASONS], sizeof s.ko_rom[0], "/patches/Season_v1.00.ips");
+    s.language[ORACLES_SETTINGS_AGES] = ORACLES_SETTINGS_CHINESE_SIMPLIFIED;
+    s.language[ORACLES_SETTINGS_SEASONS] = ORACLES_SETTINGS_KOREAN;
+    s.fan_language[ORACLES_HOME_FAN_TEMPLE] = ORACLES_SETTINGS_CHINESE_TRADITIONAL;
+    CHECK(oracles_settings_store(&s) == 1);
+    CHECK(file_has_line(path, "language_ages=zh-cn\n") && file_has_line(path, "language_seasons=ko\n") && file_has_line(path, "language_temple=en\n"));
+    CHECK(file_has_line(path, "zh_cn_rom_ages=/patches/OoA_JP_to_ZHCN.bps\n") && file_has_line(path, "zh_cn_rom_seasons=\n"));
+    CHECK(file_has_line(path, "zh_tw_rom_seasons=/roms/Oracle of Seasons (ZHTW).gbc\n") && file_has_line(path, "zh_tw_rom_ages=\n"));
+    CHECK(file_has_line(path, "ko_rom_seasons=/patches/Season_v1.00.ips\n") && file_has_line(path, "ko_rom_ages=\n"));
+    oracles_settings back;
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_CHINESE_SIMPLIFIED && back.language[ORACLES_SETTINGS_SEASONS] == ORACLES_SETTINGS_KOREAN);
+    CHECK(back.fan_language[ORACLES_HOME_FAN_TEMPLE] == 0 && back.unknown[0] == 0);
+    CHECK(!strcmp(back.zh_cn_rom[ORACLES_SETTINGS_AGES], "/patches/OoA_JP_to_ZHCN.bps") && !back.zh_cn_rom[ORACLES_SETTINGS_SEASONS][0]);
+    CHECK(!strcmp(back.zh_tw_rom[ORACLES_SETTINGS_SEASONS], "/roms/Oracle of Seasons (ZHTW).gbc") && !strcmp(back.ko_rom[ORACLES_SETTINGS_SEASONS], "/patches/Season_v1.00.ips"));
+    CHECK(!strcmp(back.jp_rom[ORACLES_SETTINGS_AGES], "/roms/Oracle of Ages (Japan).gbc"));
+    write_text(path, "language_ages=zh-tw\n");
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_CHINESE_TRADITIONAL);
+    /* 1.5.0's file: the keys it knew, read as they were. */
+    write_text(path, "rom_ages=/roms/Ages.gbc\neu_rom_ages=/roms/Ages (Europe).gbc\npt_br_rom_ages=/patches/pt.ips\nlanguage_ages=pt-br\nlanguage_seasons=fr\n");
+    oracles_settings_defaults(&back);
+    oracles_settings_load(&back);
+    CHECK(back.language[ORACLES_SETTINGS_AGES] == ORACLES_SETTINGS_PORTUGUESE_BR && back.language[ORACLES_SETTINGS_SEASONS] == 2);
+    CHECK(!strcmp(back.pt_br_rom[ORACLES_SETTINGS_AGES], "/patches/pt.ips") && !back.zh_cn_rom[ORACLES_SETTINGS_AGES][0] && !back.ko_rom[ORACLES_SETTINGS_AGES][0]
+          && back.unknown[0] == 0);
+    /* The sources outside the folder count among the games outside it. */
+    oracles_settings_defaults(&back);
+    snprintf(back.ko_rom[ORACLES_SETTINGS_AGES], sizeof back.ko_rom[0], "G:\\Ages_v1.02.ips");
+    snprintf(back.zh_tw_rom[ORACLES_SETTINGS_AGES], sizeof back.zh_tw_rom[0], "F:\\Oracles\\patches\\OoA_JP_to_ZHTW.bps");
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 1);
+}
+
 /* Whether a session plays the Advance Shop: on a profile that qualifies it, begin's write found, yes; else from the home
  * screen the game plays with the shop closed and says why, from the command line the session is refused. */
 static void advance_shop_session(void)
@@ -1321,6 +1368,7 @@ int main(int argc, char **argv)
     achievements_sound_line(path);
     turbo_defaults(path);
     saves_folder(path);
+    chinese_korean_settings(path);
 
     oracles_settings_defaults(&written);
     CHECK(written.rom[ORACLES_SETTINGS_AGES][0] == 0 && written.rom[ORACLES_SETTINGS_SEASONS][0] == 0);
@@ -1556,8 +1604,12 @@ int main(int argc, char **argv)
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-pl.pack"));
     oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, folder, sizeof folder);   /* Brazilian Portuguese's own */
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-pt-br.pack"));
-    oracles_settings_code_language_pack(&mods_at, ORACLES_SETTINGS_AGES, "zh-cn", folder, sizeof folder);   /* Chinese's own, by its code */
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_CHINESE_SIMPLIFIED, folder, sizeof folder);   /* each Chinese its own */
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-zh-cn.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_CHINESE_TRADITIONAL, folder, sizeof folder);
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-zh-tw.pack"));
+    oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_AGES, ORACLES_SETTINGS_KOREAN, folder, sizeof folder);   /* Korean's own */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-ko.pack"));
     oracles_settings_fan_language_pack(&mods_at, ORACLES_HOME_FAN_KINOMI, folder, sizeof folder);
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-kinomi.pack"));
     snprintf(mods_at.mods_path, sizeof mods_at.mods_path, "/storage/emulated/0/Android/data/org.theoraclesproject/files/mods");

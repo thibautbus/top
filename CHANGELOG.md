@@ -8,8 +8,9 @@ Much of this release comes from players' requests after 1.5.0. Thank you for eve
 
 ### New
 
-- **Oracles Combined 1.6.** Fan games › Oracles Combined now takes the 1.6 patch. Put it where the 1.5 one was, under the same name, and your save carries over; a 1.5 patch plays in Faithful only.
+- **Oracles Combined 1.6.** Fan games › Oracles Combined now takes the 1.6 patch. Put it where the 1.5 one was, under the same name, and your save carries over. The 1.5 patch still plays as before, marked as an older release.
 - **Brazilian Portuguese.** Ages and Seasons in Kl3b1nh0's fan translation (E4T), chosen in **Cartridge › Editions**, from a ROM, the `.ips` patch or E4T's zip.
+- **Chinese and Korean.** Ages and Seasons in simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, and in Korean, Herrero and team's, chosen in **Cartridge › Editions** from a patched ROM or the patch. The Chinese patch goes on your Japanese ROM.
 - **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
 - **Display › Panels.** Color, layout (ABXY or BAYX), opacity, size and corner of the Floating panels, with a preview.
 - **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible.

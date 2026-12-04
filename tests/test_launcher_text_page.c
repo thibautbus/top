@@ -170,6 +170,75 @@ static void japanese_and_floating(void)
     }
 }
 
+/* Turn 56: the page in Chinese and Korean, Text on Classic and Text box on Standard whatever is kept, Compact and Wide
+ * greyed with the language's reason in both notes, left, right and a click not changing them (56e from a traditional
+ * Chinese ROM, and 56f at 640x480, the reason on the help's note line); Korean's reason; the choices kept back in
+ * another language; and from the pause, the running game's language greying them under the pause's reason. */
+static void chinese_and_korean(void)
+{
+    static const char chinese[] = "Chinese keeps the game's text box.", korean[] = "Korean keeps the game's text box.";
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const char *frame = four_three ? "56f" : "56e";
+        if (four_three) ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480);
+        else ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+        nav.games[0].editions[ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL - 1].state = ORACLES_ROM_ORIGINAL;
+        nav.games[0].language = ORACLES_PAGE_CHINESE_TRADITIONAL;
+        text_page(&nav, ORACLES_DISPLAY_TEXT_BOX);
+        CHECK(oracles_display_cjk(&nav) == 1 && oracles_display_text_shown(&nav) == 0 && oracles_display_text_box_shown(&nav) == 0);
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.text_box == 1);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_TEXT_BOX, 1) == ORACLES_HOME_STAY && nav.display.text_box == 1);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_LETTERS, 1) == ORACLES_HOME_STAY && nav.display.text == 1);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_TEXT_SIZE, 1) == ORACLES_HOME_STORE && nav.display.text_size == 1);
+        nav.display.text_size = 0;
+        nav.row = ORACLES_DISPLAY_TEXT_BOX;
+        lay_out(&nav, &t, &l);
+        CHECK(!strcmp(t.text_notes[0], chinese) && !strcmp(t.text_notes[1], chinese) && !t.preview.compact && t.preview.text_w == 128);
+        char summary[64];
+        oracles_display_text_summary(&nav, summary, sizeof summary);
+        CHECK(!strncmp(summary, "Classic \xc2\xb7 Standard", sizeof "Classic \xc2\xb7 Standard" - 1));
+        page_probes(frame, &l, four_three);
+        if (four_three) layout_text(frame, "help note text", &l.help_note);
+        else {
+            layout_text(frame, "text note", &l.text_notes[0]);
+            layout_text(frame, "box note", &l.text_notes[1]);
+        }
+        /* Korean, from Herrero and team's patch. */
+        nav.games[0].editions[ORACLES_PAGE_EDITION_KOREAN - 1].state = ORACLES_ROM_ORIGINAL;
+        nav.games[0].editions[ORACLES_PAGE_EDITION_KOREAN - 1].patch = 1;
+        nav.games[0].language = ORACLES_PAGE_KOREAN;
+        lay_out(&nav, &t, &l);
+        CHECK(oracles_display_cjk(&nav) == 2 && !strcmp(t.text_notes[0], korean) && !strcmp(t.text_notes[1], korean));
+        /* In another language, Compact and Wide again. */
+        nav.games[0].language = 0;
+        lay_out(&nav, &t, &l);
+        CHECK(!oracles_display_cjk(&nav) && oracles_display_text_shown(&nav) == 1 && oracles_display_text_box_shown(&nav) == 1 && t.preview.compact);
+        CHECK(!strcmp(t.text_notes[1], "Savestates taken with Wide need Wide."));
+        /* A simplified Chinese patch without the Japanese ROM it applies to: the game plays in English, Compact and Wide kept. */
+        nav.games[0].editions[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED - 1].state = ORACLES_ROM_ORIGINAL;
+        nav.games[0].editions[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED - 1].patch = 1;
+        nav.games[0].language = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+        CHECK(!oracles_display_cjk(&nav) && oracles_display_text_shown(&nav) == 1);
+        nav.games[0].editions[0].state = ORACLES_ROM_ORIGINAL;
+        CHECK(oracles_display_cjk(&nav) == 1 && oracles_display_text_shown(&nav) == 0);
+    }
+    /* The pause: the running game's language, whatever its page says; the language's reason before the pause's, Classic
+     * and Standard shown. */
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    nav.text_cjk = 2;
+    text_page(&nav, ORACLES_DISPLAY_TEXT_SIZE);
+    lay_out(&nav, &t, &l);
+    CHECK(oracles_display_cjk(&nav) == 2 && oracles_display_text_shown(&nav) == 0 && oracles_display_text_box_shown(&nav) == 0);
+    CHECK(!strcmp(t.text_notes[0], "Korean keeps the game's text box.") && !strcmp(t.text_notes[1], t.text_notes[0]));
+    CHECK(!t.preview.compact && t.preview.text_w == 128);
+    nav.text_cjk = 0;
+    CHECK(!oracles_display_cjk(&nav) && oracles_display_text_shown(&nav) == 1);
+}
+
 /* Turn 49: the preview's panels as the game draws them, Bar color and Neutral in 16:9 and at 640x480 on Android (49a, 49a
  * 640x480, 49a neutral), and Near's at half scale (49b, 49b 640x480): the frame, its label and the panels.  Then Medium's
  * at three quarters of Normal's and Small's at half, in the far view at 4x; at 3x both at Small's 2 screen pixels a
@@ -938,6 +1007,7 @@ int main(int argc, char **argv)
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
     layouts();
     japanese_and_floating();
+    chinese_and_korean();
     floating_preview();
     panels_page();
     panels_real_scale();

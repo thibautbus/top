@@ -267,6 +267,15 @@ static void pause_game_size(void *opaque, int *width, int *height)
     oracles_sdl_backend_pause_size(&s->backend, width, height);
 }
 
+/* The running game's language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0 neither. */
+static int text_cjk(const session *s)
+{
+    OraclesLanguage language;
+    if (!s->options || !s->options->language || oracles_language_parse(s->options->language, &language) != 0 || oracles_language_wide_box(language))
+        return 0;
+    return oracles_language_chinese(language) ? 1 : 2;
+}
+
 /* The window as window_scale= counts it, F11's toggle included; -2 for none; its size in *w x *h. */
 static int window_now(const session *s, SDL_Window *window, int *w, int *h)
 {
@@ -346,6 +355,7 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
 #else
                                            , 0, 0, NULL
 #endif
+                                           , text_cjk(s)
                                          };
     OraclesPauseResult result = oracles_pause_run(s->pause, window, renderer, frame, width, height, &services);
     if (result == ORACLES_PAUSE_RESUME && s->state_restart) result = ORACLES_PAUSE_QUIT;   /* the game starts again for its savestate */

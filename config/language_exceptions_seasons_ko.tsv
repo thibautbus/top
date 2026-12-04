@@ -1,8 +1,8 @@
 # The texts of Seasons whose Korean is not the Korean text of the same identifier (engine/language/language.h), from
-# Herrero's fan translation 1.00. Every other US text takes the Korean text of its identifier, when its commands are the
+# Herrero and team's fan translation 1.00. Every other US text takes the Korean text of its identifier, when its commands are the
 # US text's as the Japanese ones are compared (language_same_commands: the \sym, which only draw a glyph, and the text's
 # speed aside) and its lines hold the box's sixteen cells, a syllable a cell. The first row pins the Korean ROM the
-# table was measured on (the image Herrero's patch makes of the US ROM), by its SHA-1. A row then: the texts (TX_GGII,
+# table was measured on (the image Herrero and team's patch makes of the US ROM), by its SHA-1. A row then: the texts (TX_GGII,
 # four hexadecimal digits each, or a range first-last, space-separated), the language (ko), the source of their text,
 # and why. A source is one of:
 #   ko:TX_GGII   the Korean text of that identifier: the Korean ROM has the text there
