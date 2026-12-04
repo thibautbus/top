@@ -127,11 +127,99 @@ static int placed(const OraclesEnhancedView *v, const entry *e, const OraclesObj
     return -1;
 }
 
+/* The own sprites a pose of the object builds inside the ghost's window, drawn so a puddle's pixel lower or not, as
+ * the entries of its tag in one frame kept: how many (0 for one wholly past the window, drawn so only where its record
+ * stands), -1 when they are not those entries. */
+static int written_as(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *d, unsigned lower, int before, uint16_t pose)
+{
+    const OraclesObjectPlace place = { d->yh, d->xh, (uint8_t)(d->zh + lower), (uint8_t)e->camera_y, (uint8_t)e->camera_x, d->oam_flags, d->oam_tile_base };
+    OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+    const int n = oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, pose, built, ORACLES_OBJECT_SPRITES_MAX);
+    if (n <= 0) return -1;
+    unsigned written = 0;
+    for (int i = 0; i < n; i++) written += built[i].in_window;
+    if (!written) return lower ? -1 : 0;
+    const uint8_t *oam = before ? e->oam_before : e->oam;
+    const OraclesSpriteTag *tag = before ? own_tag(e->tags_before, e->tag_count_before, d->kind, d->slot) : own_tag(e->tags, e->tag_count, d->kind, d->slot);
+    if (!tag || written > tag->count || (unsigned)tag->first + tag->count > OAM_ENTRIES) return -1;
+    const unsigned first = (unsigned)tag->first + tag->count - written;
+    for (int i = 0, k = 0; i < n; i++) {
+        if (!built[i].in_window) continue;
+        uint8_t expected[4];
+        write_sprite(expected, &built[i]);
+        if (memcmp(oam + (first + (unsigned)k++) * 4u, expected, 4u) != 0) return -1;
+    }
+    return (int)written;
+}
+
+/* Whether a pose of the object, where its record stands, builds no sprite inside the ghost's window. */
+static int wholly_beyond(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *d, uint16_t pose)
+{
+    const OraclesObjectPlace place = { d->yh, d->xh, d->zh, (uint8_t)e->camera_y, (uint8_t)e->camera_x, d->oam_flags, d->oam_tile_base };
+    OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+    const int n = oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, pose, built, ORACLES_OBJECT_SPRITES_MAX);
+    if (n <= 0) return 0;
+    for (int i = 0; i < n; i++) if (built[i].in_window) return 0;
+    return 1;
+}
+
+void ev_entry_place_poses(OraclesEnhancedView *v, const entry *e, const uint16_t created[ORACLES_OBJECT_RECORDS])
+{
+    memset(v->entry_live_pose, 0, sizeof v->entry_live_pose);
+    v->entry_live_count = 0;
+    if (!v->rom) return;
+    for (unsigned k = 0; k < e->object_count; k++) {
+        const OraclesObjectRecord d = oracles_objects_as_drawn(&e->objects[k]);
+        if (!created[k] || created[k] == d.oam_data_address || !(d.visible & 0x80u)) continue;
+        /* Where the capture drew it in its own pose, in the frame kept and in the one before when that one has it: its
+         * entries there are the ones the created pose replaces. */
+        for (unsigned lower = 0; lower < 2u; lower++) {
+            const int kept = written_as(v, e, &d, lower, 0, d.oam_data_address);
+            int before = 0;
+            if (kept >= 0 && e->tag_count_before && own_tag(e->tags_before, e->tag_count_before, d.kind, d.slot)) before = written_as(v, e, &d, lower, 1, d.oam_data_address);
+            if (kept < 0 || before < 0) continue;
+            if (!kept && !before && !wholly_beyond(v, e, &d, created[k])) break;   /* no entries of its own to write it in */
+            v->entry_live_pose[k] = created[k];
+            v->entry_live_lower[k] = (uint8_t)lower;
+            v->entry_live_own[0][k] = (uint8_t)kept;
+            v->entry_live_own[1][k] = (uint8_t)before;
+            /* The frame before draws it as the capture does: wholly past the window, or its entries there. */
+            v->entry_live_before[k] = (uint8_t)(!kept || (e->tag_count_before && own_tag(e->tags_before, e->tag_count_before, d.kind, d.slot)));
+            v->entry_live_count++;
+            break;
+        }
+    }
+}
+
+/* The record's place among the entry's when the view takes a created pose for it, -1 otherwise. */
+static int created_at(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *record)
+{
+    if (e != v->entry_poses_of || (uintptr_t)record < (uintptr_t)e->objects || (uintptr_t)record >= (uintptr_t)(e->objects + e->object_count)) return -1;
+    const int k = (int)(record - e->objects);
+    return v->entry_live_pose[k] ? k : -1;
+}
+
+uint16_t ev_entry_drawn_pose(const OraclesEnhancedView *v, const entry *e, const OraclesObjectRecord *record)
+{
+    const int k = created_at(v, e, record);
+    return k >= 0 ? v->entry_live_pose[k] : oracles_objects_as_drawn(record).oam_data_address;
+}
+
 int ev_entry_unwritten_sprites(const OraclesEnhancedView *v, const entry *e, int before, const OraclesObjectRecord *record, OraclesObjectSprite out[ORACLES_OBJECT_SPRITES_MAX])
 {
     if (!v->rom || !shown(record) || record->kind < ORACLES_OBJECT_KIND_INTERACTION || record->kind > ORACLES_OBJECT_KIND_PART) return 0;
     const OraclesObjectRecord d = oracles_objects_as_drawn(record);
     if (!(d.visible & 0x80u)) return 0;
+    const int created = created_at(v, e, record);
+    if (created >= 0) {   /* in the pose the game created it in, its entries inside the window rewritten (ev_neighbour_oam) */
+        if (before && !v->entry_live_before[created]) return 0;
+        const OraclesObjectPlace place = { d.yh, d.xh, (uint8_t)(d.zh + v->entry_live_lower[created]), (uint8_t)e->camera_y, (uint8_t)e->camera_x, d.oam_flags, d.oam_tile_base };
+        OraclesObjectSprite built[ORACLES_OBJECT_SPRITES_MAX];
+        const int n = oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, v->entry_live_pose[created], built, ORACLES_OBJECT_SPRITES_MAX);
+        int count = 0;
+        for (int i = 0; i < n; i++) if (!built[i].in_window || !built[i].oam_y) out[count++] = built[i];
+        return count;
+    }
     const uint8_t *oam = before ? e->oam_before : e->oam;
     const OraclesSpriteTag *tag = before ? own_tag(e->tags_before, e->tag_count_before, d.kind, d.slot) : own_tag(e->tags, e->tag_count, d.kind, d.slot);
     for (unsigned lower = 0; lower < 2u; lower++) {
@@ -167,6 +255,7 @@ int ev_entry_unwritten_sprites(const OraclesEnhancedView *v, const entry *e, int
 void ev_poses_deliver(OraclesEnhancedView *v, entry *e)
 {
     memset(e->beyond_drawn, 0, sizeof e->beyond_drawn);
+    memset(e->pose_drawn, 0, sizeof e->pose_drawn);
     e->pose_count = 0;
     e->poses_reset = 0;
     e->pose_lag_since = 0;
@@ -316,6 +405,52 @@ static void compose(OraclesEnhancedView *v, entry *e, const uint8_t *oam, const 
     }
 }
 
+/* The entered large room's OAM with its objects in the poses the game created them in (ev_entry_place_poses): each
+ * tag's entries in order, such an object's own entries inside the window built for that pose, the entries after
+ * them moved by the difference, forty at most. */
+static void compose_created(OraclesEnhancedView *v, const entry *e, const uint8_t *oam, const OraclesSpriteTag *tags, unsigned tag_count, int before, uint8_t out[160])
+{
+    memset(out, 0, 160);
+    int shift = 0;
+    for (unsigned i = 0; i < tag_count; i++) {
+        const OraclesSpriteTag *tag = &tags[i];
+        if (i < ORACLES_SPRITE_TAGS) { v->created_tag_first[before][i] = tag->first; v->created_tag_count[before][i] = tag->count; }
+        if (tag->kind == 0) continue;
+        const OraclesObjectRecord *object = record_of(e, tag);
+        if (!shown(object)) continue;
+        const unsigned k = (unsigned)(object - e->objects);
+        /* Its own entries in that frame replaced, those of its capture's pose: none, nothing to write it in. */
+        const int swap = !tag->terrain_effect && v->entry_live_pose[k] && v->entry_live_own[before][k] && v->entry_live_own[before][k] <= tag->count;
+        const unsigned kept = swap ? tag->count - v->entry_live_own[before][k] : tag->count;
+        int index = (int)tag->first + shift;
+        if (i < ORACLES_SPRITE_TAGS) v->created_tag_first[before][i] = (uint8_t)(index < 0 ? 0 : index > (int)OAM_ENTRIES ? (int)OAM_ENTRIES : index);
+        for (unsigned n = 0; n < kept; n++, index++)
+            if (index >= 0 && index < (int)OAM_ENTRIES && tag->first + n < OAM_ENTRIES) memcpy(out + index * 4, oam + (tag->first + n) * 4u, 4u);
+        if (!swap) continue;
+        const OraclesObjectRecord d = oracles_objects_as_drawn(object);
+        const OraclesObjectPlace place = { d.yh, d.xh, (uint8_t)(d.zh + v->entry_live_lower[k]), (uint8_t)e->camera_y, (uint8_t)e->camera_x, d.oam_flags, d.oam_tile_base };
+        OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
+        const int n = oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, v->entry_live_pose[k], s, ORACLES_OBJECT_SPRITES_MAX);
+        int built = 0;
+        for (int j = 0; j < n; j++, index++) {
+            if (!s[j].in_window) { index--; continue; }
+            if (index >= 0 && index < (int)OAM_ENTRIES) write_sprite(out + index * 4, &s[j]);
+            built++;
+        }
+        shift += built - (int)v->entry_live_own[before][k];
+        if (i < ORACLES_SPRITE_TAGS) v->created_tag_count[before][i] = (uint8_t)(kept + (unsigned)built);
+    }
+}
+
+void ev_entry_tag_place(const OraclesEnhancedView *v, const entry *e, int before, unsigned i, const OraclesSpriteTag *tag, unsigned *first, unsigned *count)
+{
+    *first = tag->first;
+    *count = tag->count;
+    if (e != v->created_tags_of || i >= ORACLES_SPRITE_TAGS) return;
+    *first = v->created_tag_first[before][i];
+    *count = v->created_tag_count[before][i];
+}
+
 int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], uint8_t posed[160])
 {
     memset(captured, 0, 160);
@@ -350,6 +485,11 @@ int ev_neighbour_oam(OraclesEnhancedView *v, entry *e, uint8_t captured[160], ui
         any = ev_entry_unwritten_either(v, e, &e->objects[k], s) > 0;
     }
     memcpy(posed, captured, 160);
+    if (v->created_tags_of == e) v->created_tags_of = NULL;
+    if (any && e == v->entry_poses_of && v->entry_live_count) {
+        compose_created(v, e, oam, tags, tag_count, before, posed);
+        v->created_tags_of = e;
+    }
     unsigned moved = 0;
     for (unsigned k = 0; k < e->pose_count; k++) moved += !e->poses[k].hidden[before] && e->poses[k].now.oam_data_address != e->poses[k].shown[before];
     if (any && moved) compose(v, e, oam, tags, tag_count, before, off, posed, v->pose_at, v->pose_count_at);

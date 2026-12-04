@@ -488,6 +488,7 @@ static uint64_t render_inputs(const OraclesEnhancedView *v, const entry *e, int 
         if (e->used_tiles[bit >> 3] & (1u << (bit & 7u))) key = oracles_guest_hash((bank ? vram1 : vram0) + tile * 16u, 16u, key);
     }
     if (draw_objects) key = oracles_guest_hash(oam, 160u, key);
+    if (draw_objects && e == v->entry_poses_of && v->entry_live_count) key = oracles_guest_hash((const uint8_t *)v->entry_live_pose, sizeof v->entry_live_pose, key);
     if (use_live) key = oracles_guest_hash(live_palettes, 64u, key);
     else if (v->scene_tint) key = oracles_guest_hash((const uint8_t *)&v->tint_key, sizeof v->tint_key, key);
     if (draw_objects && use_live) key = oracles_guest_hash(oracles_guest_obj_palettes(v->guest), 64u, key);
@@ -720,6 +721,14 @@ static void large_entry_objects(OraclesEnhancedView *v, entry *e, OraclesPpuInpu
                ORACLES_ENHANCED_CORE_WIDTH * sizeof *v->strip);
     margin_sprite sprites[LARGE_OBJECT_SPRITES];
     large_entry_margin(e, in, lcdc, terrain_lcdc, sprites, large_entry_margin_sprites(v, e, in->oam, sprites, LARGE_OBJECT_SPRITES, e->beyond_drawn));
+    /* The room a transition enters: a record this render and the last drew in two poses. */
+    for (unsigned k = 0; k < e->object_count; k++) {
+        const int drawn = ev_record_shown(&e->objects[k]) && ev_entry_draws(v, e, &e->objects[k]);
+        const uint16_t pose = ev_entry_drawn_pose(v, e, &e->objects[k]);
+        if (e == v->entry_poses_of && drawn && e->pose_drawn[k] && e->drawn_pose[k] != pose) { v->pose_switched[k] = 1; v->pose_switch_entry = e; }
+        e->pose_drawn[k] = (uint8_t)drawn;
+        e->drawn_pose[k] = pose;
+    }
 }
 
 /* With the harness's check, a large room's entry just rendered with its
@@ -740,7 +749,9 @@ static void check_large_entry_people(OraclesEnhancedView *v, const entry *e, con
     unsigned off = 0;
     for (unsigned i = 0; i < tag_count; i++) {
         const OraclesSpriteTag *tag = &tags[i];
-        if (!tag->kind || tag->terrain_effect || !tag->count || (unsigned)tag->first + tag->count > 40u) continue;
+        unsigned first, count;   /* where the render's OAM holds it: created poses move the tags after theirs */
+        ev_entry_tag_place(v, e, before, i, tag, &first, &count);
+        if (!tag->kind || tag->terrain_effect || !count || first + count > 40u) continue;
         const OraclesObjectRecord *record = NULL;
         for (unsigned k = 0; k < e->object_count && !record; k++)
             if (e->objects[k].kind == tag->kind && e->objects[k].slot == tag->slot) record = &e->objects[k];
@@ -748,13 +759,13 @@ static void check_large_entry_people(OraclesEnhancedView *v, const entry *e, con
         const OraclesObjectRecord d = oracles_objects_as_drawn(record);
         const OraclesObjectPlace place = { d.yh, d.xh, d.zh, (uint8_t)e->camera_y, (uint8_t)e->camera_x, d.oam_flags, d.oam_tile_base };
         OraclesObjectSprite s[ORACLES_OBJECT_SPRITES_MAX];
-        const int n = oracles_object_sprites_pose(t, v->rom, v->rom_size, &place, d.oam_data_address, s, ORACLES_OBJECT_SPRITES_MAX);
+        const int n = oracles_object_sprites_pose(t, v->rom, v->rom_size, &place, ev_entry_drawn_pose(v, e, record), s, ORACLES_OBJECT_SPRITES_MAX);
         int last = n - 1;
         while (last >= 0 && !s[last].in_window) last--;
         if (last < 0) continue;
         /* Its own sprites are the tag's last entries, those the game's window holds: the same pose, or a pose past
          * its record's (left unjudged). */
-        const uint8_t *drawn = in->oam + ((unsigned)tag->first + tag->count - 1u) * 4u;
+        const uint8_t *drawn = in->oam + (first + count - 1u) * 4u;
         const int lower = (int)drawn[0] - (int)s[last].oam_y;
         if (!drawn[0] || drawn[2] != s[last].tile || drawn[1] != s[last].oam_x || (lower != 0 && lower != 1)) continue;
         unsigned seen = 0, found = 0;
@@ -771,7 +782,7 @@ static void check_large_entry_people(OraclesEnhancedView *v, const entry *e, con
                     const unsigned bit = (attr & 0x20u) ? col : 7u - col, colour = ((lo >> bit) & 1u) | (((hi >> bit) & 1u) << 1);
                     if (!colour || x < 0 || x >= (int)ORACLES_ENHANCED_CORE_WIDTH) continue;
                     if (oracles_ppu_hides_object(lcdc, oracles_ppu_background_at(&maps, &r, (unsigned)x, (unsigned)ly), attr)) continue;
-                    if (earlier_sprite_at(in, tag->first, height, x, ly)) continue;
+                    if (earlier_sprite_at(in, first, height, x, ly)) continue;
                     const unsigned at = (attr & 7u) * 8u + colour * 2u;
                     const uint32_t want = in->colours[(in->obj_palettes[at] | (in->obj_palettes[at + 1u] << 8)) & 0x7fffu];
                     seen++;
@@ -813,6 +824,8 @@ const uint32_t *ev_neighbour_pixels(OraclesEnhancedView *v, entry *e)
     const int draw_objects = ev_neighbour_oam(v, e, oam, posed);
     const int moved = draw_objects && memcmp(oam, posed, sizeof oam) != 0;
     if (draw_objects) hash = oracles_guest_hash(oam, sizeof oam, hash);
+    /* The room a transition enters, its objects past the window in the poses the game created them in. */
+    if (draw_objects && e == v->entry_poses_of && v->entry_live_count) hash = oracles_guest_hash((const uint8_t *)v->entry_live_pose, sizeof v->entry_live_pose, hash);
     const uint8_t fade_byte = (uint8_t)v->fade_effective, pipeline = (uint8_t)v->colours_pipeline;
     hash = oracles_guest_hash(&fade_byte, 1, hash);
     hash = oracles_guest_hash(&pipeline, 1, hash);

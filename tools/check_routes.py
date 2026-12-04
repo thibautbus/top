@@ -180,8 +180,9 @@ def wall_rules(values: dict, expect: list, core: str) -> list:
 
 
 # On every Enhanced row (its counter in the summary): no person past the game's window that a large room's entry drew
-# through the scroll as its capture had it, which the game draws elsewhere or in another pose at the scroll's end
-# (enhanced.large_entry_beyond_moved: an enemy that moved or turned before the capture, which changes at once); a row that gives the key
+# through the scroll, in the pose the game created it in during it, which the game draws elsewhere or in another pose at
+# the scroll's end (enhanced.large_entry_beyond_moved: a person that moved or turned during the scroll, or drawn in its
+# capture's pose, which changes at once); a row that gives the key
 # its own rule (`enhanced.large_entry_beyond_moved<=2`, or `sameboy:...` for one core) holds that instead on the cores it
 # names, the reason in a comment above it.
 def moved_rules(values: dict, expect: list, core: str) -> list:

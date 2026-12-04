@@ -693,9 +693,10 @@ const large_object_frame *ev_large_drawing_shown(OraclesEnhancedView *v, uint8_t
 }
 
 /* Where the entry shown on this frame drew sprite `i` of the game's drawing
- * `n`: the place its object had when the ghost's window was captured, its
- * record's pose built there (the entry draws the OAM of that moment, not the
- * drawing's), the sprite at the same offset from its object's first own
+ * `n`: the place its object had when the ghost's window was captured, the
+ * pose the entry draws it in built there (its record's, or the one the game
+ * created it in during the transition: ev_entry_drawn_pose; the entry draws
+ * the OAM of that moment, not the drawing's), the sprite at the same offset from its object's first own
  * sprite, the record in `*record`; 0 when the entry has no record of the object
  * (created since, or a shadow), the sprite's own place in the ghost's window
  * taken then. */
@@ -717,7 +718,7 @@ static int entry_place(OraclesEnhancedView *v, const large_object_frame *n, unsi
     const OraclesObjectRecord d = oracles_objects_as_drawn(record);
     const OraclesObjectPlace place = { d.yh, d.xh, d.zh, (uint8_t)e->camera_y, (uint8_t)e->camera_x, d.oam_flags, d.oam_tile_base };
     OraclesObjectSprite pose[ORACLES_OBJECT_SPRITES_MAX];
-    if (oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, d.oam_data_address, pose, ORACLES_OBJECT_SPRITES_MAX) < 1) return 0;
+    if (oracles_object_sprites_pose(oracles_guest_tables(v->guest), v->rom, v->rom_size, &place, ev_entry_drawn_pose(v, e, record), pose, ORACLES_OBJECT_SPRITES_MAX) < 1) return 0;
     *oam_x = pose[0].x + 8 + s->x - n->sprites[first].x;
     *oam_y = pose[0].y + 16 + s->y - n->sprites[first].y;
     *record_out = record;
@@ -728,8 +729,9 @@ static int entry_place(OraclesEnhancedView *v, const large_object_frame *n, unsi
  * large room: one the core does not show, the game not writing it (beyond
  * its window) or writing it at x or y 0, which the LCD hides; and on the frame
  * the room's entry is shown, one the entry does not draw either: beyond the
- * ghost's window at its object's place then (entry_place), of an object whose
- * sprites there the entry leaves out (ev_entry_unwritten_sprites).  `judging`:
+ * ghost's window at its object's place then, in the pose the entry draws it in
+ * (entry_place), of an object whose sprites there the entry leaves out
+ * (ev_entry_unwritten_sprites).  `judging`:
  * those the entry draws past that window too, which the check looks for in the
  * band all the same. */
 static int scroll_sprite_lacking(OraclesEnhancedView *v, const large_object_frame *n, unsigned i, int judging)
@@ -747,12 +749,14 @@ static int scroll_sprite_lacking(OraclesEnhancedView *v, const large_object_fram
     return !record || s->effect != ORACLES_SPRITE_OWN || !ev_entry_unwritten_either(v, e, record, drawn);
 }
 
-/* Whether the object of the entry's record `r` stands in the game's drawing `n` where and as the entry's capture has
- * it: in the pose its record holds, the sprites that pose builds where the ghost's window placed it, a puddle's pixel
- * lower or not, at the places and with the flips of its own sprites in `n`, placed by the two windows. */
+/* Whether the object of the entry's record `r` stands in the game's drawing `n` where and as the entry draws it: in
+ * the pose it draws it in (its record's, or the one the game created it in during the transition), the sprites that
+ * pose builds where the ghost's window placed it, a puddle's pixel lower or not, at the places and with the flips of
+ * its own sprites in `n`, placed by the two windows. */
 static int stands_as_captured(OraclesEnhancedView *v, const entry *e, const large_object_frame *n, const OraclesObjectRecord *r)
 {
-    const OraclesObjectRecord d = oracles_objects_as_drawn(r);
+    OraclesObjectRecord d = oracles_objects_as_drawn(r);
+    d.oam_data_address = ev_entry_drawn_pose(v, e, r);
     const uint8_t key = ev_entry_live_key(v, e, r);
     unsigned first = n->count, own = 0;
     for (unsigned i = 0; i < n->count; i++) {
@@ -871,8 +875,8 @@ static void check_scroll_people(OraclesEnhancedView *v, const large_object_frame
 
 /* With the harness's check, on the frame a large room's entry is shown at the end of the scroll into it: each object
  * of the drawing `n` the game has just made with own sprites it did not put on the LCD, standing where and as the
- * entry's record has it, an object a neighbour shows (the sprites its record builds where the ghost's window placed it, a puddle's pixel lower or
- * not, are its own sprites in `n`, placed by the two windows), looked for in the entry's render at its place in the
+ * entry draws it (stands_as_captured: its record's place, in its record's pose or the one the game created it in
+ * during the transition), an object a neighbour shows, looked for in the entry's render at its place in the
  * room: the pixels of those sprites, in the game's tiles and the entry's sprite palettes or the live ones, those the entry's
  * background hides aside; found at fewer than half, the band showed the scroll without that person. */
 static void check_entry_people(OraclesEnhancedView *v, const large_object_frame *n, unsigned height)
@@ -893,8 +897,8 @@ static void check_entry_people(OraclesEnhancedView *v, const large_object_frame 
         }
         if (!lacking) continue;
         if (!stands_as_captured(v, e, n, &e->objects[k])) {
-            /* Drawn past the window by the entry as its capture had it, the game drawing it elsewhere or in another pose
-             * at the scroll's end: it changes there at once. */
+            /* Drawn past the window by the entry, the game drawing it elsewhere or in another pose at the scroll's
+             * end: it changes there at once. */
             if (e->beyond_drawn[k]) v->large_entry_beyond_moved++;
             continue;
         }

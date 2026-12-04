@@ -200,6 +200,8 @@ typedef struct entry {
     int16_t camera_x, camera_y;      /* the game's camera when the ghost settled: the registers' origin in the room */
     int large;                       /* a 240x176 room */
     uint8_t beyond_drawn[ORACLES_OBJECT_RECORDS];   /* a large room's: by record, whether its render drew sprites of it past the ghost's window */
+    uint8_t pose_drawn[ORACLES_OBJECT_RECORDS];     /* by record, whether its last render drew it (its OAM or past its window), */
+    uint16_t drawn_pose[ORACLES_OBJECT_RECORDS];    /* and in which pose */
     /* A room whose transitions the game routes itself: the entry
      * holds the room the ghost loaded leaving `routed_from` in `routed_dir`,
      * which is not the grid's neighbour and changes with the live state.
@@ -291,13 +293,14 @@ typedef struct exit_seen_object {
  * (the game's screen with its camera at the room's corner, the margin added),
  * drawn again each frame of the scroll with the tiles and palettes the game
  * shows them with, then held. */
-typedef struct exit_sprite { int16_t x, y; uint8_t tile, attr, object; } exit_sprite;
+typedef struct exit_sprite { int16_t x, y; uint8_t tile, attr, object, own; } exit_sprite;   /* own: not a shadow */
 typedef struct exit_layer {
     uint32_t area[EXIT_W * EXIT_H];  /* their pixels at the room's place, its margin around, RGB555, VANISH_NONE elsewhere */
     uint8_t owner[EXIT_W * EXIT_H];  /* the object of each, an index into keys; bit 7: behind the background's colours */
     exit_sprite sprites[LARGE_OBJECT_SPRITES];
     unsigned sprite_count, height;
     uint8_t keys[ORACLES_OBJECT_RECORDS];        /* kind << 4 | slot */
+    uint8_t ids[ORACLES_OBJECT_RECORDS];         /* each one's object id as kept: its slot taken by another is not followed */
     uint8_t record_of[ORACLES_OBJECT_RECORDS];   /* each one's record in records, 0xff when none */
     OraclesObjectRecord records[ORACLES_OBJECT_RECORDS];   /* the room's objects at the last frame of play */
     unsigned count, record_count;
@@ -909,7 +912,7 @@ struct OraclesEnhancedView {
     unsigned large_scroll_people_missing;  /* of them, frames with one not found at its place in the band */
     unsigned large_entry_beyond_people;    /* with the harness's check: people beyond the game's window at a scroll's end, standing as the entry captured them */
     unsigned large_entry_beyond_missing;   /* of them, those the entry's render, shown through the scroll, lacks */
-    unsigned large_entry_beyond_moved;     /* and those the entry drew past the window that the game draws elsewhere or in another pose, not judged */
+    unsigned large_entry_beyond_moved;     /* and those the entry drew past the window that the game draws elsewhere or in another pose, not judged otherwise */
     uint8_t entry_extra_keys[ORACLES_OBJECT_RECORDS];   /* with the harness's check: the objects (kind << 4 | slot) the entry shown at a scroll's end drew past the ghost's window */
     uint8_t entry_extra_seen[ORACLES_OBJECT_RECORDS];   /* and whether a drawing of the game has had them since */
     unsigned entry_extra_count;
@@ -920,6 +923,27 @@ struct OraclesEnhancedView {
     uint8_t entry_keys[ORACLES_OBJECT_RECORDS];   /* ev_entry_live_key: the live object paired with each of an entry's, for one frame */
     const void *entry_keys_of;
     uint32_t entry_keys_at;
+    /* The large room a transition enters, and the pose each of its live objects took when the game created it in the
+     * scroll (by live object, kind and slot; 0 not yet): by record of that entry, the pose its render draws instead
+     * of its capture's (0: the capture's), ev_entry_live_poses. */
+    const entry *entry_poses_of;
+    int entry_poses_active;
+    uint8_t entry_poses_group, entry_poses_room;
+    uint16_t entry_created_pose[4][16];
+    uint16_t entry_live_pose[ORACLES_OBJECT_RECORDS];
+    uint8_t entry_live_lower[ORACLES_OBJECT_RECORDS];     /* and where: a puddle's pixel lower or not, as the capture */
+    uint8_t entry_live_own[2][ORACLES_OBJECT_RECORDS];    /* the own entries of its capture's pose in the frame kept and the one before */
+    uint8_t entry_live_before[ORACLES_OBJECT_RECORDS];    /* whether the frame kept before draws it, as the capture does */
+    unsigned entry_live_count;                            /* how many records take a created pose */
+    /* The entered large room's OAM as last composed with those poses (compose_created): where each tag's entries
+     * stand in it and how many, for the frame kept (0) and the one before (1); `created_tags_of` NULL when no tag moved. */
+    const entry *created_tags_of;
+    uint8_t created_tag_first[2][ORACLES_SPRITE_TAGS], created_tag_count[2][ORACLES_SPRITE_TAGS];
+    /* A render of that room's entry whose records changed pose since the last (by record), for the composition to
+     * count those it showed (ev_entry_count_switches). */
+    const entry *pose_switch_entry;
+    uint8_t pose_switched[ORACLES_OBJECT_RECORDS];
+    unsigned large_entry_pose_switches;   /* the frames one of them was in the band shown */
     unsigned large_entry_edge_sprites;     /* with the harness's check: sprites of a large room's entry across the ghost's window's edge, at its renders */
     unsigned large_entry_edge_object_pixels;   /* the pixels of objects past that edge, the ghost's OAM rendered again by the PPU shifted onto them */
     unsigned large_entry_edge_object_wrong;    /* of them, those the entry's render does not show */

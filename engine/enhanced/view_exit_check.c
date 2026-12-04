@@ -171,7 +171,9 @@ void ev_check_large_exit(OraclesEnhancedView *v, int32_t camera_x, int32_t camer
     uint8_t written[ORACLES_OBJECT_RECORDS] = { 0 };
     for (unsigned i = 0; i < tag_count; i++) {
         const OraclesSpriteTag *tag = &tags[i];
-        if (tag->kind < ORACLES_OBJECT_KIND_INTERACTION || tag->kind > ORACLES_OBJECT_KIND_PART) continue;
+        /* A person's own entries alone: its shadow, grass and puddle, tags of their own under the same key (a shadow
+         * written one frame in two would stand for the person on those frames), are not judged. */
+        if (tag->terrain_effect || tag->kind < ORACLES_OBJECT_KIND_INTERACTION || tag->kind > ORACLES_OBJECT_KIND_PART) continue;
         const uint8_t *object = oracles_guest_object(v->guest, tag->slot, tag->kind);
         if (!object || (object[ORACLES_OBJ_ENABLED] & 3u) != 2u) continue;
         if (tag->kind == ORACLES_OBJECT_KIND_INTERACTION && object[ORACLES_OBJ_ID] == INTERAC_ERA_OR_SEASON_INFO) continue;

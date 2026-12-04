@@ -205,6 +205,9 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         oracles_enhanced_view_large_entry_beyond(c->view, &beyond, &beyond_missing, &beyond_extra, &beyond_moved);
         fprintf(out, "enhanced.large_entry_beyond_people=%u\nenhanced.large_entry_beyond_missing=%u\nenhanced.large_entry_beyond_extra=%u\nenhanced.large_entry_beyond_moved=%u\n",
                 beyond, beyond_missing, beyond_extra, beyond_moved);
+        unsigned pose_switches = 0;
+        oracles_enhanced_view_large_entry_pose_switches(c->view, &pose_switches);
+        fprintf(out, "enhanced.large_entry_pose_switches=%u\n", pose_switches);
         unsigned exit_people = 0, exit_beyond = 0, exit_moved = 0, exit_missing = 0;
         oracles_enhanced_view_large_exit_people(c->view, &exit_people, &exit_beyond, &exit_moved, &exit_missing);
         fprintf(out, "enhanced.large_exit_people=%u\nenhanced.large_exit_beyond=%u\nenhanced.large_exit_moved=%u\nenhanced.large_exit_missing=%u\n", exit_people, exit_beyond, exit_moved, exit_missing);

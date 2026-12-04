@@ -530,6 +530,7 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
         }
         if (!ev_shown_meets(v, camera_x, camera_y, left, top, w, h, reach)) continue;
         const uint32_t *pixels = ev_neighbour_pixels(v, e);
+        ev_entry_count_switches(v, e, left, top, camera_x, camera_y);
         if (other_side) side_stale_shown = 1;
         if (v->observation.large_grid && !e->routed && e->room == v->observer.ref_room) {
             const uint8_t mode = oracles_guest_read8(v->guest, oracles_guest_tables(v->guest)->scroll_mode) & 0x7fu;
@@ -807,12 +808,14 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         /* The objects of the room entered in the poses the game freezes them in during the scroll; the game has
          * already made it its active room on this frame (getNextActiveRoom). */
         const OraclesGuestTables *t = oracles_guest_tables(v->guest);
-        ev_poses_reset(v, ev_find_entry(v, oracles_guest_read8(v->guest, t->active_group), oracles_guest_read8(v->guest, t->active_room)));
+        const uint8_t group = oracles_guest_read8(v->guest, t->active_group), room = oracles_guest_read8(v->guest, t->active_room);
+        ev_poses_reset(v, ev_find_entry(v, group, room));
+        ev_entry_live_poses(v, 1, group, room);
         v->scroll_from_valid = v->source_valid;   /* the capture of the room in play: the room being left */
         v->scroll_from_group = v->source_group;
         v->scroll_from_room = v->source_room;
         v->scroll_saw_scroll = 0;                 /* a warp is not a scroll: it teaches nothing about a direction */
-    }
+    } else ev_entry_live_poses(v, 0, 0, 0);
     v->was_in_transition = v->observation.in_transition;
     ev_capture_source_terrain(v);
 
@@ -1133,6 +1136,8 @@ void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *v, unsi
 {
     *people = v->large_entry_beyond_people; *missing = v->large_entry_beyond_missing; *extra = v->large_entry_extra; *moved = v->large_entry_beyond_moved;
 }
+
+void oracles_enhanced_view_large_entry_pose_switches(const OraclesEnhancedView *v, unsigned *switches) { *switches = v->large_entry_pose_switches; }
 
 void oracles_enhanced_view_large_entry_edges(const OraclesEnhancedView *v, unsigned *sprites, unsigned *object_pixels, unsigned *object_wrong, unsigned *background_wrong)
 {

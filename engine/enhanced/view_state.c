@@ -252,6 +252,8 @@ static void forget_frames(OraclesEnhancedView *v)
     oracles_objects_forget(v->live_objects);
     for (unsigned i = 0; i < LARGE_OBJECT_FRAMES; i++) v->large_objects[i].valid = 0;
     v->large_after_scroll = 0; v->large_entry_drawn = NULL;
+    v->entry_poses_of = NULL; v->entry_poses_active = 0;
+    memset(v->entry_live_pose, 0, sizeof v->entry_live_pose);
 }
 
 void ev_half_forget(OraclesEnhancedView *v)

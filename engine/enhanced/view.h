@@ -794,9 +794,13 @@ void oracles_enhanced_view_large_scroll_people(const OraclesEnhancedView *view, 
  * absent while Link scrolls in, to appear at once at the scroll's end); and the objects the entry drew past the
  * ghost's window that no drawing of the game had in the 60 frames after the scroll's end (drawn by the entry, absent
  * from the game); and the people the entry drew past the ghost's window that the game draws elsewhere or in another
- * pose than the entry captured them (an enemy that moved or turned before the capture, which changes at once at the
- * scroll's end), not judged. */
+ * pose than the entry draws them in (in the pose the game created them in during the transition, their capture's
+ * until then: one that moved or turned during the scroll, which changes at once at its end), not judged otherwise. */
 void oracles_enhanced_view_large_entry_beyond(const OraclesEnhancedView *view, unsigned *people, unsigned *missing, unsigned *extra, unsigned *moved);
+/* The frames a transition into a large room showed in the band a person its entry draws (from the ghost's OAM or past
+ * its window) change pose from one render of it to the next: from its capture's to the one the game created it in,
+ * the room in view before the game created it. */
+void oracles_enhanced_view_large_entry_pose_switches(const OraclesEnhancedView *view, unsigned *switches);
 /* With oracles_enhanced_view_pose_verify, through each scroll out of a large room: the objects of that room the game
  * froze that the band showed beyond the window, counted once a scroll.  Each is judged at the place the game last drew
  * each of its sprites in its window, with the tiles and palette it drew it with; one already beyond the window as the
