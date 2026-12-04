@@ -65,6 +65,12 @@ typedef struct OraclesHomeHost {
      * (oracles_settings_portable_turned), and nav's row shows the switch and how it went.  The refresh reads the row's
      * switch, and the games outside the launcher's folder. */
     void (*portable_turned)(void *opaque, OraclesHomeNav *nav, int on, int result, const char *next_dir);
+    /* Settings' Saves folder: the system's dialog for a folder, opened, its answer coming later; and the folder changed to
+     * `folder` (an OraclesDialogResult `result` for the dialog's answer; Default gives ORACLES_DIALOG_CHOSEN and an empty
+     * folder, beside each ROM): each game's saves copied into the new place, settings.txt written once they all are, and
+     * nav's row saying how it went (launcher/saves_folder.h).  The refresh reads the row's folder. */
+    void (*choose_saves)(void *opaque, struct SDL_Window *window);
+    void (*saves_moved)(void *opaque, OraclesHomeNav *nav, int result, const char *folder);
     /* Plays the game in the launcher's window until the player leaves it, the pause menu drawn with `draw`; the pauses
      * start from `nav`'s device used last (a controller's: the first game's toast) and leave theirs there.  Returns
      * 1 when the window was closed meanwhile (the launcher then ends too), 2 when the same game is to start again at once

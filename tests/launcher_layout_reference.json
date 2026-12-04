@@ -52705,7 +52705,7 @@
     "x": 656,
     "y": 56,
     "w": 1208,
-    "h": 457
+    "h": 657
    },
    "update": {
     "x": 689,
@@ -52755,115 +52755,115 @@
    },
    "about": {
     "x": 689,
-    "y": 287,
+    "y": 487,
     "w": 1142,
     "h": 201
    },
    "about label": {
     "x": 689,
-    "y": 304,
+    "y": 504,
     "w": 360,
     "h": 41
    },
    "about label text": {
     "x": 689,
     "w": 93.563,
-    "glyph_top": 318,
+    "glyph_top": 518,
     "glyph_h": 27,
-    "top": 318,
+    "top": 518,
     "h": 27,
-    "baseline": 339,
+    "baseline": 539,
     "width": 93.563,
     "lines": 1
    },
    "about title": {
     "x": 1089,
-    "y": 318,
+    "y": 518,
     "w": 722,
     "h": 34
    },
    "about title text": {
     "x": 1089,
     "w": 276.094,
-    "glyph_top": 321,
+    "glyph_top": 521,
     "glyph_h": 28,
-    "top": 318,
+    "top": 518,
     "h": 34,
-    "baseline": 343,
+    "baseline": 543,
     "width": 276.094,
     "lines": 1
    },
    "source": {
     "x": 1089,
-    "y": 358,
+    "y": 558,
     "w": 722,
     "h": 30
    },
    "source text": {
     "x": 1089,
     "w": 497.172,
-    "glyph_top": 361,
+    "glyph_top": 561,
     "glyph_h": 24,
-    "top": 358,
+    "top": 558,
     "h": 30,
-    "baseline": 380,
+    "baseline": 580,
     "width": 497.172,
     "lines": 1
    },
    "credits": {
     "x": 1089,
-    "y": 394,
+    "y": 594,
     "w": 722,
     "h": 30
    },
    "credits text": {
     "x": 1089,
     "w": 667.516,
-    "glyph_top": 397,
+    "glyph_top": 597,
     "glyph_h": 24,
-    "top": 394,
+    "top": 594,
     "h": 30,
-    "baseline": 416,
+    "baseline": 616,
     "width": 667.516,
     "lines": 1
    },
    "licences": {
     "x": 1089,
-    "y": 434,
+    "y": 634,
     "w": 722,
     "h": 40
    },
    "licences text": {
     "x": 1089,
     "w": 114.109,
-    "glyph_top": 434,
+    "glyph_top": 634,
     "glyph_h": 40,
-    "top": 434,
+    "top": 634,
     "h": 40,
-    "baseline": 465,
+    "baseline": 665,
     "width": 114.109,
     "lines": 1
    },
    "licences line": {
     "x": 1243.672,
-    "y": 444,
+    "y": 644,
     "w": 430.688,
     "h": 29
    },
    "licences line text": {
     "x": 1243.672,
     "w": 430.688,
-    "glyph_top": 446,
+    "glyph_top": 646,
     "glyph_h": 24,
-    "top": 444,
+    "top": 644,
     "h": 29,
-    "baseline": 465,
+    "baseline": 665,
     "width": 430.688,
     "lines": 1
    },
    "about row": {
     "x": 1069,
-    "y": 304,
+    "y": 504,
     "w": 762,
     "h": 184
    },
@@ -53065,7 +53065,7 @@
     "x": 64,
     "y": 208,
     "w": 1312,
-    "h": 615
+    "h": 742
    },
    "update": {
     "x": 64,
@@ -53115,115 +53115,115 @@
    },
    "about": {
     "x": 64,
-    "y": 541,
+    "y": 753,
     "w": 1312,
     "h": 282
    },
    "about label": {
     "x": 84,
-    "y": 554,
+    "y": 766,
     "w": 1272,
     "h": 40
    },
    "about label text": {
     "x": 84,
     "w": 121.578,
-    "glyph_top": 555,
+    "glyph_top": 767,
     "glyph_h": 37,
-    "top": 554,
+    "top": 766,
     "h": 40,
-    "baseline": 584,
+    "baseline": 796,
     "width": 121.578,
     "lines": 1
    },
    "about title": {
     "x": 84,
-    "y": 596,
+    "y": 808,
     "w": 1272,
     "h": 43
    },
    "about title text": {
     "x": 84,
     "w": 354.969,
-    "glyph_top": 599,
+    "glyph_top": 811,
     "glyph_h": 36,
-    "top": 596,
+    "top": 808,
     "h": 43,
-    "baseline": 628,
+    "baseline": 840,
     "width": 354.969,
     "lines": 1
    },
    "source": {
     "x": 84,
-    "y": 641,
+    "y": 853,
     "w": 1272,
     "h": 38
    },
    "source text": {
     "x": 84,
     "w": 621.453,
-    "glyph_top": 645,
+    "glyph_top": 857,
     "glyph_h": 30,
-    "top": 641,
+    "top": 853,
     "h": 38,
-    "baseline": 669,
+    "baseline": 881,
     "width": 621.453,
     "lines": 1
    },
    "credits": {
     "x": 84,
-    "y": 681,
+    "y": 893,
     "w": 1272,
     "h": 38
    },
    "credits text": {
     "x": 84,
     "w": 834.391,
-    "glyph_top": 685,
+    "glyph_top": 897,
     "glyph_h": 30,
-    "top": 681,
+    "top": 893,
     "h": 38,
-    "baseline": 709,
+    "baseline": 921,
     "width": 834.391,
     "lines": 1
    },
    "licences": {
     "x": 84,
-    "y": 721,
+    "y": 933,
     "w": 1272,
     "h": 90
    },
    "licences text": {
     "x": 84,
     "w": 128.375,
-    "glyph_top": 743.5,
+    "glyph_top": 955.5,
     "glyph_h": 45,
-    "top": 743.5,
+    "top": 955.5,
     "h": 45,
-    "baseline": 778.5,
+    "baseline": 990.5,
     "width": 128.375,
     "lines": 1
    },
    "licences line": {
     "x": 255.766,
-    "y": 748,
+    "y": 960,
     "w": 538.359,
     "h": 36
    },
    "licences line text": {
     "x": 255.766,
     "w": 538.359,
-    "glyph_top": 751,
+    "glyph_top": 963,
     "glyph_h": 30,
-    "top": 748,
+    "top": 960,
     "h": 36,
-    "baseline": 775,
+    "baseline": 987,
     "width": 538.359,
     "lines": 1
    },
    "about row": {
     "x": 64,
-    "y": 541,
+    "y": 753,
     "w": 1312,
     "h": 282
    },
@@ -53246,35 +53246,35 @@
    },
    "help": {
     "x": 84,
-    "y": 434,
+    "y": 646,
     "w": 1272,
     "h": 47
    },
    "help text": {
     "x": 84,
     "w": 617.797,
-    "glyph_top": 439,
+    "glyph_top": 651,
     "glyph_h": 36,
-    "top": 434,
+    "top": 646,
     "h": 47,
-    "baseline": 468,
+    "baseline": 680,
     "width": 617.797,
     "lines": 1
    },
    "help note": {
     "x": 84,
-    "y": 485,
+    "y": 697,
     "w": 1272,
     "h": 40
    },
    "help note text": {
     "x": 84,
     "w": 357.938,
-    "glyph_top": 490,
+    "glyph_top": 702,
     "glyph_h": 30,
-    "top": 485,
+    "top": 697,
     "h": 40,
-    "baseline": 514,
+    "baseline": 726,
     "width": 357.938,
     "lines": 1
    }
@@ -76883,6 +76883,4464 @@
     "h": 37,
     "baseline": 317,
     "width": 159.094,
+    "lines": 1
+   }
+  },
+  "50g": {
+   "section": {
+    "x": 96,
+    "w": 154.469,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 154.469,
+    "lines": 1
+   },
+   "update": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 86
+   },
+   "update label": {
+    "x": 689,
+    "w": 204.359,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 204.359,
+    "lines": 1
+   },
+   "update on": {
+    "x": 1664.484,
+    "y": 103.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "update off": {
+    "x": 1740.844,
+    "y": 103.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable": {
+    "x": 689,
+    "y": 181,
+    "w": 1142,
+    "h": 86
+   },
+   "portable label": {
+    "x": 689,
+    "w": 226.266,
+    "glyph_top": 199,
+    "glyph_h": 27,
+    "top": 199,
+    "h": 27,
+    "baseline": 220,
+    "width": 226.266,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 1664.484,
+    "y": 203.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable on": {
+    "x": 1742.641,
+    "y": 203.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "pause": {
+    "x": 689,
+    "y": 281,
+    "w": 1142,
+    "h": 86
+   },
+   "pause label": {
+    "x": 689,
+    "w": 346.125,
+    "glyph_top": 296,
+    "glyph_h": 27,
+    "top": 295,
+    "h": 29,
+    "baseline": 317,
+    "width": 346.125,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 1664.484,
+    "y": 303.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "pause on": {
+    "x": 1742.641,
+    "y": 303.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "saves": {
+    "x": 689,
+    "y": 381,
+    "w": 1142,
+    "h": 86
+   },
+   "saves label": {
+    "x": 689,
+    "w": 190.828,
+    "glyph_top": 399,
+    "glyph_h": 27,
+    "top": 399,
+    "h": 27,
+    "baseline": 420,
+    "width": 190.828,
+    "lines": 1
+   },
+   "about": {
+    "x": 689,
+    "y": 487,
+    "w": 1142,
+    "h": 201
+   },
+   "about label text": {
+    "x": 689,
+    "w": 93.563,
+    "glyph_top": 518,
+    "glyph_h": 27,
+    "top": 518,
+    "h": 27,
+    "baseline": 539,
+    "width": 93.563,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 1089,
+    "w": 276.094,
+    "glyph_top": 521,
+    "glyph_h": 28,
+    "top": 518,
+    "h": 34,
+    "baseline": 543,
+    "width": 276.094,
+    "lines": 1
+   },
+   "source text": {
+    "x": 1089,
+    "w": 497.172,
+    "glyph_top": 561,
+    "glyph_h": 24,
+    "top": 558,
+    "h": 30,
+    "baseline": 580,
+    "width": 497.172,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 1089,
+    "w": 667.516,
+    "glyph_top": 597,
+    "glyph_h": 24,
+    "top": 594,
+    "h": 30,
+    "baseline": 616,
+    "width": 667.516,
+    "lines": 1
+   },
+   "licences": {
+    "x": 1089,
+    "y": 634,
+    "w": 722,
+    "h": 40
+   },
+   "licences text": {
+    "x": 1089,
+    "w": 114.109,
+    "glyph_top": 634,
+    "glyph_h": 40,
+    "top": 634,
+    "h": 40,
+    "baseline": 665,
+    "width": 114.109,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 1243.672,
+    "w": 430.688,
+    "glyph_top": 646,
+    "glyph_h": 24,
+    "top": 644,
+    "h": 29,
+    "baseline": 665,
+    "width": 430.688,
+    "lines": 1
+   },
+   "about row": {
+    "x": 1069,
+    "y": 504,
+    "w": 762,
+    "h": 184
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 657
+   },
+   "over": {
+    "x": 96,
+    "w": 235.156,
+    "glyph_top": 148,
+    "glyph_h": 55,
+    "top": 148,
+    "h": 55,
+    "baseline": 191,
+    "width": 235.156,
+    "lines": 1
+   },
+   "title": {
+    "x": 96,
+    "w": 329.984,
+    "glyph_top": 190,
+    "glyph_h": 130,
+    "top": 203,
+    "h": 104,
+    "baseline": 291,
+    "width": 329.984,
+    "lines": 1
+   },
+   "update row": {
+    "x": 1069,
+    "y": 81,
+    "w": 762,
+    "h": 86
+   },
+   "portable row": {
+    "x": 1069,
+    "y": 181,
+    "w": 762,
+    "h": 86
+   },
+   "pause row": {
+    "x": 1069,
+    "y": 281,
+    "w": 762,
+    "h": 86
+   },
+   "saves row": {
+    "x": 1069,
+    "y": 381,
+    "w": 762,
+    "h": 86
+   },
+   "update explanation": {
+    "x": 1089,
+    "w": 505.688,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 505.688,
+    "lines": 2
+   },
+   "portable explanation": {
+    "x": 1089,
+    "w": 543.797,
+    "glyph_top": 211.5,
+    "glyph_h": 24,
+    "top": 209.5,
+    "h": 29,
+    "baseline": 230.5,
+    "width": 543.797,
+    "lines": 1
+   },
+   "pause explanation": {
+    "x": 1089,
+    "w": 481.25,
+    "glyph_top": 297,
+    "glyph_h": 24,
+    "top": 295,
+    "h": 29,
+    "baseline": 316,
+    "width": 481.25,
+    "lines": 2
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
+   },
+   "saves explanation": {
+    "x": 1089,
+    "w": 166.422,
+    "glyph_top": 411.5,
+    "glyph_h": 24,
+    "top": 409.5,
+    "h": 29,
+    "baseline": 430.5,
+    "width": 166.422,
+    "lines": 1
+   },
+   "choose": {
+    "x": 1663.781,
+    "y": 404,
+    "w": 147.219,
+    "h": 40
+   },
+   "choose text": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 404,
+    "glyph_h": 40,
+    "top": 404,
+    "h": 40,
+    "baseline": 435,
+    "width": 126.656,
+    "lines": 1
+   }
+  },
+  "50g 640x480": {
+   "section": {
+    "x": 64,
+    "w": 173.438,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 173.438,
+    "lines": 1
+   },
+   "update": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "update label": {
+    "x": 84,
+    "w": 264.266,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 264.266,
+    "lines": 1
+   },
+   "update on": {
+    "x": 708,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "update off": {
+    "x": 830,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "portable": {
+    "x": 64,
+    "y": 314,
+    "w": 1312,
+    "h": 100
+   },
+   "portable label": {
+    "x": 84,
+    "w": 292.938,
+    "glyph_top": 345.5,
+    "glyph_h": 37,
+    "top": 345.5,
+    "h": 37,
+    "baseline": 374.5,
+    "width": 292.938,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 708,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "portable on": {
+    "x": 830,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "pause": {
+    "x": 64,
+    "y": 420,
+    "w": 1312,
+    "h": 100
+   },
+   "pause label": {
+    "x": 84,
+    "w": 447.984,
+    "glyph_top": 451.5,
+    "glyph_h": 37,
+    "top": 451.5,
+    "h": 37,
+    "baseline": 480.5,
+    "width": 447.984,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 708,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "pause on": {
+    "x": 830,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "saves": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "saves label": {
+    "x": 84,
+    "w": 245.813,
+    "glyph_top": 557.5,
+    "glyph_h": 37,
+    "top": 557.5,
+    "h": 37,
+    "baseline": 586.5,
+    "width": 245.813,
+    "lines": 1
+   },
+   "about": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "about label text": {
+    "x": 84,
+    "w": 121.578,
+    "glyph_top": 767,
+    "glyph_h": 37,
+    "top": 766,
+    "h": 40,
+    "baseline": 796,
+    "width": 121.578,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 84,
+    "w": 354.969,
+    "glyph_top": 811,
+    "glyph_h": 36,
+    "top": 808,
+    "h": 43,
+    "baseline": 840,
+    "width": 354.969,
+    "lines": 1
+   },
+   "source text": {
+    "x": 84,
+    "w": 621.453,
+    "glyph_top": 857,
+    "glyph_h": 30,
+    "top": 853,
+    "h": 38,
+    "baseline": 881,
+    "width": 621.453,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 84,
+    "w": 834.391,
+    "glyph_top": 897,
+    "glyph_h": 30,
+    "top": 893,
+    "h": 38,
+    "baseline": 921,
+    "width": 834.391,
+    "lines": 1
+   },
+   "licences": {
+    "x": 84,
+    "y": 933,
+    "w": 1272,
+    "h": 90
+   },
+   "licences text": {
+    "x": 84,
+    "w": 128.375,
+    "glyph_top": 955.5,
+    "glyph_h": 45,
+    "top": 955.5,
+    "h": 45,
+    "baseline": 990.5,
+    "width": 128.375,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 255.766,
+    "w": 538.359,
+    "glyph_top": 963,
+    "glyph_h": 30,
+    "top": 960,
+    "h": 36,
+    "baseline": 987,
+    "width": 538.359,
+    "lines": 1
+   },
+   "about row": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 1312,
+    "h": 108
+   },
+   "title": {
+    "x": 64,
+    "w": 529.016,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 529.016,
+    "lines": 1
+   },
+   "room": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 742
+   },
+   "help": {
+    "x": 84,
+    "y": 646,
+    "w": 1272,
+    "h": 47
+   },
+   "help note": {
+    "x": 84,
+    "y": 697,
+    "w": 1272,
+    "h": 40
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
+    "lines": 1
+   },
+   "saves value": {
+    "x": 708,
+    "y": 531,
+    "w": 243.984,
+    "h": 90
+   },
+   "saves value text": {
+    "x": 708,
+    "w": 243.984,
+    "glyph_top": 557.5,
+    "glyph_h": 36,
+    "top": 554.5,
+    "h": 43,
+    "baseline": 586.5,
+    "width": 243.984,
+    "lines": 1
+   },
+   "choose": {
+    "x": 979.984,
+    "y": 553.5,
+    "w": 161.891,
+    "h": 45
+   },
+   "choose text": {
+    "x": 979.984,
+    "w": 142.5,
+    "glyph_top": 553.5,
+    "glyph_h": 45,
+    "top": 553.5,
+    "h": 45,
+    "baseline": 588.5,
+    "width": 142.5,
+    "lines": 1
+   },
+   "help text": {
+    "x": 84,
+    "w": 664.891,
+    "glyph_top": 651,
+    "glyph_h": 36,
+    "top": 646,
+    "h": 47,
+    "baseline": 680,
+    "width": 664.891,
+    "lines": 1
+   },
+   "help note text": {
+    "x": 84,
+    "w": 455.406,
+    "glyph_top": 702,
+    "glyph_h": 30,
+    "top": 697,
+    "h": 40,
+    "baseline": 726,
+    "width": 455.406,
+    "lines": 1
+   }
+  },
+  "50h": {
+   "section": {
+    "x": 96,
+    "w": 154.469,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 154.469,
+    "lines": 1
+   },
+   "update": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 86
+   },
+   "update label": {
+    "x": 689,
+    "w": 204.359,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 204.359,
+    "lines": 1
+   },
+   "update on": {
+    "x": 1664.484,
+    "y": 103.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "update off": {
+    "x": 1740.844,
+    "y": 103.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable": {
+    "x": 689,
+    "y": 181,
+    "w": 1142,
+    "h": 162
+   },
+   "portable label": {
+    "x": 689,
+    "w": 226.266,
+    "glyph_top": 199,
+    "glyph_h": 27,
+    "top": 199,
+    "h": 27,
+    "baseline": 220,
+    "width": 226.266,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 1664.484,
+    "y": 203.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable on": {
+    "x": 1742.641,
+    "y": 203.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "pause": {
+    "x": 689,
+    "y": 357,
+    "w": 1142,
+    "h": 86
+   },
+   "pause label": {
+    "x": 689,
+    "w": 346.125,
+    "glyph_top": 372,
+    "glyph_h": 27,
+    "top": 371,
+    "h": 29,
+    "baseline": 393,
+    "width": 346.125,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 1664.484,
+    "y": 379.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "pause on": {
+    "x": 1742.641,
+    "y": 379.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "saves": {
+    "x": 689,
+    "y": 457,
+    "w": 1142,
+    "h": 86
+   },
+   "saves label": {
+    "x": 689,
+    "w": 190.828,
+    "glyph_top": 475,
+    "glyph_h": 27,
+    "top": 475,
+    "h": 27,
+    "baseline": 496,
+    "width": 190.828,
+    "lines": 1
+   },
+   "about": {
+    "x": 689,
+    "y": 563,
+    "w": 1142,
+    "h": 201
+   },
+   "about label text": {
+    "x": 689,
+    "w": 93.563,
+    "glyph_top": 594,
+    "glyph_h": 27,
+    "top": 594,
+    "h": 27,
+    "baseline": 615,
+    "width": 93.563,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 1089,
+    "w": 276.094,
+    "glyph_top": 597,
+    "glyph_h": 28,
+    "top": 594,
+    "h": 34,
+    "baseline": 619,
+    "width": 276.094,
+    "lines": 1
+   },
+   "source text": {
+    "x": 1089,
+    "w": 497.172,
+    "glyph_top": 637,
+    "glyph_h": 24,
+    "top": 634,
+    "h": 30,
+    "baseline": 656,
+    "width": 497.172,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 1089,
+    "w": 667.516,
+    "glyph_top": 673,
+    "glyph_h": 24,
+    "top": 670,
+    "h": 30,
+    "baseline": 692,
+    "width": 667.516,
+    "lines": 1
+   },
+   "licences": {
+    "x": 1089,
+    "y": 710,
+    "w": 722,
+    "h": 40
+   },
+   "licences text": {
+    "x": 1089,
+    "w": 114.109,
+    "glyph_top": 710,
+    "glyph_h": 40,
+    "top": 710,
+    "h": 40,
+    "baseline": 741,
+    "width": 114.109,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 1243.672,
+    "w": 430.688,
+    "glyph_top": 722,
+    "glyph_h": 24,
+    "top": 720,
+    "h": 29,
+    "baseline": 741,
+    "width": 430.688,
+    "lines": 1
+   },
+   "about row": {
+    "x": 1069,
+    "y": 580,
+    "w": 762,
+    "h": 184
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 733
+   },
+   "over": {
+    "x": 96,
+    "w": 235.156,
+    "glyph_top": 148,
+    "glyph_h": 55,
+    "top": 148,
+    "h": 55,
+    "baseline": 191,
+    "width": 235.156,
+    "lines": 1
+   },
+   "title": {
+    "x": 96,
+    "w": 329.984,
+    "glyph_top": 190,
+    "glyph_h": 130,
+    "top": 203,
+    "h": 104,
+    "baseline": 291,
+    "width": 329.984,
+    "lines": 1
+   },
+   "update row": {
+    "x": 1069,
+    "y": 81,
+    "w": 762,
+    "h": 86
+   },
+   "portable row": {
+    "x": 1069,
+    "y": 181,
+    "w": 762,
+    "h": 86
+   },
+   "pause row": {
+    "x": 1069,
+    "y": 357,
+    "w": 762,
+    "h": 86
+   },
+   "saves row": {
+    "x": 1069,
+    "y": 457,
+    "w": 762,
+    "h": 86
+   },
+   "update explanation": {
+    "x": 1089,
+    "w": 505.688,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 505.688,
+    "lines": 2
+   },
+   "portable explanation": {
+    "x": 1089,
+    "w": 543.797,
+    "glyph_top": 211.5,
+    "glyph_h": 24,
+    "top": 209.5,
+    "h": 29,
+    "baseline": 230.5,
+    "width": 543.797,
+    "lines": 1
+   },
+   "pause explanation": {
+    "x": 1089,
+    "w": 481.25,
+    "glyph_top": 373,
+    "glyph_h": 24,
+    "top": 371,
+    "h": 29,
+    "baseline": 392,
+    "width": 481.25,
+    "lines": 2
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
+   },
+   "saves explanation": {
+    "x": 1089,
+    "w": 166.422,
+    "glyph_top": 487.5,
+    "glyph_h": 24,
+    "top": 485.5,
+    "h": 29,
+    "baseline": 506.5,
+    "width": 166.422,
+    "lines": 1
+   },
+   "choose": {
+    "x": 1663.781,
+    "y": 480,
+    "w": 147.219,
+    "h": 40
+   },
+   "choose text": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 480,
+    "glyph_h": 40,
+    "top": 480,
+    "h": 40,
+    "baseline": 511,
+    "width": 126.656,
+    "lines": 1
+   },
+   "portable status": {
+    "x": 689,
+    "y": 281,
+    "w": 1142,
+    "h": 62
+   },
+   "portable status text": {
+    "x": 733,
+    "w": 1058.063,
+    "glyph_top": 284,
+    "glyph_h": 25,
+    "top": 281,
+    "h": 31,
+    "baseline": 304,
+    "width": 1058.063,
+    "lines": 2
+   }
+  },
+  "50h 640x480": {
+   "section": {
+    "x": 64,
+    "w": 173.438,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 173.438,
+    "lines": 1
+   },
+   "update": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "update label": {
+    "x": 84,
+    "w": 264.266,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 264.266,
+    "lines": 1
+   },
+   "update on": {
+    "x": 708,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "update off": {
+    "x": 830,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "portable": {
+    "x": 64,
+    "y": 314,
+    "w": 1312,
+    "h": 100
+   },
+   "portable label": {
+    "x": 84,
+    "w": 292.938,
+    "glyph_top": 345.5,
+    "glyph_h": 37,
+    "top": 345.5,
+    "h": 37,
+    "baseline": 374.5,
+    "width": 292.938,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 708,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "portable on": {
+    "x": 830,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "pause": {
+    "x": 64,
+    "y": 502,
+    "w": 1312,
+    "h": 100
+   },
+   "pause label": {
+    "x": 84,
+    "w": 447.984,
+    "glyph_top": 533.5,
+    "glyph_h": 37,
+    "top": 533.5,
+    "h": 37,
+    "baseline": 562.5,
+    "width": 447.984,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 708,
+    "y": 507,
+    "w": 110,
+    "h": 90
+   },
+   "pause on": {
+    "x": 830,
+    "y": 507,
+    "w": 110,
+    "h": 90
+   },
+   "saves": {
+    "x": 64,
+    "y": 608,
+    "w": 1312,
+    "h": 100
+   },
+   "saves label": {
+    "x": 84,
+    "w": 245.813,
+    "glyph_top": 639.5,
+    "glyph_h": 37,
+    "top": 639.5,
+    "h": 37,
+    "baseline": 668.5,
+    "width": 245.813,
+    "lines": 1
+   },
+   "about": {
+    "x": 64,
+    "y": 835,
+    "w": 1312,
+    "h": 282
+   },
+   "about label text": {
+    "x": 84,
+    "w": 121.578,
+    "glyph_top": 849,
+    "glyph_h": 37,
+    "top": 848,
+    "h": 40,
+    "baseline": 878,
+    "width": 121.578,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 84,
+    "w": 354.969,
+    "glyph_top": 893,
+    "glyph_h": 36,
+    "top": 890,
+    "h": 43,
+    "baseline": 922,
+    "width": 354.969,
+    "lines": 1
+   },
+   "source text": {
+    "x": 84,
+    "w": 621.453,
+    "glyph_top": 939,
+    "glyph_h": 30,
+    "top": 935,
+    "h": 38,
+    "baseline": 963,
+    "width": 621.453,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 84,
+    "w": 834.391,
+    "glyph_top": 979,
+    "glyph_h": 30,
+    "top": 975,
+    "h": 38,
+    "baseline": 1003,
+    "width": 834.391,
+    "lines": 1
+   },
+   "licences": {
+    "x": 84,
+    "y": 1015,
+    "w": 1272,
+    "h": 90
+   },
+   "licences text": {
+    "x": 84,
+    "w": 128.375,
+    "glyph_top": 1037.5,
+    "glyph_h": 45,
+    "top": 1037.5,
+    "h": 45,
+    "baseline": 1072.5,
+    "width": 128.375,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 255.766,
+    "w": 538.359,
+    "glyph_top": 1045,
+    "glyph_h": 30,
+    "top": 1042,
+    "h": 36,
+    "baseline": 1069,
+    "width": 538.359,
+    "lines": 1
+   },
+   "about row": {
+    "x": 64,
+    "y": 835,
+    "w": 1312,
+    "h": 282
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 1312,
+    "h": 108
+   },
+   "title": {
+    "x": 64,
+    "w": 529.016,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 529.016,
+    "lines": 1
+   },
+   "room": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 742
+   },
+   "help": {
+    "x": 84,
+    "y": 728,
+    "w": 1272,
+    "h": 47
+   },
+   "help note": {
+    "x": 84,
+    "y": 779,
+    "w": 1272,
+    "h": 40
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
+    "lines": 1
+   },
+   "saves value": {
+    "x": 708,
+    "y": 613,
+    "w": 243.984,
+    "h": 90
+   },
+   "saves value text": {
+    "x": 708,
+    "w": 243.984,
+    "glyph_top": 639.5,
+    "glyph_h": 36,
+    "top": 636.5,
+    "h": 43,
+    "baseline": 668.5,
+    "width": 243.984,
+    "lines": 1
+   },
+   "choose": {
+    "x": 979.984,
+    "y": 635.5,
+    "w": 161.891,
+    "h": 45
+   },
+   "choose text": {
+    "x": 979.984,
+    "w": 142.5,
+    "glyph_top": 635.5,
+    "glyph_h": 45,
+    "top": 635.5,
+    "h": 45,
+    "baseline": 670.5,
+    "width": 142.5,
+    "lines": 1
+   },
+   "portable status": {
+    "x": 64,
+    "y": 420,
+    "w": 1312,
+    "h": 76
+   },
+   "portable status text": {
+    "x": 110,
+    "w": 1195.063,
+    "glyph_top": 424,
+    "glyph_h": 30,
+    "top": 420,
+    "h": 38,
+    "baseline": 448,
+    "width": 1195.063,
+    "lines": 2
+   },
+   "help text": {
+    "x": 84,
+    "w": 806.078,
+    "glyph_top": 733,
+    "glyph_h": 36,
+    "top": 728,
+    "h": 47,
+    "baseline": 762,
+    "width": 806.078,
+    "lines": 1
+   },
+   "help note text": {
+    "x": 84,
+    "w": 542.703,
+    "glyph_top": 784,
+    "glyph_h": 30,
+    "top": 779,
+    "h": 40,
+    "baseline": 808,
+    "width": 542.703,
+    "lines": 1
+   }
+  },
+  "50i": {
+   "section": {
+    "x": 96,
+    "w": 154.469,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 154.469,
+    "lines": 1
+   },
+   "update": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 86
+   },
+   "update label": {
+    "x": 689,
+    "w": 204.359,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 204.359,
+    "lines": 1
+   },
+   "update on": {
+    "x": 1664.484,
+    "y": 103.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "update off": {
+    "x": 1740.844,
+    "y": 103.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable": {
+    "x": 689,
+    "y": 181,
+    "w": 1142,
+    "h": 86
+   },
+   "portable label": {
+    "x": 689,
+    "w": 226.266,
+    "glyph_top": 199,
+    "glyph_h": 27,
+    "top": 199,
+    "h": 27,
+    "baseline": 220,
+    "width": 226.266,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 1664.484,
+    "y": 203.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable on": {
+    "x": 1742.641,
+    "y": 203.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "pause": {
+    "x": 689,
+    "y": 281,
+    "w": 1142,
+    "h": 86
+   },
+   "pause label": {
+    "x": 689,
+    "w": 346.125,
+    "glyph_top": 296,
+    "glyph_h": 27,
+    "top": 295,
+    "h": 29,
+    "baseline": 317,
+    "width": 346.125,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 1664.484,
+    "y": 303.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "pause on": {
+    "x": 1742.641,
+    "y": 303.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "saves": {
+    "x": 689,
+    "y": 381,
+    "w": 1142,
+    "h": 86
+   },
+   "saves label": {
+    "x": 689,
+    "w": 190.828,
+    "glyph_top": 399,
+    "glyph_h": 27,
+    "top": 399,
+    "h": 27,
+    "baseline": 420,
+    "width": 190.828,
+    "lines": 1
+   },
+   "about": {
+    "x": 689,
+    "y": 487,
+    "w": 1142,
+    "h": 201
+   },
+   "about label text": {
+    "x": 689,
+    "w": 93.563,
+    "glyph_top": 518,
+    "glyph_h": 27,
+    "top": 518,
+    "h": 27,
+    "baseline": 539,
+    "width": 93.563,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 1089,
+    "w": 276.094,
+    "glyph_top": 521,
+    "glyph_h": 28,
+    "top": 518,
+    "h": 34,
+    "baseline": 543,
+    "width": 276.094,
+    "lines": 1
+   },
+   "source text": {
+    "x": 1089,
+    "w": 497.172,
+    "glyph_top": 561,
+    "glyph_h": 24,
+    "top": 558,
+    "h": 30,
+    "baseline": 580,
+    "width": 497.172,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 1089,
+    "w": 667.516,
+    "glyph_top": 597,
+    "glyph_h": 24,
+    "top": 594,
+    "h": 30,
+    "baseline": 616,
+    "width": 667.516,
+    "lines": 1
+   },
+   "licences": {
+    "x": 1089,
+    "y": 634,
+    "w": 722,
+    "h": 40
+   },
+   "licences text": {
+    "x": 1089,
+    "w": 114.109,
+    "glyph_top": 634,
+    "glyph_h": 40,
+    "top": 634,
+    "h": 40,
+    "baseline": 665,
+    "width": 114.109,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 1243.672,
+    "w": 430.688,
+    "glyph_top": 646,
+    "glyph_h": 24,
+    "top": 644,
+    "h": 29,
+    "baseline": 665,
+    "width": 430.688,
+    "lines": 1
+   },
+   "about row": {
+    "x": 1069,
+    "y": 504,
+    "w": 762,
+    "h": 184
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 657
+   },
+   "over": {
+    "x": 96,
+    "w": 235.156,
+    "glyph_top": 148,
+    "glyph_h": 55,
+    "top": 148,
+    "h": 55,
+    "baseline": 191,
+    "width": 235.156,
+    "lines": 1
+   },
+   "title": {
+    "x": 96,
+    "w": 329.984,
+    "glyph_top": 190,
+    "glyph_h": 130,
+    "top": 203,
+    "h": 104,
+    "baseline": 291,
+    "width": 329.984,
+    "lines": 1
+   },
+   "update row": {
+    "x": 1069,
+    "y": 81,
+    "w": 762,
+    "h": 86
+   },
+   "portable row": {
+    "x": 1069,
+    "y": 181,
+    "w": 762,
+    "h": 86
+   },
+   "pause row": {
+    "x": 1069,
+    "y": 281,
+    "w": 762,
+    "h": 86
+   },
+   "saves row": {
+    "x": 1069,
+    "y": 381,
+    "w": 762,
+    "h": 86
+   },
+   "update explanation": {
+    "x": 1089,
+    "w": 505.688,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 505.688,
+    "lines": 2
+   },
+   "portable explanation": {
+    "x": 1089,
+    "w": 543.797,
+    "glyph_top": 211.5,
+    "glyph_h": 24,
+    "top": 209.5,
+    "h": 29,
+    "baseline": 230.5,
+    "width": 543.797,
+    "lines": 1
+   },
+   "pause explanation": {
+    "x": 1089,
+    "w": 481.25,
+    "glyph_top": 297,
+    "glyph_h": 24,
+    "top": 295,
+    "h": 29,
+    "baseline": 316,
+    "width": 481.25,
+    "lines": 2
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
+   },
+   "saves explanation": {
+    "x": 1089,
+    "w": 166.422,
+    "glyph_top": 411.5,
+    "glyph_h": 24,
+    "top": 409.5,
+    "h": 29,
+    "baseline": 430.5,
+    "width": 166.422,
+    "lines": 1
+   },
+   "choose": {
+    "x": 1663.781,
+    "y": 404,
+    "w": 147.219,
+    "h": 40
+   },
+   "choose text": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 404,
+    "glyph_h": 40,
+    "top": 404,
+    "h": 40,
+    "baseline": 435,
+    "width": 126.656,
+    "lines": 1
+   }
+  },
+  "50i 640x480": {
+   "section": {
+    "x": 64,
+    "w": 173.438,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 173.438,
+    "lines": 1
+   },
+   "update": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "update label": {
+    "x": 84,
+    "w": 264.266,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 264.266,
+    "lines": 1
+   },
+   "update on": {
+    "x": 708,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "update off": {
+    "x": 830,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "portable": {
+    "x": 64,
+    "y": 314,
+    "w": 1312,
+    "h": 100
+   },
+   "portable label": {
+    "x": 84,
+    "w": 292.938,
+    "glyph_top": 345.5,
+    "glyph_h": 37,
+    "top": 345.5,
+    "h": 37,
+    "baseline": 374.5,
+    "width": 292.938,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 708,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "portable on": {
+    "x": 830,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "pause": {
+    "x": 64,
+    "y": 420,
+    "w": 1312,
+    "h": 100
+   },
+   "pause label": {
+    "x": 84,
+    "w": 447.984,
+    "glyph_top": 451.5,
+    "glyph_h": 37,
+    "top": 451.5,
+    "h": 37,
+    "baseline": 480.5,
+    "width": 447.984,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 708,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "pause on": {
+    "x": 830,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "saves": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "saves label": {
+    "x": 84,
+    "w": 245.813,
+    "glyph_top": 557.5,
+    "glyph_h": 37,
+    "top": 557.5,
+    "h": 37,
+    "baseline": 586.5,
+    "width": 245.813,
+    "lines": 1
+   },
+   "about": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "about label text": {
+    "x": 84,
+    "w": 121.578,
+    "glyph_top": 767,
+    "glyph_h": 37,
+    "top": 766,
+    "h": 40,
+    "baseline": 796,
+    "width": 121.578,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 84,
+    "w": 354.969,
+    "glyph_top": 811,
+    "glyph_h": 36,
+    "top": 808,
+    "h": 43,
+    "baseline": 840,
+    "width": 354.969,
+    "lines": 1
+   },
+   "source text": {
+    "x": 84,
+    "w": 621.453,
+    "glyph_top": 857,
+    "glyph_h": 30,
+    "top": 853,
+    "h": 38,
+    "baseline": 881,
+    "width": 621.453,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 84,
+    "w": 834.391,
+    "glyph_top": 897,
+    "glyph_h": 30,
+    "top": 893,
+    "h": 38,
+    "baseline": 921,
+    "width": 834.391,
+    "lines": 1
+   },
+   "licences": {
+    "x": 84,
+    "y": 933,
+    "w": 1272,
+    "h": 90
+   },
+   "licences text": {
+    "x": 84,
+    "w": 128.375,
+    "glyph_top": 955.5,
+    "glyph_h": 45,
+    "top": 955.5,
+    "h": 45,
+    "baseline": 990.5,
+    "width": 128.375,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 255.766,
+    "w": 538.359,
+    "glyph_top": 963,
+    "glyph_h": 30,
+    "top": 960,
+    "h": 36,
+    "baseline": 987,
+    "width": 538.359,
+    "lines": 1
+   },
+   "about row": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 1312,
+    "h": 108
+   },
+   "title": {
+    "x": 64,
+    "w": 529.016,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 529.016,
+    "lines": 1
+   },
+   "room": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 742
+   },
+   "help": {
+    "x": 84,
+    "y": 646,
+    "w": 1272,
+    "h": 47
+   },
+   "help note": {
+    "x": 84,
+    "y": 697,
+    "w": 1272,
+    "h": 40
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
+    "lines": 1
+   },
+   "saves value": {
+    "x": 708,
+    "y": 531,
+    "w": 243.984,
+    "h": 90
+   },
+   "saves value text": {
+    "x": 708,
+    "w": 243.984,
+    "glyph_top": 557.5,
+    "glyph_h": 36,
+    "top": 554.5,
+    "h": 43,
+    "baseline": 586.5,
+    "width": 243.984,
+    "lines": 1
+   },
+   "choose": {
+    "x": 979.984,
+    "y": 553.5,
+    "w": 161.891,
+    "h": 45
+   },
+   "choose text": {
+    "x": 979.984,
+    "w": 142.5,
+    "glyph_top": 553.5,
+    "glyph_h": 45,
+    "top": 553.5,
+    "h": 45,
+    "baseline": 588.5,
+    "width": 142.5,
+    "lines": 1
+   },
+   "help text": {
+    "x": 84,
+    "w": 431.578,
+    "glyph_top": 651,
+    "glyph_h": 36,
+    "top": 646,
+    "h": 47,
+    "baseline": 680,
+    "width": 431.578,
+    "lines": 1
+   },
+   "help note text": {
+    "x": 84,
+    "w": 279.781,
+    "glyph_top": 702,
+    "glyph_h": 30,
+    "top": 697,
+    "h": 40,
+    "baseline": 726,
+    "width": 279.781,
+    "lines": 1
+   }
+  },
+  "50j": {
+   "section": {
+    "x": 96,
+    "w": 154.469,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 154.469,
+    "lines": 1
+   },
+   "update": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 86
+   },
+   "update label": {
+    "x": 689,
+    "w": 204.359,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 204.359,
+    "lines": 1
+   },
+   "update on": {
+    "x": 1664.484,
+    "y": 103.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "update off": {
+    "x": 1740.844,
+    "y": 103.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable": {
+    "x": 689,
+    "y": 181,
+    "w": 1142,
+    "h": 86
+   },
+   "portable label": {
+    "x": 689,
+    "w": 226.266,
+    "glyph_top": 199,
+    "glyph_h": 27,
+    "top": 199,
+    "h": 27,
+    "baseline": 220,
+    "width": 226.266,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 1664.484,
+    "y": 203.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable on": {
+    "x": 1742.641,
+    "y": 203.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "pause": {
+    "x": 689,
+    "y": 281,
+    "w": 1142,
+    "h": 86
+   },
+   "pause label": {
+    "x": 689,
+    "w": 346.125,
+    "glyph_top": 296,
+    "glyph_h": 27,
+    "top": 295,
+    "h": 29,
+    "baseline": 317,
+    "width": 346.125,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 1664.484,
+    "y": 303.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "pause on": {
+    "x": 1742.641,
+    "y": 303.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "saves": {
+    "x": 689,
+    "y": 381,
+    "w": 1142,
+    "h": 86
+   },
+   "saves label": {
+    "x": 689,
+    "w": 190.828,
+    "glyph_top": 399,
+    "glyph_h": 27,
+    "top": 399,
+    "h": 27,
+    "baseline": 420,
+    "width": 190.828,
+    "lines": 1
+   },
+   "about": {
+    "x": 689,
+    "y": 487,
+    "w": 1142,
+    "h": 201
+   },
+   "about label text": {
+    "x": 689,
+    "w": 93.563,
+    "glyph_top": 518,
+    "glyph_h": 27,
+    "top": 518,
+    "h": 27,
+    "baseline": 539,
+    "width": 93.563,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 1089,
+    "w": 276.094,
+    "glyph_top": 521,
+    "glyph_h": 28,
+    "top": 518,
+    "h": 34,
+    "baseline": 543,
+    "width": 276.094,
+    "lines": 1
+   },
+   "source text": {
+    "x": 1089,
+    "w": 497.172,
+    "glyph_top": 561,
+    "glyph_h": 24,
+    "top": 558,
+    "h": 30,
+    "baseline": 580,
+    "width": 497.172,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 1089,
+    "w": 667.516,
+    "glyph_top": 597,
+    "glyph_h": 24,
+    "top": 594,
+    "h": 30,
+    "baseline": 616,
+    "width": 667.516,
+    "lines": 1
+   },
+   "licences": {
+    "x": 1089,
+    "y": 634,
+    "w": 722,
+    "h": 40
+   },
+   "licences text": {
+    "x": 1089,
+    "w": 114.109,
+    "glyph_top": 634,
+    "glyph_h": 40,
+    "top": 634,
+    "h": 40,
+    "baseline": 665,
+    "width": 114.109,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 1243.672,
+    "w": 430.688,
+    "glyph_top": 646,
+    "glyph_h": 24,
+    "top": 644,
+    "h": 29,
+    "baseline": 665,
+    "width": 430.688,
+    "lines": 1
+   },
+   "about row": {
+    "x": 1069,
+    "y": 504,
+    "w": 762,
+    "h": 184
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 657
+   },
+   "over": {
+    "x": 96,
+    "w": 235.156,
+    "glyph_top": 148,
+    "glyph_h": 55,
+    "top": 148,
+    "h": 55,
+    "baseline": 191,
+    "width": 235.156,
+    "lines": 1
+   },
+   "title": {
+    "x": 96,
+    "w": 329.984,
+    "glyph_top": 190,
+    "glyph_h": 130,
+    "top": 203,
+    "h": 104,
+    "baseline": 291,
+    "width": 329.984,
+    "lines": 1
+   },
+   "update row": {
+    "x": 1069,
+    "y": 81,
+    "w": 762,
+    "h": 86
+   },
+   "portable row": {
+    "x": 1069,
+    "y": 181,
+    "w": 762,
+    "h": 86
+   },
+   "pause row": {
+    "x": 1069,
+    "y": 281,
+    "w": 762,
+    "h": 86
+   },
+   "saves row": {
+    "x": 1069,
+    "y": 381,
+    "w": 762,
+    "h": 86
+   },
+   "update explanation": {
+    "x": 1089,
+    "w": 505.688,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 505.688,
+    "lines": 2
+   },
+   "portable explanation": {
+    "x": 1089,
+    "w": 543.797,
+    "glyph_top": 211.5,
+    "glyph_h": 24,
+    "top": 209.5,
+    "h": 29,
+    "baseline": 230.5,
+    "width": 543.797,
+    "lines": 1
+   },
+   "pause explanation": {
+    "x": 1089,
+    "w": 481.25,
+    "glyph_top": 297,
+    "glyph_h": 24,
+    "top": 295,
+    "h": 29,
+    "baseline": 316,
+    "width": 481.25,
+    "lines": 2
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
+   },
+   "change": {
+    "x": 1514.781,
+    "y": 404,
+    "w": 150.828,
+    "h": 40
+   },
+   "change text": {
+    "x": 1514.781,
+    "w": 130.266,
+    "glyph_top": 404,
+    "glyph_h": 40,
+    "top": 404,
+    "h": 40,
+    "baseline": 435,
+    "width": 130.266,
+    "lines": 1
+   },
+   "default": {
+    "x": 1685.609,
+    "y": 404,
+    "w": 125.391,
+    "h": 40
+   },
+   "default text": {
+    "x": 1685.609,
+    "w": 104.828,
+    "glyph_top": 404,
+    "glyph_h": 40,
+    "top": 404,
+    "h": 40,
+    "baseline": 435,
+    "width": 104.828,
+    "lines": 1
+   },
+   "saves explanation": {
+    "x": 1089,
+    "w": 224.172,
+    "glyph_top": 411.5,
+    "glyph_h": 24,
+    "top": 409.5,
+    "h": 29,
+    "baseline": 430.5,
+    "width": 224.172,
+    "lines": 1
+   }
+  },
+  "50j 640x480": {
+   "section": {
+    "x": 64,
+    "w": 173.438,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 173.438,
+    "lines": 1
+   },
+   "update": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "update label": {
+    "x": 84,
+    "w": 264.266,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 264.266,
+    "lines": 1
+   },
+   "update on": {
+    "x": 708,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "update off": {
+    "x": 830,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "portable": {
+    "x": 64,
+    "y": 314,
+    "w": 1312,
+    "h": 100
+   },
+   "portable label": {
+    "x": 84,
+    "w": 292.938,
+    "glyph_top": 345.5,
+    "glyph_h": 37,
+    "top": 345.5,
+    "h": 37,
+    "baseline": 374.5,
+    "width": 292.938,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 708,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "portable on": {
+    "x": 830,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "pause": {
+    "x": 64,
+    "y": 420,
+    "w": 1312,
+    "h": 100
+   },
+   "pause label": {
+    "x": 84,
+    "w": 447.984,
+    "glyph_top": 451.5,
+    "glyph_h": 37,
+    "top": 451.5,
+    "h": 37,
+    "baseline": 480.5,
+    "width": 447.984,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 708,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "pause on": {
+    "x": 830,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "saves": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "saves label": {
+    "x": 84,
+    "w": 245.813,
+    "glyph_top": 557.5,
+    "glyph_h": 37,
+    "top": 557.5,
+    "h": 37,
+    "baseline": 586.5,
+    "width": 245.813,
+    "lines": 1
+   },
+   "about": {
+    "x": 64,
+    "y": 797,
+    "w": 1312,
+    "h": 282
+   },
+   "about label text": {
+    "x": 84,
+    "w": 121.578,
+    "glyph_top": 811,
+    "glyph_h": 37,
+    "top": 810,
+    "h": 40,
+    "baseline": 840,
+    "width": 121.578,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 84,
+    "w": 354.969,
+    "glyph_top": 855,
+    "glyph_h": 36,
+    "top": 852,
+    "h": 43,
+    "baseline": 884,
+    "width": 354.969,
+    "lines": 1
+   },
+   "source text": {
+    "x": 84,
+    "w": 621.453,
+    "glyph_top": 901,
+    "glyph_h": 30,
+    "top": 897,
+    "h": 38,
+    "baseline": 925,
+    "width": 621.453,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 84,
+    "w": 834.391,
+    "glyph_top": 941,
+    "glyph_h": 30,
+    "top": 937,
+    "h": 38,
+    "baseline": 965,
+    "width": 834.391,
+    "lines": 1
+   },
+   "licences": {
+    "x": 84,
+    "y": 977,
+    "w": 1272,
+    "h": 90
+   },
+   "licences text": {
+    "x": 84,
+    "w": 128.375,
+    "glyph_top": 999.5,
+    "glyph_h": 45,
+    "top": 999.5,
+    "h": 45,
+    "baseline": 1034.5,
+    "width": 128.375,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 255.766,
+    "w": 538.359,
+    "glyph_top": 1007,
+    "glyph_h": 30,
+    "top": 1004,
+    "h": 36,
+    "baseline": 1031,
+    "width": 538.359,
+    "lines": 1
+   },
+   "about row": {
+    "x": 64,
+    "y": 797,
+    "w": 1312,
+    "h": 282
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 1312,
+    "h": 108
+   },
+   "title": {
+    "x": 64,
+    "w": 529.016,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 529.016,
+    "lines": 1
+   },
+   "room": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 742
+   },
+   "help": {
+    "x": 84,
+    "y": 690,
+    "w": 1272,
+    "h": 47
+   },
+   "help note": {
+    "x": 84,
+    "y": 741,
+    "w": 1272,
+    "h": 40
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
+    "lines": 1
+   },
+   "change": {
+    "x": 708,
+    "y": 553.5,
+    "w": 165.953,
+    "h": 45
+   },
+   "change text": {
+    "x": 708,
+    "w": 146.563,
+    "glyph_top": 553.5,
+    "glyph_h": 45,
+    "top": 553.5,
+    "h": 45,
+    "baseline": 588.5,
+    "width": 146.563,
+    "lines": 1
+   },
+   "default": {
+    "x": 897.953,
+    "y": 553.5,
+    "w": 137.328,
+    "h": 45
+   },
+   "default text": {
+    "x": 897.953,
+    "w": 117.938,
+    "glyph_top": 553.5,
+    "glyph_h": 45,
+    "top": 553.5,
+    "h": 45,
+    "baseline": 588.5,
+    "width": 117.938,
+    "lines": 1
+   },
+   "saves hint": {
+    "x": 64,
+    "y": 632,
+    "w": 1312,
+    "h": 38
+   },
+   "saves hint text": {
+    "x": 84,
+    "w": 280.203,
+    "glyph_top": 636,
+    "glyph_h": 30,
+    "top": 632,
+    "h": 38,
+    "baseline": 660,
+    "width": 280.203,
+    "lines": 1
+   },
+   "help text": {
+    "x": 84,
+    "w": 431.578,
+    "glyph_top": 695,
+    "glyph_h": 36,
+    "top": 690,
+    "h": 47,
+    "baseline": 724,
+    "width": 431.578,
+    "lines": 1
+   },
+   "help note text": {
+    "x": 84,
+    "w": 279.781,
+    "glyph_top": 746,
+    "glyph_h": 30,
+    "top": 741,
+    "h": 40,
+    "baseline": 770,
+    "width": 279.781,
+    "lines": 1
+   }
+  },
+  "50q settings": {
+   "section": {
+    "x": 96,
+    "w": 154.469,
+    "glyph_top": 88,
+    "glyph_h": 32,
+    "top": 88,
+    "h": 32,
+    "baseline": 113,
+    "width": 154.469,
+    "lines": 1
+   },
+   "update": {
+    "x": 689,
+    "y": 81,
+    "w": 1142,
+    "h": 86
+   },
+   "update label": {
+    "x": 689,
+    "w": 204.359,
+    "glyph_top": 99,
+    "glyph_h": 27,
+    "top": 99,
+    "h": 27,
+    "baseline": 120,
+    "width": 204.359,
+    "lines": 1
+   },
+   "update on": {
+    "x": 1664.484,
+    "y": 103.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "update off": {
+    "x": 1740.844,
+    "y": 103.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable": {
+    "x": 689,
+    "y": 181,
+    "w": 1142,
+    "h": 86
+   },
+   "portable label": {
+    "x": 689,
+    "w": 226.266,
+    "glyph_top": 199,
+    "glyph_h": 27,
+    "top": 199,
+    "h": 27,
+    "baseline": 220,
+    "width": 226.266,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 1664.484,
+    "y": 203.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "portable on": {
+    "x": 1742.641,
+    "y": 203.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "pause": {
+    "x": 689,
+    "y": 281,
+    "w": 1142,
+    "h": 86
+   },
+   "pause label": {
+    "x": 689,
+    "w": 346.125,
+    "glyph_top": 296,
+    "glyph_h": 27,
+    "top": 295,
+    "h": 29,
+    "baseline": 317,
+    "width": 346.125,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 1664.484,
+    "y": 303.5,
+    "w": 70.156,
+    "h": 41
+   },
+   "pause on": {
+    "x": 1742.641,
+    "y": 303.5,
+    "w": 68.359,
+    "h": 41
+   },
+   "saves": {
+    "x": 689,
+    "y": 381,
+    "w": 1142,
+    "h": 86
+   },
+   "saves label": {
+    "x": 689,
+    "w": 190.828,
+    "glyph_top": 399,
+    "glyph_h": 27,
+    "top": 399,
+    "h": 27,
+    "baseline": 420,
+    "width": 190.828,
+    "lines": 1
+   },
+   "about": {
+    "x": 689,
+    "y": 487,
+    "w": 1142,
+    "h": 201
+   },
+   "about label text": {
+    "x": 689,
+    "w": 93.563,
+    "glyph_top": 518,
+    "glyph_h": 27,
+    "top": 518,
+    "h": 27,
+    "baseline": 539,
+    "width": 93.563,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 1089,
+    "w": 276.094,
+    "glyph_top": 521,
+    "glyph_h": 28,
+    "top": 518,
+    "h": 34,
+    "baseline": 543,
+    "width": 276.094,
+    "lines": 1
+   },
+   "source text": {
+    "x": 1089,
+    "w": 497.172,
+    "glyph_top": 561,
+    "glyph_h": 24,
+    "top": 558,
+    "h": 30,
+    "baseline": 580,
+    "width": 497.172,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 1089,
+    "w": 667.516,
+    "glyph_top": 597,
+    "glyph_h": 24,
+    "top": 594,
+    "h": 30,
+    "baseline": 616,
+    "width": 667.516,
+    "lines": 1
+   },
+   "licences": {
+    "x": 1089,
+    "y": 634,
+    "w": 722,
+    "h": 40
+   },
+   "licences text": {
+    "x": 1089,
+    "w": 114.109,
+    "glyph_top": 634,
+    "glyph_h": 40,
+    "top": 634,
+    "h": 40,
+    "baseline": 665,
+    "width": 114.109,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 1243.672,
+    "w": 430.688,
+    "glyph_top": 646,
+    "glyph_h": 24,
+    "top": 644,
+    "h": 29,
+    "baseline": 665,
+    "width": 430.688,
+    "lines": 1
+   },
+   "about row": {
+    "x": 1069,
+    "y": 504,
+    "w": 762,
+    "h": 184
+   },
+   "panel": {
+    "x": 656,
+    "y": 56,
+    "w": 1208,
+    "h": 657
+   },
+   "over": {
+    "x": 96,
+    "w": 235.156,
+    "glyph_top": 148,
+    "glyph_h": 55,
+    "top": 148,
+    "h": 55,
+    "baseline": 191,
+    "width": 235.156,
+    "lines": 1
+   },
+   "title": {
+    "x": 96,
+    "w": 329.984,
+    "glyph_top": 190,
+    "glyph_h": 130,
+    "top": 203,
+    "h": 104,
+    "baseline": 291,
+    "width": 329.984,
+    "lines": 1
+   },
+   "update row": {
+    "x": 1069,
+    "y": 81,
+    "w": 762,
+    "h": 86
+   },
+   "portable row": {
+    "x": 1069,
+    "y": 181,
+    "w": 762,
+    "h": 86
+   },
+   "pause row": {
+    "x": 1069,
+    "y": 281,
+    "w": 762,
+    "h": 86
+   },
+   "saves row": {
+    "x": 1069,
+    "y": 381,
+    "w": 762,
+    "h": 86
+   },
+   "update explanation": {
+    "x": 1089,
+    "w": 505.688,
+    "glyph_top": 97,
+    "glyph_h": 24,
+    "top": 95,
+    "h": 29,
+    "baseline": 116,
+    "width": 505.688,
+    "lines": 2
+   },
+   "portable explanation": {
+    "x": 1089,
+    "w": 543.797,
+    "glyph_top": 211.5,
+    "glyph_h": 24,
+    "top": 209.5,
+    "h": 29,
+    "baseline": 230.5,
+    "width": 543.797,
+    "lines": 1
+   },
+   "pause explanation": {
+    "x": 1089,
+    "w": 481.25,
+    "glyph_top": 297,
+    "glyph_h": 24,
+    "top": 295,
+    "h": 29,
+    "baseline": 316,
+    "width": 481.25,
+    "lines": 2
+   },
+   "hint 0": {
+    "x": 517.375,
+    "y": 1025,
+    "w": 189.859,
+    "h": 37
+   },
+   "hint 1": {
+    "x": 743.234,
+    "y": 1025,
+    "w": 209.188,
+    "h": 37
+   },
+   "hint 2": {
+    "x": 988.422,
+    "y": 1025,
+    "w": 206.078,
+    "h": 37
+   },
+   "hint 3": {
+    "x": 1230.5,
+    "y": 1025,
+    "w": 172.109,
+    "h": 37
+   },
+   "hint 0 key": {
+    "x": 527.375,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 1 key": {
+    "x": 753.234,
+    "y": 1029,
+    "w": 111.188,
+    "h": 29
+   },
+   "hint 2 key": {
+    "x": 998.422,
+    "y": 1029,
+    "w": 122.594,
+    "h": 29
+   },
+   "hint 3 key": {
+    "x": 1240.5,
+    "y": 1029,
+    "w": 99.797,
+    "h": 29
+   },
+   "hint 0 key text": {
+    "x": 571.563,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 797.422,
+    "w": 22.813,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 22.813,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 1031.203,
+    "w": 57.016,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 57.016,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1273.297,
+    "w": 34.203,
+    "glyph_top": 1031,
+    "glyph_h": 25,
+    "top": 1031,
+    "h": 25,
+    "baseline": 1050,
+    "width": 34.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 648.563,
+    "w": 48.672,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 48.672,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 874.422,
+    "w": 68,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 68,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 1131.016,
+    "w": 53.484,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 53.484,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1350.297,
+    "w": 42.313,
+    "glyph_top": 1031.5,
+    "glyph_h": 23,
+    "top": 1029.5,
+    "h": 28,
+    "baseline": 1049.5,
+    "width": 42.313,
+    "lines": 1
+   },
+   "saves explanation": {
+    "x": 1089,
+    "w": 166.422,
+    "glyph_top": 411.5,
+    "glyph_h": 24,
+    "top": 409.5,
+    "h": 29,
+    "baseline": 430.5,
+    "width": 166.422,
+    "lines": 1
+   },
+   "choose": {
+    "x": 1663.781,
+    "y": 404,
+    "w": 147.219,
+    "h": 40
+   },
+   "choose text": {
+    "x": 1663.781,
+    "w": 126.656,
+    "glyph_top": 404,
+    "glyph_h": 40,
+    "top": 404,
+    "h": 40,
+    "baseline": 435,
+    "width": 126.656,
+    "lines": 1
+   }
+  },
+  "50q settings 640x480": {
+   "section": {
+    "x": 64,
+    "w": 173.438,
+    "glyph_top": 28,
+    "glyph_h": 37,
+    "top": 28,
+    "h": 37,
+    "baseline": 57,
+    "width": 173.438,
+    "lines": 1
+   },
+   "update": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 100
+   },
+   "update label": {
+    "x": 84,
+    "w": 264.266,
+    "glyph_top": 239.5,
+    "glyph_h": 37,
+    "top": 239.5,
+    "h": 37,
+    "baseline": 268.5,
+    "width": 264.266,
+    "lines": 1
+   },
+   "update on": {
+    "x": 708,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "update off": {
+    "x": 830,
+    "y": 213,
+    "w": 110,
+    "h": 90
+   },
+   "portable": {
+    "x": 64,
+    "y": 314,
+    "w": 1312,
+    "h": 100
+   },
+   "portable label": {
+    "x": 84,
+    "w": 292.938,
+    "glyph_top": 345.5,
+    "glyph_h": 37,
+    "top": 345.5,
+    "h": 37,
+    "baseline": 374.5,
+    "width": 292.938,
+    "lines": 1
+   },
+   "portable off": {
+    "x": 708,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "portable on": {
+    "x": 830,
+    "y": 319,
+    "w": 110,
+    "h": 90
+   },
+   "pause": {
+    "x": 64,
+    "y": 420,
+    "w": 1312,
+    "h": 100
+   },
+   "pause label": {
+    "x": 84,
+    "w": 447.984,
+    "glyph_top": 451.5,
+    "glyph_h": 37,
+    "top": 451.5,
+    "h": 37,
+    "baseline": 480.5,
+    "width": 447.984,
+    "lines": 1
+   },
+   "pause off": {
+    "x": 708,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "pause on": {
+    "x": 830,
+    "y": 425,
+    "w": 110,
+    "h": 90
+   },
+   "saves": {
+    "x": 64,
+    "y": 526,
+    "w": 1312,
+    "h": 100
+   },
+   "saves label": {
+    "x": 84,
+    "w": 245.813,
+    "glyph_top": 557.5,
+    "glyph_h": 37,
+    "top": 557.5,
+    "h": 37,
+    "baseline": 586.5,
+    "width": 245.813,
+    "lines": 1
+   },
+   "about": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "about label text": {
+    "x": 84,
+    "w": 121.578,
+    "glyph_top": 767,
+    "glyph_h": 37,
+    "top": 766,
+    "h": 40,
+    "baseline": 796,
+    "width": 121.578,
+    "lines": 1
+   },
+   "about title text": {
+    "x": 84,
+    "w": 354.969,
+    "glyph_top": 811,
+    "glyph_h": 36,
+    "top": 808,
+    "h": 43,
+    "baseline": 840,
+    "width": 354.969,
+    "lines": 1
+   },
+   "source text": {
+    "x": 84,
+    "w": 621.453,
+    "glyph_top": 857,
+    "glyph_h": 30,
+    "top": 853,
+    "h": 38,
+    "baseline": 881,
+    "width": 621.453,
+    "lines": 1
+   },
+   "credits text": {
+    "x": 84,
+    "w": 834.391,
+    "glyph_top": 897,
+    "glyph_h": 30,
+    "top": 893,
+    "h": 38,
+    "baseline": 921,
+    "width": 834.391,
+    "lines": 1
+   },
+   "licences": {
+    "x": 84,
+    "y": 933,
+    "w": 1272,
+    "h": 90
+   },
+   "licences text": {
+    "x": 84,
+    "w": 128.375,
+    "glyph_top": 955.5,
+    "glyph_h": 45,
+    "top": 955.5,
+    "h": 45,
+    "baseline": 990.5,
+    "width": 128.375,
+    "lines": 1
+   },
+   "licences line text": {
+    "x": 255.766,
+    "w": 538.359,
+    "glyph_top": 963,
+    "glyph_h": 30,
+    "top": 960,
+    "h": 36,
+    "baseline": 987,
+    "width": 538.359,
+    "lines": 1
+   },
+   "about row": {
+    "x": 64,
+    "y": 753,
+    "w": 1312,
+    "h": 282
+   },
+   "head": {
+    "x": 64,
+    "y": 28,
+    "w": 1312,
+    "h": 108
+   },
+   "title": {
+    "x": 64,
+    "w": 529.016,
+    "glyph_top": 63,
+    "glyph_h": 75,
+    "top": 69,
+    "h": 63,
+    "baseline": 121,
+    "width": 529.016,
+    "lines": 1
+   },
+   "room": {
+    "x": 64,
+    "y": 208,
+    "w": 1312,
+    "h": 742
+   },
+   "help": {
+    "x": 84,
+    "y": 646,
+    "w": 1272,
+    "h": 47
+   },
+   "help note": {
+    "x": 84,
+    "y": 697,
+    "w": 1272,
+    "h": 40
+   },
+   "hint 0": {
+    "x": 150.25,
+    "y": 982,
+    "w": 267.094,
+    "h": 90
+   },
+   "hint 1": {
+    "x": 433.344,
+    "y": 982,
+    "w": 292.297,
+    "h": 90
+   },
+   "hint 2": {
+    "x": 741.641,
+    "y": 982,
+    "w": 289.547,
+    "h": 90
+   },
+   "hint 3": {
+    "x": 1047.188,
+    "y": 982,
+    "w": 242.563,
+    "h": 90
+   },
+   "hint 0 key": {
+    "x": 170.25,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 1 key": {
+    "x": 453.344,
+    "y": 1008,
+    "w": 151.609,
+    "h": 38
+   },
+   "hint 2 key": {
+    "x": 761.641,
+    "y": 1008,
+    "w": 167.797,
+    "h": 38
+   },
+   "hint 3 key": {
+    "x": 1067.188,
+    "y": 1008,
+    "w": 135.391,
+    "h": 38
+   },
+   "hint 0 key text": {
+    "x": 181.25,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 1 key text": {
+    "x": 464.344,
+    "w": 129.609,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 129.609,
+    "lines": 1
+   },
+   "hint 2 key text": {
+    "x": 837.438,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 3 key text": {
+    "x": 1126.781,
+    "w": 16.203,
+    "glyph_top": 1009,
+    "glyph_h": 36,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1037,
+    "width": 16.203,
+    "lines": 1
+   },
+   "hint 0 label": {
+    "x": 333.859,
+    "w": 63.484,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 63.484,
+    "lines": 1
+   },
+   "hint 1 label": {
+    "x": 616.953,
+    "w": 88.688,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 88.688,
+    "lines": 1
+   },
+   "hint 2 label": {
+    "x": 941.438,
+    "w": 69.75,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 69.75,
+    "lines": 1
+   },
+   "hint 3 label": {
+    "x": 1214.578,
+    "w": 55.172,
+    "glyph_top": 1012,
+    "glyph_h": 30,
+    "top": 1009,
+    "h": 36,
+    "baseline": 1036,
+    "width": 55.172,
+    "lines": 1
+   },
+   "saves value": {
+    "x": 708,
+    "y": 531,
+    "w": 243.984,
+    "h": 90
+   },
+   "saves value text": {
+    "x": 708,
+    "w": 243.984,
+    "glyph_top": 557.5,
+    "glyph_h": 36,
+    "top": 554.5,
+    "h": 43,
+    "baseline": 586.5,
+    "width": 243.984,
+    "lines": 1
+   },
+   "choose": {
+    "x": 979.984,
+    "y": 553.5,
+    "w": 161.891,
+    "h": 45
+   },
+   "choose text": {
+    "x": 979.984,
+    "w": 142.5,
+    "glyph_top": 553.5,
+    "glyph_h": 45,
+    "top": 553.5,
+    "h": 45,
+    "baseline": 588.5,
+    "width": 142.5,
+    "lines": 1
+   },
+   "help text": {
+    "x": 84,
+    "w": 505.984,
+    "glyph_top": 651,
+    "glyph_h": 36,
+    "top": 646,
+    "h": 47,
+    "baseline": 680,
+    "width": 505.984,
+    "lines": 1
+   },
+   "help note text": {
+    "x": 84,
+    "w": 222.281,
+    "glyph_top": 702,
+    "glyph_h": 30,
+    "top": 697,
+    "h": 40,
+    "baseline": 726,
+    "width": 222.281,
     "lines": 1
    }
   }

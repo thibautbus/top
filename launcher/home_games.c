@@ -14,6 +14,7 @@
 #include "profile.h"
 #include "rom.h"
 #include "save_transfer.h"
+#include "saves_folder.h"
 #include "sha1.h"
 #include "ui_page_layout.h"
 #include "ui_page_nav.h"
@@ -26,6 +27,7 @@
 #include <sys/stat.h>
 
 #include <stdio.h>
+#include <time.h>
 #include <stdlib.h>
 #include <string.h>
 
@@ -126,7 +128,8 @@ static void split_path(const char *path, char *file, size_t file_capacity, char 
     oracles_ui_copy_middle(folder, folder_capacity, path, slash ? (size_t)(slash - path) : 0);
 }
 
-static void find_save(const char *path, OraclesHomeGame *state);
+static void find_save(const OraclesHomeGames *games, const char *path, OraclesHomeGame *state);
+static void saves_adopt(OraclesHomeGames *games, int game);
 
 static unsigned fan_index(const OraclesHomeFanGame *fan) { return (unsigned)(fan - oracles_home_fan_games); }
 /* Whether an image is the one fan game `f`'s patch is made to give. */
@@ -240,7 +243,7 @@ static void inspect(OraclesHomeGames *games, OraclesSettingsGame g, OraclesHomeG
     state->rom = rom_found(games, g, path, state->rom_reason, sizeof state->rom_reason, &state->combined, &state->combined_older);
     state->usable = state->rom != ORACLES_ROM_REFUSED;
     if (state->rom == ORACLES_ROM_ORIGINAL) state->font = games->rom_font[g];
-    find_save(path, state);
+    find_save(games, path, state);
 }
 
 /* What a European ROM is for Oracle `game`: ORIGINAL when it is the game's own, UNRECOGNISED for another file, REFUSED
@@ -456,7 +459,7 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
         snprintf(state->patch_reason, sizeof state->patch_reason, "%s", found->reason);
     }
     if (state->patch == ORACLES_ROM_REFUSED) return;
-    find_save(patch, state);
+    find_save(games, patch, state);
     if (!base_usable) return;
     /* The image, kept with its base: Oracles Combined's with both European ROMs, Seasons' in joined_found. */
     const char *joined, *base_path = fan_base(games, fan, &joined);
@@ -501,11 +504,28 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
     state->usable = state->image != ORACLES_ROM_REFUSED;
 }
 
-/* The save a game's file has beside it, and its dates. */
-static void find_save(const char *path, OraclesHomeGame *state)
+const char *oracles_home_games_saves_folder(const OraclesHomeGames *games)
+{
+#ifdef __ANDROID__
+    (void)games;
+    return "";
+#else
+    return games->settings->saves_folder;
+#endif
+}
+
+int oracles_home_games_saves_missing(const OraclesHomeGames *games)
+{
+    const char *folder = oracles_home_games_saves_folder(games);
+    return folder[0] && !oracles_saves_folder_there(folder);
+}
+
+/* The save a game's file has beside it, or in Settings' Saves folder, and its dates. */
+static void find_save(const OraclesHomeGames *games, const char *path, OraclesHomeGame *state)
 {
     char save[ORACLES_SETTINGS_PATH_LENGTH], folder[ORACLES_SETTINGS_PATH_LENGTH];
-    oracles_session_default_save_path(path, save, sizeof save);
+    state->save_in_folder = oracles_home_games_saves_missing(games) ? 2 : oracles_home_games_saves_folder(games)[0] != 0;
+    oracles_session_saves_path(oracles_home_games_saves_folder(games), path, save, sizeof save);
     struct stat file;
     if (stat(save, &file) != 0) return;
     split_path(save, state->save_file, sizeof state->save_file, folder, sizeof folder);
@@ -526,7 +546,7 @@ static void read_mods(void *opaque, OraclesHomeNav *nav)
     for (int g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
         char save[ORACLES_SETTINGS_PATH_LENGTH];
         const char *rom = games->settings->rom[g];
-        oracles_session_default_save_path(rom, save, sizeof save);
+        oracles_session_saves_path(oracles_home_games_saves_folder(games), rom, save, sizeof save);
         nav->games[g].mods_save = rom[0] && !games->refused[g].path[0] && oracles_save_transfer_has_mods_save(save);
         OraclesModEntry entries[ORACLES_HOME_MODS];
         OraclesHomeMods *mods = &nav->mods[g];
@@ -669,6 +689,11 @@ static void refresh(void *opaque, OraclesHomeNav *nav, struct SDL_Window *window
     nav->update_check = games->settings->update_check;
     nav->pause_unfocused = games->settings->pause_unfocused;
     nav->unfocused_shown = !nav->android;
+    /* Settings' Saves folder: on Android greyed, the saves beside each ROM in the launcher's own folder. */
+    nav->saves_shown = 1;
+    nav->saves_live = !nav->android;
+    oracles_ui_copy_middle(nav->saves_folder, sizeof nav->saves_folder, oracles_home_games_saves_folder(games), strlen(oracles_home_games_saves_folder(games)));
+    nav->saves_missing = oracles_home_games_saves_missing(games);
     portable_state(games, nav);
 #ifdef ORACLES_RETROACHIEVEMENTS
     achievements_state(games, nav);
@@ -764,6 +789,7 @@ static int offer(OraclesHomeGames *games, OraclesSettingsGame g, const char *pat
     games->refused[g].path[0] = 0;
     snprintf(games->settings->rom[g], sizeof games->settings->rom[g], "%s", path);
     oracles_settings_store(games->settings);
+    saves_adopt(games, g == ORACLES_SETTINGS_SEASONS ? ORACLES_HOME_GAME_SEASONS : ORACLES_HOME_GAME_AGES);
     fprintf(stderr, "oracles: %s ROM set to %s (%s)\n", oracles_game_name(info.game), path,
             oracles_rom_is_original(&info) ? "original US" : oracles_rom_is_combined(&info) ? "an image of both games, header accepted" : "not an original, header accepted");
     return 1;
@@ -822,6 +848,7 @@ static int offer_patch(OraclesHomeGames *games, const OraclesHomeFanGame *fan, i
     games->refused_patch[f].path[0] = 0;
     snprintf(games->settings->patch[f], sizeof games->settings->patch[f], "%s", path);
     oracles_settings_store(games->settings);
+    saves_adopt(games, fan->game);
     fprintf(stderr, "oracles: %s patch set to %s\n", fan_title(fan), path);
     return 1;
 }
@@ -926,7 +953,28 @@ static void file_edition(OraclesHomeGames *games, OraclesSettingsGame g, int edi
              us ? "" : ": it plays with the US ROM, still to choose");
 }
 
+static void file_taken(void *opaque, int game, int kind, int result, const char *path, int copied, char *message, size_t capacity);
+static int dropped(void *opaque, const char *path, int page_game, char *message, size_t capacity);
+
+/* A ROM or a patch chosen or dropped, then the toast, with what Settings' Saves folder did with its save. */
 static void file_chosen(void *opaque, int game, int kind, int result, const char *path, int copied, char *message, size_t capacity)
+{
+    OraclesHomeGames *games = opaque;
+    games->saves_note[0] = 0;
+    file_taken(opaque, game, kind, result, path, copied, message, capacity);
+    if (games->saves_note[0]) oracles_ui_append_middle(message, capacity, games->saves_note);
+}
+
+static int drop(void *opaque, const char *path, int page_game, char *message, size_t capacity)
+{
+    OraclesHomeGames *games = opaque;
+    games->saves_note[0] = 0;
+    const int entry = dropped(opaque, path, page_game, message, capacity);
+    if (games->saves_note[0]) oracles_ui_append_middle(message, capacity, games->saves_note);
+    return entry;
+}
+
+static void file_taken(void *opaque, int game, int kind, int result, const char *path, int copied, char *message, size_t capacity)
 {
     OraclesHomeGames *games = opaque;
     char error[ORACLES_HOME_TEXT_LENGTH];
@@ -970,12 +1018,240 @@ static void file_chosen(void *opaque, int game, int kind, int result, const char
     if (!kept && copied && remove(path) == 0) fprintf(stderr, "oracles: %s removed, refused\n", path);
 }
 
-void oracles_home_games_save_path(const OraclesHomeGames *games, int game, char *path, size_t capacity)
+/* The file game `game` plays from, whose name its save takes: an Oracle's ROM, a fan game's patch; empty when none. */
+static const char *played_file(const OraclesHomeGames *games, int game)
 {
     const OraclesHomeFanGame *fan = oracles_home_fan_game(game);
-    const char *file = fan ? games->settings->patch[fan_index(fan)] : games->settings->rom[rom_setting(game)];
+    return fan ? games->settings->patch[fan_index(fan)] : games->settings->rom[rom_setting(game)];
+}
+
+void oracles_home_games_save_path(const OraclesHomeGames *games, int game, char *path, size_t capacity)
+{
+    const char *file = played_file(games, game);
     path[0] = 0;
-    if (file[0]) oracles_session_default_save_path(file, path, capacity);
+    if (file[0]) oracles_session_saves_path(oracles_home_games_saves_folder(games), file, path, capacity);
+}
+
+/* Game `game`'s name: a fan game's title, an Oracle's. */
+static const char *game_title(int game)
+{
+    const OraclesHomeFanGame *fan = oracles_home_fan_game(game);
+    return fan ? fan_title(fan) : oracles_game_name(game == ORACLES_HOME_GAME_SEASONS ? ORACLES_GAME_SEASONS : ORACLES_GAME_AGES);
+}
+
+/* Another game whose save would be game `game`'s, its file of the same name in the same folder (Settings' Saves
+ * folder, or a ROM and a patch side by side), the case not counted: its index, or -1. */
+static int saves_clash(const OraclesHomeGames *games, int game)
+{
+    char mine[ORACLES_SETTINGS_PATH_LENGTH], other[ORACLES_SETTINGS_PATH_LENGTH];
+    oracles_home_games_save_path(games, game, mine, sizeof mine);
+    for (int g = 0; mine[0] && g < ORACLES_HOME_GAMES; g++) {
+        if (g == game || oracles_saves_same_path(played_file(games, g), played_file(games, game))) continue;
+        oracles_home_games_save_path(games, g, other, sizeof other);
+        if (other[0] && oracles_saves_same_name(mine, other)) return g;
+    }
+    return -1;
+}
+
+/* Settings' Saves folder: the system's dialog for a folder, from the one chosen. */
+static void choose_saves(void *opaque, struct SDL_Window *window)
+{
+    const OraclesHomeGames *games = opaque;
+    oracles_choose_folder(window, ORACLES_DIALOG_SAVES_FOLDER, oracles_home_games_saves_folder(games));
+}
+
+/* "21 Sep 2026, 22:14": a file's date as the page shows it. */
+static void file_date(time_t when, char *out, size_t capacity)
+{
+    char day[32];
+    oracles_home_format_date(when, day, sizeof day);
+    const struct tm *local = localtime(&when);
+    snprintf(out, capacity, "%s, %02d:%02d", day, local ? local->tm_hour : 0, local ? local->tm_min : 0);
+}
+
+/* What a copy of the saves into a folder (`to_folder`, else beside each ROM) from another (`from_folder`, else beside
+ * each ROM) did, said for the player, and its tone: copied, older saves sent to Backups; newer ones there kept, with
+ * their dates; ones of the same date that differ, both kept; or nothing to copy. */
+static void saves_copy_text(const OraclesSavesCopy *copy, int to_folder, int from_folder, char *text, size_t capacity, OraclesTone *tone)
+{
+    *tone = copy->kept || copy->tied ? ORACLES_TONE_WARN : ORACLES_TONE_OK;
+    text[0] = 0;
+    if (copy->backed)
+        snprintf(text, capacity, "%s", to_folder ? "Saves copied here; older ones that were here went to its Backups folder."
+                                                 : "Saves copied back beside each ROM; older ones there went to Backups.");
+    else if (copy->copied)
+        snprintf(text, capacity, "%s", to_folder ? "Saves copied here; they also stay where they were." : "Saves copied back beside each ROM; the folder keeps its copies.");
+    else if (!copy->kept && !copy->tied)
+        snprintf(text, capacity, "%s", to_folder ? "No saves to copy: games save here from now on." : "Games save beside each ROM again.");
+    char sentence[ORACLES_HOME_TEXT_LENGTH];
+    if (copy->kept) {
+        char there[48], here[48], others[48] = "";
+        file_date(copy->kept_there, there, sizeof there);
+        file_date(copy->kept_here, here, sizeof here);
+        if (copy->kept > 1u) snprintf(others, sizeof others, " So did %u other games.", copy->kept - 1u);
+        if (snprintf(sentence, sizeof sentence, "%.80s here is newer (%s) than %s (%s): kept, the older one left there.%s", copy->kept_name, there,
+                     from_folder ? "the old folder's" : "the one beside its file", here, others) < 0)
+            sentence[0] = 0;
+        oracles_ui_append_middle(text, capacity, sentence);
+    }
+    if (copy->tied) {
+        char day[48];
+        file_date(copy->tied_date, day, sizeof day);
+        if (snprintf(sentence, sizeof sentence, "%.80s here has the same date (%s) as %s but differs: both kept as they are.", copy->tied_name, day,
+                     from_folder ? "the old folder's" : "the one beside its file") < 0)
+            sentence[0] = 0;
+        oracles_ui_append_middle(text, capacity, sentence);
+    }
+}
+
+/* The save a game plays in the saves folder when its own could not be brought there: the one already there, or a new one. */
+static const char *played_there(const char *save) { return SDL_GetPathInfo(save, NULL) ? "the one already in the saves folder" : "a new save in the saves folder"; }
+
+/* A ROM or a patch taken for game `game` while Settings' Saves folder is set: the save beside it, if there is one,
+ * copied into the folder as a change of folder copies it, the newer play winning; never over another game's save
+ * there, nor while the folder is not there; what it did in games->saves_note for the toast. */
+static void saves_adopt(OraclesHomeGames *games, int game)
+{
+    games->saves_note[0] = 0;
+    const char *folder = oracles_home_games_saves_folder(games), *file = played_file(games, game);
+    if (!folder[0] || !file[0]) return;
+    char from[ORACLES_SETTINGS_PATH_LENGTH], to[ORACLES_SETTINGS_PATH_LENGTH];
+    oracles_session_saves_path(NULL, file, from, sizeof from);
+    oracles_session_saves_path(folder, file, to, sizeof to);
+    /* None of its five files beside it (a game played with mods alone has its .mods files): nothing to bring. */
+    int beside_it = 0;
+    for (unsigned e = 0; e < ORACLES_SAVES_FILES && !beside_it; e++) {
+        char path[ORACLES_SETTINGS_PATH_LENGTH + 16];
+        oracles_save_transfer_beside(from, oracles_saves_extensions[e], path, sizeof path);
+        beside_it = SDL_GetPathInfo(path, NULL);
+    }
+    if (!beside_it) return;
+    if (oracles_home_games_saves_missing(games)) {
+        snprintf(games->saves_note, sizeof games->saves_note,
+                 "The saves folder is not there: its save stays beside the file. Plug the drive in, then choose the file again to bring it.");
+        fprintf(stderr, "oracles: %s\n", games->saves_note);
+        return;
+    }
+    const int clash = saves_clash(games, game);
+    if (clash >= 0) {
+        snprintf(games->saves_note, sizeof games->saves_note, "Its save would be %.80s in the saves folder, %s's: nothing copied. Rename one of their files.",
+                 strrchr(to, '/') ? strrchr(to, '/') + 1 : to, game_title(clash));
+        fprintf(stderr, "oracles: %s\n", games->saves_note);
+        return;
+    }
+    const char *const f[1] = { from }, *const t[1] = { to };
+    OraclesSavesCopy copy;
+    const int ok = oracles_saves_copy(f, t, 1u, time(NULL), &copy);
+    oracles_saves_release(&copy);
+    if (!ok)
+        snprintf(games->saves_note, sizeof games->saves_note, "Its save could not be copied to the saves folder (%.80s): it stays beside the file, and the game "
+                 "plays %s.", copy.error, played_there(to));
+    else if (copy.kept || copy.tied) {
+        char there[48], here[48];
+        file_date(copy.kept ? copy.kept_there : copy.tied_date, there, sizeof there);
+        file_date(copy.kept ? copy.kept_here : copy.tied_date, here, sizeof here);
+        if (copy.kept)
+            snprintf(games->saves_note, sizeof games->saves_note, "The saves folder's %.80s is newer (%s) than the one beside the file (%s): kept.", copy.kept_name,
+                     there, here);
+        else
+            snprintf(games->saves_note, sizeof games->saves_note, "The saves folder's %.80s has the same date (%s) as the one beside the file but differs: both kept.",
+                     copy.tied_name, there);
+    } else if (copy.copied)
+        snprintf(games->saves_note, sizeof games->saves_note, "%s", copy.backed ? "Its save copied to the saves folder; an older one there went to Backups."
+                                                                                : "Its save copied to the saves folder.");
+    if (games->saves_note[0]) fprintf(stderr, "oracles: %s\n", games->saves_note);
+}
+
+/* A change undone after `cause` ("Ages.sav could not be copied (disk full)"): nothing changed, or the files that could
+ * not come back from Backups. */
+static void saves_undone_text(const OraclesSavesCopy *copy, const char *cause, char *text, size_t capacity)
+{
+    if (!copy->stranded)
+        snprintf(text, capacity, "%.160s: nothing changed, every save stays where it was.", cause);
+    else if (snprintf(text, capacity, "%.120s, and %u file%s could not come back from Backups, such as %.80s: put %s back by hand.", cause, copy->stranded,
+                      copy->stranded == 1u ? "" : "s", copy->stranded_path, copy->stranded == 1u ? "it" : "them") < 0)
+        text[0] = 0;
+}
+
+static void saves_status(OraclesHomeNav *nav, OraclesTone tone, const char *text)
+{
+    nav->saves_tone = (int)tone;
+    snprintf(nav->saves_status, sizeof nav->saves_status, "%s", text);
+    fprintf(stderr, "oracles: saves folder: %s\n", text);
+}
+
+/* The folder changed to `folder`, empty for beside each ROM: every game's saves copied there first, kept where they
+ * were; the setting written only once they all are, else nothing changes and the row says why. */
+static void saves_moved(void *opaque, OraclesHomeNav *nav, int result, const char *folder)
+{
+    OraclesHomeGames *games = opaque;
+    char text[ORACLES_HOME_TEXT_LENGTH];
+    if (result == ORACLES_DIALOG_CANCELLED) return;
+    if (result != ORACLES_DIALOG_CHOSEN) {
+        saves_status(nav, ORACLES_TONE_ERROR, "No folder dialog on this system: saves_folder= in settings.txt names the folder.");
+        return;
+    }
+    const char *from_folder = oracles_home_games_saves_folder(games);
+    if (oracles_saves_same_path(folder, from_folder)) {
+        saves_status(nav, ORACLES_TONE_OK, folder[0] ? "The saves already go to this folder." : "The saves are already beside each ROM.");
+        return;
+    }
+    if (folder[0] && !oracles_saves_folder_there(folder)) {
+        saves_status(nav, ORACLES_TONE_ERROR, "This folder is not there: nothing changed.");
+        return;
+    }
+    /* The folder gone: nothing to copy from.  Another folder waits for it to be back; Default goes back beside each ROM
+     * all the same, where the saves from before the folder still are, rather than leave the games unable to start. */
+    const int gone = oracles_home_games_saves_missing(games);
+    if (gone && folder[0]) {
+        saves_status(nav, ORACLES_TONE_ERROR, "The saves folder is not there to copy from: plug its drive in first, or choose Default. Nothing changed.");
+        return;
+    }
+    static char from_paths[ORACLES_HOME_GAMES][ORACLES_SETTINGS_PATH_LENGTH], to_paths[ORACLES_HOME_GAMES][ORACLES_SETTINGS_PATH_LENGTH];
+    const char *from[ORACLES_HOME_GAMES], *to[ORACLES_HOME_GAMES];
+    unsigned count = 0;
+    for (int g = 0; g < ORACLES_HOME_GAMES; g++) {
+        const char *file = played_file(games, g);
+        if (!file[0]) continue;
+        oracles_session_saves_path(from_folder, file, from_paths[count], sizeof from_paths[count]);
+        oracles_session_saves_path(folder, file, to_paths[count], sizeof to_paths[count]);
+        from[count] = from_paths[count];
+        to[count] = to_paths[count];
+        count++;
+    }
+    OraclesSavesCopy copy;
+    if (gone) memset(&copy, 0, sizeof copy);
+    else if (!oracles_saves_copy(from, to, count, time(NULL), &copy)) {
+        oracles_saves_release(&copy);
+        if (copy.clash[0]) snprintf(text, sizeof text, "Two games would both save as %.80s there: rename one of their files first. Nothing changed.", copy.clash);
+        else {
+            char cause[ORACLES_HOME_TEXT_LENGTH];
+            snprintf(cause, sizeof cause, "%.80s could not be copied (%.80s)", copy.failed, copy.error);
+            saves_undone_text(&copy, cause, text, sizeof text);
+        }
+        saves_status(nav, ORACLES_TONE_ERROR, text);
+        return;
+    }
+    char previous[ORACLES_SETTINGS_PATH_LENGTH];
+    snprintf(previous, sizeof previous, "%s", games->settings->saves_folder);
+    snprintf(games->settings->saves_folder, sizeof games->settings->saves_folder, "%s", folder);
+    if (!oracles_settings_store(games->settings)) {
+        /* The folder not kept: the copy undone, as a failed one is. */
+        snprintf(games->settings->saves_folder, sizeof games->settings->saves_folder, "%s", previous);
+        oracles_saves_undo(&copy);
+        oracles_saves_release(&copy);
+        saves_undone_text(&copy, "settings.txt cannot be written", text, sizeof text);
+        saves_status(nav, ORACLES_TONE_ERROR, text);
+        return;
+    }
+    oracles_saves_release(&copy);
+    if (gone) {
+        saves_status(nav, ORACLES_TONE_WARN, "The saves folder was not there: nothing copied. Each game plays on the save beside its ROM again, from before the folder.");
+        return;
+    }
+    OraclesTone tone;
+    saves_copy_text(&copy, folder[0] != 0, previous[0] != 0, text, sizeof text, &tone);
+    saves_status(nav, tone, text);
 }
 
 /* The mods folder, made when it is not there yet, in the system's file manager. */
@@ -1013,7 +1289,7 @@ static int edition_of(OraclesHomeGames *games, const char *path, int page_game, 
     return 0;
 }
 
-static int drop(void *opaque, const char *path, int page_game, char *message, size_t capacity)
+static int dropped(void *opaque, const char *path, int page_game, char *message, size_t capacity)
 {
     OraclesHomeGames *games = opaque;
     char error[200];
@@ -1105,12 +1381,34 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
     OraclesHomeGames *games = opaque;
     /* A fan game plays from its Oracle's ROM and its patch, the image built by the session. */
     const OraclesHomeFanGame *fan = oracles_home_fan_game_started(game);
+    /* Settings' Saves folder gone (a drive unplugged): no game starts, rather than one that would begin a new save
+     * there or beside its ROM; nor one whose save would be another game's. */
+    const int home_index = fan ? fan->game : game == ORACLES_HOME_START_SEASONS || game == ORACLES_HOME_START_SEASONS_MODS ? ORACLES_HOME_GAME_SEASONS
+                                                                                                                           : ORACLES_HOME_GAME_AGES;
+    if (oracles_home_games_saves_missing(games)) {
+        snprintf(message, capacity, "The saves folder is not there (%s): plug its drive in, or change it in Settings. The game did not start.",
+                 oracles_home_games_saves_folder(games));
+        fprintf(stderr, "oracles: %s\n", message);
+        return 0;
+    }
+    const int clash = saves_clash(games, home_index);
+    if (clash >= 0) {
+        char save[ORACLES_SETTINGS_PATH_LENGTH];
+        oracles_home_games_save_path(games, home_index, save, sizeof save);
+        const char *slash = strrchr(save, '/'), *backslash = strrchr(save, '\\');
+        if (backslash && (!slash || backslash > slash)) slash = backslash;
+        snprintf(message, capacity, "%s and %s would share one save, %.80s: rename one of their files. The game did not start.", game_title(home_index),
+                 game_title(clash), slash ? slash + 1 : save);
+        fprintf(stderr, "oracles: %s\n", message);
+        return 0;
+    }
     const int with_mods = game == ORACLES_HOME_START_AGES_MODS || game == ORACLES_HOME_START_SEASONS_MODS;
     const OraclesSettingsGame g = fan ? rom_setting(fan->base)
                                 : game == ORACLES_HOME_START_SEASONS || game == ORACLES_HOME_START_SEASONS_MODS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES;
     const char *name = fan ? fan_title(fan) : oracles_game_name(game_of(g));
     OraclesSessionOptions o = *games->options;
     o.last_picture = name;
+    o.saves_folder = oracles_home_games_saves_folder(games);
     o.rom_path = games->settings->rom[g];
     if (fan && fan->joined) o.rom_path = fan_base(games, fan, &o.joined_path);
     o.patch_path = fan ? games->settings->patch[fan_index(fan)] : NULL;
@@ -1295,6 +1593,8 @@ void oracles_home_games_host(OraclesHomeGames *games, OraclesHomeHost *host)
     host->read_mods = read_mods;
     host->open_mods = open_mods;
     host->portable_turned = portable_turned;
+    host->choose_saves = choose_saves;
+    host->saves_moved = saves_moved;
 #ifdef ORACLES_RETROACHIEVEMENTS
     host->achievements_login = achievements_login;
     host->achievements_answer = achievements_answer;

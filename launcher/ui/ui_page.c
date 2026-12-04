@@ -124,6 +124,18 @@ static void highlight_dimmed(OraclesUiDraw *draw, const look *lk, const OraclesU
 
 static void highlight(OraclesUiDraw *draw, const look *lk, const OraclesUiBox *b, int on) { highlight_dimmed(draw, lk, b, on, 1.0f); }
 
+/* A scrolled page's room: the edges more lies past (`top`, `bottom`) fade into the page, as the mockup's mask does, the
+ * scene's ground over a band of ROWS_FADE, opaque at the edge. */
+static void room_fades(OraclesUiDraw *draw, const OraclesUiBox *room, int top, int bottom)
+{
+    for (int f = 0; f < (int)ROWS_FADE; f++) {
+        const float opacity = 1.0f - ((float)f + 0.5f) / ROWS_FADE;
+        const float lines[2][4] = { { room->x, room->y + (float)f, room->w, 1.0f }, { room->x, room->y + room->h - 1.0f - (float)f, room->w, 1.0f } };
+        if (top) oracles_ui_fill_rects(draw, lines[0], 1, oracles_ui_rgba(SCENE_GROUND, opacity));
+        if (bottom) oracles_ui_fill_rects(draw, lines[1], 1, oracles_ui_rgba(SCENE_GROUND, opacity));
+    }
+}
+
 /* The page's head: its section in the accent, the words above the title (16:9), the title, the state (none: NULL). */
 static void head(OraclesUiDraw *draw, const OraclesUiPageStyles *st, const OraclesUiPageHead *h, const char *section, const char *over,
                  const char *state, OraclesUiColor accent)
@@ -297,13 +309,8 @@ void oracles_ui_page_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracle
     if (scrolled) {
         oracles_ui_draw_shift(draw, l.scroll);
         /* The edges more rows lie past fade into the page, as Display's. */
-        const OraclesUiBox *room = &l.rows_room;
-        for (int f = 0; f < (int)ROWS_FADE; f++) {
-            const float opacity = 1.0f - ((float)f + 0.5f) / ROWS_FADE;
-            if (l.scroll > 0.0f) oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
-            if (l.scroll < l.scroll_max)
-                oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + room->h - 1.0f - (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
-        }
+        const OraclesUiBox room = { l.rows_room.x - 16.0f, l.rows_room.y, l.rows_room.w + 32.0f, l.rows_room.h };
+        room_fades(draw, &room, l.scroll > 0.0f, l.scroll < l.scroll_max);
         oracles_ui_draw_restore_clip(draw, saved_clip, &clip);
     }
 }
@@ -834,15 +841,8 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
     link(draw, st, &l.picture_summary, &l.picture_arrow, t.picture_summary, row == ORACLES_DISPLAY_PICTURE ? accent : oracles_ui_rgb(LABEL));
     if (scrolled) {
         oracles_ui_draw_shift(draw, l.scroll);
-        /* The edges more rows lie past fade into the page, as the mockup's mask does: the scene's ground over a band
-         * of ROWS_FADE, opaque at the edge. */
-        const OraclesUiBox *room = &l.rows_room;
-        for (int f = 0; f < (int)ROWS_FADE; f++) {
-            const float opacity = 1.0f - ((float)f + 0.5f) / ROWS_FADE;
-            if (l.scroll > 0.0f) oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
-            if (l.scroll < l.scroll_max)
-                oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + room->h - 1.0f - (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
-        }
+        const OraclesUiBox room = { l.rows_room.x - 16.0f, l.rows_room.y, l.rows_room.w + 32.0f, l.rows_room.h };
+        room_fades(draw, &room, l.scroll > 0.0f, l.scroll < l.scroll_max);
         oracles_ui_draw_restore_clip(draw, saved_clip, &clip);
     }
 }
@@ -1093,34 +1093,68 @@ void oracles_ui_about_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracl
     oracles_ui_layout_about(nav->layout, nav, ORACLES_VERSION, ORACLES_REPOSITORY, &l);
     head(draw, st, &l.head, "Settings", nav->layout == ORACLES_UI_LAYOUT_4_3 ? NULL : "The Oracles", NULL, accent);
     panel(draw, &l.panel);
-    /* Update check, Portable mode where it can be, its choices faded while it copies, Pause when unfocused where it is
-     * shown; the highlighted row's help under them in 4:3; the About block. */
+    /* 4:3: a page taller than its room scrolled in it, the highlight kept in sight. */
+    const int scrolled = l.scroll_max > 0.0f;
+    int saved_clip = 0;
+    SDL_Rect clip;
+    if (scrolled) {
+        oracles_ui_draw_clip_rect(draw, &saved_clip, &clip);
+        oracles_ui_draw_clip(draw, l.room.x, l.room.y, l.room.w, l.room.h);
+        oracles_ui_draw_shift(draw, -l.scroll);
+    }
+    /* Update check, Portable mode where it can be, its choices faded while it copies, Pause when unfocused and Saves
+     * folder where they are shown, each row's hint and status under it; the highlighted row's help under them in 4:3;
+     * the About block. */
     const unsigned places = oracles_about_rows(nav), row = nav->row < places ? nav->row : 0u;
-    OraclesTone tone;
-    const char *status = oracles_about_portable_status(nav, &tone);
-    const int copying = nav->portable_status == ORACLES_PORTABLE_STATUS_COPYING;
+    const int copying = nav->portable_status == ORACLES_PORTABLE_STATUS_COPYING, four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
     for (unsigned r = 0; r + 1u < places; r++) {
-        highlight(draw, lk, &l.rows[r], r == row);
-        wrapped(draw, st->row_text, &l.explanations[r], oracles_ui_rgb(NOTE));
         const unsigned kind = oracles_about_row_kind(nav, r);
         const int portable = kind == ORACLES_ABOUT_ROW_PORTABLE, unfocused = kind == ORACLES_ABOUT_ROW_UNFOCUSED;
-        /* the index of the choice on */
-        const int chosen = portable ? nav->portable != 0 : unfocused ? nav->pause_unfocused != 0 : nav->update_check == 0;
-        text(draw, st->row_label, &l.labels[r], portable ? oracles_about_portable_label : unfocused ? oracles_about_unfocused_label : oracles_about_label,
-             oracles_ui_rgb(LABEL));
-        const char *const *choices = portable ? oracles_about_portable_choices : unfocused ? oracles_about_unfocused_choices : oracles_about_choices;
-        for (int c = 0; c < 2; c++)
-            option(draw, st, lk, &l.choices[r][c], 0, choices[c], NULL, c == chosen, r == row, accent, CHOICE_OFF, portable && copying ? ROW_NOT_APPLIED : 1.0f);
-    }
-    const int four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
-    wrapped(draw, four_three ? &oracles_ui_row_text_4_3 : st->row_text, &l.hint, oracles_ui_rgb(NOTE));
-    if (status) {
-        dot(draw, &l.status_dot, tone);
-        wrapped(draw, four_three ? &oracles_ui_about_status_4_3 : &oracles_ui_about_status, &l.status, oracles_ui_rgb(tone_texts[tone]));
+        OraclesTone tone;
+        const char *status = portable ? oracles_about_portable_status(nav, &tone) : NULL;
+        if (kind == ORACLES_ABOUT_ROW_SAVES) {
+            /* Saves folder: the folder chosen brighter than "Beside each ROM."; its actions, the one highlighted in the
+             * accent; on Android the row greyed. */
+            const float live = nav->saves_live ? 1.0f : ROW_NOT_APPLIED;
+            const OraclesUiColor shown = oracles_ui_rgba(nav->saves_folder[0] ? TEXT : NOTE, live);
+            highlight(draw, lk, &l.rows[r], r == row);
+            text(draw, st->row_label, &l.labels[r], oracles_about_saves_label, oracles_ui_rgba(LABEL, live));
+            wrapped(draw, st->row_text, &l.explanations[r], shown);
+            text(draw, &oracles_ui_row_title_4_3, &l.values[r], oracles_about_saves_value_4_3, shown);
+            const char *labels[2];
+            oracles_about_saves_actions(nav, labels);
+            for (int a = 0; a < 2; a++) {
+                if (!labels[a]) continue;
+                const OraclesUiColor color = r == row && nav->saves_action == a && nav->saves_live ? accent : oracles_ui_rgba(BUTTON, live);
+                text(draw, st->row_button, a ? &l.second_actions[r] : &l.actions[r], labels[a], color);
+                text(draw, st->row_button, a ? &l.second_action_dots[r] : &l.action_dots[r], oracles_ui_item_dot, color);
+            }
+            status = oracles_about_saves_status(nav, &tone);
+        } else {
+            highlight(draw, lk, &l.rows[r], r == row);
+            wrapped(draw, st->row_text, &l.explanations[r], oracles_ui_rgb(NOTE));
+            /* the index of the choice on */
+            const int chosen = portable ? nav->portable != 0 : unfocused ? nav->pause_unfocused != 0 : nav->update_check == 0;
+            text(draw, st->row_label, &l.labels[r], portable ? oracles_about_portable_label : unfocused ? oracles_about_unfocused_label : oracles_about_label,
+                 oracles_ui_rgb(LABEL));
+            const char *const *choices = portable ? oracles_about_portable_choices : unfocused ? oracles_about_unfocused_choices : oracles_about_choices;
+            for (int c = 0; c < 2; c++)
+                option(draw, st, lk, &l.choices[r][c], 0, choices[c], NULL, c == chosen, r == row, accent, CHOICE_OFF, portable && copying ? ROW_NOT_APPLIED : 1.0f);
+        }
+        wrapped(draw, four_three ? &oracles_ui_row_text_4_3 : st->row_text, &l.hints[r], oracles_ui_rgb(NOTE));
+        if (status) {
+            dot(draw, &l.status_dots[r], tone);
+            wrapped(draw, four_three ? &oracles_ui_about_status_4_3 : &oracles_ui_about_status, &l.statuses[r], oracles_ui_rgb(tone_texts[tone]));
+        }
     }
     text(draw, st->help, &l.help, l.help_text, oracles_ui_rgb(HELP));
     text(draw, st->help_note, &l.help_note, l.help_note_text, oracles_ui_rgb(NOTE_ITALIC));
     about_block(draw, st, lk, nav->layout, &l.about, row + 1u == places, accent);
+    if (scrolled) {
+        oracles_ui_draw_shift(draw, l.scroll);
+        room_fades(draw, &l.room, l.scroll > 0.0f, l.scroll < l.scroll_max);
+        oracles_ui_draw_restore_clip(draw, saved_clip, &clip);
+    }
 }
 
 int oracles_ui_about_hit(const OraclesHomeNav *nav, float x, float y, int *option)
@@ -1130,8 +1164,23 @@ int oracles_ui_about_hit(const OraclesHomeNav *nav, float x, float y, int *optio
     *option = -1;
     if (nav->portable_status == ORACLES_PORTABLE_STATUS_COPYING) return -1;   /* the page takes no input meanwhile */
     const int places = (int)oracles_about_rows(nav);
-    for (int r = 0; r + 1 < places; r++)
+    /* 4:3: the page taller than its room, scrolled in it, reached there alone; under a faded edge, a place is found but
+     * marked so (ORACLES_UI_DISPLAY_FADED). */
+    if (l.scroll_max > 0.0f) {
+        if (y < l.room.y || y >= l.room.y + l.room.h) return -1;
+        const int faded = (l.scroll > 0.0f && y < l.room.y + ROWS_FADE) || (l.scroll < l.scroll_max && y >= l.room.y + l.room.h - ROWS_FADE);
+        y += l.scroll;
+        if (faded) {
+            for (int r = 0; r + 1 < places; r++) if (inside(&l.rows[r], x, y)) { *option = ORACLES_UI_DISPLAY_FADED; return r; }
+            if (inside(&l.about.row, x, y)) { *option = ORACLES_UI_DISPLAY_FADED; return places - 1; }
+            return -1;
+        }
+    }
+    for (int r = 0; r + 1 < places; r++) {
         for (int c = 0; c < 2; c++) if (inside(&l.choices[r][c].box, x, y)) { *option = c; return r; }
+        if (l.action_boxes[r].w > 0.0f && inside(&l.action_boxes[r], x, y)) { *option = 0; return r; }
+        if (l.second_action_boxes[r].w > 0.0f && inside(&l.second_action_boxes[r], x, y)) { *option = 1; return r; }
+    }
     for (int r = 0; r + 1 < places; r++) if (inside(&l.rows[r], x, y)) return r;
     if (inside(&l.about.link, x, y)) { *option = 2; return places - 1; }
     if (inside(&l.about.row, x, y)) return places - 1;
@@ -1190,8 +1239,9 @@ void oracles_ui_achievements_page_draw(OraclesUiDraw *draw, const OraclesHomeNav
     char status[96];
     OraclesTone dot_tone, tone;
     if (oracles_achievements_account_status(nav, status, sizeof status, &dot_tone, &tone)) {
-        dot(draw, &l->status_dot, dot_tone);
-        wrapped(draw, four_three ? &oracles_ui_about_status_4_3 : &oracles_ui_about_status, &l->status, oracles_ui_rgb(tone_texts[tone]));
+        dot(draw, &l->status_dots[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT], dot_tone);
+        wrapped(draw, four_three ? &oracles_ui_about_status_4_3 : &oracles_ui_about_status, &l->statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT],
+                oracles_ui_rgb(tone_texts[tone]));
     }
     if (page.list) oracles_ui_achievements_page_list_draw(draw, nav, &page, accent, now_ms);
     oracles_ui_draw_restore_clip(draw, saved, &clip);

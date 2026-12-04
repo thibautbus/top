@@ -225,6 +225,10 @@ typedef struct oracles_settings {
                                    * (update_check.h); on by default, off asks nothing */
     int pause_unfocused;          /* pause_unfocused=on|off: a game the home screen started opens its pause menu when its window
                                    * loses the focus, on the desktops; on by default */
+    /* saves_folder=: the folder of every game's save and savestates (saves_folder.h), the games the home screen starts;
+     * empty, the default: each beside its ROM, a fan game's beside its patch.  Written as a ROM's path is, relative in the
+     * portable mode below the executable's folder.  Settings' Saves folder; never on Android. */
+    char saves_folder[ORACLES_SETTINGS_PATH_LENGTH];
     int quality_hint;             /* quality_hint=low|medium|high|max|custom: the quality a game that ran slowly was last suggested to leave,
                                    * -1 none: the suggestion is made once a quality, until the view, the core or the workers change */
     int first_run;                /* no settings.txt was read: the first opening, which takes the device's profile */
@@ -316,8 +320,8 @@ void oracles_settings_path_written(const char *base, const char *path, char *out
 /* A ROM's or a patch's path read from settings.txt: a relative one joined to `base` when it is not empty, else as it
  * is. */
 void oracles_settings_path_read(const char *base, const char *value, char *out, size_t capacity);
-/* How many of the ROMs, European ROMs and patches chosen are outside the folder `exe_dir`: the games, and their saves,
- * that stay where they are when the portable mode is turned on. */
+/* How many of the ROMs, European ROMs and patches chosen, and Settings' Saves folder, are outside the folder `exe_dir`:
+ * the games, and their saves, that stay where they are when the portable mode is turned on. */
 unsigned oracles_settings_games_outside(const oracles_settings *settings, const char *exe_dir);
 /* After oracles_portable_switch (portable.h) gave `result`: on COPIED and NOTHING_TO_COPY, the folder of the next
  * launches, `next_dir`, holds what the launcher holds, and settings.txt is written there at once, its ROMs' paths as the

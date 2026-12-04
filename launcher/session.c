@@ -372,7 +372,7 @@ static int load_game(session *s, const OraclesSessionOptions *o, OraclesSessionR
      * houses, its items), and a game played without the mods finds it as it was. */
     if (s->mod && !o->save_path) {
         char vanilla[sizeof s->save.path];
-        oracles_session_default_save_path(o->patch_path ? o->patch_path : o->rom_path, vanilla, sizeof vanilla);
+        oracles_session_saves_path(o->saves_folder, o->patch_path ? o->patch_path : o->rom_path, vanilla, sizeof vanilla);
         uint8_t *data = NULL;
         size_t size = 0;
         if (!o->play_path && !file_exists(s->save.path) && oracles_session_read_file(vanilla, &data, &size)) {

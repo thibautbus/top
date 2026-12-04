@@ -30,13 +30,17 @@ typedef enum OraclesDialogKind {
     ORACLES_DIALOG_EXPORT_MODS,
     ORACLES_DIALOG_JP_ROM,         /* an Oracle's Japanese ROM (Cartridge › Editions) */
     ORACLES_DIALOG_PL_ROM,         /* its Polish ROM, or Kaxus's patch (a .bps, or a zip of one) */
-    ORACLES_DIALOG_PT_BR_ROM       /* its Brazilian Portuguese ROM, or Kl3b1nh0's patch (an .ips, or a zip of one) */
+    ORACLES_DIALOG_PT_BR_ROM,      /* its Brazilian Portuguese ROM, or Kl3b1nh0's patch (an .ips, or a zip of one) */
+    ORACLES_DIALOG_SAVES_FOLDER    /* a folder: Settings' Saves folder (oracles_choose_folder) */
 } OraclesDialogKind;
 
 /* Opens the system's dialog for a file of `kind` for game `game`, starting in `folder` (may be empty), over `window`,
  * and returns at once: the answer comes later, as an event of SDL's queue (oracles_dialog_answer), from whatever
  * thread the system answers on. */
 void oracles_choose_file(struct SDL_Window *window, OraclesDialogKind kind, const char *folder, int game);
+/* The same for a folder of `kind` (ORACLES_DIALOG_SAVES_FOLDER), starting in `folder` (may be empty), its answer's game
+ * -1. */
+void oracles_choose_folder(struct SDL_Window *window, OraclesDialogKind kind, const char *folder);
 
 /* Android's document picker making a document named `name` for a copy of game `game`'s save (`kind`
  * ORACLES_DIALOG_EXPORT) or of its game with mods' save (ORACLES_DIALOG_EXPORT_MODS), and returning at once: the answer

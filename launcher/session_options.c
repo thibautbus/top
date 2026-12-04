@@ -197,22 +197,25 @@ unsigned oracles_session_windows_refused(const unsigned scales[3], int surface_w
     return refused;
 }
 
-void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity)
+void oracles_session_saves_path(const char *folder, const char *file, char *out, size_t capacity)
 {
-    snprintf(out, capacity, "%s", rom_path);
-    char *dot = strrchr(out, '.');
-    const char *slash = strrchr(out, '/');
-    const char *backslash = strrchr(out, '\\');
+    /* NAME of NAME.ext, whichever separator the path uses. */
+    const char *slash = strrchr(file, '/'), *backslash = strrchr(file, '\\');
     if (backslash && (!slash || backslash > slash)) slash = backslash;
-    if (dot && (!slash || dot > slash)) *dot = 0;
-    const size_t length = strlen(out);
-    snprintf(out + length, capacity - length, ".sav");
+    const char *name = slash ? slash + 1 : file, *dot = strrchr(name, '.');
+    const size_t stem = dot ? (size_t)(dot - file) : strlen(file);
+    if (!folder || !folder[0]) { snprintf(out, capacity, "%.*s.sav", (int)stem, file); return; }
+    const size_t length = strlen(folder);
+    const int separated = folder[length - 1] == '/' || folder[length - 1] == '\\';
+    snprintf(out, capacity, "%s%s%.*s.sav", folder, separated ? "" : "/", (int)(stem - (size_t)(name - file)), name);
 }
+
+void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity) { oracles_session_saves_path(NULL, rom_path, out, capacity); }
 
 void oracles_session_save_path(const OraclesSessionOptions *o, char *out, size_t capacity)
 {
     if (o->save_path) { snprintf(out, capacity, "%s", o->save_path); return; }
-    oracles_session_default_save_path(o->patch_path ? o->patch_path : o->rom_path, out, capacity);
+    oracles_session_saves_path(o->saves_folder, o->patch_path ? o->patch_path : o->rom_path, out, capacity);
     const size_t length = strlen(out);
     if (o->mods_count && length >= 4u) snprintf(out + length - 4u, capacity - (length - 4u), ".mods.sav");   /* for ".sav" */
 }

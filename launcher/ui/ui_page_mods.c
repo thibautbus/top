@@ -7,6 +7,9 @@ const char oracles_mods_empty[] = "No mods found. Put each mod in its own folder
                                   "with a main.lua in it.";
 const char oracles_mods_note[] = "A game with mods plays on its own save, NAME.mods.sav beside the ROM, copied from the game's save the first time; "
                                  "the save without mods is never written by a game with mods.";
+static const char mods_note_folder[] = "A game with mods plays on its own save, NAME.mods.sav in the saves folder, copied from the game's save the first "
+                                       "time; the save without mods is never written by a game with mods.";
+const char *oracles_mods_note_text(const OraclesHomeNav *nav) { return nav->saves_folder[0] ? mods_note_folder : oracles_mods_note; }
 const char oracles_mods_limit[] = "Eight mods at most play together";
 const char oracles_mods_save_action[] = "Export save with mods\xe2\x80\xa6";
 

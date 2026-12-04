@@ -753,6 +753,60 @@ static void unfocused_row(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_HOME && oracles_home_version_focused(&nav));
 }
 
+/* Settings' Saves folder, after Pause when unfocused, shown by the host: beside each ROM, Choose… alone, which OK and a
+ * click on it ask the folder's dialog for, left and right highlighting nothing else; with a folder, Change… and Default,
+ * which left and right highlight and OK and a click do; on Android greyed, nothing done, its reason in 4:3's help note;
+ * its status under it, or why the games do not start while the folder is not there; the status gone with the page. */
+static void saves_row(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    CHECK(!nav.saves_shown);
+    nav.focus = 7;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_ABOUT);
+    nav.unfocused_shown = nav.saves_shown = nav.saves_live = 1;
+    CHECK(oracles_about_rows(&nav) == 4 && oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_SAVES && oracles_about_row_kind(&nav, 3) == ORACLES_ABOUT_ROW_LICENCES);
+    const char *labels[2];
+    CHECK(oracles_about_saves_actions(&nav, labels) == 1 && !strcmp(labels[0], "Choose\xe2\x80\xa6") && !labels[1]);
+    nav.row = 2;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.saves_action == 0);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.saves_action == 0);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_SAVES);
+    CHECK(oracles_about_click(&nav, 2, 0) == ORACLES_HOME_CHOOSE_SAVES && oracles_about_click(&nav, 2, 1) == ORACLES_HOME_STAY);
+    CHECK(oracles_about_click(&nav, 2, -1) == ORACLES_HOME_STAY && nav.row == 2);
+    CHECK(!oracles_home_command_needs_game(ORACLES_HOME_CHOOSE_SAVES) && !oracles_home_command_needs_game(ORACLES_HOME_SAVES_DEFAULT));
+    /* A folder chosen: Change… then Default. */
+    snprintf(nav.saves_folder, sizeof nav.saves_folder, "/media/sam/STICK/saves");
+    CHECK(oracles_about_saves_actions(&nav, labels) == 2 && !strcmp(labels[0], "Change\xe2\x80\xa6") && !strcmp(labels[1], "Default"));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_SAVES);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.saves_action == 1);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_SAVES_DEFAULT);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.saves_action == 0);
+    CHECK(oracles_about_click(&nav, 2, 1) == ORACLES_HOME_SAVES_DEFAULT && nav.saves_action == 1);
+    CHECK(oracles_about_click(&nav, 2, 0) == ORACLES_HOME_CHOOSE_SAVES && nav.saves_action == 0);
+    /* Its status, the host's; the folder not there, said in red until it is back. */
+    OraclesTone tone;
+    CHECK(oracles_about_saves_status(&nav, &tone) == NULL);
+    nav.saves_missing = 1;
+    CHECK(oracles_about_saves_status(&nav, &tone) != NULL && tone == ORACLES_TONE_ERROR && strstr(oracles_about_saves_status(&nav, &tone), "no game starts"));
+    snprintf(nav.saves_status, sizeof nav.saves_status, "Saves copied here; they also stay where they were.");
+    nav.saves_tone = ORACLES_TONE_OK;
+    CHECK(!strcmp(oracles_about_saves_status(&nav, &tone), nav.saves_status) && tone == ORACLES_TONE_OK);
+    /* Android: greyed, nothing done. */
+    nav.saves_live = 0;
+    nav.saves_folder[0] = 0;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && oracles_about_click(&nav, 2, 0) == ORACLES_HOME_STAY);
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(!strcmp(l.help_text, oracles_about_saves_help) && !strcmp(l.help_note_text, oracles_about_saves_help_android));
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_16_9, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(!strncmp(l.explanations[2].text[0], "Beside each ROM, in the launcher", 32) && l.actions[2].w > 0.0f);
+    /* Back to the home screen: the status goes with the page. */
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_HOME && !nav.saves_status[0]);
+}
+
 int main(void)
 {
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
@@ -768,6 +822,7 @@ int main(void)
     update_notice();
     portable_row();
     unfocused_row();
+    saves_row();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("launcher navigation: entries, fan games, disabled items and going back behave as expected\n");
     return 0;

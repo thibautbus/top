@@ -147,8 +147,9 @@ static const struct {
     { "Choose Japanese ROM", { { "Game Boy Color ROM", "gbc;gb;zip" }, { "All files", "*" } } },
     { "Choose Polish ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
     { "Choose Brazilian Portuguese ROM or patch", { { "ROM or IPS patch", "gbc;gb;ips;zip" }, { "All files", "*" } } },
+    { "Choose saves folder", { { "All files", "*" }, { "All files", "*" } } },   /* a folder's: no filter */
 };
-_Static_assert(sizeof kinds / sizeof kinds[0] == ORACLES_DIALOG_PT_BR_ROM + 1, "a title and filters for each dialog's kind");
+_Static_assert(sizeof kinds / sizeof kinds[0] == ORACLES_DIALOG_SAVES_FOLDER + 1, "a title and filters for each dialog's kind");
 
 void oracles_choose_file(struct SDL_Window *window, OraclesDialogKind kind, const char *folder, int game)
 {
@@ -180,6 +181,22 @@ void oracles_choose_file(struct SDL_Window *window, OraclesDialogKind kind, cons
     SDL_DestroyProperties(properties);
 }
 
+void oracles_choose_folder(struct SDL_Window *window, OraclesDialogKind kind, const char *folder)
+{
+    if (!answer_event) answer_event = SDL_RegisterEvents(1);
+    dialog_answer *answer = SDL_calloc(1, sizeof *answer);
+    if (!answer) return;
+    answer->kind = kind;
+    answer->game = -1;
+    const SDL_PropertiesID properties = SDL_CreateProperties();
+    SDL_SetPointerProperty(properties, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, window);   /* modal over the launcher */
+    if (folder && folder[0]) SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_LOCATION_STRING, folder);
+    SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_TITLE_STRING, kinds[kind].title);
+    if (answer_event) SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFOLDER, answered, answer, properties);
+    else answered(answer, NULL, -1);
+    SDL_DestroyProperties(properties);
+}
+
 int oracles_dialog_answer(const union SDL_Event *event, OraclesDialogResult *result, OraclesDialogKind *kind, int *game,
                           char *path, size_t capacity, int *copied)
 {
@@ -192,7 +209,8 @@ int oracles_dialog_answer(const union SDL_Event *event, OraclesDialogResult *res
     snprintf(path, capacity, "%s", answer->path ? answer->path : "");
 #ifdef __ANDROID__
     /* A save is read where it is, and a copy of one written there: neither is copied in. */
-    const int in_place = answer->kind == ORACLES_DIALOG_SAVE || answer->kind == ORACLES_DIALOG_EXPORT || answer->kind == ORACLES_DIALOG_EXPORT_MODS;
+    const int in_place = answer->kind == ORACLES_DIALOG_SAVE || answer->kind == ORACLES_DIALOG_EXPORT || answer->kind == ORACLES_DIALOG_EXPORT_MODS
+                         || answer->kind == ORACLES_DIALOG_SAVES_FOLDER;
     if (*result == ORACLES_DIALOG_CHOSEN && !in_place && strncmp(path, "content://", 10) == 0 && !local_copy(answer->path, answer->kind, path, capacity, copied)) {
         SDL_Log("%s cannot be copied into the application's folder: %s", answer->path, SDL_GetError());
         *result = ORACLES_DIALOG_FAILED;

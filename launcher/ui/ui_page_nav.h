@@ -168,9 +168,10 @@ enum {
 /* The status of an import done, on two lines of ORACLES_HOME_TEXT_LENGTH bytes that each hold in the row's room at
  * 640x480: that it is imported, and its language set to English (`english`); then what went to Backups, each file `kept`
  * names (ORACLES_PAGE_KEPT_*) said as it is, singular or plural, the game with mods' set as "with mods too" when it
- * matches the save's, and beside the ROM or a fan game's patch (`fan`) when only the save and its savestate went;
- * `second` empty when nothing went. */
-void oracles_page_import_done(unsigned kept, int fan, int english, char *first, char *second);
+ * matches the save's, and where when only the save and its savestate went: `place` 0 beside the ROM, 1 beside a fan
+ * game's patch, ORACLES_PAGE_SAVES_FOLDER in Settings' Saves folder; `second` empty when nothing went. */
+#define ORACLES_PAGE_SAVES_FOLDER 2
+void oracles_page_import_done(unsigned kept, int place, int english, char *first, char *second);
 const char *oracles_page_play_note(const OraclesHomeNav *nav);          /* shown beside Play; empty mostly */
 
 /* The Editions row and Cartridge › Editions: an Oracle's (not a fan game's), with its original US ROM.  The Language row:
@@ -592,6 +593,8 @@ unsigned oracles_mods_active(const OraclesHomeNav *nav, int game);
 void oracles_mods_games(const OraclesHomeMod *mod, char *out, size_t capacity);
 void oracles_mods_count(const OraclesHomeNav *nav, char *out, size_t capacity);
 extern const char oracles_mods_empty[], oracles_mods_note[], oracles_mods_limit[];
+/* The note under the list: oracles_mods_note, or with Settings' Saves folder chosen, the save there. */
+const char *oracles_mods_note_text(const OraclesHomeNav *nav);
 const char *oracles_mods_play_note(const OraclesHomeNav *nav);
 /* The folder the page shows, as oracles_page_folder shows a folder (on Android, from its Android/data), and the line
  * under it: beside the launcher's settings, or on Android reachable over USB. */
@@ -643,19 +646,23 @@ OraclesHomeCommand oracles_cheats_click(OraclesHomeNav *nav, unsigned row, int o
  * Settings, the launcher's own settings, opened by the home screen's Settings button beside the version, laid out as
  * Cheats: "The Oracles Project" for its title, no note, its rows Update check, On or Off (settings.txt's update_check=):
  * Off hides the notice at once, and the next launch asks nothing; Portable mode, Off or On, where it can be; Pause when
- * unfocused, Off or On (pause_unfocused=), on the desktops, from the next game; then an About block: the version, the
+ * unfocused, Off or On (pause_unfocused=), on the desktops, from the next game; Saves folder (saves_folder=), beside each
+ * ROM with Choose…, or a folder with Change… and Default, from the next game; then an About block: the version, the
  * source, the two cores credited by name, and Licences, which opens the full list of the licences (docs/THIRD_PARTY.md)
  * in the system's browser.  Up and down move between the rows and Licences; left, right and OK turn the highlighted
  * row, OK and right open the licences; a click on a choice sets it; each change is kept at once.  Back returns to the
- * home screen, on the Settings button.  The screen and its functions keep About's name, the page's before 1.5.0. */
+ * home screen, on the Settings button.  In 4:3 the rows, the help under them and the About block scroll in a room that
+ * ends 32 above the key hints, following the highlight, the wheel or a drag, an edge that hides more faded; a place under
+ * a faded edge comes into sight when clicked (oracles_about_reveal).  The screen and its functions keep About's name, the
+ * page's before 1.5.0. */
 
 /* Settings' second row, where the portable mode can be (nav->portable_shown): Portable mode, Off or On; under it, while
  * On with games outside the launcher's folder, the hint that they stay there, and the status of the last switch,
  * "Copying…" while it runs, the page then taking no input, Back included.  Then Pause when unfocused where it is shown
- * (nav->unfocused_shown).  The About block's Licences comes last. */
-enum { ORACLES_ABOUT_ROW_UPDATE, ORACLES_ABOUT_ROW_PORTABLE, ORACLES_ABOUT_ROW_UNFOCUSED, ORACLES_ABOUT_ROW_LICENCES, ORACLES_ABOUT_ROWS };
-/* What Settings' `row` is: ORACLES_ABOUT_ROW_UPDATE, _PORTABLE where it can be, _UNFOCUSED where it is shown, and last
- * _LICENCES. */
+ * (nav->unfocused_shown), Saves folder where it is (nav->saves_shown).  The About block's Licences comes last. */
+enum { ORACLES_ABOUT_ROW_UPDATE, ORACLES_ABOUT_ROW_PORTABLE, ORACLES_ABOUT_ROW_UNFOCUSED, ORACLES_ABOUT_ROW_SAVES, ORACLES_ABOUT_ROW_LICENCES, ORACLES_ABOUT_ROWS };
+/* What Settings' `row` is: ORACLES_ABOUT_ROW_UPDATE, _PORTABLE where it can be, _UNFOCUSED and _SAVES where they are
+ * shown, and last _LICENCES. */
 unsigned oracles_about_row_kind(const OraclesHomeNav *nav, unsigned row);
 typedef enum OraclesHomePortableStatus {
     ORACLES_PORTABLE_STATUS_NONE,
@@ -684,6 +691,23 @@ extern const char *const oracles_about_unfocused_choices[2];      /* "Off", "On"
 extern const char oracles_about_unfocused_explanation[];         /* 16:9's, beside the choices */
 extern const char oracles_about_unfocused_help[], oracles_about_unfocused_help_note[];   /* 4:3's, under the rows */
 
+/* Saves folder: its label; its explanation (16:9's, beside its actions; 4:3's value), "Beside each ROM.", or the folder
+ * chosen; its actions, Choose… without a folder, Change… and Default with one, nav->saves_action the one highlighted,
+ * none on Android, where the row is greyed with its reason; its help and note in 4:3; under the row, in 4:3, the folder
+ * chosen on its own line, and in both layouts the last change's status, or while the folder is not there, why the games
+ * do not start.  OK or a click on an action opens the system's dialog for a folder (ORACLES_HOME_CHOOSE_SAVES) or
+ * goes back beside each ROM (ORACLES_HOME_SAVES_DEFAULT); the host copies each game's saves into the new place, keeps
+ * them in the old one, and says how it went. */
+extern const char oracles_about_saves_label[];                  /* "Saves folder" */
+extern const char oracles_about_saves_beside[];                 /* "Beside each ROM." */
+extern const char oracles_about_saves_value_4_3[];              /* "Beside each ROM", 4:3's value before its action */
+extern const char oracles_about_saves_android[];                /* Android's reason, 16:9's explanation */
+extern const char oracles_about_saves_help[], oracles_about_saves_help_note[], oracles_about_saves_help_android[];
+/* The row's actions and how many: Choose…, or Change… and Default; on Android Choose…, greyed and inert. */
+unsigned oracles_about_saves_actions(const OraclesHomeNav *nav, const char *labels[2]);
+/* The row's status under it and its tone, NULL when none: the last change's, else that the folder is not there. */
+const char *oracles_about_saves_status(const OraclesHomeNav *nav, OraclesTone *tone);
+
 extern const char oracles_about_label[];          /* "Update check" */
 extern const char *const oracles_about_choices[2];  /* "On", "Off" */
 extern const char oracles_about_explanation[];    /* 16:9's, beside the choices */
@@ -694,9 +718,11 @@ extern const char oracles_about_block_label[], oracles_about_product[], oracles_
 extern const char oracles_about_licences_label[], oracles_about_licences_line[];
 extern const char oracles_about_licences_help[], oracles_about_licences_help_note[];
 OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction action);
+/* 4:3: `row`, under a faded edge of the page's room, highlighted and scrolled into sight. */
+void oracles_about_reveal(OraclesHomeNav *nav, unsigned row);
 /* A click on a row, or on its first (0) or second (1) choice: Update check's On, Off; Portable mode's and Pause when
- * unfocused's Off, On; Licences'
- * line (2), which opens the licences; `option` -1 for the row itself. */
+ * unfocused's Off, On; Saves folder's actions; Licences' line (2), which opens the licences; `option` -1 for the row
+ * itself. */
 OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int option);
 
 #endif

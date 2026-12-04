@@ -248,18 +248,6 @@ static void fan_games(void)
     CHECK(nav.games[ORACLES_HOME_GAME_KINOMI].cheats == 0 && nav.cheats_changed == 1u << ORACLES_HOME_GAME_MOONRISE);
 }
 
-/* The page's place under Pause when unfocused moved up by `by`: the About block, the help in 4:3 and the panel's foot as
- * the mockup drew them, before the row (39q, the portable frames). */
-static void without_row(OraclesUiCheatsLayout *l, float by)
-{
-    struct OraclesUiAboutBlock *b = &l->about;
-    OraclesUiBox *boxes[] = { &b->rule, &b->row, &b->link };
-    OraclesUiLine *lines[] = { &b->label, &b->title, &b->source, &b->credits, &b->licences, &b->dot, &b->list, &l->help, &l->help_note };
-    for (size_t i = 0; i < sizeof boxes / sizeof boxes[0]; i++) boxes[i]->y -= by;
-    for (size_t i = 0; i < sizeof lines / sizeof lines[0]; i++) { lines[i]->y -= by; lines[i]->baseline -= by; }
-    l->panel.h -= by;
-}
-
 /* Pause when unfocused's row and its gap: what it moves down. */
 static float unfocused_place(const OraclesUiCheatsLayout *l)
 {
@@ -267,10 +255,10 @@ static float unfocused_place(const OraclesUiCheatsLayout *l)
 }
 
 /* Settings (turn 39) from its button beside the version, on Windows: "The Oracles" over "Project" (16:9) or the whole
- * name on the title's line (4:3), no note, its rows Update check, Portable mode and Pause when unfocused, then the About
- * block: its label, the version, the source, the cores' credits and Licences with its line; in 16:9 Update check
- * highlighted after a key (39q), in 4:3 Licences, three places down, its help under the rows (39q 4:3).  The mockup drew
- * the page before Pause when unfocused: what the row moves down is compared less the row and its gap (without_row). */
+ * name on the title's line (4:3), no note, its rows Update check, Portable mode, Pause when unfocused and Saves folder,
+ * then the About block: its label, the version, the source, the cores' credits and Licences with its line; in 16:9
+ * Update check highlighted after a key (39q), in 4:3 Licences, four places down, its help under the rows, compared
+ * unscrolled as the measures are, the room the rows show in 742 high (39q 4:3). */
 static void settings(OraclesUiLayout layout, const char *frame)
 {
     OraclesHomeNav nav;
@@ -279,21 +267,23 @@ static void settings(OraclesUiLayout layout, const char *frame)
     nav.windows = 1;
     nav.portable_shown = 1;
     nav.unfocused_shown = 1;
+    nav.saves_shown = nav.saves_live = 1;
     nav.games[0].usable = 1;
     OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
     nav.focus = oracles_home_items(&nav, items);
     CHECK(oracles_home_version_focused(&nav));
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.screen == ORACLES_SCREEN_ABOUT && nav.row == 0);
-    CHECK(oracles_about_rows(&nav) == 4 && oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_UNFOCUSED && oracles_about_row_kind(&nav, 3) == ORACLES_ABOUT_ROW_LICENCES);
+    CHECK(oracles_about_rows(&nav) == 5 && oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_UNFOCUSED && oracles_about_row_kind(&nav, 3) == ORACLES_ABOUT_ROW_SAVES
+          && oracles_about_row_kind(&nav, 4) == ORACLES_ABOUT_ROW_LICENCES);
     oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
     if (layout == ORACLES_UI_LAYOUT_4_3) {
-        for (int i = 0; i < 3; i++) CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY);
-        CHECK(nav.row == 3);
+        for (int i = 0; i < 4; i++) CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY);
+        CHECK(nav.row == 4 && nav.about_scroll > 0.0f);
+        nav.about_scroll = 0.0f;
     }
     OraclesUiCheatsLayout l;
     oracles_ui_layout_about(layout, &nav, "v1.5.0", "thibautbus/top", &l);
-    CHECK(l.labels[2].w > 0.0f);
-    without_row(&l, unfocused_place(&l));
+    CHECK(l.labels[2].w > 0.0f && l.labels[3].w > 0.0f);
     const struct OraclesUiAboutBlock *b = &l.about;
     layout_line(frame, "section", &l.head.section);
     layout_line(frame, "title", &l.head.title.lines[0]);
@@ -302,7 +292,7 @@ static void settings(OraclesUiLayout layout, const char *frame)
     layout_box(frame, "update on", &l.choices[0][0].box);
     layout_box(frame, "update off", &l.choices[0][1].box);
     layout_line(frame, "portable label", &l.labels[1]);
-    CHECK(l.rows[3].w == 0.0f && b->shown);
+    CHECK(b->shown);
     CHECK(!strcmp(b->title_text, "The Oracles Project v1.5.0"));
     layout_near(frame, "about", "y", b->rule.y);
     layout_near(frame, "about", "x", b->rule.x);
@@ -322,8 +312,8 @@ static void settings(OraclesUiLayout layout, const char *frame)
         CHECK(l.head.over.h == 0.0f && !strcmp(l.head.title.text[0], "The Oracles Project"));
         layout_box(frame, "update", &l.rows[0]);
         layout_box(frame, "portable", &l.rows[1]);
-        layout_near(frame, "panel", "y", l.rows[0].y);
-        layout_near(frame, "panel", "h", b->row.y + b->row.h - l.rows[0].y);
+        layout_box(frame, "panel", &l.room);
+        CHECK(l.scroll_max > 0.0f && l.scroll == 0.0f);
         layout_near(frame, "about", "h", b->row.h);
         layout_line(frame, "help text", &l.help);
         layout_line(frame, "help note text", &l.help_note);
@@ -372,8 +362,7 @@ static void licences(void)
  * warning's tone (portable off kept); the launcher's folder not writable, two lines in the error's (portable read only);
  * in 4:3 after a key, the hint and "Settings and mods copied to the game folder." (portable 4:3), and the longest message
  * (portable 4:3 kept).  The mockup drew them before Pause when unfocused: in 16:9 the panel's foot is compared less the
- * row and its gap; in 4:3, where the row would push the About block onto the key hints, the block takes the place of
- * the help, which the mockup's frames had under the rows and which is not compared. */
+ * row and its gap; in 4:3 the help stays under the rows, lower by the row, the page scrolling (scrolling). */
 static void portable(OraclesUiLayout layout, const char *frame, int on, int status, unsigned outside, OraclesInputDevice device)
 {
     OraclesHomeNav nav;
@@ -398,27 +387,27 @@ static void portable(OraclesUiLayout layout, const char *frame, int on, int stat
     layout_box(frame, "portable on", &l.choices[1][1].box);
     layout_line(frame, "portable off text", &l.choices[1][0].name);
     layout_line(frame, "portable on text", &l.choices[1][1].name);
-    const float bottom = l.status.count ? l.status.lines[0].y + l.status.h : l.hint.count ? l.hint.lines[0].y + l.hint.h : l.rows[1].y + l.rows[1].h;
+    const float bottom = l.statuses[1].count ? l.statuses[1].lines[0].y + l.statuses[1].h : l.hints[1].count ? l.hints[1].lines[0].y + l.hints[1].h : l.rows[1].y + l.rows[1].h;
     if (outside && on) {
-        layout_near(frame, "portable hint", "y", l.hint.lines[0].y);
-        layout_near(frame, "portable hint", "h", l.hint.h);
-        layout_line(frame, "portable hint text", &l.hint.lines[0]);
-        layout_near(frame, "portable hint text", "lines", (float)l.hint.count);
-    } else CHECK(l.hint.count == 0);
+        layout_near(frame, "portable hint", "y", l.hints[1].lines[0].y);
+        layout_near(frame, "portable hint", "h", l.hints[1].h);
+        layout_line(frame, "portable hint text", &l.hints[1].lines[0]);
+        layout_near(frame, "portable hint text", "lines", (float)l.hints[1].count);
+    } else CHECK(l.hints[1].count == 0);
     if (status) {
-        layout_near(frame, "portable status", "y", l.status.lines[0].y);
-        layout_near(frame, "portable status", "h", l.status.h);
-        layout_line(frame, "portable status text", &l.status.lines[0]);
-        layout_near(frame, "portable status text", "lines", (float)l.status.count);
-        layout_near(frame, "portable status text", "width", l.status.w);
-        CHECK(l.status_dot.x + l.status_dot.w < l.status.lines[0].x && l.status_dot.y + l.status_dot.h == l.status.lines[0].baseline);
-    } else CHECK(l.status.count == 0);
+        layout_near(frame, "portable status", "y", l.statuses[1].lines[0].y);
+        layout_near(frame, "portable status", "h", l.statuses[1].h);
+        layout_line(frame, "portable status text", &l.statuses[1].lines[0]);
+        layout_near(frame, "portable status text", "lines", (float)l.statuses[1].count);
+        layout_near(frame, "portable status text", "width", l.statuses[1].w);
+        CHECK(l.status_dots[1].x + l.status_dots[1].w < l.statuses[1].lines[0].x && l.status_dots[1].y + l.status_dots[1].h == l.statuses[1].lines[0].baseline);
+    } else CHECK(l.statuses[1].count == 0);
     CHECK(oracles_about_row_kind(&nav, 2) == ORACLES_ABOUT_ROW_UNFOCUSED && l.labels[2].w > 0.0f);
     if (layout == ORACLES_UI_LAYOUT_4_3) {
         layout_box(frame, "update", &l.rows[0]);
         layout_box(frame, "portable", &l.rows[1]);
         layout_near(frame, "panel", "y", l.rows[0].y);
-        CHECK(l.help.h == 0.0f && l.help_note.h == 0.0f);
+        CHECK(l.help.h > 0.0f && l.help_note.h > 0.0f && l.help.y > l.rows[2].y + l.rows[2].h);
         return;
     }
     /* The panel as 1.4.0 drew it, to its rows: Settings' About block starts 20 under them (settings, 39q). */
@@ -465,16 +454,103 @@ static void read_only_linux(void)
             oracles_ui_layout_about((OraclesUiLayout)layout, &nav, "v0.1.0", "thibautbus/top", &l[windows]);
         }
         const float line = layout == ORACLES_UI_LAYOUT_16_9 ? 31.0f : 38.0f;
-        CHECK(l[0].status.count == 1 && l[1].status.count == 2);
-        CHECK(l[1].status.h - l[0].status.h == line && l[1].about.rule.y - l[0].about.rule.y == line);
+        CHECK(l[0].statuses[1].count == 1 && l[1].statuses[1].count == 2);
+        CHECK(l[1].statuses[1].h - l[0].statuses[1].h == line && l[1].about.rule.y - l[0].about.rule.y == line);
+    }
+}
+
+/* Settings as turn 50 draws it (50g to 50j, Settings in 50q), on Windows: Update check, Portable mode, Pause when
+ * unfocused (Off | On, the launcher's) and Saves folder, then About; the row `row` highlighted, after a key in 16:9, with
+ * a controller in 4:3, which compares the page unscrolled, as the measures are, in its room 742 high under the rows'
+ * top.  Portable mode just turned off, its longest message under it (`kept`); Saves folder beside each ROM with
+ * Choose…, or with a folder chosen (`chosen`), its path beside its actions in 16:9, on its own line under the row in 4:3,
+ * and Change… and Default. */
+static void settings_50(OraclesUiLayout layout, const char *frame, unsigned row, int kept, int chosen)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.layout = layout;
+    nav.windows = nav.portable_shown = nav.unfocused_shown = 1;
+    nav.saves_shown = nav.saves_live = 1;
+    nav.games[0].usable = 1;
+    nav.screen = ORACLES_SCREEN_ABOUT;
+    nav.row = row;
+    if (kept) nav.portable_status = ORACLES_PORTABLE_STATUS_KEPT;
+    if (chosen) snprintf(nav.saves_folder, sizeof nav.saves_folder, "D:\\Games\\Oracles\\saves");
+    oracles_home_input(&nav, layout == ORACLES_UI_LAYOUT_4_3 ? ORACLES_INPUT_GAMEPAD : ORACLES_INPUT_KEYBOARD);
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(layout, &nav, "v1.5.0", "thibautbus/top", &l);
+    const struct OraclesUiAboutBlock *b = &l.about;
+    static const char *const names[4] = { "update", "portable", "pause", "saves" };
+    char name[48];
+    for (unsigned r = 0; r < 4u; r++) {
+        snprintf(name, sizeof name, "%s label", names[r]);
+        layout_line(frame, name, &l.labels[r]);
+        snprintf(name, sizeof name, layout == ORACLES_UI_LAYOUT_4_3 ? "%s" : "%s row", names[r]);
+        layout_box(frame, name, &l.rows[r]);
+    }
+    /* Update check On | Off, Portable mode and Pause when unfocused Off | On. */
+    static const char *const choices[3][2] = { { "on", "off" }, { "off", "on" }, { "off", "on" } };
+    for (unsigned r = 0; r < 3u; r++)
+        for (int c = 0; c < 2; c++) {
+            snprintf(name, sizeof name, "%s %s", names[r], choices[r][c]);
+            layout_box(frame, name, &l.choices[r][c].box);
+        }
+    if (layout == ORACLES_UI_LAYOUT_16_9) {
+        layout_line(frame, "pause explanation", &l.explanations[2].lines[0]);
+        layout_line(frame, "saves explanation", &l.explanations[3].lines[0]);
+        layout_box(frame, "panel", &l.panel);
+        CHECK(l.scroll_max == 0.0f);
+    } else {
+        layout_box(frame, "room", &l.room);
+        CHECK(l.scroll_max > 0.0f && l.scroll == 0.0f && l.room.y + l.room.h == 950.0f);
+        layout_line(frame, "help text", &l.help);
+        layout_line(frame, "help note text", &l.help_note);
+        if (chosen) {
+            layout_line(frame, "saves hint text", &l.hints[3].lines[0]);
+            layout_near(frame, "saves hint", "y", l.hints[3].lines[0].y);
+            layout_near(frame, "saves hint", "h", l.hints[3].h);
+        } else {
+            layout_line(frame, "saves value text", &l.values[3]);
+        }
+    }
+    if (chosen) {
+        layout_line(frame, "change text", &l.actions[3]);
+        layout_box(frame, "change", &l.action_boxes[3]);
+        layout_line(frame, "default text", &l.second_actions[3]);
+        layout_box(frame, "default", &l.second_action_boxes[3]);
+    } else {
+        layout_line(frame, "choose text", &l.actions[3]);
+        layout_box(frame, "choose", &l.action_boxes[3]);
+        CHECK(l.second_actions[3].w == 0.0f);
+    }
+    if (kept) {
+        layout_line(frame, "portable status text", &l.statuses[1].lines[0]);
+        layout_near(frame, "portable status text", "lines", (float)l.statuses[1].count);
+        layout_near(frame, "portable status", "y", l.statuses[1].lines[0].y);
+        layout_near(frame, "portable status", "h", l.statuses[1].h);
+    }
+    layout_line(frame, "about label text", &b->label);
+    layout_line(frame, "about title text", &b->title);
+    layout_line(frame, "source text", &b->source);
+    layout_line(frame, "credits text", &b->credits);
+    layout_line(frame, "licences text", &b->licences);
+    layout_line(frame, "licences line text", &b->list);
+    layout_box(frame, "about row", &b->row);
+    OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
+    OraclesUiHintLayout h[ORACLES_HOME_MAX_HINTS];
+    CHECK(oracles_home_hints(&nav, hints) == 4);
+    oracles_ui_layout_hints(layout, hints, 4, h);
+    for (unsigned i = 0; i < 4u; i++) {
+        snprintf(name, sizeof name, "hint %u", i); layout_box(frame, name, &h[i].box);
+        snprintf(name, sizeof name, "hint %u label", i); layout_line(frame, name, &h[i].label);
     }
 }
 
 /* Pause when unfocused, the desktops' row after Portable mode: laid out as Update check and Portable mode are, its
  * choices Off and On framed as Portable mode's, its explanation on two lines at most in 16:9 and its help under the rows
- * in 4:3; the About block lower by the row and its gap alone.  In 4:3 on Windows, Portable mode's hint under it keeps
- * the help; with its status as well, or its longest status, the About block takes the help's place, so that the page
- * ends above the key hints. */
+ * in 4:3; the About block lower by the row and its gap alone.  In 4:3 on Windows, Portable mode's hint and its status
+ * under it keep the help in its place under the rows: the page scrolls rather than reach the key hints (scrolling). */
 static void unfocused(OraclesUiLayout layout)
 {
     OraclesHomeNav nav;
@@ -494,7 +570,10 @@ static void unfocused(OraclesUiLayout layout)
     const OraclesUiBox *update = &l.rows[0], *portable = &l.rows[1], *row = &l.rows[2];
     CHECK(row->x == update->x && row->w == update->w && row->h == update->h && row->y > portable->y + portable->h);
     CHECK(row->y - (portable->y + portable->h) == portable->y - (update->y + update->h));
-    CHECK(l.labels[2].x == l.labels[0].x && l.labels[2].w > 0.0f && l.labels[2].y - row->y == l.labels[0].y - update->y);
+    /* 16:9's label 14 under the row's top in lines of 29, as one that may take two lines (50g). */
+    CHECK(l.labels[2].x == l.labels[0].x && l.labels[2].w > 0.0f);
+    if (layout == ORACLES_UI_LAYOUT_4_3) CHECK(l.labels[2].y - row->y == l.labels[0].y - update->y);
+    else CHECK(l.labels[2].y - row->y == 14.0f && l.labels[2].h == 29.0f);
     CHECK(l.labels[2].x + l.labels[2].w < (layout == ORACLES_UI_LAYOUT_4_3 ? l.choices[2][0].box.x : row->x));
     for (int c = 0; c < 2; c++) {
         CHECK(l.choices[2][c].box.x == l.choices[1][c].box.x && l.choices[2][c].box.w == l.choices[1][c].box.w);
@@ -510,24 +589,23 @@ static void unfocused(OraclesUiLayout layout)
         const unsigned count = oracles_home_hints(&nav, hints);
         oracles_ui_layout_hints(layout, hints, count, h);
         CHECK(count > 0u);
-        /* On with games outside the folder, its hint: the help stays. */
+        /* On with games outside the folder, its hint, then its status too, or the longest status: the help stays under
+         * the rows, the About block under it, the page ending above the key hints once scrolled to its end. */
         nav.portable = 1;
         nav.games_outside = 2;
         oracles_ui_layout_about(layout, &nav, "v1.5.0", "thibautbus/top", &l);
-        CHECK(l.hint.count == 1u && l.help.h > 0.0f && l.help_note.h > 0.0f && l.about.row.y + l.about.row.h < h[0].box.y);
-        /* Its status too, or the longest status: the About block takes the help's place, a gap under the rows. */
+        CHECK(l.hints[1].count == 1u && l.help.h > 0.0f && l.help_note.h > 0.0f && l.room.y + l.room.h < h[0].box.y);
         static const int statuses[2] = { ORACLES_PORTABLE_STATUS_COPIED, ORACLES_PORTABLE_STATUS_KEPT };
         for (int on = 0; on < 2; on++)
             for (int i = 0; i < 2; i++) {
                 nav.portable = on;
                 nav.portable_status = statuses[i];
                 oracles_ui_layout_about(layout, &nav, "v1.5.0", "thibautbus/top", &l);
-                const float bottom = l.about.row.y + l.about.row.h;
-                CHECK(bottom < h[0].box.y);
-                if (on || i) CHECK(l.help.h == 0.0f && l.help_note.h == 0.0f && l.about.rule.y == l.rows[2].y + l.rows[2].h + 6.0f + 10.0f);
-                else CHECK(l.status.count == 1u && l.help.h > 0.0f);
-                printf("Settings 4:3 with Pause when unfocused, Portable mode %s, status %d: the About block ends at %.0f, the key hints start at %.0f\n",
-                       on ? "on" : "off", statuses[i], (double)bottom, (double)h[0].box.y);
+                const float bottom = l.about.row.y + l.about.row.h - l.scroll_max;
+                CHECK(bottom <= l.room.y + l.room.h && l.help.h > 0.0f && l.help_note.h > 0.0f);
+                CHECK(l.about.rule.y == l.help_note.y + l.help_note.h + 6.0f + 10.0f);
+                printf("Settings 4:3 with Pause when unfocused, Portable mode %s, status %d: the About block ends at %.0f scrolled %.0f, the key hints start at %.0f\n",
+                       on ? "on" : "off", statuses[i], (double)bottom, (double)l.scroll_max, (double)h[0].box.y);
             }
     } else {
         CHECK(l.explanations[2].count >= 1u && l.explanations[2].count <= 2u && l.help.h == 0.0f);
@@ -549,6 +627,16 @@ int main(int argc, char **argv)
     fan_games();
     settings(ORACLES_UI_LAYOUT_16_9, "39q");
     settings(ORACLES_UI_LAYOUT_4_3, "39q 4:3");
+    settings_50(ORACLES_UI_LAYOUT_16_9, "50g", 2, 0, 0);
+    settings_50(ORACLES_UI_LAYOUT_4_3, "50g 640x480", 2, 0, 0);
+    settings_50(ORACLES_UI_LAYOUT_16_9, "50h", 1, 1, 0);
+    settings_50(ORACLES_UI_LAYOUT_4_3, "50h 640x480", 1, 1, 0);
+    settings_50(ORACLES_UI_LAYOUT_16_9, "50i", 3, 0, 0);
+    settings_50(ORACLES_UI_LAYOUT_4_3, "50i 640x480", 3, 0, 0);
+    settings_50(ORACLES_UI_LAYOUT_16_9, "50j", 3, 0, 1);
+    settings_50(ORACLES_UI_LAYOUT_4_3, "50j 640x480", 3, 0, 1);
+    settings_50(ORACLES_UI_LAYOUT_16_9, "50q settings", 0, 0, 0);
+    settings_50(ORACLES_UI_LAYOUT_4_3, "50q settings 640x480", 0, 0, 0);
     licences();
     portable(ORACLES_UI_LAYOUT_16_9, "portable on", 1, ORACLES_PORTABLE_STATUS_NONE, 2, ORACLES_INPUT_GAMEPAD);
     portable(ORACLES_UI_LAYOUT_16_9, "portable copying", 0, ORACLES_PORTABLE_STATUS_COPYING, 2, ORACLES_INPUT_GAMEPAD);

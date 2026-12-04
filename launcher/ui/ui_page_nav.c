@@ -195,7 +195,9 @@ const char *oracles_page_save_file(const OraclesHomeGame *game) { return game->s
 
 void oracles_page_save_line(const OraclesHomeGame *game, char *out, size_t capacity)
 {
-    if (game->save_file[0]) snprintf(out, capacity, "Last written %s \xc2\xb7 savestates (.state) sit next to it", game->save_written);
+    if (game->save_in_folder == 2) snprintf(out, capacity, "The saves folder is not there: plug its drive in, or change it in Settings");
+    else if (game->save_file[0]) snprintf(out, capacity, "Last written %s \xc2\xb7 savestates (.state) sit next to it", game->save_written);
+    else if (game->usable && game->save_in_folder) snprintf(out, capacity, "Created in the saves folder on first save \xc2\xb7 savestates (.state) too");
     else if (game->usable) snprintf(out, capacity, "Created next to the %s on first save \xc2\xb7 savestates (.state) too", game->fan ? "patch" : "ROM");
     else snprintf(out, capacity, "%s", game->fan ? "Choose both files first" : "Choose a ROM first");
 }
@@ -244,7 +246,7 @@ const char *oracles_page_save_status(const OraclesHomeNav *nav, OraclesTone *ton
     return nav->save_flow.text;
 }
 
-void oracles_page_import_done(unsigned kept, int fan, int english, char *first, char *second)
+void oracles_page_import_done(unsigned kept, int place, int english, char *first, char *second)
 {
     const int save = (kept & ORACLES_PAGE_KEPT_SAVE) != 0, state = (kept & ORACLES_PAGE_KEPT_STATE) != 0;
     const int mods_save = (kept & ORACLES_PAGE_KEPT_MODS_SAVE) != 0, mods_state = (kept & ORACLES_PAGE_KEPT_MODS_STATE) != 0;
@@ -271,7 +273,7 @@ void oracles_page_import_done(unsigned kept, int fan, int english, char *first, 
         snprintf(parts, sizeof parts, "%s", own);
     else
         snprintf(parts, sizeof parts, "the old %s", mods + 4);   /* "the old save with mods" */
-    const char *where = mods ? "" : fan ? ", beside the patch" : ", beside the ROM";
+    const char *where = mods ? "" : place == ORACLES_PAGE_SAVES_FOLDER ? ", in the saves folder" : place ? ", beside the patch" : ", beside the ROM";
     snprintf(second, ORACLES_HOME_TEXT_LENGTH, "In Backups%s: %s.", where, parts);
 }
 

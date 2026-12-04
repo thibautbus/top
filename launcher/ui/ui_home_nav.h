@@ -101,6 +101,8 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_EXPORT_MODS_SAVE,   /* Android, Mods: the document picker for a copy of the game with mods' save */
     ORACLES_HOME_PORTABLE,       /* Settings' Portable mode: turned to nav->portable_wanted, the launcher's data copied (portable.h) */
     ORACLES_HOME_OPEN_LICENCES,  /* Settings' Licences: the list of the licences in the system's browser, the launcher staying */
+    ORACLES_HOME_CHOOSE_SAVES,   /* Settings' Saves folder: the system's dialog for a folder, each game's saves copied there (saves_folder.h) */
+    ORACLES_HOME_SAVES_DEFAULT,  /* Settings' Saves folder's Default: each game's saves copied back beside its ROM, kept there */
     /* A build with RetroAchievements (ui_achievements.h): the login's name and password sent, the account forgotten, the
      * player's guide in the system's browser, the login sent given up (its answer dropped), the clipboard pasted from the
      * launcher's keyboard. */
@@ -267,6 +269,8 @@ typedef struct OraclesHomeGame {
     const char *image_older;                     /* an UNRECOGNISED image of an older release of Oracles Combined: its version ("1.5"), or NULL */
     char save_file[ORACLES_HOME_TEXT_LENGTH];    /* the save's name, empty when it does not exist yet */
     char save_written[32];                       /* "21 Sep 2026, 22:14" */
+    int save_in_folder;                          /* its save goes in Settings' Saves folder, not beside its ROM or patch (1), a
+                                                  * folder not there now (2) */
     int mods_save;                               /* an Oracle's: the save its game with mods plays on, NAME.mods.sav, is there (read with the mods) */
     int hotkeys;                                 /* item hotkeys: 0 off, 1 use, 2 equip, as the policy numbers them */
     int hotkeys_failed;                          /* they could not attach to this ROM in a session: it plays without them */
@@ -549,6 +553,18 @@ typedef struct OraclesHomeNav {
      * which stay where they are with their saves. */
     int portable_shown, portable, portable_wanted, portable_status;
     unsigned games_outside;
+    /* Settings' Saves folder (settings.txt's saves_folder=, launcher/saves_folder.h): `saves_shown`, the row, which the
+     * refresh shows everywhere; `saves_live`, a folder can be chosen here (not on Android, whose games keep their saves
+     * beside their ROMs in the launcher's own folder: the row greyed); `saves_folder`, the folder chosen as the page shows
+     * it, empty for beside each ROM; `saves_missing`, that folder is not there now (a drive unplugged): the games do not
+     * start until it is back; `saves_action`, with a folder chosen, the action left and right highlight, 0 Change…, 1
+     * Default; the last change's status and its tone (an OraclesTone), empty for none, until Settings closes. */
+    int saves_shown, saves_live, saves_missing, saves_action;
+    char saves_folder[ORACLES_HOME_TEXT_LENGTH * 4];
+    char saves_status[ORACLES_HOME_TEXT_LENGTH];
+    int saves_tone;
+    float about_scroll;                /* 4:3: how far Settings is scrolled up, a page taller than its room following the highlight
+                                        * (oracles_ui_about_follow); 0 where it fits */
     OraclesHomeAchievements achievements;
 } OraclesHomeNav;
 

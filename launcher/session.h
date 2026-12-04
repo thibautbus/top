@@ -26,7 +26,9 @@ typedef struct OraclesSessionOptions {
                                       * preview of the filter (filter_preview.h); NULL: none kept */
     const char *joined_path;         /* with patch_path, a ROM joined after rom_path before the patch applies (Oracles Combined:
                                       * Seasons' European ROM after Ages'), or NULL */
-    const char *save_path;           /* NULL: next to the ROM, or to the patch when there is one */
+    const char *save_path;           /* NULL: next to the ROM, or to the patch when there is one, or in saves_folder */
+    const char *saves_folder;        /* a game the home screen starts: Settings' Saves folder, where its save goes under the name
+                                      * it has beside the ROM; NULL or empty: beside it (the command line's, routes') */
     const char *screenshot;          /* PATH.ppm of the last frame, or NULL */
     const char *record_path, *play_path;
     const char *hotkeys_option;      /* off, use, equip, or NULL */
@@ -232,8 +234,11 @@ OraclesAchievementsLoad *oracles_session_achievements_load_begin(oracles_setting
 
 /* The save file of a ROM: its path with the extension .sav. */
 void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity);
-/* The save a session reads and writes: --save's, else the ROM's (a fan game's patch's), NAME.mods.sav with mods, a
- * modded game's own. */
+/* The save of the game that plays from `file` (its ROM, or a fan game's patch): NAME.sav beside it, or in `folder` when
+ * it is not empty (NULL counts as empty), under the same name. */
+void oracles_session_saves_path(const char *folder, const char *file, char *out, size_t capacity);
+/* The save a session reads and writes: --save's, else the ROM's (a fan game's patch's), beside it or in saves_folder,
+ * NAME.mods.sav with mods, a modded game's own. */
 void oracles_session_save_path(const OraclesSessionOptions *options, char *out, size_t capacity);
 /* The mods the home screen's Mods page made active for game `g` (settings.txt's mods_<game>=), in the order of their
  * names, as --mods gives them: their directories in the mods folder, written into `dirs`, those no longer there

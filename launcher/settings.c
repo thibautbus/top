@@ -7,6 +7,8 @@
 #include "guest_tables.h"
 #include "portable.h"
 
+#include <SDL3/SDL.h>
+
 #include <ctype.h>
 #include <stdarg.h>
 #include <stdio.h>
@@ -277,7 +279,7 @@ void oracles_settings_path_read(const char *base, const char *value, char *out, 
 
 unsigned oracles_settings_games_outside(const oracles_settings *s, const char *exe_dir)
 {
-    const char *paths[ORACLES_SETTINGS_GAMES * 5 + ORACLES_HOME_FAN_GAMES];
+    const char *paths[ORACLES_SETTINGS_GAMES * 5 + ORACLES_HOME_FAN_GAMES + 1];
     unsigned count = 0, outside = 0;
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
         paths[count++] = s->rom[g];
@@ -287,6 +289,11 @@ unsigned oracles_settings_games_outside(const oracles_settings *s, const char *e
         paths[count++] = s->pt_br_rom[g];
     }
     for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) paths[count++] = s->patch[f];
+    char saves[ORACLES_SETTINGS_PATH_LENGTH + 4];   /* Settings' Saves folder, its saves a file in it */
+    if (s->saves_folder[0]) {
+        snprintf(saves, sizeof saves, "%s/x", s->saves_folder);
+        paths[count++] = saves;
+    }
     char written[ORACLES_SETTINGS_PATH_LENGTH];
     for (unsigned i = 0; i < count; i++) {
         if (!paths[i][0]) continue;
@@ -430,10 +437,11 @@ void oracles_settings_defaults(oracles_settings *s)
     s->menu_tip = s->hotkeys_tip = 0;
     s->update_check = 1;
     s->pause_unfocused = 1;
+    s->saves_folder[0] = 0;   /* beside each ROM */
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `turbo=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -531,6 +539,13 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "pause_unfocused")) {
         if (!strcmp(word, "on") || !strcmp(word, "off")) s->pause_unfocused = !strcmp(word, "on");
+        return 1;
+    }
+    if (!strcmp(name, "saves_folder")) {
+        /* "." is the executable's folder itself, as the portable mode writes it. */
+        const size_t base = strlen(s->exe_dir);
+        if (!strcmp(value, ".") && base > 1u) snprintf(s->saves_folder, sizeof s->saves_folder, "%.*s", (int)(base - 1u), s->exe_dir);
+        else oracles_settings_path_read(s->exe_dir, value, s->saves_folder, sizeof s->saves_folder);
         return 1;
     }
     if (!strcmp(name, "touch_vibration")) {
@@ -808,6 +823,24 @@ static void put_tip(writer *w, const char *name, int count)
     else put(w, "%s=%d\n", name, count);
 }
 
+/* A folder's path as written: relative to the executable's folder in the portable mode, that folder itself ".". */
+static const char *written_folder(const oracles_settings *s, const char *folder, char *out, size_t capacity)
+{
+    if (!folder[0] || !s->paths_relative || !s->exe_dir[0]) { snprintf(out, capacity, "%s", folder); return out; }
+    /* A file in it, its name then dropped: the folder below the executable's, or the executable's own. */
+    char inside[ORACLES_SETTINGS_PATH_LENGTH + 4];
+    const size_t length = strlen(folder);
+    const int separated = folder[length - 1] == '/' || folder[length - 1] == '\\';
+    snprintf(inside, sizeof inside, "%s%sx", folder, separated ? "" : (strchr(s->exe_dir, '\\') ? "\\" : "/"));
+    char written[ORACLES_SETTINGS_PATH_LENGTH + 4];
+    oracles_settings_path_written(s->exe_dir, inside, written, sizeof written);
+    if (!strcmp(written, inside)) { snprintf(out, capacity, "%s", folder); return out; }
+    const size_t kept = strlen(written) - 1u;   /* without the "x" */
+    if (kept == 0u) snprintf(out, capacity, ".");
+    else snprintf(out, capacity, "%.*s", (int)(kept - 1u), written);   /* without its separator */
+    return out;
+}
+
 /* A ROM's or a patch's path as written: relative to the executable's folder in the portable mode. */
 static const char *written_path(const oracles_settings *s, const char *path, char *out, size_t capacity)
 {
@@ -963,6 +996,9 @@ int oracles_settings_store(const oracles_settings *s)
     put(&w, "# A game's window losing the focus (another window chosen, Alt-Tab), on Windows, macOS and Linux: on (the game opens\n"
                "# its pause menu) or off (it keeps playing).\n");
     put(&w, "pause_unfocused=%s\n", s->pause_unfocused ? "on" : "off");
+    put(&w, "# The folder of every game's save and savestates (Settings' Saves folder), under the names they have beside the\n"
+               "# ROM; empty: each beside its ROM, a fan game's beside its patch.\n");
+    put(&w, "saves_folder=%s\n", written_folder(s, s->saves_folder, kept, sizeof kept));
     put(&w, "launcher_window=%dx%d\n", s->launcher_width, s->launcher_height);
     for (unsigned i = 0; i < ORACLES_BINDINGS; i++) put(&w, "key_%s=%s\n", oracles_sdl_binding_names[i], s->key_names[i]);
     for (unsigned i = 0; i < 4; i++) put(&w, "pad_%s=%s\n", pad_setting_names[i], s->pad_names[i]);
@@ -996,9 +1032,9 @@ int oracles_settings_store(const oracles_settings *s)
     place(&w, NULL, 0);
     const int written = !ferror(f) && fflush(f) == 0;
     if (fclose(f) != 0 || !written) { remove(temporary); return 0; }
-    if (rename(temporary, s->path) == 0) return 1;
-    remove(s->path);   /* where rename does not replace a file */
-    if (rename(temporary, s->path) == 0) return 1;
+    /* Renamed over settings.txt in one step, which is never missing meanwhile: SDL replaces the file on Windows too
+     * (MoveFileEx), where rename does not. */
+    if (SDL_RenamePath(temporary, s->path)) return 1;
     remove(temporary);
     return 0;
 }

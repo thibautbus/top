@@ -400,6 +400,13 @@ if(BUILD_TESTING)
         oracles_set_warnings(oracles-test-launcher-save-transfer)
         add_test(NAME oracles-launcher-save-transfer COMMAND oracles-test-launcher-save-transfer ${CMAKE_CURRENT_BINARY_DIR}/test_launcher_save_transfer.tmp)
 
+        # Settings' Saves folder: each game's save path, beside its file or in the folder, and the copy when it changes.
+        add_executable(oracles-test-launcher-saves-folder test_launcher_saves_folder.c ${ORACLES_LAUNCHER_DIR}/saves_folder.c)
+        target_include_directories(oracles-test-launcher-saves-folder PRIVATE ${ORACLES_LAUNCHER_DIR})
+        target_link_libraries(oracles-test-launcher-saves-folder PRIVATE ${ORACLES_SDL_TARGET})
+        oracles_set_warnings(oracles-test-launcher-saves-folder)
+        add_test(NAME oracles-launcher-saves-folder COMMAND oracles-test-launcher-saves-folder ${CMAKE_CURRENT_BINARY_DIR}/test_launcher_saves_folder.tmp)
+
         # Oracles Combined as the home screen's host finds it, on the user's ROMs (skipped without them): the launcher's
         # own sources but its main, built again with the launcher's options.
         if(NOT ANDROID)

@@ -273,7 +273,10 @@ static OraclesHomeCommand open_about(OraclesHomeNav *nav)
 {
     nav->screen = ORACLES_SCREEN_ABOUT;
     nav->row = 0;
+    nav->about_scroll = 0.0f;
     nav->portable_status = ORACLES_PORTABLE_STATUS_NONE;
+    nav->saves_status[0] = 0;
+    nav->saves_action = 0;
     return ORACLES_HOME_STAY;
 }
 

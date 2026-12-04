@@ -54,6 +54,9 @@ typedef struct OraclesHomeGames {
         char path[ORACLES_SETTINGS_PATH_LENGTH];
         char reason[ORACLES_HOME_TEXT_LENGTH];
     } refused_patch[ORACLES_HOME_FAN_GAMES];
+    /* What a ROM or a patch taken while Settings' Saves folder is set did with the save beside it (copied there, or a
+     * newer one there kept), for the toast; empty when nothing. */
+    char saves_note[ORACLES_HOME_TEXT_LENGTH];
     /* What each file was found to be, kept while it is the same: a refresh, at each return to the home screen and each
      * pause, reads none again.  Each Oracle's ROM and European ROM; each fan game's patch, and the image it makes of its
      * Oracle's ROM (kept with that ROM, and forgotten with the patch). */
@@ -104,8 +107,13 @@ const char *oracles_home_own_source(OraclesHomeGames *games, OraclesSettingsGame
  * is its source and the ROM `recognized`, else NULL with what the player is told in `note` (empty otherwise). */
 void oracles_home_own_language(OraclesHomeGames *games, OraclesSettingsGame g, int own, int recognized, OraclesSessionOptions *o, char *note,
                                size_t capacity);
-/* The save of game `game` (ORACLES_HOME_GAME_*), beside its ROM or a fan game's patch; empty without that file. */
+/* The save of game `game` (ORACLES_HOME_GAME_*), beside its ROM or a fan game's patch, or in Settings' Saves folder;
+ * empty without that file. */
 void oracles_home_games_save_path(const OraclesHomeGames *games, int game, char *path, size_t capacity);
+/* Settings' Saves folder (launcher/saves_folder.h): the folder chosen, empty for beside each ROM, always on Android; and
+ * whether it is chosen but not there now (a drive unplugged), when no game starts and no save is written. */
+const char *oracles_home_games_saves_folder(const OraclesHomeGames *games);
+int oracles_home_games_saves_missing(const OraclesHomeGames *games);
 
 /* "21 Sep 2026": a date as the home screen shows it, in English whatever the locale. */
 void oracles_home_format_date(time_t when, char *out, size_t capacity);

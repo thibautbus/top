@@ -4,8 +4,15 @@
  * to be its own on the two joined; another made for other ROMs refused; its image recognised, and built again when
  * Seasons' European ROM alone changes; a patch of release 1.5, when the folder has one, its image in Faithful only, named
  * with the release to take, on its page and dropped as Ages' ROM.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
- * removed, and the command line's --eu-rom taken for Japanese or Polish only when it is that language's source. */
+ * removed, and the command line's --eu-rom taken for Japanese or Polish only when it is that language's source.  Before
+ * them, ROMs or not, Settings' Saves folder as the host changes it: each game's saves copied into the folder chosen and
+ * kept beside their files, settings.txt then naming it; back beside each ROM, the files already there kept, said in the
+ * row; a folder not there, or two games whose saves would take one name there, changing nothing; the folder gone, no game
+ * started and no import written, another folder refused, Default back beside each ROM without a copy. */
 #include "home_games.h"
+#include "saves_folder.h"
+
+#include <SDL3/SDL.h>
 #include "bps.h"
 #include "file_dialog.h"
 #include "language.h"
@@ -18,6 +25,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 #include <utime.h>
 
 static int failures;
@@ -137,13 +145,253 @@ static const OraclesHomeGame *refresh(void)
     return &nav.games[ORACLES_HOME_GAME_COMBINED];
 }
 
+static void put(const char *path, const char *text)
+{
+    FILE *out = fopen(path, "wb");
+    CHECK(out && fputs(text, out) >= 0);
+    if (out) fclose(out);
+}
+
+static int holds(const char *path, const char *text)
+{
+    char got[128] = "";
+    FILE *in = fopen(path, "rb");
+    const size_t n = in ? fread(got, 1, sizeof got - 1, in) : 0;
+    if (in) fclose(in);
+    got[n] = 0;
+    return in && !strcmp(got, text);
+}
+
+/* Whether the file has `line` (its "\n" a "\r\n" too, as Windows writes settings.txt). */
+static int file_has(const char *path, const char *line)
+{
+    char text[65536] = "";
+    FILE *in = fopen(path, "rb");
+    size_t n = in ? fread(text, 1, sizeof text - 1, in) : 0;
+    if (in) fclose(in);
+    size_t kept = 0;
+    for (size_t i = 0; i < n; i++) if (text[i] != '\r') text[kept++] = text[i];
+    text[kept] = 0;
+    return strstr(text, line) != NULL;
+}
+
+static SDL_EnumerationResult SDLCALL removed(void *userdata, const char *dirname, const char *fname)
+{
+    (void)userdata;
+    char path[2048];
+    snprintf(path, sizeof path, "%s%s", dirname, fname);
+    SDL_PathInfo info;
+    if (SDL_GetPathInfo(path, &info) && info.type == SDL_PATHTYPE_DIRECTORY) SDL_EnumerateDirectory(path, removed, NULL);
+    SDL_RemovePath(path);
+    return SDL_ENUM_CONTINUE;
+}
+
+/* `path` dated `seconds` after now. */
+static void later(const char *path, int seconds)
+{
+    struct utimbuf times;
+    times.actime = times.modtime = time(NULL) + seconds;
+    CHECK(utime(path, &times) == 0);
+}
+
+static unsigned files_in(const char *folder)
+{
+    int count = 0;
+    char **names = SDL_GlobDirectory(folder, NULL, 0, &count);
+    SDL_free(names);
+    return (unsigned)count;
+}
+
+static void saves_folder(const char *work)
+{
+    char roms[1024], folder[1100], gone[1100], path[1300], line[1300], message[256];
+    snprintf(roms, sizeof roms, "%s/saves-roms", work);
+    snprintf(folder, sizeof folder, "%s/saves-chosen", work);
+    snprintf(gone, sizeof gone, "%s/saves-unplugged", work);
+    SDL_EnumerateDirectory(roms, removed, NULL);
+    SDL_EnumerateDirectory(folder, removed, NULL);
+    SDL_CreateDirectory(roms);
+    SDL_CreateDirectory(folder);
+    oracles_settings_defaults(&settings);
+    snprintf(settings.path, sizeof settings.path, "%s/settings.txt", work);
+    memset(&games, 0, sizeof games);
+    games.settings = &settings;
+    oracles_home_games_host(&games, &host);
+    snprintf(settings.rom[ORACLES_SETTINGS_AGES], sizeof settings.rom[0], "%s/Ages.gbc", roms);
+    snprintf(settings.patch[ORACLES_HOME_FAN_MOONRISE], sizeof settings.patch[0], "%s/Moonrise.bps", roms);
+    snprintf(path, sizeof path, "%s/Ages.sav", roms); put(path, "ages");
+    snprintf(path, sizeof path, "%s/Ages.state", roms); put(path, "ages state");
+    snprintf(path, sizeof path, "%s/Moonrise.sav", roms); put(path, "moonrise");
+    refresh();
+    CHECK(nav.saves_shown && nav.saves_live && !nav.saves_folder[0] && !nav.saves_missing && !nav.games[ORACLES_HOME_GAME_AGES].save_in_folder);
+    oracles_home_games_save_path(&games, ORACLES_HOME_GAME_AGES, path, sizeof path);
+    snprintf(line, sizeof line, "%s/Ages.sav", roms);
+    CHECK(!strcmp(path, line));
+
+    /* A folder chosen: every save copied there, kept beside its file; settings.txt names it. */
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, folder);
+    CHECK(!strcmp(settings.saves_folder, folder) && nav.saves_tone == ORACLES_TONE_OK && strstr(nav.saves_status, "copied here"));
+    snprintf(line, sizeof line, "saves_folder=%s\n", folder);
+    CHECK(file_has(settings.path, line));
+    snprintf(path, sizeof path, "%s/Ages.sav", folder); CHECK(holds(path, "ages"));
+    snprintf(path, sizeof path, "%s/Ages.state", folder); CHECK(holds(path, "ages state"));
+    snprintf(path, sizeof path, "%s/Moonrise.sav", folder); CHECK(holds(path, "moonrise"));
+    snprintf(path, sizeof path, "%s/Ages.sav", roms); CHECK(holds(path, "ages"));
+    oracles_home_games_save_path(&games, ORACLES_HOME_GAME_MOONRISE, path, sizeof path);
+    snprintf(line, sizeof line, "%s/Moonrise.sav", folder);
+    CHECK(!strcmp(path, line));
+    refresh();
+    CHECK(!strcmp(nav.saves_folder, folder) && !nav.saves_missing && nav.games[ORACLES_HOME_GAME_AGES].save_in_folder);
+
+    /* Played there meanwhile, then back beside each ROM: the play made there ends beside the ROM, its savestate with
+     * it, the older files beside the ROM in Backups there; Moonrise Regalia's, the same, taken as copied. */
+    snprintf(path, sizeof path, "%s/Ages.sav", folder); put(path, "ages played in the folder"); later(path, 120);
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, "");
+    CHECK(!settings.saves_folder[0] && nav.saves_tone == ORACLES_TONE_OK && strstr(nav.saves_status, "went to Backups"));
+    snprintf(path, sizeof path, "%s/Ages.sav", roms); CHECK(holds(path, "ages played in the folder"));
+    snprintf(path, sizeof path, "%s/Ages.state", roms); CHECK(holds(path, "ages state"));
+    snprintf(path, sizeof path, "%s/Backups", roms); CHECK(files_in(path) == 2u);
+    snprintf(path, sizeof path, "%s/Ages.sav", folder); CHECK(holds(path, "ages played in the folder"));
+    CHECK(file_has(settings.path, "saves_folder=\n"));
+
+    /* A newer play there (another emulator's): kept, its date and the older one's said, in the warning's tone. */
+    snprintf(path, sizeof path, "%s/Moonrise.sav", folder); put(path, "moonrise played elsewhere"); later(path, 600);
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, folder);
+    CHECK(!strcmp(settings.saves_folder, folder) && nav.saves_tone == ORACLES_TONE_WARN && strstr(nav.saves_status, "Moonrise.sav here is newer (")
+          && strstr(nav.saves_status, "kept"));
+    CHECK(holds(path, "moonrise played elsewhere"));
+    snprintf(path, sizeof path, "%s/Moonrise.sav", roms); CHECK(holds(path, "moonrise"));
+    snprintf(path, sizeof path, "%s/Backups", folder); CHECK(files_in(path) == 0u);
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, "");
+    CHECK(!settings.saves_folder[0]);
+    snprintf(path, sizeof path, "%s/Moonrise.sav", roms); CHECK(holds(path, "moonrise played elsewhere"));
+
+    /* settings.txt that cannot be written: the copy undone, the folder unchanged, the row says why. */
+    char lone[1100];
+    snprintf(lone, sizeof lone, "%s/saves-lone", work);
+    SDL_EnumerateDirectory(lone, removed, NULL);
+    SDL_CreateDirectory(lone);
+    char kept_path[sizeof settings.path];
+    snprintf(kept_path, sizeof kept_path, "%s", settings.path);
+    snprintf(settings.path, sizeof settings.path, "%s/no-such-folder/settings.txt", work);
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, lone);
+    CHECK(!settings.saves_folder[0] && nav.saves_tone == ORACLES_TONE_ERROR && strstr(nav.saves_status, "settings.txt cannot be written")
+          && strstr(nav.saves_status, "nothing changed") && files_in(lone) == 0u);
+    snprintf(settings.path, sizeof settings.path, "%s", kept_path);
+
+    /* A folder that is not there, or two games of one name there, the case not counted: nothing changes. */
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, gone);
+    CHECK(!settings.saves_folder[0] && nav.saves_tone == ORACLES_TONE_ERROR && strstr(nav.saves_status, "nothing changed"));
+    snprintf(settings.patch[ORACLES_HOME_FAN_KINOMI], sizeof settings.patch[0], "%s/other/ages.bps", roms);
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, folder);
+    CHECK(!settings.saves_folder[0] && nav.saves_tone == ORACLES_TONE_ERROR && strstr(nav.saves_status, "Ages.sav") && strstr(nav.saves_status, "Nothing changed"));
+    /* Set by hand all the same: neither game starts, each named. */
+    snprintf(settings.saves_folder, sizeof settings.saves_folder, "%s", folder);
+    int clash_slow = 0;
+    message[0] = 0;
+    CHECK(host.start(host.opaque, ORACLES_HOME_START_KINOMI, &nav, NULL, NULL, NULL, message, sizeof message, &clash_slow) == 0);
+    CHECK(strstr(message, "Gifts of Kinomi") && strstr(message, "Oracle of Ages") && strstr(message, "share one save") && strstr(message, "did not start"));
+    settings.saves_folder[0] = 0;
+    /* Cancelled: nothing said. */
+    nav.saves_status[0] = 0;
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CANCELLED, "");
+    CHECK(!nav.saves_status[0]);
+    settings.patch[ORACLES_HOME_FAN_KINOMI][0] = 0;
+
+    /* The folder gone (a drive unplugged): said on the row, no game started, the import refused, nothing made there. */
+    snprintf(settings.saves_folder, sizeof settings.saves_folder, "%s", gone);
+    refresh();
+    OraclesTone tone;
+    CHECK(nav.saves_missing && oracles_about_saves_status(&nav, &tone) && tone == ORACLES_TONE_ERROR);
+    int slow = 0;
+    message[0] = 0;
+    CHECK(host.start(host.opaque, ORACLES_HOME_START_AGES, &nav, NULL, NULL, NULL, message, sizeof message, &slow) == 0 && strstr(message, "did not start"));
+    nav.save_flow.state = ORACLES_SAVE_FLOW_CONFIRM;
+    games.import.game = ORACLES_HOME_GAME_AGES;
+    host.replace_save(host.opaque, ORACLES_HOME_GAME_AGES, &nav);
+    CHECK(nav.save_flow.state == ORACLES_SAVE_FLOW_REFUSED && strstr(nav.save_flow.text, "not there"));
+    CHECK(!oracles_saves_folder_there(gone));
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, folder);
+    CHECK(!strcmp(settings.saves_folder, gone) && strstr(nav.saves_status, "plug its drive in"));
+    /* Default all the same: back beside each ROM, nothing copied, said in the warning's tone. */
+    host.saves_moved(host.opaque, &nav, ORACLES_DIALOG_CHOSEN, "");
+    CHECK(!settings.saves_folder[0] && nav.saves_tone == ORACLES_TONE_WARN && strstr(nav.saves_status, "nothing copied"));
+    CHECK(!oracles_saves_folder_there(gone) && file_has(settings.path, "saves_folder=\n"));
+}
+
+/* A ROM dropped or chosen while Settings' Saves folder is set: the save beside it copied there, the toast saying so; a
+ * newer one there kept, the toast saying so. */
+static void saves_adopted(const char *work, const char *rom)
+{
+    char roms[1024], folder[1100], seasons[1300], path[1300], message[256];
+    snprintf(roms, sizeof roms, "%s/adopt-roms", work);
+    snprintf(folder, sizeof folder, "%s/adopt-folder", work);
+    SDL_EnumerateDirectory(roms, removed, NULL);
+    SDL_EnumerateDirectory(folder, removed, NULL);
+    SDL_CreateDirectory(roms);
+    SDL_CreateDirectory(folder);
+    oracles_settings_defaults(&settings);
+    snprintf(settings.path, sizeof settings.path, "%s/settings.txt", work);
+    memset(&games, 0, sizeof games);
+    games.settings = &settings;
+    oracles_home_games_host(&games, &host);
+    snprintf(settings.saves_folder, sizeof settings.saves_folder, "%s", folder);
+    snprintf(seasons, sizeof seasons, "%s/Seasons.gbc", roms);
+    CHECK(copy_file(rom, seasons));
+    snprintf(path, sizeof path, "%s/Seasons.sav", roms); put(path, "seasons beside");
+    message[0] = 0;
+    CHECK(host.drop(host.opaque, seasons, -1, message, sizeof message) == ORACLES_HOME_SEASONS);
+    CHECK(strstr(message, "Oracle of Seasons ROM set") && strstr(message, "Its save copied to the saves folder"));
+    snprintf(path, sizeof path, "%s/Seasons.sav", folder); CHECK(holds(path, "seasons beside"));
+    /* Played in the folder since: chosen again, the newer one there kept. */
+    put(path, "seasons in the folder"); later(path, 600);
+    message[0] = 0;
+    host.file_chosen(host.opaque, ORACLES_HOME_GAME_SEASONS, ORACLES_DIALOG_ROM, ORACLES_DIALOG_CHOSEN, seasons, 0, message, sizeof message);
+    CHECK(strstr(message, "Seasons.sav is newer") && strstr(message, "kept") && holds(path, "seasons in the folder"));
+
+    /* Its save named as Ages' there (ages.sav, Ages.sav): nothing copied, Ages' untouched, the toast names the clash. */
+    char other[1100], lower[1300];
+    snprintf(other, sizeof other, "%s/other", roms);
+    SDL_CreateDirectory(other);
+    snprintf(settings.rom[ORACLES_SETTINGS_AGES], sizeof settings.rom[0], "%s/Ages.gbc", roms);
+    snprintf(path, sizeof path, "%s/Ages.sav", folder); put(path, "ages in the folder");
+    snprintf(lower, sizeof lower, "%s/ages.gbc", other);
+    CHECK(copy_file(rom, lower));
+    snprintf(path, sizeof path, "%s/ages.sav", other); put(path, "seasons named ages"); later(path, 900);
+    message[0] = 0;
+    host.file_chosen(host.opaque, ORACLES_HOME_GAME_SEASONS, ORACLES_DIALOG_ROM, ORACLES_DIALOG_CHOSEN, lower, 0, message, sizeof message);
+    CHECK(strstr(message, "nothing copied") && strstr(message, "Oracle of Ages") && !strcmp(settings.rom[ORACLES_SETTINGS_SEASONS], lower));
+    snprintf(path, sizeof path, "%s/Ages.sav", folder); CHECK(holds(path, "ages in the folder"));
+    snprintf(path, sizeof path, "%s/Backups", folder); CHECK(files_in(path) == 0u);
+    settings.rom[ORACLES_SETTINGS_AGES][0] = 0;
+
+    /* A game played with mods alone (its .mods files, no save): brought all the same. */
+    snprintf(path, sizeof path, "%s/Seasons.sav", roms); remove(path);
+    snprintf(path, sizeof path, "%s/Seasons.sav", folder); remove(path);
+    snprintf(path, sizeof path, "%s/Seasons.mods.sav", roms); put(path, "seasons with mods");
+    message[0] = 0;
+    host.file_chosen(host.opaque, ORACLES_HOME_GAME_SEASONS, ORACLES_DIALOG_ROM, ORACLES_DIALOG_CHOSEN, seasons, 0, message, sizeof message);
+    CHECK(strstr(message, "Its save copied to the saves folder"));
+    snprintf(path, sizeof path, "%s/Seasons.mods.sav", folder); CHECK(holds(path, "seasons with mods"));
+
+    /* The folder not there: nothing copied, the toast says so, for that game too. */
+    snprintf(settings.saves_folder, sizeof settings.saves_folder, "%s/unplugged", work);
+    message[0] = 0;
+    host.file_chosen(host.opaque, ORACLES_HOME_GAME_SEASONS, ORACLES_DIALOG_ROM, ORACLES_DIALOG_CHOSEN, seasons, 0, message, sizeof message);
+    CHECK(strstr(message, "The saves folder is not there") && strstr(message, "choose the file again"));
+    settings.saves_folder[0] = 0;
+}
+
 int main(int argc, char **argv)
 {
-    const char *dir = getenv("ORACLES_ROM_DIR");
-    if (!dir || !*dir) { printf("home-games: ORACLES_ROM_DIR is not set: skipped\n"); return 77; }
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-home-games WORK_DIR\n"); return 2; }
+    saves_folder(argv[1]);
+    if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
+    const char *dir = getenv("ORACLES_ROM_DIR");
+    if (!dir || !*dir) { printf("home-games: ORACLES_ROM_DIR is not set: its saves folder checked, the rest skipped\n"); return 0; }
     found_files f;
     find_files(dir, &f);
+    if (f.us_seasons[0]) saves_adopted(argv[1], f.us_seasons);
     if (!f.eu_ages[0] || !f.eu_seasons[0] || !f.us_seasons[0]) {
         printf("home-games: no European ROMs of Ages and Seasons and US ROM of Seasons in %s: skipped\n", dir);
         return 77;

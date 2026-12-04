@@ -463,8 +463,9 @@ static void page_scrolled(OraclesUiCheatsLayout *l, float dy)
         move_up(&l->values[r], dy);
         l->action_boxes[r].y -= dy;
     }
-    for (unsigned i = 0; i < l->status.count; i++) move_up(&l->status.lines[i], dy);
-    l->status_dot.y -= dy;
+    const unsigned a = ORACLES_ACHIEVEMENTS_ROW_ACCOUNT;
+    for (unsigned i = 0; i < l->statuses[a].count; i++) move_up(&l->statuses[a].lines[i], dy);
+    l->status_dots[a].y -= dy;
 }
 
 /* 16:9: the list 20 under the rows (the panel's gap and 6), its rule, the summary 16 under it, padded 20, the first

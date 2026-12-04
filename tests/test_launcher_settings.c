@@ -1172,6 +1172,79 @@ static void turbo_defaults(const char *path)
     CHECK(!strcmp(s.turbo_key, "Tab") && !strcmp(s.turbo_pad, "rightstick") && s.turbo_toggle == 0);
 }
 
+/* Settings' Saves folder: saves_folder= empty by default, a folder read and written back as it is, and in the portable
+ * mode below the executable's folder relative to it, read back against the folder the launcher is in now; a game's save
+ * beside its ROM or its patch, or in that folder under the same name, whichever separator the paths use; the session's
+ * save there too, its game with mods' NAME.mods.sav, --save's own always as given. */
+static void saves_folder(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    CHECK(s.saves_folder[0] == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=\n"));
+    write_text(path, "saves_folder =  D:\\Games\\Oracles saves  \n");
+    oracles_settings_load(&s);
+    CHECK(!strcmp(s.saves_folder, "D:\\Games\\Oracles saves") && s.unknown[0] == 0);
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=D:\\Games\\Oracles saves\n"));
+    /* Portable: below the executable's folder, relative; read back on another drive letter. */
+    snprintf(s.exe_dir, sizeof s.exe_dir, "E:\\Oracles\\");
+    s.paths_relative = 1;
+    snprintf(s.saves_folder, sizeof s.saves_folder, "E:\\Oracles\\saves");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=saves\n"));
+    oracles_settings back;
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    snprintf(back.exe_dir, sizeof back.exe_dir, "F:\\Oracles\\");
+    back.paths_relative = 1;
+    oracles_settings_load(&back);
+    CHECK(!strcmp(back.saves_folder, "F:\\Oracles\\saves"));
+    /* The game folder itself, without its separator: "." , read back as that folder. */
+    snprintf(s.saves_folder, sizeof s.saves_folder, "E:\\Oracles");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=.\n"));
+    oracles_settings_defaults(&back);
+    snprintf(back.path, sizeof back.path, "%s", path);
+    snprintf(back.exe_dir, sizeof back.exe_dir, "F:\\Oracles\\");
+    back.paths_relative = 1;
+    oracles_settings_load(&back);
+    CHECK(!strcmp(back.saves_folder, "F:\\Oracles"));
+    CHECK(oracles_settings_games_outside(&back, "F:\\Oracles\\") == 0);
+    /* Elsewhere, as it is, and counted among what stays where it is. */
+    snprintf(s.saves_folder, sizeof s.saves_folder, "D:\\saves");
+    CHECK(oracles_settings_store(&s) == 1 && file_has_line(path, "saves_folder=D:\\saves\n"));
+    CHECK(oracles_settings_games_outside(&s, "E:\\Oracles\\") == 1);
+
+    char save[ORACLES_SETTINGS_PATH_LENGTH];
+    oracles_session_saves_path(NULL, "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "C:\\Games\\Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("", "/home/sam/roms.v2/Seasons", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms.v2/Seasons.sav"));
+    oracles_session_saves_path("D:\\Games\\saves", "C:\\Games\\Oracle of Ages (USA).gbc", save, sizeof save);
+    CHECK(!strcmp(save, "D:\\Games\\saves/Oracle of Ages (USA).sav"));
+    oracles_session_saves_path("/home/sam/saves/", "/home/sam/roms/Moonrise Regalia 1.0.6.bps", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/saves/Moonrise Regalia 1.0.6.sav"));
+    oracles_session_default_save_path("/home/sam/roms/Ages.gbc", save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms/Ages.sav"));
+    OraclesSessionOptions o;
+    memset(&o, 0, sizeof o);
+    o.rom_path = "/home/sam/roms/Ages.gbc";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/home/sam/roms/Ages.sav"));
+    o.saves_folder = "/media/sam/STICK/saves";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Ages.sav"));
+    o.patch_path = "/home/sam/patches/Gifts of Kinomi.bps";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Gifts of Kinomi.sav"));
+    o.patch_path = NULL;
+    o.mods_count = 1;
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/media/sam/STICK/saves/Ages.mods.sav"));
+    o.save_path = "/tmp/route.sav";
+    oracles_session_save_path(&o, save, sizeof save);
+    CHECK(!strcmp(save, "/tmp/route.sav"));
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-settings TEMPORARY_FILE\n"); return 2; }
@@ -1185,6 +1258,7 @@ int main(int argc, char **argv)
     combined_offered();
     achievements_sound_line(path);
     turbo_defaults(path);
+    saves_folder(path);
 
     oracles_settings_defaults(&written);
     CHECK(written.rom[ORACLES_SETTINGS_AGES][0] == 0 && written.rom[ORACLES_SETTINGS_SEASONS][0] == 0);

@@ -73,7 +73,7 @@ static void page_16_9(void)
     /* Logged in with two unlocks waiting: under Account. */
     page(&nav, ORACLES_UI_LAYOUT_16_9, 1, ORACLES_ACHIEVEMENTS_ROW_ACCOUNT, 2);
     oracles_ui_layout_achievements(ORACLES_UI_LAYOUT_16_9, &nav, &l);
-    CHECK(l.status.count == 1 && l.status.lines[0].y > l.rows[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].y && l.status.lines[0].y < l.rows[ORACLES_ACHIEVEMENTS_ROW_ON].y);
+    CHECK(l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].count == 1 && l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].lines[0].y > l.rows[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].y && l.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT].lines[0].y < l.rows[ORACLES_ACHIEVEMENTS_ROW_ON].y);
     /* With its status, and the state's longest line under the rows, it stays above the hints. */
     OraclesHomeHint h[ORACLES_HOME_MAX_HINTS];
     OraclesUiHintLayout hl[ORACLES_HOME_MAX_HINTS];

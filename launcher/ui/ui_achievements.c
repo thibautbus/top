@@ -244,9 +244,8 @@ void oracles_ui_layout_achievements(OraclesUiLayout layout, const OraclesHomeNav
     page.note = page_note;
     page.rows = ORACLES_ACHIEVEMENTS_ROWS;
     oracles_achievements_help(nav, &page.help, &page.help_note);
-    page.status = oracles_achievements_account_status(nav, status, sizeof status, &dot, &tone);
+    page.statuses[ORACLES_ACHIEVEMENTS_ROW_ACCOUNT] = oracles_achievements_account_status(nav, status, sizeof status, &dot, &tone);
     page.below = oracles_achievements_page_line(nav);
-    page.extras_row = ORACLES_ACHIEVEMENTS_ROW_ACCOUNT;
     page.centred = 1;
     for (unsigned r = 0; r < ORACLES_ACHIEVEMENTS_ROWS; r++) page.labels[r] = row_labels[r];
     page.choices[ORACLES_ACHIEVEMENTS_ROW_ON] = choices;

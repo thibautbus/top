@@ -4,7 +4,8 @@
  * from, which the key hints follow, kept from the home screen to the pause and back; the toast over the first game
  * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause;
  * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen; the
- * click that brings the focus back to the pause, ignored. */
+ * click that brings the focus back to the pause, ignored; Settings in 4:3 scrolled in its room, its edges faded, the key
+ * hints untouched. */
 #include "backends.h"
 #include "cursor_idle.h"
 #include "filter_preview.h"
@@ -19,8 +20,11 @@
 #include "ui_page_nav.h"
 #include "ui_page.h"
 #include "ui_font.h"
+#include "ui_home.h"
+#include "ui_layout.h"
 #include <SDL3/SDL.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 
 static int failures;
@@ -1062,6 +1066,156 @@ static void cartridge_scroll_hits(void)
     CHECK(nav.display_scroll > 0.0f && nav.display_scroll == oracles_ui_display_follow(&nav));
 }
 
+/* Settings drawn at 1440x1080, its 4:3 scene at one pixel a point: the surface it is drawn on. */
+static SDL_Surface *settings_drawn(const OraclesHomeNav *nav)
+{
+    SDL_Surface *surface = SDL_CreateSurface(1440, 1080, SDL_PIXELFORMAT_ARGB8888);
+    SDL_Renderer *renderer = surface ? SDL_CreateSoftwareRenderer(surface) : NULL;
+    OraclesUiDraw *draw = renderer ? oracles_ui_draw_create(renderer) : NULL;
+    if (draw) {
+        OraclesUiHome view;
+        oracles_ui_home_start(&view, nav);
+        oracles_ui_draw_layout(draw, ORACLES_UI_LAYOUT_4_3);
+        if (oracles_ui_draw_begin(draw, 1440, 1080, 0.0)) {
+            oracles_ui_home_draw(draw, &view, nav, 0.0);
+            oracles_ui_draw_end(draw);
+        }
+        SDL_RenderPresent(renderer);
+        oracles_ui_draw_destroy(draw);
+    } else CHECK(0);
+    if (renderer) SDL_DestroyRenderer(renderer);
+    return surface;
+}
+
+/* The largest difference of a channel from the scene's ground (0x0c0b0f) along line `y`, from `x0` to `x1`. */
+static int off_ground(SDL_Surface *s, int y, int x0, int x1)
+{
+    int most = 0;
+    for (int x = x0; x < x1; x++) {
+        Uint8 r, g, b, a;
+        if (!SDL_ReadSurfacePixel(s, x, y, &r, &g, &b, &a)) return 255;
+        const int d[3] = { abs(r - 0x0c), abs(g - 0x0b), abs(b - 0x0f) };
+        for (int i = 0; i < 3; i++) if (d[i] > most) most = d[i];
+    }
+    return most;
+}
+
+/* Whether lines y0 to y1 of two surfaces are the same. */
+static int same_lines(SDL_Surface *a, SDL_Surface *b, int y0, int y1)
+{
+    for (int y = y0; y < y1; y++)
+        for (int x = 0; x < a->w; x++) {
+            Uint8 p[4], q[4];
+            if (!SDL_ReadSurfacePixel(a, x, y, &p[0], &p[1], &p[2], &p[3]) || !SDL_ReadSurfacePixel(b, x, y, &q[0], &q[1], &q[2], &q[3])) return 0;
+            if (memcmp(p, q, 3)) return 0;
+        }
+    return 1;
+}
+
+/* Settings in 4:3 on Windows with Portable mode's hint and status under it, taller than its room, which ends 32 above the key
+ * hints: the keys move the highlight down to Licences and back up, the page scrolled as little as keeps the highlighted
+ * place in the room, 40 clear of an edge more lies past; the wheel's scroll within the page's ends; the pointer finds a
+ * place only where it is drawn, marked under a faded edge, which a click brings into sight.  Drawn, the room's edge
+ * that hides more fades into the scene's ground, the other not; under the room, the key hints and the lines above them
+ * are as on the page that fits. */
+static void settings_scroll(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.windows = nav.portable_shown = nav.unfocused_shown = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
+    nav.screen = ORACLES_SCREEN_ABOUT;
+    OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
+    OraclesUiHintLayout h[ORACLES_HOME_MAX_HINTS];
+    oracles_ui_layout_hints(ORACLES_UI_LAYOUT_4_3, hints, oracles_home_hints(&nav, hints), h);
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(l.room.y == l.rows[0].y && l.room.y + l.room.h + 32.0f == h[0].box.y && l.scroll_max == 0.0f);
+    SDL_Surface *fits = settings_drawn(&nav);
+    nav.portable = 1;
+    nav.games_outside = 2;
+    nav.portable_status = ORACLES_PORTABLE_STATUS_KEPT;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    const float bottom = l.room.y + l.room.h;
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f && l.about.row.y + l.about.row.h - l.scroll_max == bottom && l.help.h > 0.0f);
+    const unsigned places = oracles_about_rows(&nav);
+    for (int pass = 0; pass < 2; pass++)
+        for (unsigned i = 0; i + 1u < places; i++) {
+            CHECK(oracles_home_act(&nav, pass ? ORACLES_HOME_UP : ORACLES_HOME_DOWN) == ORACLES_HOME_STAY);
+            oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+            const OraclesUiBox place = nav.row + 1u == places ? l.about.row : l.rows[nav.row];
+            CHECK(l.scroll == nav.about_scroll && place.y - l.scroll >= l.room.y && place.y + place.h - l.scroll <= bottom);
+            if (l.scroll < l.scroll_max) CHECK(place.y + place.h - l.scroll <= bottom - 40.0f);
+            if (l.scroll > 0.0f) CHECK(place.y - l.scroll >= l.room.y + 40.0f);
+            if (!pass && nav.row + 1u == places) CHECK(l.scroll == l.scroll_max);
+        }
+    CHECK(nav.row == 0 && nav.about_scroll == 0.0f);
+    CHECK(oracles_ui_about_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_about_scrolled(&nav, -1e6f) == 0.0f);
+    /* At the top: the About block under the faded bottom edge, found but marked; under the room, nothing. */
+    int option;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom - 10.0f, &option) == (int)places - 1 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom + 10.0f, &option) == -1);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, l.rows[0].y + 10.0f, &option) == 0 && option == -1);
+    SDL_Surface *top = settings_drawn(&nav);
+    /* A click there brings it into sight: the page at its end, the top edge faded, the bottom one not. */
+    oracles_about_reveal(&nav, places - 1u);
+    CHECK(nav.row + 1u == places && nav.about_scroll == l.scroll_max);
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, l.room.y + 10.0f, &option) >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    CHECK(oracles_ui_about_hit(&nav, 200.0f, bottom - 10.0f, &option) == (int)places - 1 && option == -1);
+    SDL_Surface *end = settings_drawn(&nav);
+    if (fits && top && end) {
+        const int x0 = (int)l.room.x, x1 = (int)(l.room.x + l.room.w), room_top = (int)l.room.y, room_bottom = (int)bottom;
+        CHECK(off_ground(top, room_bottom - 1, x0, x1) <= 4 && off_ground(top, room_top, x0, x1) > 4);
+        CHECK(off_ground(end, room_top, x0, x1) <= 4 && off_ground(end, room_bottom - 1, x0, x1) > 4);
+        CHECK(same_lines(fits, top, room_bottom, 1080) && same_lines(fits, end, room_bottom, 1080));
+    } else CHECK(0);
+    SDL_DestroySurface(fits);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
+    /* In 16:9 the page fits: no room, no scroll. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_16_9, &nav, "v1.5.0", "thibautbus/top", &l);
+    CHECK(l.scroll_max == 0.0f && l.room.h == 0.0f && oracles_ui_about_follow(&nav) == 0.0f);
+}
+
+/* Cartridge in 4:3, Ages on its original ROM with its Advance Shop row, unscrolled: drawn, the room's bottom edge, which
+ * hides Play, fades into the scene's ground, its top edge not; scrolled to its end, the other way round. */
+static void cartridge_fades(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.row = ORACLES_ROW_ROM;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f);
+    SDL_Surface *top = settings_drawn(&nav);
+    oracles_page_reveal(&nav, ORACLES_ROW_PLAY);
+    CHECK(nav.game_scroll == l.scroll_max);
+    SDL_Surface *end = settings_drawn(&nav);
+    if (top && end) {
+        const int x0 = (int)l.rows_room.x, x1 = (int)(l.rows_room.x + l.rows_room.w), room_top = (int)l.rows_room.y;
+        const int room_bottom = (int)(l.rows_room.y + l.rows_room.h);
+        CHECK(off_ground(top, room_bottom - 1, x0, x1) <= 4 && off_ground(top, room_top, x0, x1) > 4);
+        CHECK(off_ground(end, room_top, x0, x1) <= 4 && off_ground(end, room_bottom - 1, x0, x1) > 4);
+    } else CHECK(0);
+    SDL_DestroySurface(top);
+    SDL_DestroySurface(end);
+}
+
 static SDL_Event window_event(Uint32 type, Uint64 ns)
 {
     SDL_Event e;
@@ -1141,6 +1295,8 @@ int main(void)
     reminder(renderer);
     filter_previews(renderer);
     pages_over_the_image(renderer);
+    settings_scroll();
+    cartridge_fades();
     filter_from_pause(0);
     filter_from_pause(1);
     cursor_idle_wait();
