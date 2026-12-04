@@ -1,6 +1,6 @@
 # Routes, the harness and the suite
 
-A route is the list of a session's inputs, anchored to the launcher's frame counter, which starts at zero at launch, boot ROM included. The core being deterministic (a fixed initial state, the same ROM and the same save), replaying a route reproduces the session frame for frame. Routes are how the port proves a change: the differential harness replays them without a window, and the suite holds their figures.
+A route is the list of a session's inputs, anchored to the launcher's frame counter, which starts at zero at launch, boot ROM included (keys held while it runs do not reach it, as on a Game Boy Color for a game of its own). The core being deterministic (a fixed initial state, the same ROM and the same save), replaying a route reproduces the session frame for frame. Routes are how the port proves a change: the differential harness replays them without a window, and the suite holds their figures.
 
 ## The format
 

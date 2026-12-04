@@ -356,6 +356,14 @@ static void set_keys(OraclesCore *core, unsigned key_mask)
     mgba_of(core)->core->setKeys(mgba_of(core)->core, ((key_mask & 0x0fu) << 4) | ((key_mask >> 4) & 0x0fu));
 }
 
+/* mGBA keeps $ff50 at $ff while the boot ROM is mapped over a copy of the cartridge's first bank (gb.c, GBMapBIOS and
+ * GBUnmapBIOS); a later write of $ff stores it again, the copy gone. */
+static int booting(OraclesCore *core)
+{
+    const struct GB *gb = gb_of(core);
+    return gb->memory.io[GB_REG_BANK] == 0xff && gb->memory.romBase != gb->memory.rom;
+}
+
 static void set_colour_correction(OraclesCore *core, int enabled) { oracles_colour_fill(mgba_of(core)->colours, enabled); }
 
 static uint32_t convert_rgb555(const OraclesCore *core, uint16_t colour) { return mgba_of(core)->colours[colour & 0x7fffu]; }
@@ -507,7 +515,7 @@ static void set_registers(OraclesCore *core, const OraclesCoreRegisters *in)
 
 
 const OraclesCoreOps oracles_core_mgba_ops = {
-    destroy, set_joypad_bouncing, set_clean_sound, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "mgba-" ORACLES_MGBA_VERSION,
 };

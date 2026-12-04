@@ -516,15 +516,17 @@ void oracles_ui_layout_pad_toast(OraclesUiLayout layout, const char *text, float
     out->text.baseline += out->text.y;
 }
 
-void oracles_ui_layout_notice(OraclesUiLayout layout, const char *text, float bar_bottom, OraclesUiNoticeLayout *out)
+void oracles_ui_layout_notice(OraclesUiLayout layout, const char *text, float bar_bottom, float view_width, OraclesUiNoticeLayout *out)
 {
     const metrics *m = metrics_of(layout);
     const OraclesUiTextStyle *style = oracles_ui_home_styles(layout)->pad_toast;
     memset(out, 0, sizeof *out);
-    /* As wide as its text, up to its widest, where the text wraps. */
+    /* As wide as its text, up to its widest or the part of the scene shown, a gap from its sides, where the text wraps. */
     const float frame = 2.0f * (m->pad_toast_pad_x + TOAST_BORDER);
+    float most = m->notice_max_width;
+    if (view_width > 0.0f && view_width - 2.0f * m->pad_toast_gap < most) most = view_width - 2.0f * m->pad_toast_gap;
     float inner = oracles_ui_text_width(style, text);
-    if (inner > m->notice_max_width - frame) inner = m->notice_max_width - frame;
+    if (inner > most - frame) inner = most - frame;
     OraclesUiWrapped wrapped;
     oracles_ui_wrap_pretty(style, text, inner, 0.0f, 0.0f, &wrapped);
     out->wrapped_lines = wrapped.count;

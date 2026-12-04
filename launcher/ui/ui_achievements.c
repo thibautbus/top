@@ -174,8 +174,9 @@ int oracles_achievements_detail_open(const OraclesHomeNav *nav)
 void oracles_achievements_detail_view(OraclesHomeNav *nav, int width, int height)
 {
     OraclesHomeAchievements *a = &nav->achievements;
-    const float view_w = (float)width / ORACLES_UI_NARROW_MIN_SCALE, view_h = (float)height / ORACLES_UI_NARROW_MIN_SCALE;
-    const int cut = oracles_ui_layout_narrow(nav->layout, width) && (view_w < COLUMN_VIEW_W || view_h < COLUMN_VIEW_H);
+    const float least = oracles_ui_layout_pause_min_scale(oracles_ui_layout_narrow(nav->layout, width), width, height);
+    const float view_w = least > 0.0f ? (float)width / least : 0.0f, view_h = least > 0.0f ? (float)height / least : 0.0f;
+    const int cut = least > 0.0f && (view_w < COLUMN_VIEW_W || view_h < COLUMN_VIEW_H);
     a->view_w = cut ? view_w : 0.0f;
     a->view_h = cut ? view_h : 0.0f;
 }

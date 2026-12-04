@@ -14,6 +14,7 @@ OraclesCore *oracles_core_create(const uint8_t *rom, size_t rom_size, const Orac
     OraclesCore *core = calloc(1, sizeof *core);
     if (!core) return NULL;
     core->kind = kind;
+    core->colour_game = (rom[0x143] & 0x80u) != 0;
     core->ops = kind == ORACLES_CORE_MGBA ? &oracles_core_mgba_ops : &oracles_core_sameboy_ops;
     const int failed = kind == ORACLES_CORE_MGBA ? oracles_core_mgba_init(core, rom, rom_size, options)
                                                  : oracles_core_sameboy_init(core, rom, rom_size, options);
@@ -40,7 +41,28 @@ int oracles_core_set_clean_sound(OraclesCore *core, int enabled)
     return core->ops->set_clean_sound(core, enabled);
 }
 
-void oracles_core_set_keys(OraclesCore *core, unsigned key_mask) { core->ops->set_keys(core, key_mask & 0xffu); }
+/* Asked of the core during the logo only: its hand-over is kept, until a state is loaded. */
+static int in_boot_rom(OraclesCore *core)
+{
+    if (!core->boot_done) core->boot_done = !core->ops->booting(core);
+    return !core->boot_done;
+}
+
+/* The free boot ROM reads the directions during its logo to choose a palette, and SameBoy's goes further: a Game Boy
+ * Color game booted with one held runs in the Game Boy's mode (BootROMs/cgb_boot.asm, .emulateDMGForCGBGame), which
+ * the Oracle games refuse with their "only on Game Boy Color" screen.  A Game Boy Color ignores the keys for a game of
+ * its own: for such a cartridge they reach the core once the boot ROM has handed over, from the end of that frame. */
+static void apply_keys(OraclesCore *core)
+{
+    core->keys_hidden = core->keys && core->colour_game && in_boot_rom(core);
+    core->ops->set_keys(core, core->keys_hidden ? 0 : core->keys);
+}
+
+void oracles_core_set_keys(OraclesCore *core, unsigned key_mask)
+{
+    core->keys = key_mask & 0xffu;
+    apply_keys(core);
+}
 
 void oracles_core_set_colour_correction(OraclesCore *core, int enabled)
 {
@@ -80,6 +102,7 @@ void oracles_core_run_frame(OraclesCore *core)
 {
     const size_t queued = core->audio_count;
     core->ops->run_frame(core);
+    if (core->keys_hidden) apply_keys(core);
     if (core->power_on_frames < ORACLES_CORE_POWER_ON_QUIET_FRAMES) {
         core->power_on_frames++;
         for (size_t i = queued; i < core->audio_count; i++) {
@@ -151,6 +174,9 @@ int oracles_core_load_state(OraclesCore *core, const uint8_t *buffer, size_t siz
         core->fade_from[1] = core->audio[last * 2 + 1];
         core->power_on_frames = ORACLES_CORE_POWER_ON_QUIET_FRAMES;
         core->fade_in_frames = ORACLES_CORE_FADE_IN_FRAMES;
+        /* A state of the boot ROM's logo, or of the game: the keys held hidden or shown as it is. */
+        core->boot_done = 0;
+        if (core->keys) apply_keys(core);
     }
     return result;
 }

@@ -34,6 +34,8 @@ Much of this release comes from players' requests after 1.5.0. Thank you for eve
 - Clicks in the sound after a stall.
 - macOS: the microphone question no longer freezes the start. The game never records.
 - Windows: a failed write can no longer lose `settings.txt`.
+- Holding a direction during the boot logo no longer stops Ages and Seasons on the "only on Game Boy Color" screen.
+- In a small window (Faithful or Near, Window 2x), the pause's title no longer covers its menu, and F7's refusal fits the window and shows again on a second F7.
 
 ### Notes
 

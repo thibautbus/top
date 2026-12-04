@@ -302,14 +302,17 @@ void oracles_achievements_toast_cheat(OraclesAchievementsToasts *toasts);
 void oracles_achievements_toast_mod(OraclesAchievementsToasts *toasts);
 
 /* A toast laid out at the top left of the game's image, (`left`, `bar_bottom`) its left and the bottom of its status bar
- * in the scene, under the reminder while it shows (`reminder`); `badge`, its badge is drawn. */
+ * in the scene, under the reminder while it shows (`reminder`); `badge`, its badge is drawn; `right`, the scene's right
+ * edge the window shows (0: none), which the box keeps as far from as from the image's left, its lines shortened in
+ * their middle with an ellipsis where they would reach it (`over_text`, `text_text`: the lines drawn). */
 typedef struct OraclesUiAchievementToastLayout {
     OraclesUiBox box, badge;
     OraclesUiLine over, text;
     float radius;
+    char over_text[96], text_text[192];
 } OraclesUiAchievementToastLayout;
 void oracles_ui_layout_achievement_toast(OraclesUiLayout layout, const OraclesAchievementsToast *toast, int badge, float left, float bar_bottom, int reminder,
-                                         OraclesUiAchievementToastLayout *out);
+                                         float right, OraclesUiAchievementToastLayout *out);
 const OraclesUiTextStyle *oracles_ui_toast_style(OraclesUiLayout layout, int over);
 
 /* ---- the pause's list ------------------------------------------------------------------------------------ */

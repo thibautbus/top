@@ -499,7 +499,7 @@ static void reminder(SDL_Renderer *renderer)
     CHECK(pause != NULL);
     if (pause) {
         const OraclesPauseFrame title = { 0, ORACLES_INPUT_GAMEPAD, 480, 270, 0, 0 }, play = { 1, ORACLES_INPUT_GAMEPAD, 480, 270, 0, 0 };
-        CHECK(!oracles_pause_overlay(pause, renderer, &play) && !oracles_pause_reminder_drawn(pause) && !oracles_pause_reminder_pending(pause));
+        CHECK(oracles_pause_overlay(pause, renderer, &play) && !oracles_pause_reminder_drawn(pause) && !oracles_pause_reminder_pending(pause));
         oracles_pause_reminder(pause, "leftstick");
         CHECK(oracles_pause_reminder_pending(pause) && !oracles_pause_reminder_drawn(pause));
         /* A title, a menu or a cutscene: it waits, drawing nothing. */
@@ -507,6 +507,20 @@ static void reminder(SDL_Renderer *renderer)
         CHECK(oracles_pause_overlay(pause, renderer, &play) && oracles_pause_reminder_drawn(pause));
         /* Shown, it stays its time whatever follows. */
         CHECK(oracles_pause_overlay(pause, renderer, &title) && oracles_pause_reminder_pending(pause));
+    }
+    oracles_pause_destroy(pause);
+    /* F7's refusal, then F7 again once it has faded: the overlay is kept when nothing is left to draw, and the second
+     * refusal shows (the backend drops an overlay that returns 0). */
+    pause = draw ? oracles_pause_create(draw, NULL, ORACLES_HOME_GAME_AGES, ORACLES_PROFILE_FAITHFUL, 0, 0, &nav) : NULL;
+    CHECK(pause != NULL);
+    if (pause) {
+        const OraclesPauseFrame play = { 1, ORACLES_INPUT_KEYBOARD, 160, 144, 0, 0 };
+        oracles_pause_notice(pause, "No savestate yet");
+        CHECK(oracles_pause_overlay_pending(pause) && oracles_pause_overlay_at(pause, renderer, &play, 1000.0) && oracles_pause_overlay_pending(pause));
+        CHECK(oracles_pause_overlay_at(pause, renderer, &play, 1000.0 + 4700.0) && !oracles_pause_overlay_pending(pause));
+        oracles_pause_notice(pause, "No savestate yet");
+        CHECK(oracles_pause_overlay_pending(pause) && oracles_pause_overlay_at(pause, renderer, &play, 6000.0) && oracles_pause_overlay_pending(pause));
+        CHECK(oracles_pause_overlay_at(pause, renderer, &play, 6000.0 + 4700.0) && !oracles_pause_overlay_pending(pause));
     }
     oracles_pause_destroy(pause);
     oracles_ui_draw_destroy(draw);

@@ -390,10 +390,10 @@ void oracles_ui_home_pad_toast(OraclesUiDraw *draw, OraclesUiLayout scene, const
     draw_line(draw, oracles_ui_home_styles(scene)->pad_toast, &l.text, text, 0.0f, oracles_ui_rgba(TOAST_TEXT, opacity));
 }
 
-void oracles_ui_home_notice(OraclesUiDraw *draw, OraclesUiLayout scene, const char *text, float bar_bottom, float opacity)
+void oracles_ui_home_notice(OraclesUiDraw *draw, OraclesUiLayout scene, const char *text, float bar_bottom, float view_width, float opacity)
 {
     OraclesUiNoticeLayout l;
-    oracles_ui_layout_notice(scene, text, bar_bottom, &l);
+    oracles_ui_layout_notice(scene, text, bar_bottom, view_width, &l);
     const float radius = look_of(scene)->toast_radius;
     oracles_ui_fill_round_rect(draw, l.box.x, l.box.y, l.box.w, l.box.h, radius, oracles_ui_rgba(TOAST_BACKGROUND, opacity));
     oracles_ui_stroke_round_rect(draw, l.box.x, l.box.y, l.box.w, l.box.h, radius, 1.0f, oracles_ui_rgba(TOAST_BORDER, TOAST_BORDER_OPACITY * opacity));

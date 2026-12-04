@@ -110,6 +110,15 @@ if(BUILD_TESTING)
     add_test(NAME oracles-advance-shop-roms COMMAND oracles-test-advance-shop roms)
     set_tests_properties(oracles-advance-shop-roms PROPERTIES SKIP_RETURN_CODE 77)
 
+    # Keys held during the boot ROM's logo change nothing for a Game Boy Color game, on both cores: a synthetic
+    # cartridge, and the games themselves, skipped unless ORACLES_ROM_DIR names a directory with them.
+    add_executable(oracles-test-boot-keys test_boot_keys.c)
+    target_link_libraries(oracles-test-boot-keys PRIVATE oracles_guest)
+    oracles_set_warnings(oracles-test-boot-keys)
+    add_test(NAME oracles-boot-keys COMMAND oracles-test-boot-keys)
+    add_test(NAME oracles-boot-keys-roms COMMAND oracles-test-boot-keys roms)
+    set_tests_properties(oracles-boot-keys-roms PROPERTIES SKIP_RETURN_CODE 77)
+
     add_executable(oracles-test-compact-text test_compact_text.c)
     target_link_libraries(oracles-test-compact-text PRIVATE oracles_guest)
     oracles_set_warnings(oracles-test-compact-text)
@@ -320,7 +329,11 @@ if(BUILD_TESTING)
     add_test(NAME oracles-launcher-text COMMAND oracles-test-launcher-text ${ORACLES_LAYOUT_REFERENCE})
 
     add_executable(oracles-test-launcher-layout test_launcher_layout.c layout_reference.c)
-    target_link_libraries(oracles-test-launcher-layout PRIVATE oracles_ui)
+    if(ORACLES_RETROACHIEVEMENTS)
+        target_link_libraries(oracles-test-launcher-layout PRIVATE oracles_ui)
+    else()
+        target_link_libraries(oracles-test-launcher-layout PRIVATE oracles_ui_achievements)   # the toasts over the game
+    endif()
     oracles_set_warnings(oracles-test-launcher-layout)
     add_test(NAME oracles-launcher-layout COMMAND oracles-test-launcher-layout ${ORACLES_LAYOUT_REFERENCE})
 

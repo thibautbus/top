@@ -429,8 +429,8 @@ static int bar_in_play(session *s)
 
 /* The backend's overlay: the pause's reminder over the frame about to be presented, once the status bar has been in play
  * for two seconds of frames in a row (a flash of it before a cutscene does not start it), the device of the last input
- * in the game naming its key, under the bar of the image as the session presents it; RetroAchievements' toasts too, an
- * unlock's with its sound. */
+ * in the game naming its key, under the bar of the image as the session presents it; F7's refusals and RetroAchievements'
+ * toasts too, an unlock's with its sound.  Kept to the game's end (oracles_pause_overlay). */
 static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
 {
     session *s = opaque;
@@ -483,8 +483,8 @@ static void window_options(session *s, const OraclesSessionOptions *o)
         if (renderer_vsync) s->sdl.vsync = 1;
     }
     s->sdl.pause_menu = s->pause != NULL && !o->no_window;
-    /* Over the first frames in play, the pause's reminder when one is due (oracles_pause_reminder); dropped at once when
-     * none is. */
+    /* Over the game while it runs, kept to its end: the pause's reminder when one is due (oracles_pause_reminder), F7's
+     * refusals (oracles_pause_notice) and RetroAchievements' toasts. */
     s->sdl.overlay = s->sdl.pause_menu ? reminder_overlay : NULL;
     s->sdl.overlay_opaque = s;
     s->sdl.fill = prefs->scaling_fill;

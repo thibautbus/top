@@ -81,6 +81,19 @@ static int set_clean_sound(OraclesCore *core, int enabled)
 
 static void set_keys(OraclesCore *core, unsigned key_mask) { GB_set_key_mask(gb_of(core), (GB_key_mask_t)key_mask); }
 
+static uint8_t on_read(GB_gameboy_t *gb, uint16_t address, uint8_t data);
+
+/* $ff50 reads back the end of the boot ROM in its bit 0 (memory.c, GB_IO_BANK); read without the read callback, which
+ * would report the read as the CPU's. */
+static int booting(OraclesCore *core)
+{
+    GB_gameboy_t *gb = gb_of(core);
+    GB_set_read_memory_callback(gb, NULL);
+    const int finished = GB_safe_read_memory(gb, 0xff50) & 1;
+    GB_set_read_memory_callback(gb, core->hooks.on_read ? on_read : NULL);
+    return !finished;
+}
+
 static void set_colour_correction(OraclesCore *core, int enabled)
 {
     GB_set_color_correction_mode(gb_of(core), enabled ? GB_COLOR_CORRECTION_MODERN_BALANCED : GB_COLOR_CORRECTION_DISABLED);
@@ -205,7 +218,7 @@ static void hooks_changed(OraclesCore *core)
 }
 
 const OraclesCoreOps oracles_core_sameboy_ops = {
-    destroy, set_joypad_bouncing, set_clean_sound, set_keys, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "sameboy-" ORACLES_SAMEBOY_VERSION,
 };

@@ -117,9 +117,11 @@ typedef struct OraclesPauseFrame {
     int fill;
     int top_lines;
 } OraclesPauseFrame;
-/* Draws the reminder over that frame (the SDL backend's overlay, through the session): 1 while it waits or shows, 0 once
- * it is gone. */
+/* Draws the reminder, a notice and the toasts due over that frame (the SDL backend's overlay, through the session): 1, the
+ * overlay kept for as long as the game runs, a refusal of F7 coming at any time (oracles_pause_notice). */
 int oracles_pause_overlay(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame);
+/* The same at `now_ms`, on the clock the pause reads (SDL's performance counter in milliseconds): the tests' time. */
+int oracles_pause_overlay_at(OraclesPause *pause, SDL_Renderer *renderer, const OraclesPauseFrame *frame, double now_ms);
 #ifdef ORACLES_RETROACHIEVEMENTS
 /* RetroAchievements' toasts over this game (ui_achievements.h), their badges' images in `badges`: the queue the session
  * puts them in; the overlay draws them at the image's top left, under its status bar (under the reminder while it shows),

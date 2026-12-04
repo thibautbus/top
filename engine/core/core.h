@@ -69,6 +69,8 @@ int oracles_core_set_joypad_bouncing(OraclesCore *core, int enabled);
  * (mGBA, whose mix has no such pops). */
 int oracles_core_set_clean_sound(OraclesCore *core, int enabled);
 
+/* The keys held, until the next call.  For a Game Boy Color game they reach the core once the boot ROM has handed over,
+ * as on the console: held during its logo they choose nothing. */
 void oracles_core_set_keys(OraclesCore *core, unsigned key_mask);
 /* Switches the colour pipeline at any time; the next frame uses it. */
 void oracles_core_set_colour_correction(OraclesCore *core, int enabled);
