@@ -1,12 +1,12 @@
 {
- "id": "oracles-combined-1.5-ages",
+ "id": "oracles-combined-1.6-ages",
  "half": "ages",
  "rom_sha1": {
-  "en": "9158458fe61ccba2ed35d4ce7e567865a2accd4a",
-  "fr": "1406167e50fb4c023c07c4577dd4aee26bda9c75",
-  "de": "55df7c3449b7b6b8d9eddc4676f82dbe37d85b91",
-  "es": "8ef71e0daadc15939fd4db89bf92a9ab28f89ab9",
-  "it": "679d616ef28c9f6608b85efade8536ba1f42d5c7"
+  "en": "7b5289ed5b1f02d3743152b47eecec86e72b37d6",
+  "fr": "5fde9b85387f2f349fc50955de71d42daed30a6e",
+  "de": "26743dfcccf75e7777f6c09a2ac21f4c685f755b",
+  "es": "5875cee249861c08a49695e9bd7f3c58c51274e1",
+  "it": "7c1ac9752a9441143b9c0f82e037f9f8cc29ce9e"
  },
  "rom_size": 8388608,
  "half_switch": {
@@ -219,15 +219,15 @@
   },
   "get_text_address": {
    "bank": 63,
-   "address": "0x4fb7"
+   "address": "0x4fc3"
   },
   "link_update_velocity_mermaid": {
    "bank": 5,
-   "address": "0x58fd"
+   "address": "0x5918"
   },
   "link_update_flippers_state0": {
    "bank": 5,
-   "address": "0x57aa"
+   "address": "0x57c5"
   },
   "link_apply_damage": {
    "bank": 6,
@@ -247,23 +247,23 @@
   },
   "draw_line_of_text": {
    "bank": 63,
-   "address": "0x50be"
+   "address": "0x50ca"
   },
   "set_line_text_buffers": {
    "bank": 63,
-   "address": "0x510f"
+   "address": "0x511b"
   },
   "display_next_text_character": {
    "bank": 63,
-   "address": "0x5244"
+   "address": "0x5250"
   },
   "text_control_code_option": {
    "bank": 63,
-   "address": "0x5951"
+   "address": "0x595d"
   },
   "dma_text_gfx_buffer": {
    "bank": 63,
-   "address": "0x5135"
+   "address": "0x5141"
   },
   "vblank_dma_function": {
    "bank": 0,
@@ -271,7 +271,7 @@
   },
   "update_character_display_timer": {
    "bank": 63,
-   "address": "0x5222"
+   "address": "0x522e"
   },
   "active_group": {
    "bank": 0,
@@ -471,7 +471,7 @@
   },
   "tile_types_table": {
    "bank": 5,
-   "address": "0x7c74"
+   "address": "0x7c98"
   },
   "screen_transition_delay": {
    "bank": 0,
@@ -599,15 +599,15 @@
   },
   "text_table_table": {
    "bank": 63,
-   "address": "0x504c"
+   "address": "0x5058"
   },
   "text_offset1_table": {
    "bank": 63,
-   "address": "0x501c"
+   "address": "0x5028"
   },
   "text_offset2_table": {
    "bank": 63,
-   "address": "0x5034"
+   "address": "0x5040"
   },
   "gfx_header_table": {
    "bank": 66,
@@ -782,6 +782,14 @@
   "camera_y": {
    "bank": 0,
    "address": "0xffaa"
+  },
+  "active_object_type": {
+   "bank": 0,
+   "address": "0xffae"
+  },
+  "active_object": {
+   "bank": 0,
+   "address": "0xffaf"
   },
   "keys_pressed": {
    "bank": 0,
@@ -1134,11 +1142,11 @@
   },
   "treasure_display_data1": {
    "bank": 63,
-   "address": "0x6e15"
+   "address": "0x6e21"
   },
   "treasure_display_data2": {
    "bank": 63,
-   "address": "0x6e45"
+   "address": "0x6e51"
   },
   "c600_block": {
    "bank": 0,
@@ -1166,7 +1174,7 @@
   },
   "spr_extra_mags": {
    "bank": 63,
-   "address": "0x7e6d"
+   "address": "0x7e79"
   },
   "vblank_function_queue": {
    "bank": 0,
@@ -1284,6 +1292,15 @@
    "bank": 7,
    "address": "0xd0d7"
   },
+  "text_sound_effect": null,
+  "text_sound": null,
+  "character_display_length": null,
+  "text_attribute": null,
+  "text_gfx_color_index": null,
+  "retrieve_text_character": null,
+  "inventory_text_count": null,
+  "inventory_text_first_pass": null,
+  "inventory_text_draw_character": null,
   "general_purpose_hram": {
    "bank": 0,
    "address": "0xff8a"
@@ -1322,7 +1339,7 @@
   },
   "treasure_collection_behaviours": {
    "bank": 63,
-   "address": "0x6ca7"
+   "address": "0x6cb3"
   },
   "treasure_object_data": {
    "bank": 22,
@@ -1344,6 +1361,15 @@
   "name_buffer_end": null
  },
  "guest_table_absent": {
+  "text_sound_effect": "the Chinese text plays on the US ROMs alone",
+  "text_sound": "the Chinese text plays on the US ROMs alone",
+  "character_display_length": "the Chinese text plays on the US ROMs alone",
+  "text_attribute": "the Chinese text plays on the US ROMs alone",
+  "text_gfx_color_index": "the Chinese text plays on the US ROMs alone",
+  "retrieve_text_character": "a language of two-byte characters plays on the US ROMs alone",
+  "inventory_text_count": "a language of two-byte characters plays on the US ROMs alone",
+  "inventory_text_first_pass": "a language of two-byte characters plays on the US ROMs alone",
+  "inventory_text_draw_character": "a language of two-byte characters plays on the US ROMs alone",
   "num_placed_slates": "a fan game's symbol: neither half has it",
   "moblin_keep_rooms": "a Seasons symbol: Ages' engine, which this half keeps, has none",
   "in_boxing_match": "a Seasons symbol: Ages' engine, which this half keeps, has none",
@@ -1824,7 +1850,7 @@
   },
   "object_gfx_header_table": {
    "bank": 63,
-   "address": "0x5b1c"
+   "address": "0x5b28"
   },
   "single_tile_change_group_table": {
    "bank": 4,

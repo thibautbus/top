@@ -32,8 +32,15 @@ typedef enum OraclesRomRevision {
      * US ROM of their game (engine/language). */
     ORACLES_ROM_REVISION_AGES_EU,
     ORACLES_ROM_REVISION_SEASONS_EU,
-    /* Oracles Combined 1.5, both games in one image, as its release's BPS patch of each language makes it of the two
+    /* Oracles Combined 1.6, both games in one image, as its release's BPS patch of each language makes it of the two
      * European ROMs joined, Ages' first. */
+    ORACLES_ROM_REVISION_COMBINED_1_6_EN,
+    ORACLES_ROM_REVISION_COMBINED_1_6_FR,
+    ORACLES_ROM_REVISION_COMBINED_1_6_DE,
+    ORACLES_ROM_REVISION_COMBINED_1_6_ES,
+    ORACLES_ROM_REVISION_COMBINED_1_6_IT,
+    /* Oracles Combined 1.5, the release before, in the same five languages: played as 1.6 is, the launcher naming it an
+     * older release. */
     ORACLES_ROM_REVISION_COMBINED_1_5_EN,
     ORACLES_ROM_REVISION_COMBINED_1_5_FR,
     ORACLES_ROM_REVISION_COMBINED_1_5_DE,
@@ -42,10 +49,24 @@ typedef enum OraclesRomRevision {
     /* The Japanese ROMs: never played either, the source of Japanese for the US ROM of their game. */
     ORACLES_ROM_REVISION_AGES_JP,
     ORACLES_ROM_REVISION_SEASONS_JP,
-    /* The Polish ROMs, Kaxus's fan translation, as his patch makes them of the US ROMs: never played either, the source
+    /* The Polish ROMs, Kaxus's fan translation, as its patch makes them of the US ROMs: never played either, the source
      * of Polish for the US ROM of their game. */
     ORACLES_ROM_REVISION_AGES_PL,
-    ORACLES_ROM_REVISION_SEASONS_PL
+    ORACLES_ROM_REVISION_SEASONS_PL,
+    /* The Brazilian Portuguese ROMs, Kl3b1nh0's fan translation 1.0 (E4T), as its patch makes them of the US ROMs: never
+     * played either, the source of Brazilian Portuguese for the US ROM of their game. */
+    ORACLES_ROM_REVISION_AGES_PT_BR,
+    ORACLES_ROM_REVISION_SEASONS_PT_BR,
+    /* The Chinese ROMs, the Chinese fan translation, simplified and traditional, as its patches make them of the Japanese
+     * ROMs: never played either, the source of Chinese for the US ROM of their game. */
+    ORACLES_ROM_REVISION_AGES_ZH_CN,
+    ORACLES_ROM_REVISION_AGES_ZH_TW,
+    ORACLES_ROM_REVISION_SEASONS_ZH_CN,
+    ORACLES_ROM_REVISION_SEASONS_ZH_TW,
+    /* The Korean ROMs, Herrero and team's fan translation (1.02 for Ages, 1.00 for Seasons), as its IPS patches make them of the US
+     * ROMs: never played either, the source of Korean for the US ROM of their game. */
+    ORACLES_ROM_REVISION_AGES_KO,
+    ORACLES_ROM_REVISION_SEASONS_KO
 } OraclesRomRevision;
 
 typedef struct OraclesRomInfo {
@@ -71,6 +92,14 @@ const char *oracles_game_name(OraclesGame game);
 /* An image of both games in one (Oracles Combined, or the Crossworld it continues), recognised or not: 8 MiB, Ages'
  * half first, the header's own title.  It plays as an Ages ROM, the half it starts in. */
 int oracles_rom_is_combined(const OraclesRomInfo *info);
+/* Whether `revision` is a recognised image of Oracles Combined, of any release it recognises; its language's place in
+ * *language (when not NULL): 0 English, 1 French, 2 German, 3 Spanish, 4 Italian. */
+int oracles_rom_combined_revision(OraclesRomRevision revision, unsigned *language);
+/* The release of a recognised Oracles Combined image, "1.6" or "1.5"; NULL for any other revision. */
+const char *oracles_rom_combined_version(OraclesRomRevision revision);
+/* A recognised Oracles Combined image of an older release than the newest recognised (1.5): it plays as the newest does,
+ * the launcher recommending the newest. */
+int oracles_rom_combined_deprecated(OraclesRomRevision revision);
 /* The language of a recognised Oracles Combined image, "English" to "Italian"; NULL for any other image. */
 const char *oracles_rom_combined_language(const OraclesRomInfo *info);
 /* One of the two original US ROMs, not another authenticated image of their family (a fan game's). */

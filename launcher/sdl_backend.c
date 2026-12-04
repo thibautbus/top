@@ -8,6 +8,7 @@
  * Both are rebindable through oracles_sdl_options. */
 #include "sdl_backend_internal.h"
 
+#include "floating.h"
 #include "portable.h"
 #include "sdl_filter.h"
 
@@ -48,7 +49,11 @@ void sb_push_command(sdl_backend *backend, int command)
  * centre; its smallest size becomes the surface's. */
 static int borrow_window(sdl_backend *backend, uint32_t width, uint32_t height)
 {
+    const Uint64 started = SDL_GetTicksNS();
     if (!SDL_InitSubSystem(SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return 0;
+    /* On macOS a first opening of the audio driver may wait for the player's answer to the microphone's question. */
+    const char *driver = SDL_GetCurrentAudioDriver();
+    fprintf(stderr, "oracles: audio (%s) and controllers started in %.1f ms\n", driver ? driver : "no driver", (double)(SDL_GetTicksNS() - started) / 1e6);
     backend->subsystems = 1;
     const float ratio = oracles_sdl_pixel_ratio(backend->window);
     SDL_SetWindowMinimumSize(backend->window, (int)ceilf((float)width / ratio), (int)ceilf((float)height / ratio));
@@ -105,6 +110,7 @@ static void renderer_heard(void *opaque, SDL_Renderer *renderer)
     const int another = !renderer || renderer != backend->renderer || backend->renderer_lost;   /* the same address may come back */
     backend->renderer_lost = !renderer;
     if (another) {
+        sb_soft_release(backend);
         if (backend->texture) SDL_DestroyTexture(backend->texture);
         if (backend->layer) SDL_DestroyTexture(backend->layer);
         if (backend->panels) SDL_DestroyTexture(backend->panels);
@@ -135,6 +141,14 @@ static void renderer_heard(void *opaque, SDL_Renderer *renderer)
     }
 }
 
+/* Direct3D lost its render targets or its device: the picture the soft flashes keep is gone, the next frame shown as
+ * it is.  An event watch, which the pause's own loop of events does not skip. */
+static bool SDLCALL render_reset(void *opaque, SDL_Event *e)
+{
+    if (e->type == SDL_EVENT_RENDER_TARGETS_RESET || e->type == SDL_EVENT_RENDER_DEVICE_RESET) sb_soft_forget(opaque);
+    return true;
+}
+
 static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sample_rate_hz, int audio_enabled)
 {
     sdl_backend *backend = opaque;
@@ -142,7 +156,11 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
     if (backend->borrowed) {
         if (!borrow_window(backend, width, height)) return 0;
     } else {
+        const Uint64 started = SDL_GetTicksNS();
         if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_AUDIO | SDL_INIT_GAMEPAD)) return 0;
+        const char *driver = SDL_GetCurrentAudioDriver();
+        fprintf(stderr, "oracles: video, audio (%s) and controllers started in %.1f ms\n", driver ? driver : "no driver",
+                (double)(SDL_GetTicksNS() - started) / 1e6);
         SDL_WindowFlags flags = SDL_WINDOW_RESIZABLE | oracles_sdl_window_flags();
         if (backend->fullscreen) flags |= SDL_WINDOW_FULLSCREEN;
         backend->window = oracles_sdl_create_window((int)(width * backend->scale), (int)(height * backend->scale), flags);
@@ -174,6 +192,7 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
     if (!backend->texture) return 0;
     backend->filter = oracles_sdl_filter_open(backend->renderer);
     oracles_sdl_renderer_listen(renderer_heard, backend);
+    SDL_AddEventWatch(render_reset, backend);
     backend->frame_width = (int)width;
     backend->frame_height = (int)height;
     oracles_safe_area_edges(backend->window, backend->touch.edges.margin, &backend->touch.edges);
@@ -187,6 +206,8 @@ static int sdl_start(void *opaque, uint32_t width, uint32_t height, uint32_t sam
         fprintf(stderr, "oracles: game controllers: %s\n", pads);
     }
     backend->menu_trigger_held = oracles_sdl_trigger_held(backend->menu_trigger);   /* a trigger held from the home screen asks nothing */
+    backend->turbo_trigger_held = oracles_sdl_trigger_held(backend->turbo_trigger);   /* nor starts the turbo */
+    oracles_cursor_idle_play(&backend->cursor, SDL_GetTicksNS());
     return audio_enabled ? sb_audio_open(backend, sample_rate_hz) : 1;
 }
 
@@ -358,13 +379,17 @@ static void sdl_watch_suspend(void *opaque, void (*callback)(void *), void *call
 static void sdl_stop(void *opaque)
 {
     sdl_backend *backend = opaque;
+    if (oracles_cursor_idle_shown(&backend->cursor)) SDL_ShowCursor();   /* the home screen's, or the desktop's */
     sb_audio_close(backend);
     oracles_sdl_pads_close(&backend->pads);
     oracles_sdl_renderer_unlisten(backend);
+    SDL_RemoveEventWatch(render_reset, backend);
     oracles_sdl_filter_close(backend->filter);
     backend->filter = NULL;
     backend->last_pixels = NULL;
     backend->last_layer = backend->last_patch = backend->last_panels = NULL;
+    if (backend->soft_blended) fprintf(stderr, "oracles: soft flashes: %u frames blended\n", backend->soft_blended);
+    sb_soft_release(backend);
     if (backend->texture) SDL_DestroyTexture(backend->texture);
     backend->texture = NULL;
     if (backend->layer) SDL_DestroyTexture(backend->layer);
@@ -407,6 +432,7 @@ int oracles_sdl_backend_init(oracles_host_backend *backend, const oracles_sdl_op
     state->renderer = options ? options->renderer : NULL;
     state->borrowed = state->window != NULL;
     state->pause_menu = options ? options->pause_menu : 0;
+    state->pause_unfocused = options && options->pause_unfocused;
     state->fill = options && options->fill;
     state->overlay = options ? options->overlay : NULL;
     state->overlay_opaque = options ? options->overlay_opaque : NULL;
@@ -417,8 +443,13 @@ int oracles_sdl_backend_init(oracles_host_backend *backend, const oracles_sdl_op
     state->touch_enabled = options && options->touch_controls;
 #endif
     state->touch_vibration = options && options->touch_vibration;
+    state->flashes = options && options->flashes;
+#ifndef __ANDROID__
+    state->cursor.armed = 1;   /* a finger is Android's pointer: there the cursor hides once a mouse moved, clicked or turned its wheel */
+#endif
     sb_resolve_bindings(state, options);
     sb_resolve_hotkeys(state, options);
+    sb_resolve_turbo(state, options);
     sb_resolve_menu(state, options);
     memset(backend, 0, sizeof *backend);
     backend->opaque = state;
@@ -472,19 +503,23 @@ void oracles_sdl_backend_pause_size(const oracles_host_backend *backend, int *wi
     *height = state->shown_cropped ? (int)state->shown_part.h : state->frame_height;
 }
 
+/* The pause draws the frame again otherwise from here: the picture shown is no longer what it shows. */
 void oracles_sdl_backend_pause_crop(const oracles_host_backend *backend, const uint32_t rect[4])
 {
+    sb_soft_forget(backend->opaque);
     sb_show_crop(backend->opaque, rect);
 }
 
 void oracles_sdl_backend_pause_box(const oracles_host_backend *backend, const uint32_t rect[4], int bottom, uint32_t reserve_w, unsigned size)
 {
+    sb_soft_forget(backend->opaque);
     sb_show_box(backend->opaque, rect, bottom, reserve_w, size);
 }
 
 void oracles_sdl_backend_pause_fixed(const oracles_host_backend *backend, const uint32_t (*rects)[4], unsigned count)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (!state->shown_subpixel) return;
     if (count > ORACLES_HOST_SUBPIXEL_FIXED) count = ORACLES_HOST_SUBPIXEL_FIXED;
     if (count) memcpy(state->shown.fixed, rects, count * sizeof state->shown.fixed[0]);
@@ -494,6 +529,7 @@ void oracles_sdl_backend_pause_fixed(const oracles_host_backend *backend, const 
 void oracles_sdl_backend_pause_pixels(const oracles_host_backend *backend, const uint32_t *pixels)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (state->texture) SDL_UpdateTexture(state->texture, NULL, pixels, state->frame_width * (int)sizeof *pixels);
     state->last_pixels = pixels;
     state->last_pitch = (size_t)state->frame_width * sizeof *pixels;
@@ -505,6 +541,7 @@ void oracles_sdl_backend_pause_pixels(const oracles_host_backend *backend, const
 void oracles_sdl_backend_pause_subpixel(const oracles_host_backend *backend, const oracles_host_video_subpixel *subpixel)
 {
     sdl_backend *state = backend->opaque;
+    sb_soft_forget(state);
     if (state->shown_cropped) return;
     if (!subpixel) { state->shown_subpixel = state->shown_layered = state->panels_shown = 0; return; }
     if (!state->renderer) {   /* a renderer lost: the layer written again when the next one comes, at the new place */
@@ -529,7 +566,7 @@ void oracles_sdl_backend_pause_subpixel(const oracles_host_backend *backend, con
 
 int oracles_sdl_backend_pause_image(const oracles_host_backend *backend, const struct SDL_FRect *image)
 {
-    return oracles_sdl_backend_pause_image_as(backend, image, 1);
+    return sb_soft_pause_image(backend->opaque, image) || oracles_sdl_backend_pause_image_as(backend, image, 1);
 }
 
 int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, const struct SDL_FRect *image, int filtered)
@@ -537,7 +574,8 @@ int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, cons
     sdl_backend *state = backend->opaque;
     if (!state->texture) return 0;
     OraclesSdlFilter *filter = filtered ? state->filter : NULL;
-    oracles_sdl_filter_place(filter, image, state->shown_cropped ? state->shown_part.w : (float)state->frame_width,
+    const SDL_FRect whole = sb_whole_place(image);
+    oracles_sdl_filter_place(filter, state->shown_subpixel ? &whole : image, state->shown_cropped ? state->shown_part.w : (float)state->frame_width,
                              state->shown_cropped ? state->shown_part.h : (float)state->frame_height);
     oracles_sdl_filter_use(filter, 1);
     if (!state->shown_subpixel) {
@@ -591,10 +629,14 @@ void oracles_sdl_backend_hold(const oracles_host_backend *backend, int held)
     if (!held) state->hold_started_ns = 0;
     if (!held) state->suspended = 0;   /* a suspension during the pause: the player comes back to the game, not to a pause */
     if (held) { oracles_touch_release(&state->touch.touch); state->touch_buttons = 0; }   /* the pause's menu takes the fingers */
+    if (held) oracles_turbo_stop(&state->turbo);   /* the game resumes at its speed, a key held through the pause forgotten */
+    /* And the mouse: the cursor shown while the menu is open, hidden again a while after the resume if the mouse stays still. */
+    if (held ? oracles_cursor_idle_shown(&state->cursor) : oracles_cursor_idle_play(&state->cursor, SDL_GetTicksNS())) SDL_ShowCursor();
     /* The pause's menu had the plugs and unplugs, and left none in the queue: those unplugged are let go, those plugged in are taken. */
     if (!held) oracles_sdl_pads_open(&state->pads);
     /* Nor the trigger's moves: one that closed the pause is still held, one let go there is released. */
     if (!held) state->menu_trigger_held = oracles_sdl_trigger_held(state->menu_trigger);
+    if (!held) state->turbo_trigger_held = oracles_sdl_trigger_held(state->turbo_trigger);   /* the turbo's too, stopped by the pause */
     /* Nor the safe area's and the display's changes, which the pause's loop took: the margin's band is read again. */
     if (!held && state->window) {
         const OraclesTouchEdges before = state->touch.edges;
@@ -608,9 +650,32 @@ void oracles_sdl_backend_rebind(const oracles_host_backend *backend, const oracl
     sdl_backend *state = backend->opaque;
     sb_resolve_bindings(state, options);
     sb_resolve_hotkeys(state, options);
+    sb_resolve_turbo(state, options);
     sb_resolve_menu(state, options);
     state->axis_buttons = 0;
     state->touch_vibration = options && options->touch_vibration;
+    if (state->flashes != (options && options->flashes && !state->soft_failed)) {
+        state->flashes = options && options->flashes && !state->soft_failed;
+        sb_soft_release(state);
+        fprintf(stderr, "oracles: flashes %s\n", state->flashes ? "soft" : "original");
+    }
+}
+
+int oracles_sdl_backend_turbo(const oracles_host_backend *backend)
+{
+    const sdl_backend *state = backend->opaque;
+    return state && oracles_turbo_running(&state->turbo);
+}
+
+int oracles_sdl_backend_turbo_margin(const oracles_host_backend *backend, unsigned speed)
+{
+    sdl_backend *state = backend->opaque;
+    if (!state) return 0;
+    state->margin_mark = speed;
+    SDL_FRect picture;
+    int at[3];
+    return speed && state->renderer && !state->picture_direct && SDL_GetRenderLogicalPresentationRect(state->renderer, &picture)
+           && oracles_turbo_margin_place(picture.x, picture.y, picture.w, oracles_floating_turbo_width(speed), at);
 }
 
 void oracles_sdl_backend_set_window_closed(const oracles_host_backend *backend)
@@ -625,19 +690,24 @@ void oracles_sdl_backend_release(oracles_host_backend *backend)
     backend->opaque = NULL;
 }
 
-int oracles_sdl_settings_dir(char *out, size_t capacity)
+int oracles_sdl_user_dir(char *out, size_t capacity)
 {
     /* ORACLES_SETTINGS_DIR, an existing folder, wins: the tests keep off the player's settings on every system
      * (SDL_GetPrefPath reads no environment variable on Windows).  Then the portable mode's folder, without asking
      * SDL_GetPrefPath, which would make the user's folder. */
     const OraclesUserDirKind kind = oracles_user_dir(getenv("ORACLES_SETTINGS_DIR"), SDL_GetBasePath(), out, capacity);
-    if (kind == ORACLES_USER_DIR_PORTABLE) oracles_portable_tidy(out);
     if (kind != ORACLES_USER_DIR_SYSTEM) return kind != ORACLES_USER_DIR_NONE;
     char *path = SDL_GetPrefPath("", "the-oracles-project");
     if (!path) return 0;
     const int ok = strlen(path) < capacity;
     if (ok) memcpy(out, path, strlen(path) + 1);
     SDL_free(path);
-    if (ok) oracles_portable_tidy(out);
     return ok;
+}
+
+int oracles_sdl_settings_dir(char *out, size_t capacity)
+{
+    if (!oracles_sdl_user_dir(out, capacity)) return 0;
+    if (oracles_user_dir_chosen() != ORACLES_USER_DIR_FORCED) oracles_portable_tidy(out);
+    return 1;
 }

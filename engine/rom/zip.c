@@ -282,7 +282,7 @@ static int entry_kind(const uint8_t *entry, size_t length)
     while (base > 0 && name[base - 1] != '/') base--;
     if (length - base >= 2u && name[base] == '.' && name[base + 1] == '_') return -1;
     if (has_extension(name, length, ".gbc") || has_extension(name, length, ".gb")) return ORACLES_ZIP_ROM;
-    return has_extension(name, length, ".bps") ? ORACLES_ZIP_PATCH : -1;
+    return has_extension(name, length, ".bps") || has_extension(name, length, ".ips") ? ORACLES_ZIP_PATCH : -1;
 }
 
 /* The end of central directory record: the last one, before at most a comment's length. */
@@ -441,11 +441,12 @@ uint8_t *oracles_zip_read_file(const char *path, OraclesZipKind kind, size_t max
 
 int oracles_zip_is_patch_file(const char *path)
 {
-    if (has_extension(path, strlen(path), ".bps")) return 1;
+    if (has_extension(path, strlen(path), ".bps") || has_extension(path, strlen(path), ".ips")) return 1;
     size_t size = 0;
     uint8_t *data = read_whole(path, "patch", ORACLES_BPS_MAX_PATCH_SIZE, &size, NULL, 0);
     if (!data) return -1;   /* unread: a 7z or RAR archive, a file too large or that does not open */
-    const int patch = oracles_zip_is_zip(data, size) ? oracles_zip_holds_patch(data, size) : size >= 4u && memcmp(data, "BPS1", 4) == 0;
+    const int patch = oracles_zip_is_zip(data, size) ? oracles_zip_holds_patch(data, size)
+                    : (size >= 4u && memcmp(data, "BPS1", 4) == 0) || (size >= 5u && memcmp(data, "PATCH", 5) == 0);
     free(data);
     return patch;
 }

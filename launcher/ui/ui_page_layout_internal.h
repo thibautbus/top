@@ -1,4 +1,5 @@
-/* The pages' layouts' shared measures and helpers (ui_page_layout.c, ui_page_display_layout.c), in scene pixels. */
+/* The pages' layouts' shared measures and helpers (ui_page_layout.c, ui_page_display_layout.c, ui_page_display_rows.c),
+ * in scene pixels. */
 #ifndef ORACLES_UI_PAGE_LAYOUT_INTERNAL_H
 #define ORACLES_UI_PAGE_LAYOUT_INTERNAL_H
 
@@ -68,6 +69,7 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define LANGUAGE_LINE 29.0f         /* Language's explanation and its note, each line kept */
 #define DOT 12.0f
 #define DOT_GAP 12.0f
+#define EDITIONS_DOT_GAP 14.0f      /* the Editions row's dot, before its summary */
 #define OPTION_GAP 12.0f
 #define OPTION_PAD_X 18.0f
 #define OPTION_PAD_Y 8.0f
@@ -81,6 +83,8 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define CHOICE_PAD_X 16.0f
 #define CHOICE_PAD_Y 4.0f
 #define BORDER 1.0f
+#define MINI_GAP 12.0f         /* between a choice's name and its drawing */
+#define MINI_GAP_4_3 16.0f
 #define NOTE_GAP 2.0f          /* between an explanation and its italic note */
 #define ADVANCED_EXPLANATION_H 58.0f   /* two lines of 29 kept for each Advanced row's explanation */
 #define MARGIN_ROW_PAD_Y 8.0f          /* Screen margin's row, its choices above its explanation */
@@ -93,9 +97,10 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define PANELS_LINE_GAP 6.0f         /* between HUD's choices and Panels' line */
 #define PANELS_PAD_X 8.0f            /* Panels' highlight, past its label at the left and its choices at the right */
 #define PANELS_LABEL_GAP 14.0f       /* between its label and its first choice */
-#define PANELS_CHOICE_GAP 8.0f
-#define PANELS_CHOICE_PAD_X 12.0f
-#define PANELS_CHOICE_PAD_Y 1.0f
+#define PANELS_LINK_H 30.0f          /* its link: the summary, then the arrow, centred on a line this tall at least */
+#define PANELS_LINK_GAP 12.0f
+#define PANELS_ARROW_W 8.0f
+#define PANELS_ARROW_H 10.0f
 #define WINDOW_NOTE_LINE 29.0f       /* Window's note and the line on its size, under the diagram */
 #define WINDOW_FIT_H 58.0f           /* two lines kept for the latter */
 #define DIAGRAM_MARGIN 56.0f
@@ -161,6 +166,8 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define BUTTON_GAP_4_3 14.0f
 #define DOT_4_3 14.0f
 #define DOT_GAP_4_3 12.0f
+#define EDITIONS_DOT_4_3 16.0f      /* the Editions row's dot, before its summary */
+#define EDITIONS_DOT_GAP_4_3 20.0f
 #define IMAGE_GAP_4_3 4.0f                /* between a patch's folder and the image's line, and above each line under it */
 #define JOINED_ROW_PAD_Y_4_3 10.0f        /* Oracles Combined's European ROM rows */
 #define JOINED_LABEL_LINE_4_3 38.0f       /* their labels' lines */
@@ -168,7 +175,7 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define DISPLAY_ROW_GAP_4_3 6.0f
 #define ROWS_ROOM_TOP_4_3 204.0f          /* the rows' room: its top, 4 above the rows, and its height */
 #define ROWS_ROOM_H_4_3 778.0f
-#define ROWS_FADE_4_3 40.0f               /* a row kept that far from an edge more lies past */
+#define ROWS_CLEAR 40.0f                  /* a row kept that far from an edge more lies past (16:9 too) */
 #define DISPLAY_LABEL_W_4_3 300.0f
 #define DISPLAY_PAD_Y_4_3 5.0f
 #define OPTION_MIN_W_4_3 110.0f
@@ -232,6 +239,8 @@ float pl_characters(const OraclesUiTextStyle *style, int length);
 float pl_framed(const char *const *names, const char *const *sizes, const int *size_lengths, unsigned count, float x, float y,
                     OraclesUiOptionLayout *out);
 void pl_choices(const char *const *names, const char *const *sizes, unsigned count, float right, float top, OraclesUiOptionLayout *out);
+/* The same, a drawing `mini` square right of each name, MINI_GAP after it, the two centred on each other. */
+void pl_choices_mini(const char *const *names, const char *const *sizes, unsigned count, float right, float top, float mini, OraclesUiOptionLayout *out);
 void pl_shift_option(OraclesUiOptionLayout *o, float dx, float dy);
 void pl_wrap_pretty_lines(const OraclesUiTextStyle *style, const char *text, float width, float x, float y, float line_height,
                               OraclesUiWrapped *out);
@@ -259,5 +268,14 @@ OraclesUiBox pl_row_4_3(float y, float bottom);
 void pl_button(const char *label, float right, float top, float height, OraclesUiLine *text, OraclesUiLine *dot);
 void pl_wrap_lines(const OraclesUiTextStyle *style, const char *text, float width, float x, float y, float line_height, OraclesUiWrapped *out);
 void pl_page_head_4_3(const char *section, const char *over, const char *title, const char *state, OraclesUiPageHead *out);
+
+/* Display › Picture in 16:9 (ui_page_display_rows.c): Filter's row, its explanation beside the value, and a row whose
+ * choices stand above its explanation (Screen margin, Unvisited rooms), each returning the row's height; Filter's value
+ * framed from (x, y) in 4:3. */
+float pl_filter_row_16_9(const OraclesUiDisplayTexts *t, float x, float y, float w, float label_x, OraclesUiDisplayLayout *out);
+float pl_stacked_row_16_9(unsigned r, const char *const *names, unsigned count, const char *explanation, const char *note, float x, float y,
+                          float w, float label_x, OraclesUiOptionLayout *options, OraclesUiWrapped *explanation_out, OraclesUiLine *note_out,
+                          OraclesUiDisplayLayout *out);
+void pl_filter_step_4_3(const char *name, float x, float y, OraclesUiDisplayLayout *out);
 
 #endif

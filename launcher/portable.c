@@ -1,6 +1,8 @@
 /* The folder of the player's data and the portable mode (portable.h). */
 #include "portable.h"
 
+#include "path_separator.h"
+
 #include <SDL3/SDL.h>
 
 #include <errno.h>
@@ -23,12 +25,12 @@ static OraclesUserDirKind chosen = ORACLES_USER_DIR_SYSTEM;
 
 static int separator(char c) { return c == '/' || c == '\\'; }
 
-/* `dir` and `name` into `out`, a separator between them when `dir` ends without one (the one `dir` uses, '/' if
- * none); 0 when it does not fit. */
+/* `dir` and `name` into `out`, a separator between them when `dir` ends without one (oracles_path_separator); 0 when
+ * it does not fit. */
 static int join(const char *dir, const char *name, char *out, size_t capacity)
 {
     const size_t length = strlen(dir);
-    const char sep = strchr(dir, '\\') && !strchr(dir, '/') ? '\\' : '/';
+    const char sep = oracles_path_separator(dir);
     const int written = length && !separator(dir[length - 1]) ? snprintf(out, capacity, "%s%c%s", dir, sep, name) : snprintf(out, capacity, "%s%s", dir, name);
     return written >= 0 && (size_t)written < capacity;
 }
@@ -472,6 +474,18 @@ OraclesUserDirKind oracles_user_dir(const char *forced, const char *exe_dir, cha
 }
 
 OraclesUserDirKind oracles_user_dir_chosen(void) { return chosen; }
+
+static int fits(int length, size_t capacity) { return length >= 0 && (size_t)length < capacity; }
+
+int oracles_log_rotate(const char *dir, unsigned long id, char *path, size_t capacity)
+{
+    char previous[PORTABLE_PATH];
+    if (!fits(snprintf(path, capacity, "%s" ORACLES_LOG_FILE, dir), capacity)
+        || !fits(snprintf(previous, sizeof previous, "%s" ORACLES_LOG_PREVIOUS, dir), sizeof previous)) return 0;
+    /* SDL_RenamePath replaces the previous run's on Windows too, where rename() would not. */
+    if (!SDL_GetPathInfo(path, NULL) || SDL_RenamePath(path, previous)) return 1;
+    return fits(snprintf(path, capacity, "%sthe-oracles-project.%lu.log", dir, id), capacity) ? 2 : 0;
+}
 
 static const char marker_text[] = "While this file is beside the executable, The Oracles Project keeps its settings and mods in the folder "
                                   ORACLES_PORTABLE_FOLDER " beside it, not in the user's folder.\n";

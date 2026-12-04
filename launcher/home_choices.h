@@ -34,6 +34,9 @@ extern const OraclesRomRevision oracles_home_fan_revisions[ORACLES_HOME_FAN_GAME
 unsigned oracles_home_cheats(const oracles_settings *settings, int game);
 /* The cheats the Cheats page changed (nav->cheats_changed), each game's into its own key; never --cheats'. */
 void oracles_home_store_cheats(const OraclesHomeNav *nav, oracles_settings *prefs);
+/* Each game's Advance Shop as its Cartridge has it, into advance_shop_<game>= (Oracles Combined's own); never a game's
+ * whose profile refuses it. */
+void oracles_home_store_advance_shop(const OraclesHomeNav *nav, oracles_settings *prefs);
 unsigned oracles_home_fitting_scale(struct SDL_Window *window, unsigned wanted, OraclesEnhancedSize surface);
 /* Display's window (window_scale=: 2 to 4, 0 fullscreen) for a game whose surface is `surface`, on the screen of
  * `window`, as Play opens it: a scale lowered to what the display holds (4 for fullscreen, F11's window), and

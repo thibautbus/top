@@ -67,6 +67,7 @@
 #define SLOTS 56u
 #define EV_LANES 2u                  /* ghosts at most, each with a run in flight */
 #define NORMAL_SLOTS 48u
+#define DUNGEON_DRAWN 12u            /* the rooms of a dungeon drawn around a large room, held for the frame after */
 #define PLAN_ROOMS 25u               /* the rooms a plan wants at most */
 #define SEA_LEVEL_GROUPS 2u          /* the sea under a group of the surface is two groups on (checkForUnderwaterTransition) */
 #define FAILED_RETRY_FRAMES 300u     /* a run that failed is tried again after five seconds */
@@ -79,6 +80,9 @@
 #define TILE_DATA_BYTES 0x1800u      /* $8000-$97ff of a VRAM bank: the tiles */
 #define MAP_OFFSET 0x1800u           /* $9800-$9fff: the maps */
 #define ANIMATION_STEPS_MAX 4u      /* the game's animation steps taken at once by the neighbours: more is a load, not play */
+#define EXIT_MARGIN 16u              /* the pixels of a large room's objects kept past its edges, as the game draws a sprite across one */
+#define EXIT_W (LARGE_ROOM_W + 2u * EXIT_MARGIN)
+#define EXIT_H (LARGE_ROOM_H + 2u * EXIT_MARGIN)
 #define LARGE_OBJECT_FRAMES 3u      /* drawings kept: the OAM on screen lags wOam by a frame or two */
 #define LARGE_OBJECT_SPRITES 256u   /* sprites of the objects of one drawing: 64 objects queued at most, of a few sprites each */
 #define SCROLL_PACE_MAX 1000u       /* the paces a scroll's streams ran at, in percent of the game's, counted up to this */
@@ -110,6 +114,36 @@ typedef struct ev_pose {
     uint16_t shown[2];
     uint16_t drawn;
 } ev_pose;
+
+/* A room of a dungeon drawn around a large room, and its place in the world. */
+typedef struct ev_dungeon_place {
+    uint8_t group, room;
+    int32_t left, top;
+} ev_dungeon_place;
+
+/* What a list of such rooms was drawn under, and what the frame draws under: the list holds while the epoch and the
+ * loops of the camera's world are the same, and the reference room too unless the frame follows the list's at once
+ * (a scroll's end changes it; frames shown otherwise, a map or the framed core, may hide a change that is no scroll). */
+typedef struct ev_dungeon_frame {
+    uint64_t epoch;
+    int loop_cols, loop_rows;
+    uint32_t frame;
+    uint8_t ref_group, ref_room;
+} ev_dungeon_frame;
+int ev_dungeon_list_holds(const ev_dungeon_frame *list, const ev_dungeon_frame *now);
+
+/* The frame's places that a room held from the list may not take: the room in play's, and during a scroll the room it
+ * enters (`arriving`), by index and by place. */
+typedef struct ev_dungeon_scene {
+    uint8_t group, room;
+    int32_t left, top;
+    int arriving;
+    uint8_t arrival_room;
+    int32_t arrival_left, arrival_top;
+} ev_dungeon_scene;
+/* Whether a room of the list is drawn again at its place: of the reference group, not a room or a place of the scene,
+ * not kept dark, its terrain current (`stale`: a run again asked for a byte it read, or its terrain out of date). */
+int ev_dungeon_place_kept(const ev_dungeon_scene *scene, const ev_dungeon_place *place, int hidden, int stale);
 
 /* One room's terrain in the cache. */
 typedef struct entry {
@@ -196,6 +230,9 @@ typedef struct entry {
     uint32_t pose_lag_since;
     int16_t camera_x, camera_y;      /* the game's camera when the ghost settled: the registers' origin in the room */
     int large;                       /* a 240x176 room */
+    uint8_t beyond_drawn[ORACLES_OBJECT_RECORDS];   /* a large room's: by record, whether its render drew sprites of it past the ghost's window */
+    uint8_t pose_drawn[ORACLES_OBJECT_RECORDS];     /* by record, whether its last render drew it (its OAM or past its window), */
+    uint16_t drawn_pose[ORACLES_OBJECT_RECORDS];    /* and in which pose */
     /* A room whose transitions the game routes itself: the entry
      * holds the room the ghost loaded leaving `routed_from` in `routed_dir`,
      * which is not the grid's neighbour and changes with the live state.
@@ -259,9 +296,57 @@ typedef struct large_object_frame {
     uint8_t group, room;             /* the room it was drawn in */
     int16_t camera_x, camera_y;      /* the game's camera the objects were placed by */
     uint8_t object_of[LARGE_OBJECT_SPRITES];   /* each sprite's object, kind << 4 | slot, 0xff for a shadow (none named) */
+    uint8_t place_key[64], place[64][6];   /* each object drawn (kind << 4 | slot), and its yh, xh, zh, block's address and flags then */
+    unsigned place_count;
     uint32_t kept_at;                /* the view's frame count when kept: the composition after it shows its wOam next */
     int valid;
 } large_object_frame;
+
+/* An object of a large room a scroll leaves, as the game last drew it in its window: its sprites at their place in
+ * the world, with the tiles and the palette they were drawn with. */
+#define EXIT_SEEN_SPRITES 16u
+typedef struct exit_seen_sprite {
+    int32_t x, y;
+    uint8_t tile, attr, height;
+    uint8_t data[32];
+    uint8_t palette[8];
+} exit_seen_sprite;
+typedef struct exit_seen_object {
+    uint8_t key;                     /* kind << 4 | slot */
+    uint8_t judged, moved;
+    unsigned count;                  /* sprites, by their rank among the object's entries */
+    uint16_t valid;                  /* those seen on the LCD at least once */
+    uint8_t place[6];                /* for one seen past the window: yh, xh, zh, its block's address, its flags, then */
+    uint16_t block_before;           /* the block its fields held on the frame before, the pose the OAM shown may hold */
+    exit_seen_sprite sprites[EXIT_SEEN_SPRITES];
+} exit_seen_object;
+
+/* The objects of a large room a scroll left, kept: their sprites in the room
+ * (the game's screen with its camera at the room's corner, the margin added),
+ * drawn again each frame of the scroll with the tiles and palettes the game
+ * shows them with, then held. */
+typedef struct exit_sprite { int16_t x, y; uint8_t tile, attr, object, own; } exit_sprite;   /* own: not a shadow */
+typedef struct exit_layer {
+    uint32_t area[EXIT_W * EXIT_H];  /* their pixels at the room's place, its margin around, RGB555, VANISH_NONE elsewhere */
+    uint8_t owner[EXIT_W * EXIT_H];  /* the object of each, an index into keys; bit 7: behind the background's colours */
+    exit_sprite sprites[LARGE_OBJECT_SPRITES];
+    unsigned sprite_count, height;
+    uint8_t keys[ORACLES_OBJECT_RECORDS];        /* kind << 4 | slot */
+    uint8_t ids[ORACLES_OBJECT_RECORDS];         /* each one's object id as kept: its slot taken by another is not followed */
+    uint16_t blocks_before[ORACLES_OBJECT_RECORDS];   /* the block each one's fields held on the frame before */
+    uint8_t record_of[ORACLES_OBJECT_RECORDS];   /* each one's record in records, 0xff when none */
+    OraclesObjectRecord records[ORACLES_OBJECT_RECORDS];   /* the room's objects at the last frame of play */
+    unsigned count, record_count;
+    int active;
+    int frozen;                      /* taken again as the scroll froze them, the game's drawing of it on screen */
+    int entry_drawn, terrain_drawn;  /* the composition under way drew the room's entry, its terrain alone */
+    large_object_frame drawing;      /* the drawing they were kept from */
+    uint32_t first;                  /* the view's frame of the first composition out of the scroll; 0: the scroll goes on */
+    uint32_t fade_from;              /* the frame their fade out started; 0: none */
+    uint8_t group, room;
+    int32_t left, top;               /* the world place of area's top left, the margin's */
+    uint64_t epoch;
+} exit_layer;
 
 /* A drawing of the game (the return of drawAllSprites, objects drawn): the
  * wOam it wrote, and the area blurb among its objects, its place and state
@@ -345,6 +430,7 @@ struct OraclesEnhancedView {
     uint32_t appear_end_frame;
     uint8_t appear_group, appear_room;
     unsigned fade_frames, faded_objects;   /* frames that drew a fade, objects that started one */
+    unsigned faded_entry_drawn;      /* with the harness's check: of them, those a large room's entry drew past the ghost's window */
     unsigned objects_outdated;       /* cached rooms whose objects were dropped: an enemy of theirs killed, or back, since the capture */
     unsigned objects_story_refreshes;   /* cached rooms run again for their objects: a byte of the key they read changed in the live game */
     unsigned objects_story_dropped;     /* of those, the rooms whose objects were dropped after two failed runs, their terrain kept */
@@ -399,6 +485,30 @@ struct OraclesEnhancedView {
     int32_t vanish_left, vanish_top;
     uint64_t vanish_epoch;
     unsigned fade_out_frames, faded_out_objects;   /* frames that drew a fade out, objects that started one */
+    /* A large room has no image (its capture is its terrain): the objects a
+     * scroll out of it freezes are kept (view_objects.c); the room before it
+     * fading out while the next scroll's is kept. */
+    exit_layer exits[2];             /* the last scroll's, the one before */
+    int exit_kept;                   /* kept for the scroll under way */
+    OraclesObjectRecord large_records[ORACLES_OBJECT_RECORDS];   /* the live objects at the last frame of play in a large room */
+    unsigned large_record_count;
+    uint8_t large_record_group, large_record_room;
+    /* With the harness's check: the people of a large room a scroll leaves, as
+     * the game last drew them in its window, and as the band showed those past
+     * it at the last frame of play (ev_overlay_large_objects). */
+    exit_seen_object exit_seen[ORACLES_OBJECT_RECORDS];
+    unsigned exit_seen_count;
+    exit_seen_object exit_beyond[ORACLES_OBJECT_RECORDS], exit_beyond_next[ORACLES_OBJECT_RECORDS];
+    unsigned exit_beyond_count, exit_beyond_next_count;
+    uint32_t exit_beyond_next_at;    /* the frame the overlay drew those of exit_beyond_next */
+    uint8_t exit_beyond_next_oam[160], exit_beyond_oam[160];   /* the OAM of the drawing it drew them from */
+    int32_t exit_beyond_next_dx, exit_beyond_next_dy, exit_beyond_dx, exit_beyond_dy;   /* the room's place of them less the window's */
+    int exit_beyond_shifted;         /* the game's own drawing of the scroll on screen: they stand in the room's place */
+    int exit_seen_scroll;            /* the scroll they were seen in goes on; -1: a state loaded during it, not judged */
+    unsigned large_exit_people;      /* objects judged beyond the window in the band during such a scroll */
+    unsigned large_exit_beyond;      /* of them, those already beyond the window as it started */
+    unsigned large_exit_moved;       /* and of those, the ones the scroll's first frame moved, not judged */
+    unsigned large_exit_missing;     /* frames one of them lacked there (found at fewer than nine tenths of its pixels) */
     int was_in_transition;
     /* The room a scrolling transition started in, and the direction it
      * scrolled: what the arrival teaches about a room the game may route. */
@@ -522,7 +632,7 @@ struct OraclesEnhancedView {
     /* The rooms never visited kept dark (view_black.c): the rooms of the reference's group the last composition drew so,
      * in that epoch, and those drawn so now; the rooms fading in since, from the frame each was shown. */
     int unvisited_mode;               /* the setting, ORACLES_ENHANCED_UNVISITED_* */
-    int unvisited_hidden;             /* kept dark where Link is now: everywhere, or in a dungeon */
+    int unvisited_hidden;             /* kept dark where Link is now: everywhere (Hidden outside, Visited), or in a dungeon */
     int room_only;                    /* in a dungeon, Dungeons or Hidden: the room in play alone, every other dark, cut straight, none fading in */
     unsigned room_only_frames;        /* frames of normal play composed so, in the world band */
     unsigned room_only_lit_frames;    /* those showing a pixel outside the room in play, the game's window aside, other than the band's black */
@@ -532,8 +642,8 @@ struct OraclesEnhancedView {
     unsigned room_only_scroll_lit_frames;   /* those showing a pixel outside the room left and the room entered, the game's window aside */
     unsigned room_only_scroll_lit_max;      /* the most such pixels in one frame */
     int unvisited_hard;               /* their edge toward the rooms drawn in clear cut hard (the Low quality) */
+    int dark_check;                   /* the harness's check of the rooms kept dark past their edge, and of the rooms dropped in view */
     int screen_edge;                  /* the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_* (oracles_enhanced_view_set_screen_edge) */
-    int dark_check;                   /* the harness's check of the rooms kept dark past their edge */
     unsigned dark_lit;                /* the rooms the last composition kept dark and showed in clear past their edge */
     unsigned dark_stray;              /* and those it lit on a side where nothing in clear stands beyond */
     int have_hidden_places;
@@ -662,6 +772,7 @@ struct OraclesEnhancedView {
     unsigned hotbar_icons_checked, hotbar_icon_wrong, hotbar_outside_gutters;
     int hotbar_drawn;                /* the frame just composed drew it */
     int hotbar_framed;               /* this frame shows the core's image framed (a menu, a cutscene), a room's load apart */
+    int void_shown;                  /* this frame's game image one colour, the whole surface that colour (oracles_enhanced_compose_void) */
     unsigned hotbar_fade_checked;     /* frames of a fade or a flash its icons were checked against the bar's own */
     OraclesEnhancedBarLayout bar_shown_layout;   /* the status bar's layout last shown (ev_status_bar_shown) */
     /* The status bar drawn full width (hud=full, and laid out): the gutters' colours of the last composition, line by
@@ -688,13 +799,27 @@ struct OraclesEnhancedView {
     int32_t floating_avoid[4][4];
     unsigned floating_avoid_count;
     int floating_neutral;
+    /* Their look (oracles_enhanced_view_set_floating_look): the pad drawn ABXY, the opacity in percent (0: the default 80),
+     * B and A and the pad at the bottom-right; their size, ORACLES_FLOATING_NORMAL, _SMALL or _MEDIUM. */
+    int floating_abxy, floating_right;
+    unsigned turbo_mark;             /* oracles_enhanced_view_set_turbo_mark's speed, 0 none */
+    /* The mark the last composition drew: 0 none, 1 in the surface, 2 in the panels' layer (its rect the drawn one at
+     * turbo_drawn_index); the pixels it covered there, x, y, w, h, to lift it again. */
+    int turbo_drawn;
+    int floating_hidden;             /* oracles_enhanced_view_hide_floating */
+    unsigned turbo_drawn_index;
+    int32_t turbo_rect[4];
+#define ORACLES_ENHANCED_TURBO_UNDER 275u
+    uint32_t turbo_under[ORACLES_ENHANCED_TURBO_UNDER];
+    unsigned floating_size;
+    unsigned floating_opacity;
     uint32_t *floating_layer;        /* with the sub-pixel camera: the panels apart, premultiplied, the size of the surface */
-    uint32_t floating_layer_w, floating_layer_h;   /* or twice it, the near view's panels at half the game's scale */
+    uint32_t floating_layer_w, floating_layer_h;   /* or twice it at half the game's scale, four thirds of it at three quarters */
     int floating_layered;            /* this frame's panels are in it, each within its rect of floating_drawn (x, y, w, h) */
     uint32_t floating_drawn[ORACLES_ENHANCED_FLOATING_PANELS][4];
     uint8_t floating_drawn_anchor[ORACLES_ENHANCED_FLOATING_PANELS];
     unsigned floating_drawn_count;
-    unsigned floating_scale;         /* the layer's pixels a pixel of the surface across: 2 at half the game's scale, else 1 */
+    unsigned floating_quarters;      /* a pixel of the panels in quarters of the game's (oracles_floating_quarters): 2, 3, or 4 */
     float floating_screen_scale;     /* the scale the screen shows the view at (0: unknown, as twice); under twice, the near view's panels B and A alone, in the surface */
     unsigned hud_recomposed;         /* frames composed again for a change of the status bar from the pause */
     unsigned floating_frames, floating_whole_frames, floating_pad_frames, floating_faded_frames;
@@ -773,6 +898,15 @@ struct OraclesEnhancedView {
     int large_prev_valid;
     uint8_t large_prev_group, large_prev_room;
     int large_prev_drawn;            /* the composition under way drew the ghost's room there */
+    /* The rooms of a dungeon the band drew around a large room the frame before, at their places: one the room in play
+     * no longer opens onto (a scroll's end made a side room of the room left a corner) stays drawn there while the band
+     * shows it, instead of leaving black at once. */
+    ev_dungeon_place dungeon_drawn[DUNGEON_DRAWN];
+    unsigned dungeon_drawn_count;
+    ev_dungeon_frame dungeon_drawn_under;
+    unsigned dungeon_held_frames;    /* world frames that drew one so */
+    unsigned dungeon_held_cleared;   /* the list dropped as a direction of the dungeon was found to lead elsewhere */
+    unsigned dungeon_held_veiled;    /* world frames that drew one so under a veil (Unvisited rooms) */
     uint32_t popup_frame[ORACLES_PPU_WIDTH * ORACLES_PPU_HEIGHT];   /* the LCD frame rendered again by the software PPU: without the blurb's sprites, those that appear, or a text box */
     blurb_drawing blurb_drawings[BLURB_DRAWINGS];
     unsigned blurb_drawings_head;
@@ -819,6 +953,52 @@ struct OraclesEnhancedView {
     int large_after_scroll;          /* a scroll into the large room in play ended, and no drawing kept has matched the OAM on screen since */
     unsigned large_scroll_people_frames;   /* with the harness's check: frames of it with objects beyond the window in the drawing the game just made */
     unsigned large_scroll_people_missing;  /* of them, frames with one not found at its place in the band */
+    unsigned large_entry_beyond_people;    /* with the harness's check: people beyond the game's window at a scroll's end, standing as the entry captured them */
+    unsigned large_entry_beyond_missing;   /* of them, those the entry's render, shown through the scroll, lacks */
+    unsigned large_entry_beyond_moved;     /* and those the entry drew past the window that the game draws elsewhere or in another pose, not judged otherwise */
+    uint8_t entry_extra_keys[ORACLES_OBJECT_RECORDS];   /* with the harness's check: the objects (kind << 4 | slot) the entry shown at a scroll's end drew past the ghost's window */
+    uint8_t entry_extra_seen[ORACLES_OBJECT_RECORDS];   /* and whether a drawing of the game has had them since */
+    unsigned entry_extra_count;
+    uint32_t entry_extra_since;
+    uint8_t entry_extra_group, entry_extra_room;
+    unsigned large_entry_extra;      /* of those, the objects no drawing of the game had in the frames after: drawn by the entry, absent from the game */
+    unsigned entry_extra_drawings;   /* the game's drawings of that room kept since */
+    uint8_t entry_keys[ORACLES_OBJECT_RECORDS];   /* ev_entry_live_key: the live object paired with each of an entry's, for one frame */
+    const void *entry_keys_of;
+    uint32_t entry_keys_at;
+    /* The room a transition enters, and the pose each of its live objects took when the game created it in the
+     * scroll (by live object, kind and slot; 0 not yet): by record of that entry, the pose its render draws instead
+     * of its capture's (0: the capture's), ev_entry_live_poses. */
+    const entry *entry_poses_of;
+    int entry_poses_active;
+    uint8_t entry_poses_group, entry_poses_room;
+    uint16_t entry_created_pose[4][16];
+    uint16_t entry_live_pose[ORACLES_OBJECT_RECORDS];
+    uint8_t entry_live_lower[ORACLES_OBJECT_RECORDS];     /* and where: a puddle's pixel lower or not, as the capture */
+    uint8_t entry_live_own[2][ORACLES_OBJECT_RECORDS];    /* the own entries of its capture's pose in the frame kept and the one before */
+    uint8_t entry_live_before[ORACLES_OBJECT_RECORDS];    /* whether the frame kept before draws it, as the capture does */
+    unsigned entry_live_count;                            /* how many records take a created pose */
+    /* The entered room's OAM as last composed with those poses (compose): where each tag's entries
+     * stand in it and how many, for the frame kept (0) and the one before (1); `created_tags_of` NULL when no tag moved. */
+    const entry *created_tags_of;
+    uint8_t created_tag_first[2][ORACLES_SPRITE_TAGS], created_tag_count[2][ORACLES_SPRITE_TAGS];
+    /* A render of that room's entry whose records changed pose since the last (by record), for the composition to
+     * count those it showed (ev_entry_count_switches). */
+    const entry *pose_switch_entry;
+    uint8_t pose_switched[ORACLES_OBJECT_RECORDS];
+    unsigned large_entry_pose_switches;   /* the frames one of them was in the band shown */
+    /* With the harness's check, through a transition into a small room: by record of its entry, whether a person it
+     * drew past the game's window has been judged, and found in another pose than its live twin's (ev_check_small_entry_poses). */
+    uint8_t small_judged[ORACLES_OBJECT_RECORDS], small_wrong[ORACLES_OBJECT_RECORDS], small_unjudged[ORACLES_OBJECT_RECORDS];
+    uint16_t small_drawn[ORACLES_OBJECT_RECORDS];   /* by record, the pose its render last showed past the window */
+    int small_scroll_judged, small_scroll_wrong;
+    unsigned small_entry_scrolls;        /* transitions into a small room with such a person */
+    unsigned small_entry_people;         /* the persons judged, once a transition */
+    unsigned small_entry_pose_wrong;     /* of them, those drawn in another pose than the game holds them in */
+    unsigned small_entry_wrong_scrolls;  /* the transitions with one at least */
+    unsigned small_entry_wrong_frames;   /* the frames that showed one */
+    unsigned small_entry_pose_switches;  /* the frames a person shown past the window changed pose in the entry's render */
+    unsigned small_entry_pose_unjudged;  /* the persons, once a transition, its render drew in neither pose */
     unsigned large_entry_edge_sprites;     /* with the harness's check: sprites of a large room's entry across the ghost's window's edge, at its renders */
     unsigned large_entry_edge_object_pixels;   /* the pixels of objects past that edge, the ghost's OAM rendered again by the PPU shifted onto them */
     unsigned large_entry_edge_object_wrong;    /* of them, those the entry's render does not show */
@@ -835,6 +1015,7 @@ struct OraclesEnhancedView {
     uint32_t blurb_cover[BLURB_COVER_H];    /* its pixels drawn, a bit a column of the box */
     uint32_t blurb_colour[BLURB_COVER_H][BLURB_COVER_W];   /* and their colours */
     int large_was_in_scroll;         /* the last composition, a world one, was inside a large room's scroll */
+    int large_room_bare;             /* this composition draws nothing of the large room past the game's window (its scroll's end without its entry) */
     uint64_t large_scroll_epoch;     /* its epoch */
     int32_t large_prev_left, large_prev_top;
     uint64_t large_prev_epoch;
@@ -862,6 +1043,14 @@ struct OraclesEnhancedView {
     int source_pipeline;
     unsigned uncovered;              /* world-band pixels without a source in the last composed frame */
     unsigned uncovered_edges;        /* and the sides of the part shown whose edge had some (OraclesEnhancedCompose) */
+    /* The rooms the last world frame drew in clear, by their place in the world, and its epoch: one of them the next
+     * frame no longer draws, leaving its place shown black, was dropped in view (oracles_enhanced_view_rooms_dropped). */
+    struct { int32_t left, top, width, height; } drawn_rects[SLOTS + 4u];
+    unsigned drawn_rect_count;
+    int drawn_rects_valid;
+    uint64_t drawn_rects_epoch;
+    unsigned rooms_dropped_frames, rooms_dropped_max;
+    char rooms_dropped_list[160];
     unsigned off_camera_frames;      /* frames the game drew its area elsewhere than its camera: framed */
     unsigned world_off_camera_frames;   /* world frames a cutscene drew elsewhere than its camera (oracles_enhanced_view_world_off_camera_frames) */
     unsigned wave_frames;            /* frames the game scrolled its area line by line (under water, the strange force): shown in the band, waves and all */

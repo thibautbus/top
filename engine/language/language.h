@@ -29,15 +29,39 @@
  * whose text lies where its own does), else what the game's Japanese table of exceptions names; its pack holds the
  * whole Japanese font, kana where the US font has its lower-case and accented letters, written over the US one.
  *
- * Polish comes from Kaxus's fan translation, the Polish ROM his patch makes of the US ROM of a game: an image rebuilt
+ * Polish comes from Kaxus's fan translation, the Polish ROM its patch makes of the US ROM of a game: an image rebuilt
  * from the disassembly, whose getTextAddress and text format are the US ones, its texts under the US identifiers.  A US
  * text takes the Polish text of its identifier, corrected first where a line runs past the box
  * (config/language_corrections_pl.tsv); its pack holds the nine glyphs of the Polish letters, written over the US
  * accented capitals the English texts never print.  The player gives the Polish ROM, or the patch, which is applied to
- * the US ROM in memory: the port holds neither. */
+ * the US ROM in memory: the port holds neither.
+ *
+ * Brazilian Portuguese comes the same way from Kl3b1nh0's fan translation 1.0 (E4T), the ROM its IPS patch makes of the
+ * US ROM of a game: the US code, but for getTextAddress, rewritten in place to count a group's texts from one of seven
+ * bases, chosen by the group's high nibble; its texts under the US identifiers, in the US format.  Its pack holds the
+ * fourteen glyphs his font adds in blank slots of the US font ($91-$97, $b1-$b7); the other accented letters it prints
+ * are the US font's.
+ *
+ * Chinese comes from the Chinese fan translation, simplified (zh-cn) and traditional (zh-tw), the ROMs its patches make of
+ * the Japanese ROM of a game: the Japanese text engine, its texts under the Japanese identifiers, aligned to the US ones
+ * as Japanese is (its table of exceptions too), a character two bytes, a prefix ($10-$13, $23-$26) and the low byte of
+ * one of 2048 glyphs of 11 x 11 pixels, which the guest draws into the game's own text box tiles (guest.h,
+ * oracles_guest_arm_chinese).  The two share their texts; their glyphs and graphics differ.  Its pack holds those glyphs
+ * whole, the translation's one-byte punctuation and digits, written over the US ones (the Latin letters stay the US
+ * font's, which a typed name needs), and the graphics of the screens it redraws, read as the Japanese ROM's are.  The
+ * player gives the Chinese ROM, or the patch beside the Japanese ROM, which it is applied to in memory.
+ *
+ * Korean comes from Herrero and team's fan translation (1.02 for Ages, 1.00 for Seasons), the ROM its IPS patch makes of the
+ * US ROM of a game: the US engine, its texts under the US identifiers, which its groups' lists number in a table of
+ * pointers of its own, without a dictionary; a character two bytes, a lead ($80-$89) and a second byte, one syllable of
+ * 8 x 16 pixels in the US font's format, which the guest draws into the game's own text box tiles (guest.h,
+ * oracles_guest_arm_korean), the box's sixteen cells a line.  Its pack holds its 2400 glyphs (the one-byte font is the
+ * US one) and the graphics of the screens it translates, its credits' screen and the secrets' names among them.  The
+ * player gives the Korean ROM, or the patch, which is applied to the US ROM in memory. */
 #ifndef ORACLES_LANGUAGE_H
 #define ORACLES_LANGUAGE_H
 
+#include "oracles_text.h"
 #include "rom.h"
 
 #include <stddef.h>
@@ -58,26 +82,51 @@ typedef enum OraclesLanguage {
     ORACLES_LANGUAGE_SPANISH,
     ORACLES_LANGUAGE_JAPANESE,      /* the Japanese ROM's, a pack of its own */
     ORACLES_LANGUAGE_POLISH,        /* the Polish ROM's, Kaxus's fan translation, a pack of its own */
+    ORACLES_LANGUAGE_PORTUGUESE_BR, /* the Brazilian Portuguese ROM's, Kl3b1nh0's fan translation, a pack of its own */
+    ORACLES_LANGUAGE_CHINESE_SIMPLIFIED,    /* the simplified Chinese ROM's, the Chinese fan translation, a pack of its own */
+    ORACLES_LANGUAGE_CHINESE_TRADITIONAL,   /* and the traditional one's */
+    ORACLES_LANGUAGE_KOREAN,        /* the Korean ROM's, Herrero and team's fan translation, a pack of its own */
     ORACLES_LANGUAGE_COUNT
 } OraclesLanguage;
 /* Past the languages of the European ROM. */
 #define ORACLES_LANGUAGE_EUROPEAN_END ORACLES_LANGUAGE_JAPANESE
 
-/* "en", "en-eu", "fr", "de", "it", "es", "ja", "pl". */
+/* "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br", "zh-cn", "zh-tw", "ko". */
 const char *oracles_language_code(OraclesLanguage language);
 /* The language of a code; 0, or -1 for a code that names none. */
 int oracles_language_parse(const char *code, OraclesLanguage *language);
 /* The game whose European ROM the image is (rom.h's revisions), ORACLES_GAME_UNKNOWN for any other. */
 OraclesGame oracles_language_source_game(const OraclesRomInfo *info);
 /* The game whose ROM of `language` the image is: its European ROM for English (EU) and the four translations, its
- * Japanese ROM for Japanese, its Polish ROM for Polish; ORACLES_GAME_UNKNOWN for any other image or language. */
+ * Japanese ROM for Japanese, its Polish ROM for Polish, its Brazilian Portuguese ROM for Brazilian Portuguese, its
+ * Chinese ROM for its Chinese, its Korean ROM for Korean; ORACLES_GAME_UNKNOWN for any other image or language. */
 OraclesGame oracles_language_source_game_of(const OraclesRomInfo *info, OraclesLanguage language);
-/* The game whose ROM of `language` the patch of SHA-1 `sha1` makes of the game's US ROM (Kaxus's Polish patches);
+/* The game whose ROM of `language` the patch of SHA-1 `sha1` makes of the game's US ROM (Kaxus's Polish patches, in
+ * BPS, Kl3b1nh0's Brazilian Portuguese ones and Herrero and team's Korean ones, in IPS), or of its Japanese ROM (the Chinese
+ * translation's, in BPS);
  * ORACLES_GAME_UNKNOWN for any other patch or language. */
 OraclesGame oracles_language_patch_game(const char *sha1, OraclesLanguage language);
+/* The language of the ROM the patch of a language applies to: English (US), or Japanese for Chinese. */
+OraclesLanguage oracles_language_patch_base(OraclesLanguage language);
+/* Whether the patch of a language that comes from one is an IPS patch (Brazilian Portuguese, Korean), rather than a BPS
+ * one. */
+int oracles_language_patch_ips(OraclesLanguage language);
+/* The fan translation a language comes from, as the player is told of it ("Kaxus's patch", "Kl3b1nh0's patch 1.0
+ * (E4T)"); NULL for a language that comes from no patch. */
+const char *oracles_language_patch_name(OraclesLanguage language);
+/* The language's name in English ("Polish", "Brazilian Portuguese"), as the port's messages give it. */
+const char *oracles_language_name(OraclesLanguage language);
 /* Whether the compact text lays out the language's texts: its words are cut at spaces and hyphens, which Japanese,
- * written without either between its words, has not; 0 for Japanese, which keeps the classic text. */
+ * written without either between its words, has not; 0 for Japanese, which keeps the classic text, and for Chinese and
+ * Korean, whose characters the guest draws a cell at a time. */
 int oracles_language_compact_text(OraclesLanguage language);
+/* Whether the language plays in the host's wide box: 0 for Chinese and Korean, whose glyphs the guest draws into the
+ * game's own box (Chinese two in three tiles), which the host's box would lay out again a byte a tile. */
+int oracles_language_wide_box(OraclesLanguage language);
+/* Whether a language's characters are the Chinese translation's: two bytes each, drawn by the guest. */
+int oracles_language_chinese(OraclesLanguage language);
+/* The scheme of a language's characters of two bytes (oracles_text.h): Chinese's, Korean's, or ORACLES_TEXT_WIDE_NONE. */
+unsigned oracles_language_wide(OraclesLanguage language);
 /* Whether the image holds its texts in a language of its own, which no pack translates (Oracles Combined, an image a
  * language): 1 with it, 0 for any other image, whose texts are in English. */
 int oracles_language_image_own(const OraclesRomInfo *info, OraclesLanguage *language);
@@ -93,10 +142,17 @@ int oracles_language_image_own(const OraclesRomInfo *info, OraclesLanguage *lang
  * the ROM it comes from.  A Japanese pack has a revision of its own, raised with any change of what the Japanese
  * extraction makes, and tables of its own (config/language_exceptions_<game>_ja.tsv, language_own_ja.tsv): it is made
  * again alone, the European packs and their savestates untouched.  So is a Polish pack, by its own revision and tables
- * (config/language_exceptions_<game>_pl.tsv, language_corrections_pl.tsv). */
+ * (config/language_exceptions_<game>_pl.tsv, language_corrections_pl.tsv), and a Brazilian Portuguese one
+ * (config/language_exceptions_<game>_pt_br.tsv, language_corrections_pt_br.tsv). */
 #define ORACLES_LANGUAGE_PACK_REVISION 1u
 #define ORACLES_LANGUAGE_PACK_REVISION_JA 6u
 #define ORACLES_LANGUAGE_PACK_REVISION_PL 2u
+#define ORACLES_LANGUAGE_PACK_REVISION_PT_BR 2u
+/* A Chinese pack's, made from the Japanese and the Chinese tables (config/language_exceptions_<game>_ja.tsv,
+ * language_exceptions_<game>_zh.tsv, language_own_zh.tsv). */
+#define ORACLES_LANGUAGE_PACK_REVISION_ZH 3u
+/* A Korean pack's (config/language_exceptions_<game>_ko.tsv). */
+#define ORACLES_LANGUAGE_PACK_REVISION_KO 2u
 
 /* Where a language's text for a US text comes from. */
 typedef enum OraclesLanguageSource {
@@ -157,6 +213,12 @@ void oracles_language_pack_tally(const OraclesLanguagePack *pack, OraclesLanguag
 /* The glyphs of the European or Polish font that differ from the US one, or the whole Japanese font: their characters,
  * and 16 bytes (1 bit a pixel) each. */
 unsigned oracles_language_pack_glyphs(const OraclesLanguagePack *pack, const uint8_t **characters, const uint8_t **bitmaps);
+/* The glyphs of a language's characters of two bytes, as their scheme draws them (oracles_text.h, OraclesTextWide):
+ * oracles_language_wide_font_bytes of them, NULL for a pack of a language without them; and that scheme. */
+const uint8_t *oracles_language_pack_wide_font(const OraclesLanguagePack *pack);
+unsigned oracles_language_pack_wide(const OraclesLanguagePack *pack);
+/* The bytes of a scheme's glyphs: oracles_text_wide_glyphs of ORACLES_TEXT_WIDE_GLYPH_BYTES. */
+static inline size_t oracles_language_wide_font_bytes(unsigned scheme) { return (size_t)oracles_text_wide_glyphs(scheme) * ORACLES_TEXT_WIDE_GLYPH_BYTES; }
 
 /* A graphic that carries text, in a language: the US graphic it stands for, as the US graphics headers name it (bank and
  * CPU address), its size as they load it, and the language's version, compressed as a header reads it. */

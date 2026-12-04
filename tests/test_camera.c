@@ -283,7 +283,7 @@ static void half_switch(void)
     image[0x100] = 0x00; image[0x101] = 0x18; image[0x102] = 0xfe;   /* nop ; jr -2 */
     const OraclesCoreOptions options = { 0, 0, ORACLES_CORE_SAMEBOY, 0 };
     OraclesCore *core = oracles_core_create(image, SIZE, &options);
-    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
     const OraclesCompatProfile *ages = oracles_compat_find(&info), *seasons = oracles_compat_half(ages, 1);
     OraclesGuest *guest = core && ages ? oracles_guest_attach(core, ages) : NULL;
     OraclesEnhancedCamera *camera = guest ? oracles_enhanced_camera_start(guest) : NULL;

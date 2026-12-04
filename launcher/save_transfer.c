@@ -1,6 +1,7 @@
 #include "save_transfer.h"
 
 #include "file_dialog.h"
+#include "path_separator.h"
 
 #include <SDL3/SDL.h>
 
@@ -119,7 +120,7 @@ int oracles_save_transfer_import(const char *save, const uint8_t *data, size_t s
     char folder[4096], backups[4200], partial[4200];
     const char *file;
     split(save, folder, sizeof folder, &file);
-    snprintf(backups, sizeof backups, "%s/Backups", folder);
+    snprintf(backups, sizeof backups, "%s%cBackups", folder, oracles_path_separator(folder));
     memset(kept, 0, sizeof *kept);
     if (!keep(save, backups, now, kept->save, sizeof kept->save)) { snprintf(error, error_capacity, "the save cannot be kept in Backups: %s", SDL_GetError()); return 0; }
     /* The files that hold the SRAM of the save it replaces go to Backups too, each set aside while the new save is

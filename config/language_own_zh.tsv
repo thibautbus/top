@@ -1,0 +1,36 @@
+# The port's own Chinese texts, unofficial: the US texts the Chinese fan translation has no text of, written for the port
+# in its register and with its names (config/language_exceptions_*_zh.tsv says which texts take them). A row: a key,
+# the language (zh-cn: the texts are the same bytes in both variants, the traditional font drawing at each place the
+# traditional form of the simplified character), the text, in config/language_own.tsv's syntax: the simplified
+# characters as UTF-8, each one the translation's fonts hold at the same place in both variants (the table of
+# engine/language/language_own.c), and the translation's one-byte marks and digits (the space, ! , . ? : ( ) - and the
+# digits, as ASCII or at full width; 「 」 、 “ ” ～; … its three middle dots), \n a line break, \stop the end of a box,
+# \col(N) a colour (N hexadecimal), \\ a backslash, \xNN any other byte. A line holds sixteen tiles as the game draws
+# it: a character two, the next one beside it one more.
+# Ages' Goron fortune teller (TX_3142-TX_3159), which the US edition added: an opening for the future, then each
+# fortune, which calls it (\x0f\x42), the same for the past (\x0f\x4e).
+# key	language	text
+fortune-future	zh-cn	我能看到\n你的命运…\stop\n哥隆的神灵啊,\n让我看清一切吧!\stop\n喔喔喔!!!
+fortune-future-plain	zh-cn	\x0f\x42\stop\n我看到了遥远\n未来的你!\n你正走过一片\n陌生的平原!
+fortune-future-maze	zh-cn	\x0f\x42\stop\n我看到你\n穿越时空,\n在巨大的迷宫\n中探险!
+fortune-future-dance	zh-cn	\x0f\x42\stop\n我看到你和\n\col(03)优雅哥隆\col(00)\n一起疯狂地\n跳舞!
+fortune-future-balls	zh-cn	\x0f\x42\stop\n我看到你\n挥舞着\col(01)剑\col(00),\n把飞来的球\n一个个打回去!
+fortune-future-drink	zh-cn	\x0f\x42\stop\n我看到了遥远\n未来的你!\n你把提神的饮料\n给了一个\n想睡觉的哥隆!
+fortune-future-vase	zh-cn	\x0f\x42\stop\n我看到你把\n奇怪的\col(01)罐子\col(00)\n送给一个寻找\n稀有宝物的\n哥隆!
+fortune-future-food	zh-cn	\x0f\x42\stop\n我看到了遥远\n未来的你!\n你正把食物\n送给一个\n饿肚子的哥隆!
+fortune-future-cart	zh-cn	\x0f\x42\stop\n我看到了遥远\n未来的你!\n你正坐在奇怪的\n车上,\n朝四周射击!
+fortune-future-dancing	zh-cn	\x0f\x42\stop\n我看到你\n正疯狂地\n跳舞!
+fortune-future-hot	zh-cn	\x0f\x42\stop\n我看到你把\n热的东西送给\n\col(03)优雅哥隆\col(00)\n的朋友!
+fortune-future-bombs	zh-cn	\x0f\x42\stop\n我看到了遥远\n未来的你!\n你正在躲避\n从四周落下的\n炸弹!
+fortune-past	zh-cn	我能看到\n你的命运…\stop\n哥隆的神灵啊,\n让我看清一切吧!\stop\n太惊人了!
+fortune-past-plain	zh-cn	\x0f\x4e\stop\n我看到你正走过\n一片陌生的\n平原!
+fortune-past-maze	zh-cn	\x0f\x4e\stop\n我看到你\n穿越时空,\n在巨大的迷宫\n中探险!
+fortune-past-dance	zh-cn	\x0f\x4e\stop\n我看到了遥远\n过去的你!\n你正和\n\col(03)优雅哥隆\col(00)\n疯狂地跳舞!
+fortune-past-balls	zh-cn	\x0f\x4e\stop\n我看到了遥远\n过去的你!\n你正挥舞着\col(01)剑\col(00),\n把飞来的球\n一个个打回去!
+fortune-past-drink	zh-cn	\x0f\x4e\stop\n我看到你把\n提神的饮料\n给了一个\n想睡觉的哥隆!
+fortune-past-vase	zh-cn	\x0f\x4e\stop\n我看到了遥远\n过去的你!\n你正把奇怪的\n\col(01)罐子\col(00)送给一个\n寻找稀有宝物的\n哥隆!
+fortune-past-food	zh-cn	\x0f\x4e\stop\n我看到你把食物\n送给一个\n饿肚子的哥隆!
+fortune-past-cart	zh-cn	\x0f\x4e\stop\n我看到你坐在\n奇怪的车上,\n朝四周射击!
+fortune-past-dancing	zh-cn	\x0f\x4e\stop\n我看到你\n正疯狂地\n跳舞!
+fortune-past-hot	zh-cn	\x0f\x4e\stop\n我看到了遥远\n过去的你!\n你正把热的东西\n送给\n\col(03)优雅哥隆\col(00)\n的朋友!
+fortune-past-bombs	zh-cn	\x0f\x4e\stop\n我看到你躲避\n从四周落下的\n\col(01)炸弹\col(00)!

@@ -5,9 +5,12 @@
 #include "audio_fade.h"
 #include "backends.h"
 #include "compositor.h"
+#include "cursor_idle.h"
+#include "flashes.h"
 #include "safe_area.h"
 #include "text_box_enlarge.h"
 #include "touch_sdl.h"
+#include "turbo.h"
 #include "window_icon.h"
 
 #include <SDL3/SDL.h>
@@ -35,6 +38,11 @@ typedef struct sdl_backend {
     SDL_GamepadButton menu_pad;   /* Escape's on a controller, besides Guide; SDL_GAMEPAD_BUTTON_INVALID: none */
     SDL_GamepadAxis menu_trigger; /* or a trigger's (SDL_GAMEPAD_AXIS_INVALID: none), pressed as oracles_sdl_trigger_pressed says */
     int menu_trigger_held;
+    SDL_Keycode turbo_key;          /* SDLK_UNKNOWN: none */
+    SDL_GamepadButton turbo_pad;    /* SDL_GAMEPAD_BUTTON_INVALID: none */
+    SDL_GamepadAxis turbo_trigger;  /* or a trigger's (SDL_GAMEPAD_AXIS_INVALID: none), read as the menu's */
+    int turbo_trigger_held;
+    OraclesTurbo turbo;
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *texture;
@@ -51,11 +59,12 @@ typedef struct sdl_backend {
     unsigned panels_groups;
     int panels_draw[ORACLES_HOST_SUBPIXEL_PANELS][4];
     int panels_straight;
-    /* The near view's panels at half the game's scale (oracles_host_video_subpixel's panels_scale 2): a group a panel,
-     * `panels_draw` its place in their layer twice the frame's size, kept to its corner, drawn after the picture
-     * (sb_draw_half_panels); in the texture each alone with as much around it as the filter reads, from `panels_at`,
-     * as far as `panels_bend` drawn around it. */
+    /* The panels at half or three quarters of the game's scale (oracles_host_video_subpixel's panels_quarters 2 or 3): a
+     * group a panel, `panels_draw` its place in their layer twice the frame's size or four thirds of it, kept to its
+     * corner, drawn after the picture (sb_draw_half_panels); in the texture each alone with as much around it as the
+     * filter reads, from `panels_at`, as far as `panels_bend` drawn around it. */
     int panels_half;
+    unsigned panels_quarters;
     uint8_t panels_anchor[ORACLES_HOST_SUBPIXEL_PANELS];
     int panels_at[ORACLES_HOST_SUBPIXEL_PANELS][2];
     int panels_bend;
@@ -76,6 +85,7 @@ typedef struct sdl_backend {
     int fill;                        /* Scaling's Fill chosen */
     int filled;                      /* and presented: the window fullscreen at the last frame */
     int pause_menu;         /* Escape pauses rather than quits */
+    int pause_unfocused;    /* and the window losing the focus pauses too (oracles_sdl_focus_pauses) */
     int borrowed;           /* the window and the renderer are the launcher's: known from the start, never destroyed here */
     int subsystems;         /* the audio and controller subsystems a borrowed window started, to quit at the end */
     int window_closed;
@@ -86,6 +96,8 @@ typedef struct sdl_backend {
     unsigned touch_ticks;  /* the ticks asked, the last at the event time touch_tick_ns */
     uint64_t touch_tick_ns;
     int (*overlay)(void *, SDL_Renderer *);   /* over the frames while it returns 1 (oracles_sdl_options) */
+    unsigned margin_mark;   /* the turbo's mark's speed in the margin above the picture (oracles_sdl_backend_turbo_margin), 0 none */
+    int picture_direct;     /* the last picture drawn by the touch controls (oracles_touch_sdl_frame), at their own place */
     void *overlay_opaque;
     void (*on_suspend)(void *);   /* the host's store at a suspension (watch_suspend), and its argument */
     void *on_suspend_opaque;
@@ -97,7 +109,8 @@ typedef struct sdl_backend {
     uint32_t sample_rate_hz;
     int audio_started;
     int audio_cut;   /* the host cut the sound (cut_audio): the device plays the fade, until the next chunk */
-    size_t ramp_done;                /* the frames faded in since the last underrun (sb_sdl_queue_audio) */
+    size_t ramp_done;                /* the frames faded in since the last underrun or dropped chunk (sb_sdl_queue_audio) */
+    int16_t ramp_from[2];            /* the frame they fade in from: silence after an underrun, the last queued after a drop */
     int16_t *ramped;                 /* the chunk as faded in */
     size_t ramped_capacity;          /* in samples */
     unsigned audio_underruns;
@@ -139,12 +152,25 @@ typedef struct sdl_backend {
     unsigned axis_buttons;  /* ORACLES_KEY_* currently held through the left stick */
     oracles_sdl_menu_source menu_source;   /* what asked for the pause menu last */
     oracles_sdl_menu_source last_input;    /* the device of the last input in the game (oracles_sdl_backend_last_input) */
+    OraclesCursorIdle cursor;              /* the mouse cursor, hidden while the mouse stays still in play */
     oracles_host_event pending[PENDING_EVENTS];
     unsigned pending_count;
     const oracles_host_video_frame *presenting;   /* the frame being presented, for the box drawn over it */
     SDL_FRect presenting_part;
     int presenting_cropped;
     unsigned boxes_enlarged;   /* frames whose text box was shown again larger (Text size Large) */
+    /* Soft flashes (flashes=soft, sdl_soft.c): the picture last shown kept in `soft_shown`, the window's size, a new one
+     * composed in `soft_new` and blended over it by `soft_weight` (`soft_blend`), or composed in `soft_shown` at once when
+     * shown as it is; `soft_ready` while it holds the last picture shown, the frame at `soft_picture` in it, where the
+     * limiter read it at `soft_read` (the same place);
+     * `soft_failed` once the renderer could not draw them, for the rest of the session. */
+    int flashes, soft_failed;
+    OraclesFlashes soft;
+    SDL_Texture *soft_shown, *soft_new;
+    int soft_w, soft_h, soft_ready, soft_blend;
+    float soft_weight;
+    SDL_FRect soft_picture, soft_read;
+    unsigned soft_blended;   /* frames blended over the picture shown */
 } sdl_backend;
 
 /* sdl_backend.c: an event for the host, a button, a command, the quit; a suspension the watch saw; the logical
@@ -176,12 +202,17 @@ int oracles_sdl_backend_audio_plays(const oracles_host_backend *backend);
 void sb_resolve_bindings(sdl_backend *backend, const oracles_sdl_options *options);
 void sb_resolve_hotkeys(sdl_backend *backend, const oracles_sdl_options *options);
 void sb_resolve_menu(sdl_backend *backend, const oracles_sdl_options *options);
+void sb_resolve_turbo(sdl_backend *backend, const oracles_sdl_options *options);
 int sb_sdl_poll_event(void *opaque, oracles_host_event *event, int *has_event);
 /* sdl_present.c: a texture's part drawn at a place of the frame; the band moved by the sub-pixel camera; the last
  * frame's text box shown again larger over the whole frame drawn at `to`, in the window's pixels; a frame presented. */
 int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp, int layered, const SDL_FRect *to);
 /* The last frame's move (`shown`) drawn into `to`, in the window's pixels, placed at its whole pixels and cut to it. */
 int sb_draw_subpixel_cut(sdl_backend *backend, const SDL_FRect *to);
+/* `to` at its whole pixels, where sb_draw_subpixel_cut and the logical presentation's viewport draw the frame (SDL
+ * centres it at a half pixel where the margin is odd): the place the filter takes for it, so that CRT's curve stands on
+ * the texels drawn, the panels at half or three quarters of the game's scale (sb_draw_half_panels) with them. */
+static inline SDL_FRect sb_whole_place(const SDL_FRect *to) { return (SDL_FRect){ SDL_floorf(to->x), SDL_floorf(to->y), to->w, to->h }; }
 /* Link's layer and the patch under him, placed as `at` places them, into the layer's texture, with the frame's pixels
  * around them (`frame`, `frame_pitch` bytes a line; NULL: none), made or made again as their pitch needs: 1 when done. */
 int sb_upload_layer(sdl_backend *backend, const uint32_t *layer, const uint32_t *patch, const oracles_host_video_subpixel *at, const uint32_t *frame,
@@ -191,16 +222,27 @@ int sb_upload_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp
 /* The layer, the patch and the panels of `frame`'s sub-pixel move uploaded, the move kept for the pause (`shown`). */
 void sb_take_subpixel(sdl_backend *backend, const oracles_host_video_frame *frame);
 int sb_draw_shown_box(sdl_backend *backend, const SDL_FRect *to);
-/* The panels at half the game's scale last uploaded, over the picture drawn at `to` (the frame's place, in the window's
- * pixels), at the unit oracles_floating_screen_place gives, through the filter the picture was drawn through (their
- * texels read at that unit, Scanlines', CRT's and LCD's masks running on from the picture's pixels, xBR, HQ2x and
- * OmniScale on their own texels, CRT's curve over the picture's place), the filter set aside after them; `direct` when the window's
- * pixels are drawn to already, else the logical presentation is set aside for them.  1 when none are to draw. */
+/* The panels at half or three quarters of the game's scale last uploaded, over the picture drawn at `to` (the frame's
+ * place, in the window's pixels), at the unit oracles_floating_screen_unit gives, through the filter the picture was
+ * drawn through (every mask on their own texels, at that unit, as at the game's scale; CRT's curve over the picture's
+ * place), or crisp where that unit is too small for the filter, the filter set aside after them; `direct` when the window's pixels are drawn to already, else the logical
+ * presentation is set aside for them.  1 when none are to draw. */
 int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct);
 /* The pause's image of the last frame shown alone at `rect` (x, y, w, h in the frame) from now on, or whole (NULL). */
 void sb_show_crop(sdl_backend *backend, const uint32_t rect[4]);
 /* The pause's image of the last frame with Text size's box at `rect` (x, y, w, h in the frame) from now on, or none (NULL). */
 void sb_show_box(sdl_backend *backend, const uint32_t rect[4], int bottom, uint32_t reserve_w, unsigned size);
 int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame);
+/* sdl_soft.c: before the frame's drawing, its weight over the picture shown worked out and the drawing taken into the
+ * texture it is composed in (0: drawn to the window as usual, the soft flashes off or without their textures); after it
+ * (`drawn`), blended over the picture shown and the window drawn from that, the window the target again: 0 when that
+ * failed.  The picture shown forgotten (the next frame shown as it is: the pause redrew the frame, the view changed),
+ * or the textures released (a renderer gone, the session's end, the soft flashes off).  The pause's image of the game
+ * drawn at `image` from the picture shown while that is not the frame (a flash being softened): 0 when it is. */
+int sb_soft_begin(sdl_backend *backend, const oracles_host_video_frame *frame, const SDL_FRect *part);
+int sb_soft_end(sdl_backend *backend, int drawn);
+void sb_soft_forget(sdl_backend *backend);
+void sb_soft_release(sdl_backend *backend);
+int sb_soft_pause_image(sdl_backend *backend, const SDL_FRect *image);
 
 #endif

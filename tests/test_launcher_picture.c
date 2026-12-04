@@ -7,6 +7,8 @@
  * scenes dimmed, "Enhanced only." (34h); and Advanced's five rows, Camera highlighted (34i, 34i 4:3).  Turn 35's: the
  * page's last row, Unvisited rooms, Shown and Hidden (35a, 35b), in 4:3 (35c), at 640x480 on Android (35d), from the
  * pause (35e), in Faithful (35f), and Picture's summary naming the rooms hidden, or counting the extras (35g, 37a).
+ * Turn 57's: Visited, Unvisited rooms' third choice, its choices above its explanation, in 16:9 (57e) and at 640x480 on
+ * Android, its help naming it (57f).
  * Turn 49's: the page's new last row, Screen edge, on Dim (49a), in 4:3 (49b), at 640x480 on Android (49c), from the
  * pause (49d), in Faithful (49e) and held by --screen-edge (49f). */
 #include "layout_reference.h"
@@ -21,8 +23,8 @@
 static const char *const ids[6] = { "scaling", "margin", "color", "menus", "unvisited", "edge" };
 static const unsigned rows_of[6] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED,
                                      ORACLES_DISPLAY_SCREEN_EDGE };
-static const char *const choice_ids[6][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" }, { "shown", "dungeons", "hidden" },
-                                              { "off", "dim", "outline" } };
+static const char *const choice_ids[6][4] = { { "sharp", "fill" }, { "off", "auto", "small", "large" }, { "off", "on" }, { "view", "large" },
+                                              { "shown", "dungeons", "visited", "hidden" }, { "off", "dim", "outline" } };
 
 /* Oracle of Ages with its original ROM; Display at a `width` x `height` screen's sizes, after a key (or a controller's
  * button, `gamepad`). */
@@ -76,7 +78,7 @@ static void hints(const char *frame, const OraclesHomeNav *nav, unsigned count)
 static void rows(const char *frame, const OraclesUiDisplayTexts *t, const OraclesUiDisplayLayout *l, int four_three)
 {
     const OraclesUiOptionLayout *options[6] = { l->scaling, l->margin, l->colour, l->menus, l->unvisited, l->screen_edge };
-    const unsigned counts[6] = { 2, ORACLES_DISPLAY_MARGINS, 2, 2, 3, 3 };
+    const unsigned counts[6] = { 2, ORACLES_DISPLAY_MARGINS, 2, 2, ORACLES_DISPLAY_UNVISITED_CHOICES, ORACLES_DISPLAY_SCREEN_EDGES };
     char what[48];
     for (unsigned i = 0; i < 6u; i++) {
         const unsigned row = rows_of[i];
@@ -88,15 +90,17 @@ static void rows(const char *frame, const OraclesUiDisplayTexts *t, const Oracle
             snprintf(what, sizeof what, "%s %s", ids[i], choice_ids[i][c]); layout_box(frame, what, &options[i][c].box);
         }
     }
-    for (unsigned c = 0; c < 3u; c++) {
+    for (unsigned c = 0; c < ORACLES_DISPLAY_UNVISITED_CHOICES; c++) {
         if (c < 2u) {
             snprintf(what, sizeof what, "menus %s text", choice_ids[3][c]);
             if (four_three) layout_line(frame, what, &l->menus[c].name); else layout_text(frame, what, &l->menus[c].name);
         }
         snprintf(what, sizeof what, "unvisited %s text", choice_ids[4][c]);
         if (four_three) layout_line(frame, what, &l->unvisited[c].name); else layout_text(frame, what, &l->unvisited[c].name);
-        snprintf(what, sizeof what, "edge %s text", choice_ids[5][c]);
-        if (four_three) layout_line(frame, what, &l->screen_edge[c].name); else layout_text(frame, what, &l->screen_edge[c].name);
+        if (c < ORACLES_DISPLAY_SCREEN_EDGES) {
+            snprintf(what, sizeof what, "edge %s text", choice_ids[5][c]);
+            if (four_three) layout_line(frame, what, &l->screen_edge[c].name); else layout_text(frame, what, &l->screen_edge[c].name);
+        }
     }
     layout_near(frame, "rows", "y", l->rows[ORACLES_DISPLAY_SCALING].y);
     layout_near(frame, "rows", "h", l->rows[ORACLES_DISPLAY_SCREEN_EDGE].y + l->rows[ORACLES_DISPLAY_SCREEN_EDGE].h - l->rows[ORACLES_DISPLAY_SCALING].y);
@@ -219,6 +223,60 @@ static void screen_edge_layouts(void)
     nav.display.profile = ORACLES_PROFILE_FAITHFUL;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
     CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off"));
+}
+
+/* Flashes against a frame's: its row, label, grid, Original and Soft, Screen margin's row under it; in 16:9 its
+ * explanation, in 4:3 the help. */
+static void flashes_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
+{
+    const unsigned r = ORACLES_DISPLAY_FLASHES;
+    layout_box(frame, "flash row", &l->rows[r]);
+    layout_near(frame, "flash grid", "y", l->rows[r].y);
+    if (four_three) layout_line(frame, "flash label", &l->labels[r].lines[0]); else layout_text(frame, "flash label", &l->labels[r].lines[0]);
+    layout_box(frame, "flash original", &l->flashes[0].box);
+    layout_box(frame, "flash soft", &l->flashes[1].box);
+    if (four_three) {
+        layout_line(frame, "flash original text", &l->flashes[0].name);
+        layout_line(frame, "flash soft text", &l->flashes[1].name);
+        layout_near(frame, "help", "y", l->help.y);
+        layout_text(frame, "help text", &l->help);
+    } else {
+        layout_text(frame, "flash original text", &l->flashes[0].name);
+        layout_text(frame, "flash soft text", &l->flashes[1].name);
+        layout_text(frame, "flash explanation", &l->flashes_explanation.lines[0]);
+    }
+    layout_box(frame, "margin row", &l->rows[ORACLES_DISPLAY_MARGIN]);
+}
+
+/* Flashes (turn 52), after Filter, on Soft and highlighted: from the home screen in 16:9 (52a) and at 640x480 on a
+ * computer (52b), from the pause, "Applies at once." (52c), on Android (52d); Picture's summary naming Soft (52 summary). */
+static void flashes(void)
+{
+    OraclesHomeNav nav;
+    OraclesUiDisplayTexts t;
+    OraclesUiDisplayLayout l;
+    static const struct { const char *frame; int four_three, gamepad, android, in_game; } cases[4] = {
+        { "52a", 0, 0, 0, 0 }, { "52b", 1, 1, 0, 0 }, { "52c", 0, 1, 0, 1 }, { "52d", 1, 1, 1, 0 } };
+    for (int i = 0; i < 4; i++) {
+        ages(&nav, cases[i].four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, cases[i].four_three ? 640 : 1920, cases[i].four_three ? 480 : 1080,
+             cases[i].gamepad);
+        nav.android = cases[i].android;
+        if (cases[i].android) nav.display.menus = 1;
+        nav.display.flashes = 1;
+        picture(&nav, ORACLES_DISPLAY_FLASHES);
+        nav.in_game = cases[i].in_game;
+        if (nav.in_game) nav.playing = ORACLES_PROFILE_ENHANCED;
+        lay_out(&nav, &t, &l);
+        flashes_probes(cases[i].frame, &l, cases[i].four_three);
+        if (cases[i].in_game) layout_text(cases[i].frame, "flash note", &l.flashes_note);
+        CHECK(!strcmp(t.flashes_note, cases[i].in_game ? "Applies at once." : ""));
+    }
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
+    nav.display.flashes = 1;
+    nav.row = ORACLES_DISPLAY_PICTURE;
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.picture_summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Soft flashes"));
+    layout_text("52 summary", "picture summary text", &l.picture_summary);
 }
 
 static void layouts(void)
@@ -369,22 +427,36 @@ static void layouts(void)
     nav.display.unvisited = 1;
     lay_out(&nav, &t, &l);
     rows("35b", &t, &l, 0);
-    /* From the least hidden (turn 48): Shown, Dungeons (settings.txt's 2), Hidden (1), then round to Shown. */
+    /* Turn 57's order: Shown, Dungeons (settings.txt's 2), Visited (3), Hidden (1), then round to Shown; the stored values
+     * unchanged. */
     nav.display.unvisited = 0;
-    CHECK(!strcmp(oracles_display_unvisited_choices[1], "Dungeons") && !strcmp(oracles_display_unvisited_choices[2], "Hidden"));
+    CHECK(!strcmp(oracles_display_unvisited_choices[1], "Dungeons") && !strcmp(oracles_display_unvisited_choices[2], "Visited")
+          && !strcmp(oracles_display_unvisited_choices[3], "Hidden"));
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 2);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.unvisited == 0);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 1) == ORACLES_HOME_STORE && nav.display.unvisited == 2);
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 2) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 2) == ORACLES_HOME_STORE && nav.display.unvisited == 3);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 3) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
+    for (int v = 0; v < 4; v++) CHECK(oracles_display_unvisited_value(oracles_display_unvisited_choice(v)) == v);
+    CHECK(!strcmp(oracles_display_unvisited_help(0), "Shown: every room around Link.")
+          && !strcmp(oracles_display_unvisited_help(2), "Dungeons: in a dungeon, Link's room alone.")
+          && !strcmp(oracles_display_unvisited_help(3), "Visited: rooms never entered stay dark, map or not.")
+          && !strcmp(oracles_display_unvisited_help(1), "Hidden: Dungeons inside, Visited outside."));
+    /* 57e: Visited, highlighted. */
+    nav.display.unvisited = 3;
+    lay_out(&nav, &t, &l);
+    rows("57e", &t, &l, 0);
+    hints("57e", &nav, 4);
     /* 35c: 4:3, its short help. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 1440, 1080, 0);
     picture(&nav, ORACLES_DISPLAY_UNVISITED);
     lay_out(&nav, &t, &l);
     rows("35c", &t, &l, 1);
     layout_line("35c", "help text", &l.help);
-    CHECK(!strcmp(t.help, "Dungeons: Link's room alone. Hidden: unentered dark too.") && !t.help_note);
+    CHECK(!strcmp(t.help, "Dungeons: in a dungeon, Link's room alone.") && !t.help_note);   /* the value chosen */
     /* 35d: 640x480 on Android with a controller. */
     ages(&nav, ORACLES_UI_LAYOUT_4_3, 640, 480, 1);
     nav.android = 1;
@@ -395,6 +467,13 @@ static void layouts(void)
     rows("35d", &t, &l, 1);
     layout_line("35d", "help text", &l.help);
     hints("35d", &nav, 4);
+    /* 57f: the same on Visited, its help naming it. */
+    nav.display.unvisited = 3;
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.help, "Visited: rooms never entered stay dark, map or not."));
+    rows("57f", &t, &l, 1);
+    layout_line("57f", "help text", &l.help);
+    hints("57f", &nav, 4);
     /* 35e: from the pause, live, when the game resumes. */
     ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, 0);
     nav.in_game = 1;
@@ -434,6 +513,12 @@ static void layouts(void)
     nav.display.unvisited = 0;
     lay_out(&nav, &t, &l);
     CHECK(!strcmp(t.picture_summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Rooms shown"));
+    /* Visited, named (thirteen characters, narrower than Rooms hidden), its row no taller than with the rooms hidden. */
+    nav.display.unvisited = 3;
+    lay_out(&nav, &t, &l);
+    CHECK(!strcmp(t.picture_summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Rooms visited"));
+    CHECK(l.rows[ORACLES_DISPLAY_PICTURE].h <= layout_reference("35g", "picture row", "h"));
+    nav.display.unvisited = 0;
     char named[96];
     nav.layout = ORACLES_UI_LAYOUT_4_3;
     oracles_display_picture_summary(&nav, named, sizeof named);
@@ -493,7 +578,7 @@ static void layouts(void)
     nav.row = ORACLES_DISPLAY_ADVANCED;
     nav.advanced = 0;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, transitions, Vsync, workers, camera."));
+    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera."));
 }
 
 /* The keys and the pointer: the link opens the page on Scaling, Back returns to the link; left and right change a live
@@ -552,7 +637,7 @@ static void keys(void)
     nav.display.screen_h = 960;
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FAR_SIZE, 1) == ORACLES_HOME_STORE && nav.display.far_fixed == 1);
     oracles_display_picture_summary(&nav, summary, sizeof summary);
-    CHECK(!strcmp(summary, "Fill \xc2\xb7 Small margin \xc2\xb7 Color off \xc2\xb7 2 more"));   /* past the 16:9 line's twelve characters */
+    CHECK(!strcmp(summary, "Fill \xc2\xb7 Small margin \xc2\xb7 Color off \xc2\xb7 2 more"));   /* past the 16:9 line's thirteen characters */
     nav.in_game = 1;
     nav.playing = ORACLES_PROFILE_ENHANCED;
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FAR_SIZE, 0) == ORACLES_HOME_STAY && nav.display.far_fixed == 1);
@@ -562,7 +647,7 @@ static void keys(void)
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_MENUS, 0) == ORACLES_HOME_STORE && nav.display.menus == 0);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SCALING, 0) == ORACLES_HOME_STORE && nav.display.scaling == 0);
     /* Unvisited rooms from the pause: it changes, when the game resumes; held by --unvisited-rooms, it does not, and says nothing. */
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 2) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_UNVISITED, 3) == ORACLES_HOME_STORE && nav.display.unvisited == 1);
     oracles_display_size_note(&nav, ORACLES_DISPLAY_UNVISITED, note, sizeof note);
     CHECK(!strcmp(note, "Applies when the game resumes."));
     nav.display.unvisited_fixed = 1;
@@ -596,6 +681,7 @@ int main(int argc, char **argv)
     if (argc < 2 || !layout_reference_load(argv[1])) { fprintf(stderr, "usage: oracles-test-launcher-picture launcher_layout_reference.json\n"); return 2; }
     if (!oracles_ui_fonts_load()) { fprintf(stderr, "FAIL the embedded fonts do not load\n"); return 1; }
     layouts();
+    flashes();
     keys();
     if (layout_failures()) {
         fprintf(stderr, "%d failures\n", layout_failures());

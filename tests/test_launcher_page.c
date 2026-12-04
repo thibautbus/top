@@ -26,8 +26,11 @@
  * prototype (23f); View's sizes on desktop screens, with far=fixed and a shape named.  Turn 26's Display, turn 22's with
  * its Text a link (test_launcher_text_page.c has Display › Text), which
  * moves Window's notes under the diagram in 16:9 and the help into the header in 4:3, every Display frame measured so,
- * HUD's row with its three choices (Wide layout chosen: 22a to 22e).  A text is
+ * HUD's row with its three choices (Wide layout chosen: 22a to 22e).  Oracles Combined's Cartridge on a patch of release
+ * 1.5, laid out as on 1.6's, the alert icon's status for each of the page's lines, and the Advance Shop row (50n, 50n
+ * 640x480, 50n combined, 50n combined 640x480).  A text is
  * compared by its left, its width and its baseline (in 4:3 its line box too). */
+#include "home_fixture.h"
 #include "layout_reference.h"
 #include "ui_page_layout.h"
 #include "ui_controls_nav.h"
@@ -284,8 +287,25 @@ static void layout_1k_1l(void)
     g->image = ORACLES_ROM_UNRECOGNISED;
     g->usable = 1;
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image not recognized, Faithful only") && tone == ORACLES_TONE_WARN);
+    CHECK(!strcmp(text, "Not Moonrise Regalia 1.0.6: Faithful only") && tone == ORACLES_TONE_WARN);
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL && oracles_page_rom_note(&nav)[0] == 0);
+    /* Each fan game made of one ROM names its version so, whole on its line (no ellipsis) in 16:9 and in 4:3. */
+    const OraclesHomeFanGame *const moonrise = g->fan;
+    for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) {
+        if (oracles_home_fan_games[f].joined) continue;
+        g->fan = &oracles_home_fan_games[f];
+        char expected[ORACLES_HOME_TEXT_LENGTH];
+        snprintf(expected, sizeof expected, "Not %s: Faithful only", g->fan->image_name);
+        for (int four_three = 0; four_three < 2; four_three++) {
+            nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+            texts_of(&nav, &t, state);
+            OraclesUiGameLayout fit;
+            oracles_ui_layout_game(nav.layout, &t, &fit);
+            CHECK(!strcmp(t.image_status, expected));
+        }
+    }
+    g->fan = moonrise;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
     g->rom = ORACLES_ROM_UNRECOGNISED;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Unrecognized ROM, not Oracle of Ages (USA)"));
@@ -346,7 +366,7 @@ static void combined_page(void)
     g->image_language = "French";
     g->usable = 1;
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image recognized: Oracles Combined v1.5 \xc2\xb7 Fran\xc3\xa7" "ais") && tone == ORACLES_TONE_OK);
+    CHECK(!strcmp(text, "Patched image recognized: Oracles Combined v1.6 \xc2\xb7 Fran\xc3\xa7" "ais") && tone == ORACLES_TONE_OK);
     CHECK(oracles_page_image_notes(g, 0, notes) == 1 && !strcmp(notes[0], "The language comes with the patch: choose another patch to change it."));
     CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_ENHANCED);
@@ -356,8 +376,22 @@ static void combined_page(void)
     CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && !oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
     CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
     oracles_page_image_status(g, text, sizeof text, &tone);
-    CHECK(!strcmp(text, "Patched image not recognized, Faithful only") && tone == ORACLES_TONE_WARN);
+    CHECK(!strcmp(text, "Not the Oracles Combined v1.6 release: Faithful only") && tone == ORACLES_TONE_WARN);
     CHECK(oracles_page_image_notes(g, 0, notes) == 1);
+    /* An image of release 1.5, recognised: every profile as 1.6's, its line naming it an older release in the warning's
+     * tone, in its language. */
+    g->image = ORACLES_ROM_ORIGINAL;
+    g->image_older = "1.5";
+    CHECK(oracles_page_profile_allowed(g, ORACLES_PROFILE_FAITHFUL) && oracles_page_profile_allowed(g, ORACLES_PROFILE_ENHANCED));
+    CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_ENHANCED);
+    oracles_page_image_status(g, text, sizeof text, &tone);
+    CHECK(!strcmp(text, "Oracles Combined v1.5: older release, 1.6 recommended") && tone == ORACLES_TONE_WARN);
+    g->image_language = "Italian";
+    oracles_page_image_status(g, text, sizeof text, &tone);
+    CHECK(!strcmp(text, "Oracles Combined v1.5 \xc2\xb7 Italiano: older release, 1.6 recommended") && tone == ORACLES_TONE_WARN);
+    CHECK(oracles_page_image_notes(g, 0, notes) == 1);
+    g->image_older = g->image_language = NULL;
+    g->image = ORACLES_ROM_UNRECOGNISED;
     /* The other fan games have no line under their image's, nor these rows. */
     OraclesHomeGame other;
     memset(&other, 0, sizeof other);
@@ -414,9 +448,52 @@ static void combined_page(void)
     g->combined = 1;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Oracles Combined image, Faithful only; see Fan games") && tone == ORACLES_TONE_WARN);
+    CHECK(oracles_page_profile(g, ORACLES_PROFILE_ENHANCED) == ORACLES_PROFILE_FAITHFUL);
     g->combined = 0;
     oracles_page_rom_status(g, text, sizeof text, &tone);
     CHECK(!strcmp(text, "Unrecognized ROM, Faithful only"));
+}
+
+static OraclesHomeGame *game_combined(OraclesHomeNav *nav, const char *patch_file, const char *language);
+
+/* Whether a game's menu, home state, profile, Display › Text and Cartridge notes are the same in two navigations, each
+ * on its game's menu, for every feature a profile may refuse. */
+static int same_offer(OraclesHomeNav *a, OraclesHomeNav *b)
+{
+    OraclesHomeItem ia[ORACLES_HOME_MAX_ITEMS], ib[ORACLES_HOME_MAX_ITEMS];
+    const unsigned na = oracles_home_items(a, ia), nb = oracles_home_items(b, ib);
+    int same = na == nb;
+    for (unsigned i = 0; same && i < na; i++)
+        same = ia[i].id == ib[i].id && ia[i].disabled == ib[i].disabled && !strcmp(ia[i].label, ib[i].label)
+               && !strcmp(ia[i].note ? ia[i].note : "", ib[i].note ? ib[i].note : "");
+    char sa[ORACLES_HOME_STATE_LENGTH], sb[ORACLES_HOME_STATE_LENGTH];
+    oracles_home_state(a, oracles_home_hero(a), sa);
+    oracles_home_state(b, oracles_home_hero(b), sb);
+    same = same && !strcmp(sa, sb) && oracles_display_played_profile(a) == oracles_display_played_profile(b);
+    for (unsigned f = 0; f < 7; f++) same = same && oracles_home_refuses(a, 1u << f) == oracles_home_refuses(b, 1u << f);
+    for (unsigned r = 0; r < ORACLES_DISPLAY_TEXT_ROWS; r++)
+        same = same && oracles_display_text_row_live(a, r) == oracles_display_text_row_live(b, r)
+               && !strcmp(oracles_display_text_note(a, r), oracles_display_text_note(b, r));
+    return same && !strcmp(oracles_page_rom_note(a), oracles_page_rom_note(b)) && !strcmp(oracles_page_rom_hotkeys_note(a), oracles_page_rom_hotkeys_note(b));
+}
+
+/* An image of Oracles Combined 1.5, made from its patch on Oracles Combined's page, offers what 1.6's does there: only its
+ * status line names it. */
+static void combined_older(void)
+{
+    static OraclesHomeNav newer, older;
+    for (int n = 0; n < 2; n++) {
+        OraclesHomeNav *nav = n ? &older : &newer;
+        oracles_home_init(nav);
+        nav->display.profile = ORACLES_PROFILE_ENHANCED;
+        OraclesHomeGame *g = game_combined(nav, n ? "Oracles Combined v1.5 EN.bps" : "Oracles Combined v1.6 EN.bps", "English");
+        g->image_older = n ? "1.5" : NULL;
+        nav->screen = ORACLES_SCREEN_HOME;
+    }
+    CHECK(same_offer(&newer, &older));
+    newer.screen = older.screen = ORACLES_SCREEN_GAME;
+    CHECK(same_offer(&newer, &older));
+    CHECK(oracles_display_played_profile(&older) == ORACLES_PROFILE_ENHANCED);
 }
 
 /* Oracles Combined as the reference's frames hold it: both European ROMs recognized, the English patch read, the image
@@ -452,7 +529,7 @@ static void layout_combined(void)
 {
     OraclesHomeNav nav;
     oracles_home_init(&nav);
-    OraclesHomeGame *g = game_combined(&nav, "Oracles Combined v1.5 EN.bps", "English");
+    OraclesHomeGame *g = game_combined(&nav, "Oracles Combined v1.6 EN.bps", "English");
     char state[ORACLES_HOME_STATE_LENGTH];
     OraclesUiGameTexts t;
     OraclesUiGameLayout l;
@@ -544,8 +621,32 @@ static void layout_combined(void)
     layout_box(p, "Play row", &l.rows[ORACLES_ROW_PLAY]);
     layout_box(p, "panel", &l.panel);
 
+    /* A patch of release 1.5 in each language: its image's line, in place of 1.6's, whole on its line in 16:9 and in 4:3,
+     * as that one; the rows where they were. */
+    static const char *const combined_languages[] = { "English", "French", "German", "Spanish", "Italian" };
+    OraclesUiGameLayout newer;
+    char whole[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone tone;
+    for (int four_three = 0; four_three < 2; four_three++)
+        for (unsigned i = 0; i < 5; i++) {
+            const OraclesUiLayout shape = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+            g = game_combined(&nav, "Oracles Combined (EN).bps", combined_languages[i]);
+            nav.layout = shape;
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(shape, &t, &newer);
+            CHECK(!strncmp(t.image_status, "Patched image recognized: Oracles Combined v1.6", 47));
+            g->image_older = "1.5";
+            oracles_page_image_status(g, whole, sizeof whole, &tone);
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(shape, &t, &l);
+            CHECK(!strcmp(t.image_status, whole) && strstr(whole, ": older release, 1.6 recommended"));
+            CHECK(l.image_status.y == newer.image_status.y && l.image_status.h == newer.image_status.h
+                  && l.rows[ORACLES_ROW_SAVE].y == newer.rows[ORACLES_ROW_SAVE].y && l.panel.h == newer.panel.h);
+        }
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+
     /* Ages' European ROM chosen as Seasons', and a file that is not a BPS patch. */
-    g = game_combined(&nav, "Oracles Combined v1.5 EN.zip", NULL);
+    g = game_combined(&nav, "Oracles Combined v1.6 EN.zip", NULL);
     g->usable = 0;
     g->rom = g->joined[1].state = ORACLES_ROM_UNRECOGNISED;
     snprintf(g->joined[1].file, sizeof g->joined[1].file, "Oracle of Ages (Europe).gbc");
@@ -570,7 +671,7 @@ static void layout_combined(void)
     /* At 640x480 on Android, the French patch: each recognized row says where it is set, Choose… not drawn; the
      * language's line shorter. */
     oracles_home_init(&nav);
-    game_combined(&nav, "Oracles Combined v1.5 FR.bps", "French");
+    game_combined(&nav, "Oracles Combined v1.6 FR.bps", "French");
     nav.layout = ORACLES_UI_LAYOUT_4_3;
     nav.android = 1;
     texts_of(&nav, &t, state);
@@ -622,7 +723,7 @@ static void navigation(void)
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_OPEN_FOLDER);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY);
-    /* An original ROM: Editions, then Language, after Save; OK on Editions opens Cartridge › Editions, its three rows
+    /* An original ROM: Editions, then Language, after Save; OK on Editions opens Cartridge › Editions, its seven rows
      * going round, Back returning on Editions. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_EDITIONS && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.editions);
@@ -632,11 +733,21 @@ static void navigation(void)
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_PL_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_PL_ROM);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_PT_BR_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_PT_BR_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ZH_CN_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_ZH_CN_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ZH_TW_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_ZH_TW_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_KO_ROM && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_KO_ROM);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_EU_ROM);
     CHECK(oracles_home_hints(&nav, hints) == 4);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.editions && nav.row == ORACLES_ROW_EDITIONS);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_LANGUAGE);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ADVANCE_SHOP);
     /* Play starts the game; down from Play wraps to ROM. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_PLAY && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_START_AGES);
@@ -775,6 +886,16 @@ static void game_fan(OraclesHomeNav *nav, const fan_frames *f)
 
 /* ---- European ROM and Language (turns 14, 15 and 16) --------------------------------------------------------------- */
 
+/* Left from English (US) past 한국어, 繁體中文 and 简体中文, each shown greyed without its source and not kept. */
+static void left_past_cjk(OraclesHomeNav *nav)
+{
+    const int language = oracles_page_game_const(nav)->language;
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_KOREAN);
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_CHINESE_TRADITIONAL);
+    CHECK(oracles_home_act(nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav->language_shown == ORACLES_PAGE_CHINESE_SIMPLIFIED);
+    CHECK(oracles_page_game_const(nav)->language == language);
+}
+
 /* The European ROM of frames 14b, 14d, 14e and 15a to 15c: recognized, `language` chosen. */
 static void eu_recognized(OraclesHomeGame *g, int language)
 {
@@ -789,7 +910,7 @@ static void eu_recognized(OraclesHomeGame *g, int language)
  * the note while there is one, the other line not laid out; then Play. */
 static void language_row(const char *frame, const OraclesUiGameTexts *t, const OraclesUiGameLayout *l, int four_three)
 {
-    static const char *const ids[ORACLES_PAGE_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl" };
+    static const char *const ids[ORACLES_PAGE_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br", "zh-cn", "zh-tw", "ko" };
     void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
     line(frame, "Language label", &l->label_language);
     layout_box(frame, "language row", &l->rows[ORACLES_ROW_LANGUAGE]);
@@ -831,14 +952,15 @@ static void editions_link(const char *frame, const OraclesUiGameLayout *l, int f
     layout_box(frame, "Save row", &l->rows[ORACLES_ROW_SAVE]);
 }
 
-/* Cartridge › Editions of a frame: each edition's label, row, file, folder's line, status, and buttons with their dots
- * and boxes. */
+/* Cartridge › Editions of a frame: each edition's label, row, file, folder's line (or an empty row's help, highlighted),
+ * status, and buttons with their dots and boxes; the seven the mockup draws since its turn 56. */
+#define REFERENCE_EDITIONS 7
 static void edition_rows(const char *frame, const OraclesUiGameTexts *t, const OraclesUiGameLayout *l, int four_three)
 {
-    static const char *const names[ORACLES_PAGE_EDITIONS] = { "EU", "JP", "PL" };
+    static const char *const names[REFERENCE_EDITIONS] = { "EU", "JP", "PL", "PT", "ZHS", "ZHT", "KO" };
     void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
     line(frame, "section", &l->head.section);
-    for (int e = 0; e < ORACLES_PAGE_EDITIONS; e++) {
+    for (int e = 0; e < REFERENCE_EDITIONS; e++) {
         char what[48];
         const char *n = names[e];
         snprintf(what, sizeof what, "%s label", n);
@@ -854,6 +976,7 @@ static void edition_rows(const char *frame, const OraclesUiGameTexts *t, const O
             snprintf(what, sizeof what, "%s choose", n); line(frame, what, &l->edition_buttons[e][0]);
             snprintf(what, sizeof what, "%s choose dot", n); line(frame, what, &l->edition_button_dots[e][0]);
             snprintf(what, sizeof what, "%s choose box", n); layout_box(frame, what, &l->edition_button_boxes[e][0]);
+            if (t->edition_help[e]) { snprintf(what, sizeof what, "%s help", n); layout_text(frame, what, &l->edition_folders[e]); }
         } else {
             snprintf(what, sizeof what, "%s folder", n);
             layout_near(frame, what, "x", l->edition_folders[e].x);
@@ -907,7 +1030,7 @@ static void layout_turn_14(void)
     texts_of(&nav, &t, state);
     CHECK(t.editions && !t.languages && t.edition_buttons[0] == 1 && !strcmp(t.edition_file[0], "None"));
     CHECK(!strcmp(t.edition_status[0], "Optional: " EUROPEAN_LANGUAGES) && !strcmp(t.edition_status[1], "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e"));
-    CHECK(!strcmp(t.edition_status[2], "Optional: Polski, Kaxus's fan translation"));
+    CHECK(!strcmp(t.edition_status[2], "ROM or patch") && !t.edition_help[2]);
     oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
     edition_rows("14h", &t, &l, 0);
     layout_box("14h", "panel", &l.panel);
@@ -1039,7 +1162,7 @@ static void layout_turn_48(void)
         g->language = ORACLES_PAGE_POLISH;
         nav.row = ORACLES_ROW_LANGUAGE;
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(t.language_explanation, "Polish fan translation by Kaxus, from your Polish ROM or patch.") && !t.language_note[0]);
+        CHECK(!strcmp(t.language_explanation, "Polish fan translation by Kaxus.") && !t.language_note[0]);
         CHECK(!strcmp(t.editions_summary, "European, Polish"));
         oracles_ui_layout_game(layout, &t, &l);
         snprintf(frame, sizeof frame, "48g%s", suffix);
@@ -1055,10 +1178,12 @@ static void layout_turn_48(void)
         snprintf(frame, sizeof frame, "48b%s", suffix);
         editions_link(frame, &l, four_three);
         language_row(frame, &t, &l, four_three);
-        /* 48c: no Japanese ROM: left from English (US) to Polski, then 日本語, each shown greyed with its reason and not
-         * kept, English (US) still chosen; right goes back. */
+        /* 48c: no Japanese ROM: left from English (US) past the Chinese and Korean, to Brazilian Portuguese and Polski,
+         * then 日本語, each shown greyed with its reason and not kept, English (US) still chosen; right goes back. */
         memset(&g->editions[0], 0, sizeof g->editions[0]);
         g->language = 0;
+        left_past_cjk(&nav);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_POLISH && g->language == 0);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE && g->language == 0);
         texts_of(&nav, &t, state);
@@ -1071,6 +1196,599 @@ static void layout_turn_48(void)
         CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == 5 && nav.language_shown == -1);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE && g->language == 5);
         CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.language_shown == -1);
+    }
+}
+
+/* Brazilian Portuguese against turn 54 of the mockup: greyed without its source, highlighted with its reason (54a, 54a
+ * 640x480); chosen on Seasons with Kl3b1nh0's patch, its credit under the grid (54c, 54c 640x480); Cartridge › Editions'
+ * fourth row with the patch on Ages (54e, 54e 640x480), Seasons without a source, the row highlighted (54g), Ages with a
+ * file not the translation (54h).  The mockup's patch is an IPS file, as the launcher reads it. */
+static void frames_54(void)
+{
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        const char *suffix = four_three ? " 640x480" : "";
+        char frame[32], state[ORACLES_HOME_STATE_LENGTH];
+        OraclesHomeNav nav;
+        OraclesUiGameTexts t;
+        OraclesUiGameLayout l;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        game_1h(&nav.games[1]);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        nav.row = ORACLES_ROW_LANGUAGE;
+        nav.language_shown = ORACLES_PAGE_PORTUGUESE_BR;
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54a%s", suffix);
+        language_row(frame, &t, &l, four_three);
+        nav.language_shown = -1;
+        /* Seasons with the patch, Brazilian Portuguese chosen. */
+        OraclesHomeGame *s = &nav.games[1];
+        OraclesHomeEdition *e = &s->editions[2];
+        e->state = ORACLES_ROM_ORIGINAL;
+        e->patch = 1;
+        snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR v1.0.ips");
+        snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+        s->language = ORACLES_PAGE_PORTUGUESE_BR;
+        nav.entry = ORACLES_HOME_SEASONS;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.editions_summary, "Brazilian Portuguese"));
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54c%s", suffix);
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+        /* Seasons' Editions without a source, its fourth row highlighted (640x480). */
+        memset(e, 0, sizeof *e);
+        s->language = 0;
+        nav.editions = 1;
+        nav.row = ORACLES_ROW_PT_BR_ROM;
+        if (four_three) {
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(layout, &t, &l);
+            edition_rows("54g", &t, &l, 1);
+        }
+        /* Ages' Editions with the patch, then with a file not the translation (640x480). */
+        nav.entry = ORACLES_HOME_AGES;
+        e = &nav.games[0].editions[2];
+        e->state = ORACLES_ROM_ORIGINAL;
+        e->patch = 1;
+        snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR v1.0.ips");
+        snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "54e%s", suffix);
+        edition_rows(frame, &t, &l, four_three);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        if (four_three) {
+            e->state = ORACLES_ROM_UNRECOGNISED;
+            snprintf(e->file, sizeof e->file, "Oracle of Seasons PT-BR v1.0.ips");
+            texts_of(&nav, &t, state);
+            oracles_ui_layout_game(layout, &t, &l);
+            edition_rows("54h", &t, &l, 1);
+        }
+    }
+}
+
+/* Turn 55: the messages that name the version a file is not.  Moonrise Regalia's Cartridge at 640x480 on Android, its
+ * patched image another than Moonrise Regalia 1.0.6, Faithful only (55a); Seasons' Cartridge › Editions with a Polish
+ * file not Kaxus's translation 1.0, Polish ROM or patch highlighted (55b). */
+static void frames_55(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    game_1k(&nav);
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.row = ORACLES_ROW_ROM;
+    OraclesHomeGame *g = &nav.games[ORACLES_HOME_GAME_MOONRISE];
+    g->image = ORACLES_ROM_UNRECOGNISED;
+    snprintf(g->patch_file, sizeof g->patch_file, "Moonrise Regalia (older).bps");
+    snprintf(g->save_file, sizeof g->save_file, "Moonrise Regalia (older).sav");
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.image_status, "Not Moonrise Regalia 1.0.6: Faithful only"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    layout_line("55a", "title", &l.head.title.lines[0]);
+    layout_line("55a", "state", &l.head.state);
+    layout_text("55a", "credit text", &l.head.credit);
+    layout_line("55a", "Base ROM", &l.label_rom);
+    layout_line("55a", "Patch", &l.label_patch);
+    layout_line("55a", "Save", &l.label_save);
+    layout_box("55a", "base row", &l.rows[ORACLES_ROW_ROM]);
+    layout_box("55a", "patch row", &l.rows[ORACLES_ROW_PATCH]);
+    layout_box("55a", "Save row", &l.rows[ORACLES_ROW_SAVE]);
+    layout_box("55a", "Play row", &l.rows[ORACLES_ROW_PLAY]);
+    layout_line("55a", "patch file", &l.patch_file);
+    CHECK(l.patch_status.count == 1);
+    layout_line("55a", "patch status", &l.patch_status.lines[0]);
+    layout_line("55a", "patch folder", &l.patch_folder);
+    layout_line("55a", "image status", &l.image_status);
+    layout_box("55a", "image dot", &l.image_dot);
+
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.entry = ORACLES_HOME_SEASONS;
+    OraclesHomeGame *s = &nav.games[1];
+    eu_recognized(s, 0);
+    snprintf(s->eu_file, sizeof s->eu_file, "Oracle of Seasons (Europe).gbc");
+    OraclesHomeEdition *polish = &s->editions[1];
+    polish->state = ORACLES_ROM_UNRECOGNISED;
+    polish->patch = 1;
+    snprintf(polish->file, sizeof polish->file, "Oracle of Ages PL (Kaxus).bps");
+    snprintf(polish->folder, sizeof polish->folder, "C:\\Users\\sam\\Games\\Oracles");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_PL_ROM;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.section, "Cartridge \xe2\x80\xba Editions") && !strcmp(t.edition_status[2], "Not Kaxus's Polish translation 1.0 of Oracle of Seasons"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("55b", &t, &l, 0);
+    layout_box("55b", "panel", &l.panel);
+}
+
+/* An edition of Ages or Seasons in the mockup's folder, `state` with `patch` and `file`. */
+static void edition_set(OraclesHomeGame *g, int edition, OraclesRomState state, int patch, const char *file)
+{
+    OraclesHomeEdition *e = &g->editions[edition - 1];
+    memset(e, 0, sizeof *e);
+    e->state = state;
+    e->patch = patch;
+    snprintf(e->file, sizeof e->file, "%s", file);
+    snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+}
+
+#define ZH_SIMPLIFIED "\xe7\xae\x80\xe4\xbd\x93\xe4\xb8\xad\xe6\x96\x87"
+#define ZH_TRADITIONAL "\xe7\xb9\x81\xe9\xab\x94\xe4\xb8\xad\xe6\x96\x87"
+#define KOREAN "\xed\x95\x9c\xea\xb5\xad\xec\x96\xb4"
+#define ZH_AUTHORS "\xe5\x95\xaa\xe5\x97\x92\xe5\x95\xaa\xe5\x97\x92, \xe5\xb0\x8f\xe7\xac\xa8\xe7\xac\xa8 and \xe6\x80\x95\xe6\xb7\x8b"
+#define ZH_CREDIT "Fan translation by " ZH_AUTHORS "."
+#define KO_CREDIT "Fan translation by \xed\x97\xac\xeb\xa0\x88\xec\x98\xa4 (Herrero) and team."
+#define KO_CREDIT_LONG "Fan translation by \xed\x97\xac\xeb\xa0\x88\xec\x98\xa4 (Herrero) and team: \xeb\xa7\x88\xeb\x8b\x88\xeb\x86\x93\xea\xb8\xb0, " \
+                       "text; \xec\x8a\xa4\xed\x83\x80\xed\x82\xac\xeb\x9f\xac, art."
+#define ZH_NO_JP "Needs your Japanese ROM, the patch's base: Japanese ROM above"
+
+/* Turn 56: 简体中文, 繁體中文 and 한국어, each frame with Ages' European ROM recognized as the mockup's defaults have it.
+ * Language without their sources, the focus on 简体中文 greyed, its reason in the note's place (56a, 56b at 640x480);
+ * 한국어 chosen from Herrero and team's patch, its credit under the grid, the team named in 16:9 alone (56c, 56d); Seasons'
+ * Editions with its Japanese ROM, the simplified Chinese patch and the Korean one, Korean highlighted (56g); Ages' at
+ * 640x480 with the traditional Chinese patch and no Japanese ROM, the row orange (56h), and with a Korean file not
+ * Herrero and team's translation, red (56i). */
+static void frames_56(void)
+{
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        eu_recognized(&nav.games[0], 0);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        nav.row = ORACLES_ROW_LANGUAGE;
+        nav.language_shown = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+        texts_of(&nav, &t, state);
+        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && !strcmp(t.editions_summary, "European"));
+        CHECK(!strcmp(t.language_note, "Needs your Simplified Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+        oracles_ui_layout_game(layout, &t, &l);
+        const char *frame = four_three ? "56b" : "56a";
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+        /* The three on the third line, after Brazilian Portuguese, the grid as tall as with nine. */
+        CHECK(l.languages[ORACLES_PAGE_CHINESE_SIMPLIFIED].box.y == l.languages[ORACLES_PAGE_PORTUGUESE_BR].box.y);
+        CHECK(l.languages[ORACLES_PAGE_KOREAN].box.y == l.languages[ORACLES_PAGE_PORTUGUESE_BR].box.y);
+        CHECK(l.languages[ORACLES_PAGE_KOREAN].box.x > l.languages[ORACLES_PAGE_CHINESE_TRADITIONAL].box.x
+              && l.languages[ORACLES_PAGE_CHINESE_TRADITIONAL].box.x > l.languages[ORACLES_PAGE_CHINESE_SIMPLIFIED].box.x);
+        /* 한국어 from Herrero and team's patch. */
+        nav.language_shown = -1;
+        edition_set(&nav.games[0], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 1, "Ages_v1.02.ips");
+        nav.games[0].language = ORACLES_PAGE_KOREAN;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.editions_summary, "European, Korean") && !t.language_note[0]);
+        CHECK(!strcmp(t.language_explanation, four_three ? KO_CREDIT : KO_CREDIT_LONG));
+        oracles_ui_layout_game(layout, &t, &l);
+        frame = four_three ? "56d" : "56c";
+        editions_link(frame, &l, four_three);
+        language_row(frame, &t, &l, four_three);
+    }
+    /* 56g: Seasons' Editions, 16:9. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.entry = ORACLES_HOME_SEASONS;
+    OraclesHomeGame *s = &nav.games[1];
+    eu_recognized(s, 0);
+    snprintf(s->eu_file, sizeof s->eu_file, "Oracle of Seasons (Europe).gbc");
+    edition_set(s, 1, ORACLES_ROM_ORIGINAL, 0, "Oracle of Seasons (Japan).gbc");
+    edition_set(s, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoS_JP_to_ZHCN.bps");
+    edition_set(s, ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 1, "Season_v1.00.ips");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_KO_ROM;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.edition_status[1], "Recognized: Oracle of Seasons (Japan)"));
+    CHECK(!strcmp(t.edition_status[4], "The patch by " ZH_AUTHORS ", on your Japanese ROM"));
+    CHECK(!strcmp(t.edition_status[5], "ROM or patch") && !t.edition_help[5]);
+    CHECK(!strcmp(t.edition_status[6], "Herrero and team's patch 1.00") && !t.edition_help[6]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("56g", &t, &l, 0);
+    /* The panel's room 906 high, the rows past it scrolled to: the highlighted Korean row in sight, 40 px clear of the
+     * room's foot when more lies past it, its own the page's last. */
+    CHECK(l.rows_room.h == 906.0f && l.scroll_max > 0.0f);
+    CHECK(l.panel.h == 1.0f + 24.0f + 906.0f + 24.0f + 1.0f);
+    const float follow = oracles_ui_game_follow(&nav);
+    CHECK(follow == l.scroll_max);
+    nav.row = ORACLES_ROW_EU_ROM;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f);
+    nav.game_scroll = follow;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f);   /* back to the top for the first row */
+    CHECK(oracles_ui_game_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_game_scrolled(&nav, -1e6f) == 0.0f);
+    /* Cartridge's own rows fit: no scroll. */
+    nav.editions = 0;
+    nav.row = ORACLES_ROW_PLAY;
+    nav.game_scroll = 0.0f;
+    CHECK(oracles_ui_game_follow(&nav) == 0.0f && oracles_ui_game_scrolled(&nav, 100.0f) == 0.0f);
+    /* 56h and 56i: Ages' Editions at 640x480. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    eu_recognized(&nav.games[0], 0);
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHTW.bps");
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_ZH_TW_ROM;
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[5], ZH_NO_JP) && tones.editions[5] == ORACLES_TONE_WARN && tones.editions_worst == ORACLES_TONE_WARN);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("56h", &t, &l, 1);
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_NONE, 0, "");
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_UNRECOGNISED, 1, "Season_v1.00.ips");
+    nav.row = ORACLES_ROW_KO_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[6], "Not Herrero and team's Korean translation of Oracle of Ages") && tones.editions[6] == ORACLES_TONE_ERROR);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("56i", &t, &l, 1);
+    /* 640x480's room scrolls Editions too. */
+    CHECK(l.rows_room.h == 774.0f && l.scroll_max > 0.0f && oracles_ui_game_follow(&nav) > 0.0f);
+}
+
+/* Turn 57: Editions' rows named by their language, an empty one "ROM or patch" in grey, highlighted its help in its
+ * folder's place; a Chinese patch without the Japanese ROM orange on its own row alone, its language's note asking for
+ * that ROM.  Ages' Editions with nothing given, Korean highlighted (57g); at 640x480 with the Polish ROM and the
+ * simplified Chinese patch, Simplified Chinese highlighted (57h), then nothing given, Brazilian Portuguese highlighted
+ * (57i); Language with the simplified Chinese patch alone, the focus on 简体中文 greyed (57j). */
+static void frames_57(void)
+{
+    static const char *const labels[ORACLES_PAGE_EDITIONS] = { "European ROM", "Japanese ROM", "Polish", "Brazilian Portuguese", "Simplified Chinese",
+                                                               "Traditional Chinese", "Korean" };
+    for (int e = 0; e < ORACLES_PAGE_EDITIONS; e++) CHECK(!strcmp(oracles_page_edition_labels[e], labels[e]));
+    CHECK(!oracles_page_edition_help(0) && !oracles_page_edition_help(1));
+    CHECK(!strcmp(oracles_page_edition_help(2), "Your Polish ROM, or Kaxus's patch: it goes on your US ROM."));
+    CHECK(!strcmp(oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED), "Your Chinese ROM, or the patch by " ZH_AUTHORS " on your Japanese ROM.")
+          && !strcmp(oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL), oracles_page_edition_help(ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED)));
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameLayout l;
+    OraclesUiGameTones tones;
+    /* 57g: 16:9, nothing given but the European ROM, Korean highlighted. */
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    eu_recognized(&nav.games[0], 0);
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_KO_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.edition_status[1], "Optional: \xe6\x97\xa5\xe6\x9c\xac\xe8\xaa\x9e") && !t.edition_help[1]);
+    for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++)
+        CHECK(!strcmp(t.edition_status[e], "ROM or patch") && tones.editions[e] == ORACLES_TONE_NONE && t.edition_help[e] == (e == ORACLES_PAGE_EDITION_KOREAN));
+    CHECK(!strcmp(t.edition_folder[ORACLES_PAGE_EDITION_KOREAN], "Your Korean ROM, or Herrero and team's patch: it goes on your US ROM."));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    edition_rows("57g", &t, &l, 0);
+    layout_box("57g", "panel", &l.panel);
+    /* Its help, as tall as the folder's line: the row keeps its height. */
+    OraclesUiGameLayout other;
+    nav.row = ORACLES_ROW_PL_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(t.edition_help[2] && !t.edition_help[ORACLES_PAGE_EDITION_KOREAN] && !t.edition_folder[ORACLES_PAGE_EDITION_KOREAN][0]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &other);
+    CHECK(other.rows[ORACLES_ROW_KO_ROM].h == l.rows[ORACLES_ROW_KO_ROM].h && other.rows[ORACLES_ROW_PL_ROM].h == l.rows[ORACLES_ROW_PL_ROM].h);
+    /* A file chosen: its folder again, no help. */
+    edition_set(&nav.games[0], 2, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Polish, Kaxus).gbc");
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!t.edition_help[2] && !strcmp(t.edition_status[2], "Recognized: Kaxus's translation, already in this ROM"));
+    /* 57h: 640x480, the Polish ROM and the simplified Chinese patch, no Japanese ROM: the Chinese row alone orange. */
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.android = 1;
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    nav.row = ORACLES_ROW_ZH_CN_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(tones.editions[2] == ORACLES_TONE_OK && tones.editions[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED] == ORACLES_TONE_WARN);
+    CHECK(!strcmp(t.edition_status[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED], ZH_NO_JP) && !t.edition_help[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED]);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    edition_rows("57h", &t, &l, 1);
+    /* A Polish or Brazilian Portuguese patch without the Japanese ROM stays green: the Japanese ROM is the Chinese
+     * patch's base alone. */
+    edition_set(&nav.games[0], 2, ORACLES_ROM_ORIGINAL, 1, "Oracle of Ages PL (Kaxus).bps");
+    edition_set(&nav.games[0], 3, ORACLES_ROM_ORIGINAL, 1, "Oracle of Ages PT-BR v1.0.ips");
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(tones.editions[2] == ORACLES_TONE_OK && tones.editions[3] == ORACLES_TONE_OK && tones.editions_worst == ORACLES_TONE_WARN);
+    /* 57i: nothing given, Brazilian Portuguese highlighted: the longest help, whole on its line. */
+    for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++) edition_set(&nav.games[0], e, ORACLES_ROM_NONE, 0, "");
+    nav.row = ORACLES_ROW_PT_BR_ROM;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(t.edition_help[3] && !strcmp(t.edition_folder[3], oracles_page_edition_help(3)));
+    edition_rows("57i", &t, &l, 1);
+    /* Every help whole on its line in either layout. */
+    for (int layout = 0; layout < 2; layout++)
+        for (int e = 2; e < ORACLES_PAGE_EDITIONS; e++) {
+            nav.layout = layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+            nav.row = oracles_page_edition_row(e);
+            oracles_ui_game_texts(&nav, &t, state, &tones);
+            oracles_ui_layout_game(nav.layout, &t, &l);
+            CHECK(t.edition_help[e] && !strcmp(t.edition_folder[e], oracles_page_edition_help(e)));
+        }
+    /* 57j: Language, 16:9, the simplified Chinese patch alone, the focus on 简体中文 greyed: the note asks for the
+     * Japanese ROM; the dot on Editions. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.android = 0;
+    oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
+    nav.editions = 0;
+    edition_set(&nav.games[0], ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    nav.row = ORACLES_ROW_LANGUAGE;
+    nav.language_shown = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.language_note, "Needs your Japanese ROM, the patch's base: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(t.editions_summary, "European") && t.editions_dot);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    editions_link("57j", &l, 0);
+    layout_box("57j", "editions dot", &l.editions_dot);
+    language_row("57j", &t, &l, 0);
+    /* 繁體中文, without a source of its own, asks for it. */
+    nav.language_shown = ORACLES_PAGE_CHINESE_TRADITIONAL;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!strcmp(t.language_note, "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+}
+
+static OraclesHomeAlert alert_of(OraclesHomeNav *nav, int game);
+
+/* The Chinese and Korean sources: each language's reason without it; a Chinese ROM giving its language alone, the
+ * patch with the Japanese ROM recognized alone, orange without it ("!" beside Cartridge, the dot on Editions), its
+ * language greyed; removing the Japanese ROM, or the source, setting the language back to English (US); Korean's
+ * ROM and its versions; the statuses red for another file; never a fan game's. */
+static void chinese_and_korean_sources(void)
+{
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesHomeNav nav;
+    OraclesUiGameTexts t;
+    OraclesUiGameTones tones;
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    game_1h(&nav.games[1]);
+    nav.screen = ORACLES_SCREEN_GAME;
+    OraclesHomeGame *a = &nav.games[0];
+    CHECK(!strcmp(oracles_page_language_names[ORACLES_PAGE_CHINESE_SIMPLIFIED], ZH_SIMPLIFIED)
+          && !strcmp(oracles_page_language_names[ORACLES_PAGE_CHINESE_TRADITIONAL], ZH_TRADITIONAL)
+          && !strcmp(oracles_page_language_names[ORACLES_PAGE_KOREAN], KOREAN));
+    CHECK(!strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED], "Simplified Chinese")
+          && !strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL], "Traditional Chinese")
+          && !strcmp(oracles_page_edition_labels[ORACLES_PAGE_EDITION_KOREAN], "Korean"));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_TRADITIONAL), "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_KOREAN), "Needs your Korean ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    char status[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone tone;
+    nav.editions = 1;
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "ROM or patch") && tone == ORACLES_TONE_NONE);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "ROM or patch") && tone == ORACLES_TONE_NONE);
+    /* A simplified Chinese ROM: the language, without the Japanese ROM. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (ZHCN).gbc");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "The translation by " ZH_AUTHORS ", already in this ROM") && tone == ORACLES_TONE_OK);
+    CHECK(oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_NONE);
+    a->language = ORACLES_PAGE_CHINESE_SIMPLIFIED;
+    nav.editions = 0;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.language_explanation, ZH_CREDIT) && !t.language_note[0] && !strcmp(t.editions_summary, "Simplified Chinese"));
+    /* Its patch: orange without the Japanese ROM, the language greyed, "!" beside Cartridge and the dot on Editions. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, ORACLES_ROM_ORIGINAL, 1, "OoA_JP_to_ZHCN.bps");
+    CHECK(!oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_language(&nav, a) == 0);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, ZH_NO_JP) && tone == ORACLES_TONE_WARN);
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_WARN);
+    nav.screen = ORACLES_SCREEN_GAME;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(t.editions_dot && tones.editions_worst == ORACLES_TONE_WARN && !strcmp(t.editions_summary, "None"));
+    /* Language asks for what the patch misses, the ROM it applies to; the other Chinese, with no source, for its own. */
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_SIMPLIFIED), "Needs your Japanese ROM, the patch's base: Cartridge \xe2\x80\xba Editions."));
+    CHECK(!strcmp(oracles_page_language_reason(a, ORACLES_PAGE_CHINESE_TRADITIONAL), "Needs your Traditional Chinese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+    /* With the Japanese ROM: the language, green. */
+    edition_set(a, 1, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Japan).gbc");
+    CHECK(oracles_page_language_available(a, ORACLES_PAGE_CHINESE_SIMPLIFIED) && oracles_page_language(&nav, a) == ORACLES_PAGE_CHINESE_SIMPLIFIED);
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_SIMPLIFIED, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "The patch by " ZH_AUTHORS ", on your Japanese ROM") && tone == ORACLES_TONE_OK);
+    CHECK(oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_NONE);
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    CHECK(!t.editions_dot && !strcmp(t.editions_summary, "Japanese, Simplified Chinese"));
+    /* Removing the Japanese ROM: back to English (US). */
+    nav.editions = 1;
+    nav.row = ORACLES_ROW_JP_ROM;
+    nav.eu_action = 1;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && a->editions[0].state == ORACLES_ROM_NONE && a->language == 0);
+    /* Removing a Korean source: its language back to English (US) too; the others' kept. */
+    edition_set(a, ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 0, "Oracle of Ages (Korean, Herrero).gbc");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Herrero and team's ROM 1.02, already patched") && tone == ORACLES_TONE_OK);
+    a->language = ORACLES_PAGE_KOREAN;
+    nav.row = ORACLES_ROW_KO_ROM;
+    nav.eu_action = 1;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && a->language == 0);
+    nav.eu_action = 0;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_KO_ROM);
+    /* Red for another file. */
+    edition_set(a, ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, ORACLES_ROM_UNRECOGNISED, 1, "OoS_JP_to_ZHTW.bps");
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_CHINESE_TRADITIONAL, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Not the Chinese fan translation of Oracle of Ages") && tone == ORACLES_TONE_ERROR);
+    CHECK(oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_ERROR);
+    /* Seasons' Korean version. */
+    edition_set(&nav.games[1], ORACLES_PAGE_EDITION_KOREAN, ORACLES_ROM_ORIGINAL, 0, "Oracle of Seasons (Korean, Herrero).gbc");
+    nav.entry = ORACLES_HOME_SEASONS;
+    oracles_page_edition_status(&nav, ORACLES_PAGE_EDITION_KOREAN, status, sizeof status, &tone);
+    CHECK(!strcmp(status, "Herrero and team's ROM 1.00, already patched"));
+    /* Never a fan game's: its six languages. */
+    nav.games[ORACLES_HOME_GAME_MOONRISE].fan = oracles_home_fan_game(ORACLES_HOME_GAME_MOONRISE);
+    CHECK(oracles_page_language_count(&nav.games[ORACLES_HOME_GAME_MOONRISE]) == ORACLES_PAGE_EUROPEAN_LANGUAGES);
+    nav.games[ORACLES_HOME_GAME_MOONRISE].editions[ORACLES_PAGE_EDITION_KOREAN - 1].state = ORACLES_ROM_ORIGINAL;
+    CHECK(!oracles_page_language_available(&nav.games[ORACLES_HOME_GAME_MOONRISE], ORACLES_PAGE_KOREAN));
+}
+
+/* Brazilian Portuguese, which the mockup does not draw yet: the ninth language, on a third line, its frame the others'
+ * size, its short name held in it with a margin either side; greyed without its source, with its reason; with it, its
+ * credit by game in the explanation's place, no note; Cartridge › Editions' fourth row with Kl3b1nh0's patch, its zip,
+ * or another file; removed there, the language back to English (US).  In 16:9 and at 640x480. */
+static void layout_brazilian(void)
+{
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        OraclesHomeNav nav;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        OraclesHomeGame *g = &nav.games[0];
+        eu_recognized(g, 0);
+        char state[ORACLES_HOME_STATE_LENGTH];
+        OraclesUiGameTexts t;
+        OraclesUiGameLayout l, without;
+        nav.row = ORACLES_ROW_LANGUAGE;
+        texts_of(&nav, &t, state);
+        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && oracles_page_language_visible(g, ORACLES_PAGE_PORTUGUESE_BR)
+              && !oracles_page_language_available(g, ORACLES_PAGE_PORTUGUESE_BR));
+        CHECK(!strcmp(oracles_page_language_reason(g, ORACLES_PAGE_PORTUGUESE_BR), "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+        oracles_ui_layout_game(layout, &t, &without);
+        /* Left from English (US) past the Chinese and Korean: Brazilian Portuguese, greyed, with its reason in the note's
+         * place, not kept. */
+        left_past_cjk(&nav);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.language_note, "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
+        nav.language_shown = -1;
+        /* Kl3b1nh0's patch in its zip: the ninth language; left from English (US) past the Chinese and Korean takes it. */
+        OraclesHomeEdition *e = &g->editions[2];
+        e->state = ORACLES_ROM_ORIGINAL;
+        e->patch = 2;
+        snprintf(e->file, sizeof e->file, "Oracle_of_Ages_PT-BR_v1.0.zip");
+        snprintf(e->folder, sizeof e->folder, "C:\\Users\\sam\\Games\\Oracles");
+        CHECK(oracles_page_language_visible(g, ORACLES_PAGE_PORTUGUESE_BR) && oracles_page_languages_available(g) == ORACLES_PAGE_EUROPEAN_LANGUAGES + 1);
+        left_past_cjk(&nav);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == ORACLES_PAGE_PORTUGUESE_BR);
+        texts_of(&nav, &t, state);
+        CHECK(t.language_count == ORACLES_PAGE_LANGUAGES && t.language_order[ORACLES_PAGE_PORTUGUESE_BR] == ORACLES_PAGE_PORTUGUESE_BR && t.language_columns == 4);
+        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after Luccasdavid (Disco Voador Romhacking).") && !t.language_note[0]);
+        CHECK(!strcmp(t.editions_summary, "European, Brazilian Portuguese"));
+        CHECK(!strcmp(oracles_page_language_names[ORACLES_PAGE_PORTUGUESE_BR], "Portugu\xc3\xaa" "s (BR)"));
+        oracles_ui_layout_game(layout, &t, &l);
+        const OraclesUiBox *pt = &l.languages[ORACLES_PAGE_PORTUGUESE_BR].box, *first = &l.languages[0].box, *row = &l.rows[ORACLES_ROW_LANGUAGE];
+        /* Its line the Chinese and Korean names' too, as tall as theirs, the fallback's glyphs taller than the Latin ones. */
+        CHECK(pt->y > l.languages[ORACLES_PAGE_POLISH].box.y && pt->x == first->x && pt->h == l.languages[ORACLES_PAGE_KOREAN].box.h);
+        CHECK(pt->y + pt->h <= row->y + row->h && row->h == without.rows[ORACLES_ROW_LANGUAGE].h);
+        /* Its short name held in its frame, the others' width (and the first line's height), with at least 6 pixels
+         * either side, as every name. */
+        for (int k = 0; k < ORACLES_PAGE_LANGUAGES; k++) {
+            const OraclesUiBox *box = &l.languages[k].box;
+            const OraclesUiLine *name = &l.languages[k].name;
+            CHECK(box->w == first->w && name->x - box->x >= 6.0f && box->x + box->w - (name->x + name->w) >= 6.0f);
+        }
+        CHECK(l.rows[ORACLES_ROW_PLAY].y >= row->y + row->h && l.rows[ORACLES_ROW_PLAY].y == without.rows[ORACLES_ROW_PLAY].y);
+        /* Seasons: its own credit. */
+        nav.games[1] = *g;
+        nav.entry = ORACLES_HOME_SEASONS;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.language_explanation, "Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms)."));
+        nav.entry = ORACLES_HOME_AGES;
+        /* Cartridge › Editions: the fourth row, its zip; the patch itself, the ROM it makes, another file. */
+        nav.row = ORACLES_ROW_EDITIONS;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.editions);
+        nav.row = ORACLES_ROW_PT_BR_ROM;
+        texts_of(&nav, &t, state);
+        /* Its status credits the translation and the one it revises, by game, whole in its line (no ellipsis), the patch,
+         * its zip or the ROM it makes. */
+        for (int game = 0; game < 2; game++)
+            for (int kind = 0; kind < 3; kind++) {
+                nav.games[1] = *g;
+                nav.games[game].editions[2].patch = kind;
+                nav.entry = game ? ORACLES_HOME_SEASONS : ORACLES_HOME_AGES;
+                texts_of(&nav, &t, state);
+                char expected[ORACLES_HOME_TEXT_LENGTH];
+                snprintf(expected, sizeof expected, "Kl3b1nh0's %s 1.0 (E4T), after %s", kind ? "patch" : "ROM",
+                         game ? "R_Lopes and Fserve (Tradu-Roms)" : "Luccasdavid (Disco Voador Romhacking)");
+                OraclesUiGameLayout fit;
+                oracles_ui_layout_game(layout, &t, &fit);
+                CHECK(!strcmp(t.edition_status[3], expected) && t.edition_buttons[3] == 2);
+            }
+        nav.entry = ORACLES_HOME_AGES;
+        e->patch = 2;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(oracles_page_edition_labels[3], "Brazilian Portuguese") && !strcmp(t.edition_file[3], "Oracle_of_Ages_PT-BR_v1.0.zip"));
+        oracles_ui_layout_game(layout, &t, &l);
+        CHECK(l.rows[ORACLES_ROW_PT_BR_ROM].y > l.rows[ORACLES_ROW_PL_ROM].y && l.edition_labels[3].count >= 1);
+        e->state = ORACLES_ROM_UNRECOGNISED;
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.edition_status[3], "Not Kl3b1nh0's translation 1.0 (E4T) of Oracle of Ages") && oracles_page_alert(&nav, 0) == ORACLES_HOME_ALERT_ERROR);
+        CHECK(oracles_page_language_visible(g, ORACLES_PAGE_PORTUGUESE_BR) && !oracles_page_language_available(g, ORACLES_PAGE_PORTUGUESE_BR)
+              && oracles_page_language(&nav, g) == 0);
+        /* Another file than Kaxus's Polish translation 1.0, the version named as for Brazilian Portuguese, whole in its
+         * line (no ellipsis) on either game, Seasons' the longer. */
+        for (int game = 0; game < 2; game++) {
+            nav.games[1] = *g;
+            OraclesHomeEdition *polish = &nav.games[game].editions[1];
+            polish->state = ORACLES_ROM_UNRECOGNISED;
+            snprintf(polish->file, sizeof polish->file, "Oracle of %s PL v0.9 (Kaxus).bps", game ? "Seasons" : "Ages");
+            snprintf(polish->folder, sizeof polish->folder, "C:\\Users\\sam\\Games\\Oracles");
+            nav.entry = game ? ORACLES_HOME_SEASONS : ORACLES_HOME_AGES;
+            texts_of(&nav, &t, state);
+            OraclesUiGameLayout fit;
+            oracles_ui_layout_game(layout, &t, &fit);
+            char expected[ORACLES_HOME_TEXT_LENGTH];
+            snprintf(expected, sizeof expected, "Not Kaxus's Polish translation 1.0 of Oracle of %s", game ? "Seasons" : "Ages");
+            CHECK(!strcmp(t.edition_status[2], expected));
+            memset(polish, 0, sizeof *polish);
+        }
+        nav.entry = ORACLES_HOME_AGES;
+        memset(e, 0, sizeof *e);
+        texts_of(&nav, &t, state);
+        CHECK(!strcmp(t.edition_status[3], "ROM or patch") && t.edition_buttons[3] == 1);
+        /* Empty and highlighted, its help in its folder's place, whole on its line, the longest of the helps. */
+        static const char pt_help[] = "Your Brazilian Portuguese ROM, or Kl3b1nh0's patch: it goes on your US ROM.";
+        CHECK(t.edition_help[3] && !strcmp(t.edition_folder[3], pt_help) && !strcmp(oracles_page_edition_help(3), pt_help));
+        for (int other = 0; other < ORACLES_PAGE_EDITIONS; other++) CHECK(other == 3 || !t.edition_help[other]);
+        oracles_ui_layout_game(layout, &t, &l);
+        CHECK(!strcmp(t.edition_folder[3], pt_help));
+        /* Recognized again, then removed on its row: no file, English (US). */
+        e->state = ORACLES_ROM_ORIGINAL;
+        snprintf(e->file, sizeof e->file, "Oracle of Ages PT-BR v1.0.ips");
+        g->language = ORACLES_PAGE_PORTUGUESE_BR;
+        nav.eu_action = 1;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && e->state == ORACLES_ROM_NONE && !e->file[0] && g->language == 0);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_CHOOSE_PT_BR_ROM);
     }
 }
 
@@ -1140,6 +1858,18 @@ static void layout_turn_16(void)
     CHECK(!oracles_page_language_dimmed(g));
     oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
     fan_language_rows("16d", &t, &l, 0);
+    /* As the canvas draws 16d, without the patch: its status on two lines, the rows under it lower (16d no patch). */
+    const OraclesHomeGame saved = *g;
+    g->patch = g->image = ORACLES_ROM_NONE;
+    g->patch_file[0] = g->patch_folder[0] = g->save_file[0] = 0;
+    g->usable = 0;
+    texts_of(&nav, &t, state);
+    CHECK(!strcmp(t.patch_status, "No patch: the BPS patch of Gifts of Kinomi 1.1.2 is expected"));
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    CHECK(l.patch_status.count == 2u);
+    fan_language_rows("16d no patch", &t, &l, 0);
+    layout_text("16d no patch", "patch status", &l.patch_status.lines[0]);
+    *g = saved;
     nav.language_shown = -1;
     /* Recognized, but its Oracle's ROM not the original: English (US) alone, the European languages hidden, the row
      * dimmed. */
@@ -1190,7 +1920,7 @@ static void languages_navigation(void)
     oracles_home_act(&nav, ORACLES_HOME_BACK);
     nav.row = ORACLES_ROW_LANGUAGE;
     oracles_page_language_note(&nav, g, note, sizeof note);
-    CHECK(!strcmp(oracles_page_language_explanation(g), "The original text of your US ROM.") && !note[0]);
+    CHECK(!strcmp(oracles_page_language_explanation(&nav, g), "The original text of your US ROM.") && !note[0]);
     /* English alone: the European languages, 日本語 and Polski, greyed, still show their reason, by the keys and the
      * pointer, never kept. */
     int shown[ORACLES_PAGE_LANGUAGES];
@@ -1200,18 +1930,18 @@ static void languages_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.language_shown == 2 && g->language == 0);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your European ROM: Cartridge \xe2\x80\xba Editions."));
-    CHECK(!strcmp(oracles_page_language_explanation(g), "The original text of your US ROM.") && oracles_page_language(&nav, g) == 0);
+    CHECK(!strcmp(oracles_page_language_explanation(&nav, g), "The original text of your US ROM.") && oracles_page_language(&nav, g) == 0);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.language_shown == 3 && g->language == 0);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == 2);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == -1);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_POLISH);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_KOREAN);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.language_shown == -1 && g->language == 0);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 2) == ORACLES_HOME_STAY && nav.language_shown == 2 && g->language == 0);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your European ROM: Cartridge \xe2\x80\xba Editions."));
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 0) == ORACLES_HOME_STAY && nav.language_shown == -1 && g->language == 0);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_POLISH);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_KOREAN);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, ORACLES_PAGE_JAPANESE) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your Japanese ROM: Cartridge \xe2\x80\xba Editions.") && g->language == 0);
@@ -1223,6 +1953,10 @@ static void languages_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && g->language == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && g->language == 2);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && g->language == 0);
+    left_past_cjk(&nav);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_PORTUGUESE_BR && g->language == 0);
+    oracles_page_language_note(&nav, g, note, sizeof note);
+    CHECK(!strcmp(note, "Needs your Brazilian Portuguese ROM or patch: Cartridge \xe2\x80\xba Editions."));
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_POLISH && g->language == 0);
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Needs your Polish ROM or patch: Cartridge \xe2\x80\xba Editions."));
@@ -1231,7 +1965,7 @@ static void languages_navigation(void)
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, ORACLES_PAGE_JAPANESE) == ORACLES_HOME_STAY && nav.language_shown == ORACLES_PAGE_JAPANESE);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 2) == ORACLES_HOME_STORE && g->language == 2);
     CHECK(oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, 2) == ORACLES_HOME_STAY && oracles_page_click(&nav, ORACLES_ROW_LANGUAGE, -1) == ORACLES_HOME_STAY);
-    CHECK(!strcmp(oracles_page_language_explanation(g), "The European edition's text, from your European ROM."));
+    CHECK(!strcmp(oracles_page_language_explanation(&nav, g), "The European edition's text, from your European ROM."));
     oracles_page_language_note(&nav, g, note, sizeof note);
     CHECK(!strcmp(note, "Where the official translation was wrong, the port corrects it."));
     OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
@@ -1898,6 +2632,80 @@ static void display_9a_9b_9c(void)
     CHECK(!strcmp(t.workers_names[0], "Auto \xc2\xb7 1"));
 }
 
+/* Sound (turn 53): Clean | Console under Core in Display › Advanced, Clean by default.  From the home screen it is
+ * Sound highlighted on Accurate (53a, 53b at 640x480 on a computer); on Fast the row is dimmed, Clean still lit, with
+ * "Fast has no console pops." (53c, 53c 640x480, and 53d, Android's default); from the pause it changes at once, Core
+ * staying the game's, and Advanced still opens on Vsync. */
+static void display_sound(void)
+{
+    static OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    for (int frame = 0; frame < 5; frame++) {
+        static const char *const names[5] = { "53a", "53b", "53c", "53c 640x480", "53d" };
+        const int four_three = frame == 1 || frame >= 3, fast = frame >= 2;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        nav.screen = ORACLES_SCREEN_DISPLAY;
+        nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.android = frame == 4;
+        oracles_home_input(&nav, four_three ? ORACLES_INPUT_GAMEPAD : ORACLES_INPUT_KEYBOARD);
+        nav.display.profile = ORACLES_PROFILE_ENHANCED;
+        nav.display.window = four_three ? 3 : 2;
+        nav.display.cores = 8;
+        nav.display.screen_w = nav.display.room_w = four_three ? 640 : 1920;
+        nav.display.screen_h = nav.display.room_h = four_three ? 480 : 1080;
+        nav.display.core = fast;
+        nav.row = ORACLES_DISPLAY_ADVANCED;
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.advanced && nav.row == ORACLES_DISPLAY_CORE);
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SOUND);
+        oracles_ui_display_texts(&nav, &t);
+        oracles_ui_layout_display(nav.layout, &t, &l);
+        const char *f = names[frame];
+        layout_box(f, "sound row", &l.rows[ORACLES_DISPLAY_SOUND]);
+        layout_near(f, "sound grid", "y", l.rows[ORACLES_DISPLAY_SOUND].y);
+        layout_box(f, "core row", &l.rows[ORACLES_DISPLAY_CORE]);
+        layout_box(f, "transitions row", &l.rows[ORACLES_DISPLAY_TRANSITIONS]);
+        layout_box(f, "sound clean", &l.sound[0].box);
+        layout_box(f, "sound console", &l.sound[1].box);
+        if (four_three) {
+            layout_line(f, "Sound", &l.labels[ORACLES_DISPLAY_SOUND].lines[0]);
+            layout_line(f, "sound clean text", &l.sound[0].name);
+            layout_line(f, "sound console text", &l.sound[1].name);
+            layout_near(f, "help", "y", l.help.y);
+            layout_text(f, "help text", &l.help);
+            if (fast) layout_text(f, "help note text", &l.help_note);
+        } else {
+            layout_text(f, "Sound", &l.labels[ORACLES_DISPLAY_SOUND].lines[0]);
+            layout_text(f, "sound clean text", &l.sound[0].name);
+            layout_text(f, "sound console text", &l.sound[1].name);
+            layout_text(f, "sound explanation", &l.sound_explanation.lines[0]);
+            layout_box(f, "panel", &l.panel);
+            if (fast) layout_text(f, "sound note", &l.sound_note);
+        }
+        CHECK(!strcmp(t.sound_note, fast ? "Fast has no console pops." : "") && t.sound_live == !fast && nav.display.sound == 0);
+        /* Clean | Console on Accurate, by a key and a click; nothing on Fast. */
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == (fast ? ORACLES_HOME_STAY : ORACLES_HOME_STORE) && nav.display.sound == !fast);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_SOUND, 0) == (fast ? ORACLES_HOME_STAY : ORACLES_HOME_STORE) && nav.display.sound == 0);
+    }
+    /* From the pause: Advanced opens on Vsync, Sound above it changes at once, Core stays the game's. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.android = 0;
+    nav.display.core = 0;
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    nav.advanced = 0;
+    nav.row = ORACLES_DISPLAY_ADVANCED;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_VSYNC);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TRANSITIONS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SOUND);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.sound == 1);
+    oracles_ui_display_texts(&nav, &t);
+    CHECK(!strcmp(t.sound_note, "Applies at once.") && t.help_note && !strcmp(t.help_note, "Applies at once."));
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
+    CHECK(!strcmp(oracles_display_explanation(ORACLES_DISPLAY_ADVANCED), "Core, sound, transitions, Vsync, workers, camera."));
+}
+
 static void display_navigation(void)
 {
     OraclesHomeNav nav;
@@ -1980,7 +2788,9 @@ static void display_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.core == 0);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
     nav.in_game = 0;
-    /* The transitions under Core toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
+    /* The transitions under Core and Sound toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_DISPLAY_SOUND);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_TRANSITIONS && nav.display.transitions == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.transitions == 0);
@@ -2057,6 +2867,29 @@ static void display_navigation(void)
     /* The screen margin under it, Off, Auto, Small, Large, going round, by a key and by a click; in Faithful and from a game
      * too, where it applies at once. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);   /* past Filter */
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    /* Flashes after Filter: Original, then Soft by a key, by a click, from a game too, where it says it applies at
+     * once; the Picture row names Soft. */
+    CHECK(nav.row == ORACLES_DISPLAY_FLASHES && nav.display.flashes == 0 && oracles_display_row_shown(&nav, ORACLES_DISPLAY_FLASHES));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.flashes == 1);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.flashes == 0);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FLASHES, 0) == ORACLES_HOME_STAY);
+    {
+        static OraclesUiDisplayTexts ft;
+        nav.in_game = 1;
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_FLASHES, 1) == ORACLES_HOME_STORE && nav.display.flashes == 1);
+        oracles_ui_display_texts(&nav, &ft);
+        CHECK(!strcmp(ft.flashes_note, "Applies at once.") && ft.help_note && !strcmp(ft.help_note, "Applies at once."));
+        nav.in_game = 0;
+        oracles_ui_display_texts(&nav, &ft);
+        CHECK(!ft.flashes_note[0] && !strcmp(ft.flashes_explanation, "Soft: sudden flashes become half-second fades, three a second at most."));
+        char summary[96];
+        oracles_display_picture_summary(&nav, summary, sizeof summary);
+        CHECK(strstr(summary, "Soft flashes") != NULL);
+        nav.display.flashes = 0;
+        oracles_display_picture_summary(&nav, summary, sizeof summary);
+        CHECK(!strstr(summary, "Soft flashes"));
+    }
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_MARGIN && nav.display.margin == 0 && !oracles_display_row_fixed(&nav, ORACLES_DISPLAY_MARGIN));
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.margin == 3);
@@ -2398,7 +3231,7 @@ static void display_4_3(void)
     nav.display.window = 2;
     nav.row = ORACLES_DISPLAY_ADVANCED;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, transitions, Vsync, workers, camera.") && !t.help_note);
+    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera.") && !t.help_note);
     nav.row = ORACLES_DISPLAY_TRANSITIONS;
     oracles_ui_display_texts(&nav, &t);
     CHECK(!strcmp(t.help, "Rooms scroll into one another, swimming too.") && !strcmp(t.help_note, "Savestates with it on need it on."));
@@ -3048,7 +3881,7 @@ static void advanced_rows_stay(void)
                         oracles_ui_layout_display(layout, &t, &first);
                     }
                     nav.row = row;
-                    nav.display.core = choice % 2;
+                    nav.display.core = layout == ORACLES_UI_LAYOUT_4_3 ? choice % 2 : 0;   /* 16:9: Fast gives Sound its note, a line more */
                     nav.display.vsync = choice;
                     nav.display.workers = 2 - choice;
                     nav.display.scaling = choice % 2;
@@ -3059,6 +3892,8 @@ static void advanced_rows_stay(void)
                     oracles_ui_layout_display(layout, &t, &other);
                     for (unsigned r = ORACLES_DISPLAY_CORE; r < ORACLES_DISPLAY_LETTERS; r++)
                         CHECK(!memcmp(&first.rows[r], &other.rows[r], sizeof first.rows[r]));
+                    CHECK(!memcmp(&first.rows[ORACLES_DISPLAY_SOUND], &other.rows[ORACLES_DISPLAY_SOUND], sizeof first.rows[0]));
+                    for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.sound[c].box, &other.sound[c].box, sizeof first.sound[c].box));
                     for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.scaling[c].box, &other.scaling[c].box, sizeof first.scaling[c].box));
                     for (int c = 0; c < 3; c++) CHECK(!memcmp(&first.vsync[c].box, &other.vsync[c].box, sizeof first.vsync[c].box));
                     for (int c = 0; c < 2; c++) CHECK(!memcmp(&first.transitions[c].box, &other.transitions[c].box, sizeof first.transitions[c].box));
@@ -3178,16 +4013,17 @@ static void display_hud(void)
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_HUD, 0) == ORACLES_HOME_STAY && nav.display.hud == 2);
 }
 
-/* Panels' choices and label against a frame's: a line of HUD's row in 16:9 (its highlight `panels line`), a row of its own
- * in 4:3. */
+/* Panels' link and label against a frame's: a line of HUD's row in 16:9 (its highlight `panels line`), a row of its own
+ * in 4:3; its summary. */
 static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, int four_three)
 {
-    layout_box(frame, "panels bar", &l->panels[0].box);
-    layout_box(frame, "panels neutral", &l->panels[1].box);
+    layout_box(frame, "panels link", &l->panels_link);
     if (four_three) {
         layout_line(frame, "Panels", &l->labels[ORACLES_DISPLAY_PANELS].lines[0]);
-        layout_line(frame, "panels bar text", &l->panels[0].name);
-        layout_line(frame, "panels neutral text", &l->panels[1].name);
+        layout_near(frame, "panels summary", "x", l->panels_summary.x);
+        layout_near(frame, "panels summary", "y", l->panels_summary.y);
+        layout_near(frame, "panels summary", "h", l->panels_summary.h);
+        layout_text(frame, "panels summary text", &l->panels_summary);
         layout_box(frame, "panels row", &l->rows[ORACLES_DISPLAY_PANELS]);
         layout_box(frame, "text row", &l->rows[ORACLES_DISPLAY_TEXT]);
         layout_box(frame, "picture row", &l->rows[ORACLES_DISPLAY_PICTURE]);
@@ -3195,8 +4031,7 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
         return;
     }
     layout_text(frame, "Panels", &l->panels_label);
-    layout_text(frame, "panels bar text", &l->panels[0].name);
-    layout_text(frame, "panels neutral text", &l->panels[1].name);
+    layout_text(frame, "panels summary text", &l->panels_summary);
     layout_box(frame, "panels line", &l->rows[ORACLES_DISPLAY_PANELS]);
     layout_box(frame, "text row", &l->rows[ORACLES_DISPLAY_TEXT]);
     layout_box(frame, "picture row", &l->rows[ORACLES_DISPLAY_PICTURE]);
@@ -3205,8 +4040,9 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
 }
 
 /* HUD's Floating (turn 48): its explanation, Panels under it, highlighted on HUD (48i) and on Panels with Neutral (48j),
- * in 16:9 and at 640x480; left and right on Panels, a click on its choices; the row gone with another HUD; dimmed and
- * inert in Faithful; live from the pause; and 4:3's rows scrolled to keep Picture in sight. */
+ * in 16:9 and at 640x480; Panels a link to Display › Panels (turn 50), its summary naming the color and the layout, then
+ * what differs from the defaults (50a, 50a 640x480, 50a summary); OK and a click open the page, left and right do nothing; Back
+ * returns on Panels; the row gone with another HUD; and 4:3's rows scrolled to keep Picture in sight. */
 static void display_floating(void)
 {
     OraclesHomeNav nav;
@@ -3221,52 +4057,71 @@ static void display_floating(void)
     CHECK(!oracles_display_row_shown(&nav, ORACLES_DISPLAY_PANELS));
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_HUD, 3) == ORACLES_HOME_STORE && nav.display.hud == ORACLES_DISPLAY_HUD_FLOATING);
     CHECK(oracles_display_row_shown(&nav, ORACLES_DISPLAY_PANELS));
-    for (int neutral = 0; neutral < 2; neutral++) {
-        const char *frame = neutral ? "48j" : "48i";
-        nav.display.hud_panel = neutral;
-        nav.row = neutral ? ORACLES_DISPLAY_PANELS : ORACLES_DISPLAY_HUD;
+    static const struct { const char *frame; int neutral, row; } frames_16_9[] = { { "48i", 0, ORACLES_DISPLAY_HUD }, { "48j", 1, ORACLES_DISPLAY_PANELS },
+                                                                                    { "50a", 0, ORACLES_DISPLAY_PANELS } };
+    for (unsigned i = 0; i < 3u; i++) {
+        nav.display.hud_panel = frames_16_9[i].neutral;
+        nav.row = (unsigned)frames_16_9[i].row;
+        oracles_home_input(&nav, i == 2u ? ORACLES_INPUT_GAMEPAD : ORACLES_INPUT_KEYBOARD);
         oracles_ui_display_texts(&nav, &t);
         oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
         CHECK(!strcmp(t.explanations[6], "No bar: the world fills the screen, with hearts, rupees and items over it."));
-        hud_probes(frame, &l);
-        panels_probes(frame, &l, 0);
+        CHECK(!strcmp(t.panels_summary, frames_16_9[i].neutral ? "Neutral \xc2\xb7 BAYX" : "Bar color \xc2\xb7 BAYX"));
+        hud_probes(frames_16_9[i].frame, &l);
+        panels_probes(frames_16_9[i].frame, &l, 0);
     }
-    /* Down from HUD to Panels, then Text; left and right on Panels; its row itself and its choices under the pointer. */
-    nav.row = ORACLES_DISPLAY_HUD;
+    /* What differs from the defaults, in the summary (the choices of 50c, 50d and 50e): 60 %, Small, Bottom right. */
     nav.display.hud_panel = 0;
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TEXT);
-    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    nav.display.hud_opacity = 60;
+    nav.display.hud_size = 1;
+    nav.display.hud_corner = 1;
+    nav.row = ORACLES_DISPLAY_PANELS;
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
-    /* Panels' line within HUD's row, under its choices, its highlight around its label and choices. */
+    CHECK(!strcmp(t.panels_summary, "Bar color \xc2\xb7 BAYX \xc2\xb7 60% \xc2\xb7 Small \xc2\xb7 Right"));
+    layout_text("50a summary", "panels summary text", &l.panels_summary);
+    layout_box("50a summary", "panels line", &l.rows[ORACLES_DISPLAY_PANELS]);
+    nav.display.hud_layout = 1;
+    nav.display.hud_opacity = 100;
+    nav.display.hud_size = nav.display.hud_corner = 0;
+    oracles_ui_display_texts(&nav, &t);
+    CHECK(!strcmp(t.panels_summary, "Bar color \xc2\xb7 ABXY \xc2\xb7 100%"));
+    nav.display.hud_layout = 0;
+    nav.display.hud_opacity = 80;
+    /* Down from HUD to Panels, then Text; left and right on Panels change nothing; OK opens the page, Back closes it on
+     * Panels; a click on the link opens it too. */
+    nav.row = ORACLES_DISPLAY_HUD;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.display.hud_panel == 0 && !nav.panels_page);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TEXT);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANELS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.panels_page && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
+    CHECK(!strcmp(oracles_display_section(&nav), "Display \xe2\x80\xba Panels"));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.panels_page && nav.row == ORACLES_DISPLAY_PANELS
+          && nav.screen == ORACLES_SCREEN_DISPLAY);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(ORACLES_UI_LAYOUT_16_9, &t, &l);
+    /* Panels' line within HUD's row, under its choices, its highlight around its label and its link. */
     const OraclesUiBox *hud_row = &l.rows[ORACLES_DISPLAY_HUD], *line = &l.rows[ORACLES_DISPLAY_PANELS];
     CHECK(line->y >= l.hud[0].box.y + l.hud[0].box.h && line->y + line->h <= hud_row->y + hud_row->h);
-    CHECK(line->x < l.panels_label.x && line->x + line->w > l.panels[1].box.x + l.panels[1].box.w);
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 1) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
-    /* From the pause, live, at once. */
-    nav.in_game = 1;
-    nav.playing = ORACLES_PROFILE_ENHANCED;
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 0) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
-    nav.in_game = 0;
-    /* In Faithful, dimmed and inert as HUD. */
-    nav.display.profile = ORACLES_PROFILE_FAITHFUL;
-    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, 1) == ORACLES_HOME_STAY && nav.display.hud_panel == 0);
-    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    CHECK(line->x < l.panels_label.x && line->x + line->w > l.panels_arrow.x + l.panels_arrow.w);
+    CHECK(l.panels_link.x >= line->x && l.panels_link.x + l.panels_link.w <= line->x + line->w);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANELS, -1) == ORACLES_HOME_STAY && nav.panels_page);
+    oracles_display_act(&nav, ORACLES_HOME_BACK);
 
-    /* 4:3 at 640x480: the long names on one line, Panels its own row, its help. */
-    for (int neutral = 0; neutral < 2; neutral++) {
-        const char *frame = neutral ? "48j 640x480" : "48i 640x480";
+    /* 4:3 at 640x480: the long names on one line, Panels its own row, its link and its help. */
+    static const struct { const char *frame; int neutral, row; } frames_4_3[] = { { "48i 640x480", 0, ORACLES_DISPLAY_HUD },
+                                                                                   { "48j 640x480", 1, ORACLES_DISPLAY_PANELS },
+                                                                                   { "50a 640x480", 0, ORACLES_DISPLAY_PANELS } };
+    for (unsigned i = 0; i < 3u; i++) {
         display_4_3_nav(&nav, 640, 480);
         nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
-        nav.display.hud_panel = neutral;
-        nav.row = neutral ? ORACLES_DISPLAY_PANELS : ORACLES_DISPLAY_HUD;
+        nav.display.hud_panel = frames_4_3[i].neutral;
+        nav.row = (unsigned)frames_4_3[i].row;
         oracles_ui_display_texts(&nav, &t);
         oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
-        hud_probes_4_3(frame, &l);
-        panels_probes(frame, &l, 1);
+        hud_probes_4_3(frames_4_3[i].frame, &l);
+        panels_probes(frames_4_3[i].frame, &l, 1);
         CHECK(l.scroll == 0.0f && l.scroll_max > 0.0f);
     }
     /* Down to Picture, past the room: the rows scroll up as little as brings it in sight, then back down to the top. */
@@ -3288,6 +4143,130 @@ static void display_floating(void)
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(ORACLES_UI_LAYOUT_4_3, &t, &l);
     CHECK(l.scroll_max == 0.0f && l.rows[ORACLES_DISPLAY_PANELS].h == 0.0f);
+}
+
+/* Display › Panels' rows (turn 50): each one's choices with the keys and the pointer, stored as settings.txt has them;
+ * live from the pause, dimmed and inert in Faithful, "Enhanced only."; Size's three choices and its notes in Near, under
+ * 2.5x, under 2x and where Medium draws as Small; Layout's with the
+ * keyboard; Corner greyed by touch on Android and live again after a controller's button; the preview following them. */
+static void display_panels_rows(void)
+{
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    game_1h(&nav.games[0]);
+    nav.screen = ORACLES_SCREEN_DISPLAY;
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+    nav.display.window = 2;
+    nav.display.screen_w = nav.display.room_w = 1920;
+    nav.display.screen_h = 1080;
+    nav.display.room_h = 1016;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    nav.row = ORACLES_DISPLAY_PANELS;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.panels_page);
+    /* Color: Bar color, Neutral. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_panel == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_COLOR, 0) == ORACLES_HOME_STORE && nav.display.hud_panel == 0);
+    /* Layout: ABXY first, BAYX the default. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_LAYOUT);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_LAYOUT) == 1);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.hud_layout == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_LAYOUT, 1) == ORACLES_HOME_STORE && nav.display.hud_layout == 0);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_LAYOUT, 1) == ORACLES_HOME_STAY);
+    /* Opacity: 60, 80, 100, stepped and wrapped. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_OPACITY);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 100);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 60);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 1) == ORACLES_HOME_STORE && nav.display.hud_opacity == 80);
+    /* Size: Normal, Medium, Small, stepped and wrapped, stored as settings.txt has them (Medium 2, Small 1).  Far's 4x
+     * window reduced to 3x on this screen: Medium as Small, its note; fullscreen at 4x: Medium at three quarters, Small at
+     * half; in Near neither has anything to do; under 2.5x Medium keeps the panels' size, under 2x Small too. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_SIZE);
+    unsigned size_count = 0;
+    const char *const *sizes = oracles_display_panels_row_choices(ORACLES_DISPLAY_PANEL_SIZE, &size_count);
+    CHECK(size_count == 3u && !strcmp(sizes[0], "Normal") && !strcmp(sizes[1], "Medium") && !strcmp(sizes[2], "Small"));
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 2);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_SIZE) == 1 && oracles_display_filter_scale(&nav) == 3.0f && oracles_display_panels_quarters(&nav) == 2u);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3\xc3\x97, Medium matches Small."));
+    nav.display.window = 3;
+    CHECK(oracles_display_filter_scale(&nav) == 4.0f && oracles_display_panels_quarters(&nav) == 3u);
+    CHECK(!oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    char sized[64];
+    oracles_display_panels_summary(&nav, sized, sizeof sized);
+    CHECK(!strcmp(sized, "Bar color \xc2\xb7 BAYX \xc2\xb7 Medium"));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 1);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_SIZE) == 2 && oracles_display_panels_quarters(&nav) == 2u);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 0);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.hud_size == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_SIZE, 1) == ORACLES_HOME_STORE && nav.display.hud_size == 2);
+    for (int four_three = 0; four_three < 2; four_three++) CHECK(strstr(oracles_display_panels_explanation(ORACLES_DISPLAY_PANEL_SIZE, four_three), "Medium: three-quarter size."));
+    nav.display.view = 0;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Near already draws them small."));
+    nav.display.view = 2;
+    nav.display.picture_scale = 2.25f;   /* Small's scale, not yet Medium's */
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2.5\xc3\x97, the panels keep their size."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.hud_size = 2;
+    nav.display.picture_scale = 2.5f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    /* At 3x, and with Fill up to 3.33x, three quarters rounds to Small's 2 screen pixels: Medium draws as Small, and says so */
+    nav.display.picture_scale = 3.0f;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3\xc3\x97, Medium matches Small."));
+    nav.display.picture_scale = 3.2f;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3.2\xc3\x97, Medium matches Small."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.hud_size = 2;
+    nav.display.picture_scale = 8.0f / 3.0f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.picture_scale = 3.5f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.picture_scale = 0.0f;
+    nav.display.screen_w = nav.display.room_w = 640;
+    nav.display.screen_h = 480;
+    nav.display.room_h = 480;
+    nav.display.window = 3;
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2.5\xc3\x97, the panels keep their size."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2\xc3\x97, the panels keep their size."));
+    nav.display.screen_w = nav.display.room_w = 1920;
+    nav.display.screen_h = 1080;
+    nav.display.room_h = 1016;
+    nav.display.window = 2;
+    /* Corner: Bottom right; by touch on Android the controls take the right side: greyed, Bottom left shown, the setting
+     * kept; a controller's button gives it back. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_CORNER);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_CORNER, 1) == ORACLES_HOME_STORE && nav.display.hud_corner == 1);
+    nav.android = 1;
+    oracles_home_input(&nav, ORACLES_INPUT_POINTER);
+    CHECK(!oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 0);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_CORNER), "Touch controls take the right side."));
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_CORNER, 0) == ORACLES_HOME_STAY && nav.display.hud_corner == 1);
+    char summary[64];
+    oracles_display_panels_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Bar color \xc2\xb7 BAYX \xc2\xb7 Small"));
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    CHECK(oracles_display_panels_row_live(&nav, ORACLES_DISPLAY_PANEL_CORNER) && oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_CORNER) == 1);
+    /* Layout says the keyboard's block stays as it is whatever the last input, in its explanation, without a note. */
+    for (int device = ORACLES_INPUT_POINTER; device <= ORACLES_INPUT_GAMEPAD; device++) {
+        oracles_home_input(&nav, (OraclesInputDevice)device);
+        CHECK(!oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_LAYOUT)[0]);
+    }
+    for (int four_three = 0; four_three < 2; four_three++)
+        CHECK(!strcmp(oracles_display_panels_explanation(ORACLES_DISPLAY_PANEL_LAYOUT, four_three), "Where your controller has A, B, X and Y. Keyboard block unchanged."));
+    /* Down from Corner wraps to Color; Back returns to Display on Panels. */
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_COLOR);
+    /* From the pause, live, at once; in Faithful, dimmed and inert. */
+    nav.in_game = 1;
+    nav.playing = ORACLES_PROFILE_ENHANCED;
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 0) == ORACLES_HOME_STORE && nav.display.hud_opacity == 60);
+    nav.playing = ORACLES_PROFILE_FAITHFUL;
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 2) == ORACLES_HOME_STAY && nav.display.hud_opacity == 60);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_COLOR), "Enhanced only."));
+    nav.in_game = 0;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.panels_page && nav.row == ORACLES_DISPLAY_PANELS);
 }
 
 /* Screen margin's probes: its label, its row and its grid, each choice's box, Small's and Large's names, and the rows
@@ -3458,6 +4437,369 @@ static void display_camera(void)
     }
 }
 
+/* Cartridge's Editions row with an edition orange or red: a dot in its worst tone, 12 px left of the summary in 16:9,
+ * 14 px apart, the summary and the arrow where they were; in 4:3 (Android's 640x480 too) at the values' column, 16 px, 20
+ * px before the summary and the arrow after it; as the mockup draws it since its turn 51 (51h cartridge).  Without one, no dot and the row as the reference has it. */
+static void editions_dot(void)
+{
+    static OraclesHomeNav nav;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        oracles_home_init(&nav);
+        nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.android = four_three;
+        nav.screen = ORACLES_SCREEN_GAME;
+        OraclesHomeGame *g = &nav.games[ORACLES_HOME_GAME_AGES];
+        game_1h(g);
+        g->eu = ORACLES_ROM_ORIGINAL;
+        OraclesUiGameTexts t;
+        OraclesUiGameTones tones;
+        OraclesUiGameLayout plain, marked;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        oracles_ui_game_texts(&nav, &t, state, &tones);
+        CHECK(t.european && !t.editions_dot);
+        oracles_ui_layout_game(nav.layout, &t, &plain);
+        CHECK(plain.editions_dot.w == 0.0f);
+        const struct { int edition; OraclesRomState state; OraclesTone tone; } cases[3] = {
+            { 0, ORACLES_ROM_UNRECOGNISED, ORACLES_TONE_ERROR }, { 1, ORACLES_ROM_REFUSED, ORACLES_TONE_ERROR }, { 2, ORACLES_ROM_UNRECOGNISED, ORACLES_TONE_ERROR } };
+        for (int c = 0; c < 3; c++) {
+            g->eu = ORACLES_ROM_ORIGINAL;
+            g->editions[0].state = g->editions[1].state = ORACLES_ROM_NONE;
+            if (cases[c].edition == 0) g->eu = cases[c].state;
+            else g->editions[cases[c].edition - 1].state = cases[c].state;
+            oracles_ui_game_texts(&nav, &t, state, &tones);
+            CHECK(t.editions_dot && tones.editions_worst == cases[c].tone);
+            CHECK(oracles_page_alert(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+            oracles_ui_layout_game(nav.layout, &t, &marked);
+            const OraclesUiBox *d = &marked.editions_dot;
+            if (c == 0) {   /* the European ROM refused */
+                layout_box(four_three ? "51h cartridge 640x480" : "51h cartridge", "editions dot", d);
+                editions_link(four_three ? "51h cartridge 640x480" : "51h cartridge", &marked, four_three);
+            }
+            const float middle = marked.editions_summary.y + marked.editions_summary.h * 0.5f;
+            CHECK(d->w > 0.0f && d->w == d->h && d->y + d->h * 0.5f > middle - 0.5f && d->y + d->h * 0.5f < middle + 0.5f);
+            CHECK(marked.rows[ORACLES_ROW_EDITIONS].y == plain.rows[ORACLES_ROW_EDITIONS].y && marked.rows[ORACLES_ROW_EDITIONS].h == plain.rows[ORACLES_ROW_EDITIONS].h);
+            const float gap = four_three ? 20.0f : 14.0f;   /* the mockup's link gap */
+            CHECK(d->x + d->w + gap > marked.editions_summary.x - 0.01f && d->x + d->w + gap < marked.editions_summary.x + 0.01f);
+            /* The summary says "None" with the European ROM wrong: its right end held in 16:9, its left in 4:3. */
+            if (four_three) CHECK(marked.editions_summary.x == plain.editions_summary.x + d->w + gap && d->x == plain.editions_summary.x);
+            else CHECK(marked.editions_summary.x + marked.editions_summary.w == plain.editions_summary.x + plain.editions_summary.w
+                       && marked.editions_arrow.x == plain.editions_arrow.x);
+        }
+    }
+}
+
+/* The alert icon beside Cartridge and beside a fan game in the list: the worst tone of the status lines its page shows,
+ * the one the page writes (oracles_page_alert).  Orange: an Oracle's unrecognised ROM (Faithful only), an image of
+ * Oracles Combined under it; a fan game's base ROM that is not its Oracle's original, its patched image not recognised,
+ * Oracles Combined's recognised on a patch of release 1.5, an older release.  Red: a refused ROM, patch or image, a file that
+ * is not the European ROM Oracles Combined needs, and with the Editions row an edition refused or not the game's.
+ * None: every line fine, a file only missing, the editions of an Oracle without its original ROM (no Editions row), the
+ * status an import leaves. */
+static OraclesHomeAlert alert_of(OraclesHomeNav *nav, int game)
+{
+    const OraclesHomeAlert alert = oracles_page_alert(nav, game);
+    /* The same as the page's lines, as the page shows them for that game. */
+    OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
+    nav->screen = ORACLES_SCREEN_HOME;
+    if (game == ORACLES_HOME_GAME_AGES || game == ORACLES_HOME_GAME_SEASONS) {
+        nav->entry = game == ORACLES_HOME_GAME_AGES ? ORACLES_HOME_AGES : ORACLES_HOME_SEASONS;
+        CHECK(oracles_home_items(nav, items) >= 2 && items[1].id == ORACLES_HOME_ITEM_GAME && items[1].alert == alert && items[0].alert == ORACLES_HOME_ALERT_NONE);
+    } else {
+        nav->entry = ORACLES_HOME_FAN;
+        nav->fan_pick = ORACLES_HOME_HERO_FAN;
+        const unsigned count = oracles_home_items(nav, items);
+        int found = 0;
+        for (unsigned i = 0; i < count; i++)
+            if (items[i].id == oracles_home_fan_game(game)->item) { found = 1; CHECK(items[i].alert == alert); }
+            else if (items[i].id == ORACLES_HOME_ITEM_EXIT) CHECK(items[i].alert == ORACLES_HOME_ALERT_NONE);
+        CHECK(found);
+        nav->fan_pick = oracles_home_fan_game(game)->hero;
+        CHECK(oracles_home_items(nav, items) >= 2 && items[1].alert == alert);
+    }
+    for (unsigned i = 2; i < oracles_home_items(nav, items); i++) CHECK(items[i].alert == ORACLES_HOME_ALERT_NONE);
+    /* The worst dot Cartridge draws, its Editions row's among them. */
+    nav->screen = ORACLES_SCREEN_GAME;
+    nav->editions = 0;
+    OraclesUiGameTexts t;
+    OraclesUiGameTones tones;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    oracles_ui_game_texts(nav, &t, state, &tones);
+    OraclesTone shown[6];
+    unsigned n = 0;
+    if (t.joined) { shown[n++] = tones.joined[0]; shown[n++] = tones.joined[1]; }
+    else shown[n++] = tones.rom;
+    if (t.patched) { shown[n++] = tones.patch; shown[n++] = tones.image; }
+    if (t.european && t.editions_dot) shown[n++] = tones.editions_worst;
+    CHECK(t.editions_dot == (t.european && (tones.editions_worst == ORACLES_TONE_WARN || tones.editions_worst == ORACLES_TONE_ERROR)));
+    CHECK(oracles_page_alert_tone(alert) == oracles_page_worst_tone(shown, n)
+          || (alert == ORACLES_HOME_ALERT_NONE && oracles_page_worst_tone(shown, n) == ORACLES_TONE_NONE));
+    nav->screen = ORACLES_SCREEN_HOME;
+    return alert;
+}
+
+static void alert_icon(void)
+{
+    static OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES], *seasons = &nav.games[ORACLES_HOME_GAME_SEASONS];
+    /* An Oracle's ROM. */
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);   /* none chosen */
+    ages->rom = ORACLES_ROM_ORIGINAL;
+    ages->usable = 1;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);
+    ages->rom = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_WARN);
+    ages->combined = 1;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_WARN);
+    ages->combined = 0;
+    /* Its editions do not show without the original ROM. */
+    ages->eu = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_WARN);
+    ages->rom = ORACLES_ROM_REFUSED;
+    ages->usable = 0;
+    snprintf(ages->rom_reason, sizeof ages->rom_reason, "the header says Oracle of Seasons, not Oracle of Ages");
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+    /* With the original ROM, the Editions row's three: red when one is refused or not the game's, as the page's lines. */
+    ages->rom = ORACLES_ROM_ORIGINAL;
+    ages->usable = 1;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+    ages->eu = ORACLES_ROM_REFUSED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+    ages->eu = ORACLES_ROM_ORIGINAL;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);
+    for (int e = 0; e < 2; e++) {
+        ages->editions[e].state = ORACLES_ROM_UNRECOGNISED;
+        CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+        ages->editions[e].state = ORACLES_ROM_REFUSED;
+        CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+        ages->editions[e].state = ORACLES_ROM_ORIGINAL;
+        CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);
+    }
+    char text[ORACLES_HOME_TEXT_LENGTH];
+    OraclesTone tone;
+    nav.entry = ORACLES_HOME_AGES;
+    ages->editions[1].state = ORACLES_ROM_UNRECOGNISED;
+    oracles_page_edition_status(&nav, 2, text, sizeof text, &tone);
+    CHECK(tone == ORACLES_TONE_ERROR && oracles_page_alert(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_ERROR);
+    ages->editions[1].state = ORACLES_ROM_ORIGINAL;
+    /* The status an import leaves is not the cartridge's. */
+    nav.save_flow.state = ORACLES_SAVE_FLOW_REFUSED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);
+    nav.save_flow.state = ORACLES_SAVE_FLOW_NONE;
+    /* Seasons' own, whatever Ages has. */
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_SEASONS) == ORACLES_HOME_ALERT_NONE);
+    seasons->rom = ORACLES_ROM_ORIGINAL;
+    seasons->eu = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_SEASONS) == ORACLES_HOME_ALERT_ERROR && alert_of(&nav, ORACLES_HOME_GAME_AGES) == ORACLES_HOME_ALERT_NONE);
+
+    /* A fan game made on its Oracle's ROM: its base ROM, its patch, its image. */
+    OraclesHomeGame *moon = &nav.games[ORACLES_HOME_GAME_MOONRISE];
+    moon->fan = oracles_home_fan_game(ORACLES_HOME_GAME_MOONRISE);
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_NONE);   /* both files missing */
+    moon->rom = ORACLES_ROM_ORIGINAL;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_NONE);   /* its patch missing */
+    moon->rom = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_WARN);
+    moon->rom = ORACLES_ROM_REFUSED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_ERROR);
+    moon->rom = ORACLES_ROM_ORIGINAL;
+    moon->patch = ORACLES_ROM_REFUSED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_ERROR);
+    moon->patch = ORACLES_ROM_ORIGINAL;
+    moon->image = ORACLES_ROM_ORIGINAL;
+    moon->usable = 1;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_NONE);
+    moon->image = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_WARN);
+    moon->image = ORACLES_ROM_REFUSED;
+    moon->usable = 0;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_ERROR);
+    /* Its Oracle's editions are not on its page. */
+    moon->image = ORACLES_ROM_ORIGINAL;
+    moon->usable = 1;
+    moon->eu = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_MOONRISE) == ORACLES_HOME_ALERT_NONE);
+
+    /* Oracles Combined: its two European ROMs, its patch, its image. */
+    OraclesHomeGame *comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
+    comb->fan = oracles_home_fan_game(ORACLES_HOME_GAME_COMBINED);
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_NONE);
+    comb->joined[1].state = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_ERROR);
+    comb->joined[1].state = ORACLES_ROM_REFUSED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_ERROR);
+    comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
+    comb->rom = ORACLES_ROM_ORIGINAL;
+    comb->patch = ORACLES_ROM_ORIGINAL;
+    comb->image = ORACLES_ROM_ORIGINAL;
+    comb->image_language = "French";
+    comb->usable = 1;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_NONE);
+    comb->image_older = "1.5";
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_WARN);
+    oracles_page_image_status(comb, text, sizeof text, &tone);
+    CHECK(tone == ORACLES_TONE_WARN);
+    comb->image_older = NULL;
+    comb->image = ORACLES_ROM_UNRECOGNISED;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_WARN);
+    comb->image = ORACLES_ROM_ORIGINAL;
+    comb->image_older = "1.5";
+    comb->patch = ORACLES_ROM_REFUSED;
+    comb->image = ORACLES_ROM_NONE;
+    comb->usable = 0;
+    CHECK(alert_of(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_ERROR);
+
+    /* Beside Cartridge, Oracles Combined's language, its image's, when it is not English: an older release's too. */
+    comb->patch = ORACLES_ROM_ORIGINAL;
+    comb->image = ORACLES_ROM_UNRECOGNISED;
+    comb->usable = 1;
+    OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
+    nav.entry = ORACLES_HOME_FAN;
+    nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note && !strcmp(items[1].note, "Fran\xc3\xa7" "ais") && items[1].alert == ORACLES_HOME_ALERT_WARN);
+    comb->image = ORACLES_ROM_ORIGINAL;
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note && !strcmp(items[1].note, "Fran\xc3\xa7" "ais") && items[1].alert == ORACLES_HOME_ALERT_WARN);   /* release 1.5's */
+    comb->image_older = NULL;
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note && !strcmp(items[1].note, "Fran\xc3\xa7" "ais") && items[1].alert == ORACLES_HOME_ALERT_NONE);
+    comb->image_language = "English";
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note == NULL);
+    comb->image_language = "German";
+    comb->image = ORACLES_ROM_REFUSED;
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note == NULL && items[1].alert == ORACLES_HOME_ALERT_ERROR);
+    /* Another fan game's language is its Language row's, off in the product. */
+    nav.fan_pick = ORACLES_HOME_HERO_MOONRISE;
+    moon->image_language = "French";
+    oracles_home_items(&nav, items);
+    CHECK(items[1].note == NULL);
+    /* The pause menu has none. */
+    nav.screen = ORACLES_SCREEN_PAUSE;
+    const unsigned count = oracles_home_items(&nav, items);
+    for (unsigned i = 0; i < count; i++) CHECK(items[i].alert == ORACLES_HOME_ALERT_NONE);
+    /* Its colour, the page's dot of its tone: orange, red. */
+    CHECK(oracles_page_alert_tone(ORACLES_HOME_ALERT_WARN) == ORACLES_TONE_WARN && oracles_page_tone_rgb(ORACLES_TONE_WARN) == 0xebbd57u);
+    CHECK(oracles_page_alert_tone(ORACLES_HOME_ALERT_ERROR) == ORACLES_TONE_ERROR && oracles_page_tone_rgb(ORACLES_TONE_ERROR) == 0xf97770u);
+    CHECK(oracles_page_alert_tone(ORACLES_HOME_ALERT_NONE) == ORACLES_TONE_NONE);
+}
+
+/* Advance Shop (turn 50, step 5): its row against the reference, under Language for Ages, after Save for Oracles
+ * Combined, On highlighted, in 16:9 (50n, 50n combined) and at 640x480 (50n 640x480, 50n combined 640x480). */
+static void shop_row(const char *frame, const OraclesUiGameLayout *l, int four_three, int on_name)
+{
+    void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
+    line(frame, "Advance Shop label", &l->label_advance_shop);
+    layout_box(frame, "shop row", &l->rows[ORACLES_ROW_ADVANCE_SHOP]);
+    CHECK(l->advance_shop_explanation.count == 1u);
+    line(frame, "shop expl", &l->advance_shop_explanation.lines[0]);
+    if (four_three) {
+        layout_near(frame, "shop expl box", "y", l->advance_shop_explanation.lines[0].y);
+        layout_near(frame, "shop expl box", "h", l->advance_shop_explanation.lines[0].h);
+    }
+    layout_box(frame, "shop off", &l->advance_shop[0].box);
+    layout_box(frame, "shop on", &l->advance_shop[1].box);
+    line(frame, "shop off name", &l->advance_shop[0].name);
+    if (on_name) line(frame, "shop on name", &l->advance_shop[1].name);
+    layout_box(frame, "Play row", &l->rows[ORACLES_ROW_PLAY]);
+    line(frame, "Play", &l->play);
+}
+
+/* The row's place and its keys: the Oracles on their original ROM and Oracles Combined on its recognized image have it,
+ * the other fan games, an unrecognised ROM and Cartridge › Editions not; left, right and OK switch it, a click on a
+ * choice takes it, each change for the host to store; at 640x480 the page scrolls to keep it in sight, and back up to
+ * ROM. */
+static void advance_shop_page(void)
+{
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        char frame[40];
+        OraclesHomeNav nav;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        OraclesHomeGame *g = &nav.games[0];
+        eu_recognized(g, 0);
+        g->advance_shop = 1;
+        nav.row = ORACLES_ROW_ADVANCE_SHOP;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        OraclesUiGameTexts t;
+        OraclesUiGameLayout l;
+        texts_of(&nav, &t, state);
+        CHECK(t.advance_shop_row && t.advance_shop && !strcmp(t.advance_shop_explanation, "On: opens the shop the game keeps for the Game Boy Advance."));
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "50n%s", four_three ? " 640x480" : "");
+        shop_row(frame, &l, four_three, 1);
+        language_row(frame, &t, &l, four_three);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        /* 4:3: taller than its room, the rows scroll as little as brings Advance Shop in sight, Play under the fade. */
+        CHECK(!four_three ? l.scroll_max == 0.0f : l.scroll_max > 0.0f && l.rows[ORACLES_ROW_PLAY].y + l.rows[ORACLES_ROW_PLAY].h > l.rows_room.y + l.rows_room.h);
+        nav.row = ORACLES_ROW_LANGUAGE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ADVANCE_SHOP);
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        CHECK(nav.game_scroll == l.scroll && (!four_three || (l.scroll > 0.0f && l.scroll < l.scroll_max)));
+        CHECK(l.rows[ORACLES_ROW_ADVANCE_SHOP].y + l.rows[ORACLES_ROW_ADVANCE_SHOP].h - l.scroll <= l.rows_room.y + l.rows_room.h - (four_three ? 40.0f : 0.0f)
+              || !four_three);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_PLAY && nav.game_scroll == l.scroll_max);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ROM && nav.game_scroll == 0.0f);
+        /* The keys: either way, or OK, to the other; a click on a choice takes it; on it again, nothing to store. */
+        nav.row = ORACLES_ROW_ADVANCE_SHOP;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && !g->advance_shop);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && g->advance_shop);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && !g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, 1) == ORACLES_HOME_STORE && g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, 1) == ORACLES_HOME_STAY && g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, -1) == ORACLES_HOME_STAY && g->advance_shop);
+        /* Not in Cartridge › Editions, nor on an unrecognised ROM, nor without a ROM. */
+        nav.editions = 1;
+        texts_of(&nav, &t, state);
+        CHECK(!t.advance_shop_row);
+        nav.editions = 0;
+        g->rom = ORACLES_ROM_UNRECOGNISED;
+        CHECK(!oracles_page_advance_shop_shown(g));
+        g->rom = ORACLES_ROM_NONE;
+        CHECK(!oracles_page_advance_shop_shown(g));
+        g->rom = ORACLES_ROM_ORIGINAL;
+        g->refuses = ORACLES_HOME_REFUSES_ADVANCE_SHOP;
+        CHECK(!oracles_page_advance_shop_shown(g));
+
+        /* Oracles Combined on its recognized image, an older release's too: the row after Save, Off; not on another image. */
+        oracles_home_init(&nav);
+        nav.layout = layout;
+        OraclesHomeGame *c = game_combined(&nav, "Oracles Combined v1.6 EN.bps", NULL);
+        nav.row = ORACLES_ROW_SAVE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ADVANCE_SHOP);
+        texts_of(&nav, &t, state);
+        CHECK(t.advance_shop_row && !t.advance_shop && !t.european && !t.languages);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "50n combined%s", four_three ? " 640x480" : "");
+        shop_row(frame, &l, four_three, 0);
+        layout_box(frame, "Save row", &l.rows[ORACLES_ROW_SAVE]);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && c->advance_shop);
+        c->image_older = "1.5";
+        CHECK(oracles_page_advance_shop_shown(c));   /* an older release's image, recognised, as 1.6's */
+        c->image_older = NULL;
+        c->image = ORACLES_ROM_UNRECOGNISED;
+        CHECK(!oracles_page_advance_shop_shown(c));
+
+        /* The other fan games: never, their profiles refusing it. */
+        oracles_home_init(&nav);
+        game_1k(&nav);
+        fan_profiles(&nav);
+        OraclesHomeGame *m = &nav.games[ORACLES_HOME_GAME_MOONRISE];
+        CHECK(!oracles_page_advance_shop_shown(m));
+        m->refuses = 0;
+        CHECK(!oracles_page_advance_shop_shown(m));   /* a fan game made on one ROM has no Advance Shop whatever it is told */
+        nav.row = ORACLES_ROW_SAVE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_PLAY);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2 || !layout_reference_load(argv[1])) { fprintf(stderr, "usage: oracles-test-launcher-page launcher_layout_reference.json\n"); return 2; }
@@ -3469,11 +4811,20 @@ int main(int argc, char **argv)
     layout_fan_page(&kinomi_frames);
     combined_page();
     layout_combined();
+    combined_older();
+    alert_icon();
+    editions_dot();
     credit_4_3();
     navigation();
     layout_turn_14();
     layout_turn_15();
     layout_turn_48();
+    layout_brazilian();
+    frames_54();
+    frames_55();
+    frames_56();
+    frames_57();
+    chinese_and_korean_sources();
     layout_turn_16();
     languages_navigation();
     kept_row();
@@ -3484,6 +4835,7 @@ int main(int argc, char **argv)
     long_paths();
     android_folders();
     display_navigation();
+    display_sound();
     layout_10d();
     layout_10e();
     display_4_3();
@@ -3494,11 +4846,13 @@ int main(int argc, char **argv)
     display_scaling();
     display_hud();
     display_floating();
+    display_panels_rows();
     display_margin();
     display_camera();
     far_fitted_sizes();
     display_far_fitted();
     advanced_rows_stay();
+    advance_shop_page();
     if (layout_failures()) { fprintf(stderr, "%d failure(s)\n", layout_failures()); return 1; }
     printf("launcher pages: Cartridge and Display match the layout reference within %.1f px in both layouts, and their rows and options behave as expected\n",
            (double)LAYOUT_TOLERANCE);

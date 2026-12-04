@@ -250,6 +250,10 @@ static void pause_menu(void)
     CHECK(oracles_home_items(&nav, items) == 4);
     CHECK(!strcmp(items[2].label, "Load state") && !strcmp(items[3].label, "Quit to launcher"));
     CHECK(oracles_home_click(&nav, 3) == ORACLES_HOME_QUIT_GAME);
+    /* A game --play started: Quit game, which ends the launcher, the same command. */
+    nav.quit_exits = 1;
+    CHECK(oracles_home_items(&nav, items) == 4 && !strcmp(items[3].label, "Quit game") && oracles_home_click(&nav, 3) == ORACLES_HOME_QUIT_GAME);
+    nav.quit_exits = 0;
     oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
     CHECK(!strcmp(state, "Paused \xc2\xb7 Profile: Faithful"));
     OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
@@ -428,17 +432,21 @@ static void tabs_4_3(void)
     CHECK(oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_BUTTONS);
     oracles_home_act(&nav, ORACLES_HOME_LEFT);
     CHECK(oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME && !c->capturing);
-    /* In game: down to Menu's button, then to Swimming, where left and right turn it, the tab kept; down stays on
-     * Swimming; up to Menu's button, then the strip; OK on the strip turns to Buttons. */
+    /* In game: down to Menu's button, then Turbo's line, then to Swimming, where left and right turn it, the tab kept;
+     * down stays on Swimming; up to Turbo's line, Menu's button, then the strip; OK on the strip turns to Buttons. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->row == ORACLES_CONTROLS_ROW_MENU && c->column == 0 && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && c->row == ORACLES_CONTROLS_ROW_MENU && !c->capturing);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->row == ORACLES_CONTROLS_ROW_TURBO && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->row == ORACLES_CONTROLS_ROW_SWIM && c->column == 0 && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && c->swim_hold == 1 && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && c->swim_hold == 0);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->row == ORACLES_CONTROLS_ROW_SWIM);
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->row == ORACLES_CONTROLS_ROW_TURBO);
     oracles_home_act(&nav, ORACLES_HOME_UP);
     CHECK(c->row == ORACLES_CONTROLS_ROW_MENU);
     oracles_home_act(&nav, ORACLES_HOME_UP);
@@ -719,8 +727,7 @@ static void layout_4_3(void)
 
     /* 17c: Swimming on Hold, highlighted, under the fixed keys; 17d the same at 640x480, its hints too. */
     nav.controls.swim_hold = 1;
-    oracles_home_act(&nav, ORACLES_HOME_DOWN);
-    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    for (int i = 0; i < 3; i++) oracles_home_act(&nav, ORACLES_HOME_DOWN);   /* Menu's, Turbo's line, Swimming */
     CHECK(nav.controls.row == ORACLES_CONTROLS_ROW_SWIM);
     oracles_ui_layout_controls(ORACLES_UI_LAYOUT_4_3, &nav, &l);
     static const char *const swim_frames[2] = { "17c", "17d" };
@@ -777,13 +784,19 @@ static void menu(void)
     CHECK(!strcmp(c->menu_pad, "leftstick") && !strcmp(oracles_controls_cell_text(&nav, 2, ORACLES_CONTROLS_ROW_MENU), "L3"));
     CHECK(!strcmp(oracles_controls_cell_text(&nav, 1, 4), "A") && !strcmp(oracles_controls_cell_text(&nav, 3, 2), "LB"));
     CHECK(!strcmp(oracles_controls_button_label("righttrigger"), "RT") && !strcmp(oracles_controls_button_label("misc1"), "misc1"));
-    /* Right from Start's button, down from the last slot's: Menu's; up to Bind to A's key, left back to Start's. */
+    /* Right from Start's button: Menu's, then along In game's line to Turbo's; up from Menu's to Bind to A's key, down
+     * from the last slot's to Turbo's button, left back to Start's from Menu's. */
     c->column = 1; c->row = 7;
-    for (int i = 0; i < 2; i++) { oracles_home_act(&nav, ORACLES_HOME_RIGHT); CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU); }
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU);
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    CHECK(c->row == ORACLES_CONTROLS_ROW_TURBO);
+    c->column = 2; c->row = ORACLES_CONTROLS_ROW_MENU;
     oracles_home_act(&nav, ORACLES_HOME_UP);
     CHECK(c->column == 2 && c->row == 5);
     c->column = 3; c->row = 3; oracles_home_act(&nav, ORACLES_HOME_DOWN);
-    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_PAD && c->row == ORACLES_CONTROLS_ROW_TURBO);
+    c->column = 2; c->row = ORACLES_CONTROLS_ROW_MENU;
     oracles_home_act(&nav, ORACLES_HOME_LEFT);
     CHECK(c->column == 1 && c->row == 7);
     /* OK waits; the game's buttons, the hotkeys', the d-pad, Guide and a key do not bind there. */
@@ -793,7 +806,7 @@ static void menu(void)
     static const char *const taken[] = { "a", "back", "x", "rightshoulder", "dpdown", "guide" };
     for (size_t i = 0; i < sizeof taken / sizeof taken[0]; i++) CHECK(oracles_controls_capture_button(&nav, taken[i]) == ORACLES_HOME_STAY && c->capturing);
     CHECK(oracles_controls_capture_key(&nav, "M") == ORACLES_HOME_STAY && c->capturing);
-    CHECK(!oracles_controls_menu_free(c, "b") && oracles_controls_menu_free(c, "lefttrigger") && oracles_controls_menu_free(c, "rightstick"));
+    CHECK(!oracles_controls_menu_free(c, "b") && oracles_controls_menu_free(c, "lefttrigger") && !oracles_controls_menu_free(c, "rightstick"));   /* R3: Turbo's */
     CHECK(oracles_controls_capture_button(&nav, "righttrigger") == ORACLES_HOME_STORE && !c->capturing && !strcmp(c->menu_pad, "righttrigger"));
     CHECK(!strcmp(oracles_controls_cell_text(&nav, 2, ORACLES_CONTROLS_ROW_MENU), "RT"));
     char tip[64];
@@ -927,13 +940,13 @@ static void vibration(void)
     }
     nav.in_game = 0;
 
-    /* 4:3's In game tab: Menu's button, Swimming, Touch vibration. */
+    /* 4:3's In game tab: Menu's button, Turbo's line, Swimming, Touch vibration. */
     controls_nav(&nav);
     nav.android = 1;
     nav.layout = ORACLES_UI_LAYOUT_4_3;
     oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
     oracles_controls_click(&nav, 0, ORACLES_CONTROLS_ROW_TAB, ORACLES_CONTROLS_TAB_IN_GAME);
-    for (int i = 0; i < 3; i++) oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    for (int i = 0; i < 4; i++) oracles_home_act(&nav, ORACLES_HOME_DOWN);   /* Menu's, Turbo's line, Swimming, Touch vibration */
     CHECK(c->column == 0 && c->row == ORACLES_CONTROLS_ROW_VIBRATION && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->row == ORACLES_CONTROLS_ROW_VIBRATION);
@@ -1002,6 +1015,32 @@ static void hotkeys_off(void)
         } else CHECK(l.hotkeys_off.h == 0.0f);
         nav.controls.tab = ORACLES_CONTROLS_TAB_BUTTONS;
     }
+    /* 51c: Seasons on Android at 640x480, its hotkeys off, the Hotkeys tab: the whole grid dimmed, the Off line under it. */
+    controls_nav(&nav);
+    nav.android = 1;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    oracles_home_input(&nav, ORACLES_INPUT_GAMEPAD);
+    oracles_home_select(&nav, ORACLES_HOME_SEASONS);
+    nav.games[1].usable = 1;
+    nav.games[1].hotkeys = 0;
+    oracles_controls_click(&nav, 2, ORACLES_CONTROLS_ROW_TAB, ORACLES_CONTROLS_TAB_HOTKEYS);
+    CHECK(oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_HOTKEYS && oracles_controls_hotkeys_off_line(&nav) && !oracles_controls_hotkeys_on(&nav));
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_4_3, &nav, &l);
+    for (int i = 0; i < 3; i++) {
+        char what[32];
+        snprintf(what, sizeof what, "tab %d", i); layout_box("51c", what, &l.tabs[i]);
+    }
+    layout_box("51c", "Item hotkeys", &l.mode);
+    layout_line("51c", "Hotkeys", &l.heading_hotkeys);
+    for (int row = 0; row < 6; row++) {
+        char what[32];
+        snprintf(what, sizeof what, "slot %d key", row); layout_box("51c", what, &l.cells[2][row]);
+        if (row < 4) { snprintf(what, sizeof what, "slot %d button", row); layout_box("51c", what, &l.cells[3][row]); }
+    }
+    layout_line("51c", "off text", &l.hotkeys_off);
+    layout_near("51c", "off line", "y", l.hotkeys_off.y - 10.0f);
+    controls_nav(&nav);
+
     nav.games[0].hotkeys = 0;
     nav.hotkeys_refused = 1;   /* an unrecognised ROM's pause: they cannot be turned on */
     CHECK(!oracles_controls_hotkeys_off_line(&nav));
@@ -1230,6 +1269,205 @@ static void swim_from_home(void)
     layout_line("42d pause", "swim later", &l.swim_later);
 }
 
+/* Turbo's places on In game's line against a frame's: its cells and their texts, its name, Hold, Toggle, x2 and x4, its
+ * explanation; its key's where the frame shows it. */
+static void turbo_probes(const char *frame, const OraclesUiControlsLayout *l, int key)
+{
+    layout_box(frame, "turbo button", &l->turbo_pad);
+    layout_line(frame, "Turbo", &l->turbo_name);
+    layout_box(frame, "Hold", &l->turbo_modes[0].box);
+    layout_box(frame, "Toggle", &l->turbo_modes[1].box);
+    layout_line(frame, "Hold text", &l->turbo_modes[0].name);
+    layout_line(frame, "Toggle text", &l->turbo_modes[1].name);
+    layout_box(frame, "x2", &l->turbo_speeds[0].box);
+    layout_box(frame, "x4", &l->turbo_speeds[1].box);
+    layout_line(frame, "x2 text", &l->turbo_speeds[0].name);
+    layout_line(frame, "x4 text", &l->turbo_speeds[1].name);
+    layout_near(frame, "turbo explanation", "x", l->turbo_text.x);   /* its block, the line's width across */
+    layout_line(frame, "turbo explanation text", &l->turbo_text);
+    if (key) {
+        layout_box(frame, "turbo key", &l->turbo_key);
+        layout_line(frame, "turbo key text", &l->turbo_key_text);
+    } else CHECK(l->turbo_key.w == 0.0f);
+    CHECK(!strcmp(oracles_controls_turbo_text, "Turbo plays at \xc3\x97" "2 or \xc3\x97" "4. Hold: while held. Toggle: one press on, one off."));
+}
+
+/* Turbo (turn 51): with Menu on In game's line, its key (Tab), its button (R3), Hold or Toggle and x2 or x4, which OK
+ * and a click turn and left and right go along; up and down as from Menu's line.  Its key takes only a key the game and
+ * the item hotkeys leave free, its button only one they and Menu leave free; a cell that takes Turbo's key leaves it
+ * without one.  16:9 on a computer after a key (51a, x4 chosen 51e) and after a controller (51a pad), on a phone
+ * beside the title (51d); 4:3's In game tab on a computer (51b) and on Android (51d 640x480, 51e 640x480). */
+static void turbo_line(void)
+{
+    static OraclesHomeNav nav;
+    controls_nav(&nav);
+    nav.device = ORACLES_INPUT_KEYBOARD;
+    OraclesHomeControls *c = &nav.controls;
+    CHECK(c->turbo_speed == 2 && !c->turbo_toggle && !strcmp(c->turbo_key, "Tab") && !strcmp(c->turbo_pad, "rightstick"));
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_ROW_TURBO), "Tab"));
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO), "R3"));
+    /* Down from Bind to A's key: Menu's; right along the line: Turbo's key, button, Hold or Toggle, x2 or x4. */
+    c->column = 2; c->row = 5;
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU && !oracles_controls_turbo_focused(&nav));
+    static const int along[4] = { ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_TURBO_MODE, ORACLES_CONTROLS_TURBO_SPEED };
+    for (int i = 0; i < 4; i++) {
+        oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+        CHECK(c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == along[i] && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
+    }
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && c->column == ORACLES_CONTROLS_TURBO_SPEED);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && c->turbo_speed == 4);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && c->column == ORACLES_CONTROLS_TURBO_MODE);
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && c->turbo_toggle == 1);
+    CHECK(oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_SPEED, ORACLES_CONTROLS_ROW_TURBO, 0) == ORACLES_HOME_STORE && c->turbo_speed == 2);
+    CHECK(oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_MODE, ORACLES_CONTROLS_ROW_TURBO, 0) == ORACLES_HOME_STORE && !c->turbo_toggle);
+    CHECK(oracles_controls_click(&nav, ORACLES_CONTROLS_TURBO_MODE, ORACLES_CONTROLS_ROW_TURBO, 0) == ORACLES_HOME_STAY);
+    /* Up from Turbo's button to the last slot's, down back; up from its key to Bind to A's; left from it to Menu's, then
+     * to Start's button. */
+    c->column = ORACLES_CONTROLS_TURBO_PAD;
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->column == 3 && c->row == 3);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_PAD && c->row == ORACLES_CONTROLS_ROW_TURBO);
+    c->column = ORACLES_CONTROLS_TURBO_KEY;
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->column == 2 && c->row == 5);
+    c->column = ORACLES_CONTROLS_TURBO_KEY; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    oracles_home_act(&nav, ORACLES_HOME_LEFT);
+    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU);
+    oracles_home_act(&nav, ORACLES_HOME_LEFT);
+    CHECK(c->column == 1 && c->row == 7);
+    /* Right from a slot's button reaches no place of Turbo's. */
+    for (int r = 0; r < 4; r++) {
+        c->column = 3; c->row = r;
+        oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+        CHECK(c->column == 3 && c->row == r);
+    }
+
+    /* Its key: a key the game or a hotkey has, a fixed shortcut, a button: it keeps waiting; a free key takes it. */
+    c->column = ORACLES_CONTROLS_TURBO_KEY; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && c->capturing);
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_ROW_TURBO), "Press\xe2\x80\xa6"));
+    CHECK(!strcmp(oracles_controls_prompt(&nav), "Press a key \xc2\xb7 Esc cancels"));
+    static const char *const taken_keys[] = { "A", "X", "Left Shift", "F5" };
+    for (size_t i = 0; i < sizeof taken_keys / sizeof taken_keys[0]; i++) CHECK(oracles_controls_capture_key(&nav, taken_keys[i]) == ORACLES_HOME_STAY && c->capturing);
+    CHECK(oracles_controls_capture_button(&nav, "misc1") == ORACLES_HOME_STAY && c->capturing);
+    CHECK(oracles_controls_capture_key(&nav, "M") == ORACLES_HOME_STORE && !c->capturing && !strcmp(c->turbo_key, "M"));
+    /* A slot that takes it leaves Turbo without one. */
+    c->column = 2; c->row = 0;
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(oracles_controls_capture_key(&nav, "M") == ORACLES_HOME_STORE && !c->turbo_key[0]);
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_KEY, ORACLES_CONTROLS_ROW_TURBO), "\xe2\x80\x94"));
+    /* Its button: one the game, a slot or Menu has, the d-pad, Guide: it keeps waiting; a free one takes it.  Menu
+     * never takes Turbo's. */
+    c->column = ORACLES_CONTROLS_TURBO_PAD; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(c->capturing && !strcmp(oracles_controls_prompt(&nav), "Press a gamepad button \xc2\xb7 Esc cancels"));
+    static const char *const taken[] = { "a", "back", "x", "leftshoulder", "leftstick", "dpdown", "guide" };
+    for (size_t i = 0; i < sizeof taken / sizeof taken[0]; i++) CHECK(oracles_controls_capture_button(&nav, taken[i]) == ORACLES_HOME_STAY && c->capturing);
+    CHECK(oracles_controls_capture_key(&nav, "N") == ORACLES_HOME_STAY && c->capturing);
+    CHECK(oracles_controls_capture_button(&nav, "misc1") == ORACLES_HOME_STORE && !strcmp(c->turbo_pad, "misc1"));
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO), "misc1"));
+    CHECK(!oracles_controls_menu_free(c, "misc1") && !oracles_controls_turbo_pad_free(c, "leftstick") && oracles_controls_turbo_pad_free(c, "rightstick"));
+    /* A trigger too, shown as Menu's is; Menu's trigger stays Menu's, and Menu never takes Turbo's. */
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(oracles_controls_capture_button(&nav, "righttrigger") == ORACLES_HOME_STORE && !c->capturing && !strcmp(c->turbo_pad, "righttrigger"));
+    CHECK(!strcmp(oracles_controls_cell_text(&nav, ORACLES_CONTROLS_TURBO_PAD, ORACLES_CONTROLS_ROW_TURBO), "RT"));
+    CHECK(!oracles_controls_menu_free(c, "righttrigger") && oracles_controls_menu_free(c, "lefttrigger"));
+    snprintf(c->menu_pad, sizeof c->menu_pad, "lefttrigger");
+    CHECK(!oracles_controls_turbo_pad_free(c, "lefttrigger") && oracles_controls_turbo_pad_free(c, "righttrigger"));
+    oracles_home_act(&nav, ORACLES_HOME_OK);
+    CHECK(oracles_controls_capture_button(&nav, "lefttrigger") == ORACLES_HOME_STAY && c->capturing);
+    oracles_controls_cancel(&nav);
+    CHECK(!strcmp(c->turbo_pad, "righttrigger"));
+    snprintf(c->menu_pad, sizeof c->menu_pad, "leftstick");
+    /* Reset to defaults: Tab and R3 again, Hold or Toggle and the speed kept. */
+    c->turbo_speed = 4; c->turbo_toggle = 1;
+    CHECK(oracles_controls_click(&nav, 0, ORACLES_CONTROLS_ROW_RESET, -1) == ORACLES_HOME_STORE);
+    CHECK(!strcmp(c->turbo_key, "Tab") && !strcmp(c->turbo_pad, "rightstick") && c->turbo_speed == 4 && c->turbo_toggle == 1);
+
+    /* 51a: after a key, its key highlighted; 51e: x4 chosen, highlighted. */
+    OraclesUiControlsLayout l;
+    c->turbo_speed = 2; c->turbo_toggle = 0;
+    c->column = ORACLES_CONTROLS_TURBO_KEY; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_16_9, &nav, &l);
+    turbo_probes("51a", &l, 1);
+    layout_box("51a", "right panel", &l.right_panel);
+    layout_line("51a", "slots note", &l.slots_note);
+    layout_line_top("51a", "In game", &l.shortcuts_label);
+    layout_line("51a", "Fixed keys", &l.fixed_label);
+    menu_probes("51a", &l);
+    fixed_keys("51a", &l);
+    c->turbo_speed = 4; c->column = ORACLES_CONTROLS_TURBO_SPEED;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_16_9, &nav, &l);
+    turbo_probes("51e", &l, 1);
+    /* 51a pad: after a controller, no Esc, no key of Turbo's, no F keys; right from Menu's goes to its button. */
+    nav.device = ORACLES_INPUT_GAMEPAD;
+    c->turbo_speed = 2; c->column = ORACLES_CONTROLS_TURBO_PAD;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_16_9, &nav, &l);
+    turbo_probes("51a pad", &l, 0);
+    layout_box("51a pad", "menu pad", &l.menu_pad);
+    CHECK(l.fixed_label.h == 0.0f && l.shortcut_keys[0].w == 0.0f);
+    c->column = 2; c->row = ORACLES_CONTROLS_ROW_MENU;
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_PAD && c->row == ORACLES_CONTROLS_ROW_TURBO);
+    c->column = ORACLES_CONTROLS_TURBO_KEY;   /* where a key showed: its button's */
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_MODE);
+
+    /* 51d: a phone in 16:9, In game's line beside the title, Turbo's button and choices on it, its explanation under
+     * it; down from its button to the Item hotkeys line. */
+    nav.android = 1;
+    c->column = ORACLES_CONTROLS_TURBO_PAD; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_16_9, &nav, &l);
+    turbo_probes("51d", &l, 0);
+    layout_box("51d", "menu pad", &l.menu_pad);
+    layout_box("51d", "menu back", &l.menu_back);
+    CHECK(l.turbo_text.y + l.turbo_text.h < l.right_panel.y);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MODE);
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MENU);
+
+    /* 4:3's In game tab: Turbo's line after Menu's, down to Swimming; left and right along it. */
+    nav.android = 0;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.device = ORACLES_INPUT_KEYBOARD;
+    c->column = 0; c->row = ORACLES_CONTROLS_ROW_MENU;
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_KEY && c->row == ORACLES_CONTROLS_ROW_TURBO);
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    oracles_home_act(&nav, ORACLES_HOME_RIGHT);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_MODE && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_IN_GAME);
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_4_3, &nav, &l);
+    turbo_probes("51b", &l, 1);
+    menu_probes("51b", &l);
+    for (int i = 0; i < 5; i++) {
+        char what[32];
+        snprintf(what, sizeof what, "fixed %d label", i);   /* its cell, the column's width across */
+        layout_near("51b", what, "x", l.shortcut_labels[i].x);
+        snprintf(what, sizeof what, "fixed %d", i);
+        layout_near("51b", what, "y", l.shortcut_labels[i].y + l.shortcut_labels[i].h * 0.5f - 36.0f);
+    }
+    swim_probes("51b", &l);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == 0 && c->row == ORACLES_CONTROLS_ROW_SWIM);
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_KEY && c->row == ORACLES_CONTROLS_ROW_TURBO);
+    oracles_home_act(&nav, ORACLES_HOME_UP);
+    CHECK(c->column == 0 && c->row == ORACLES_CONTROLS_ROW_MENU);
+    /* On Android with a controller: its button highlighted, then x4 chosen. */
+    nav.android = 1;
+    nav.device = ORACLES_INPUT_GAMEPAD;
+    c->column = ORACLES_CONTROLS_TURBO_PAD; c->row = ORACLES_CONTROLS_ROW_TURBO;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_4_3, &nav, &l);
+    turbo_probes("51d 640x480", &l, 0);
+    swim_probes("51d 640x480", &l);
+    c->turbo_speed = 4; c->column = ORACLES_CONTROLS_TURBO_SPEED;
+    oracles_ui_layout_controls(ORACLES_UI_LAYOUT_4_3, &nav, &l);
+    turbo_probes("51e 640x480", &l, 0);
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2 || !layout_reference_load(argv[1])) { fprintf(stderr, "usage: oracles-test-launcher-controls launcher_layout_reference.json\n"); return 2; }
@@ -1250,6 +1488,7 @@ int main(int argc, char **argv)
     combined_hotkeys();
     not_available();
     swim_from_home();
+    turbo_line();
     if (layout_failures()) { fprintf(stderr, "%d failure(s)\n", layout_failures()); return 1; }
     printf("launcher controls: the capture, the moves, Swimming, the 4:3 tabs and the pause menu behave as expected, and Controls matches the layout reference in both layouts within %.1f px\n", (double)LAYOUT_TOLERANCE);
     return 0;

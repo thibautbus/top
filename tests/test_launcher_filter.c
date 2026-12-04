@@ -297,11 +297,13 @@ static void rules(void)
 static void keys(void)
 {
     OraclesHomeNav nav;
-    /* Picture opens on Scaling; Filter under it, Screen margin under that. */
+    /* Picture opens on Scaling; Filter under it, Flashes under that, then Screen margin. */
     ages(&nav, 0);
     nav.row = ORACLES_DISPLAY_SCALING;
     CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_FILTER);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_FLASHES);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_MARGIN);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_FLASHES);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_FILTER);
     /* Right and OK step forward through the eight, left back, round both ends; each kept. */
     for (int f = 1; f < ORACLES_DISPLAY_FILTERS; f++) CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.filter == f);

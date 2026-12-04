@@ -341,8 +341,16 @@ unsigned oracles_enhanced_dark_stray(const OraclesEnhancedCompose *in, const uin
  * that no source drawn in clear nor the window covers. */
 unsigned oracles_enhanced_outside_lit(const OraclesEnhancedCompose *in, const uint32_t *out, int32_t room_left, int32_t room_top,
                                       int32_t room_width, int32_t room_height, unsigned *bare);
+/* The pixels of the world rectangle `left`, `top`, `width` x `height` in the part of the band shown that no source covers,
+ * drawn in clear or kept dark, nor the core's window: black because nothing stands there. */
+unsigned oracles_enhanced_bare_in(const OraclesEnhancedCompose *in, int32_t left, int32_t top, int32_t width, int32_t height);
 /* The HUD band alone, the world mode's sixteen lines at the top of `out`, the rest left as it is; nothing floating. */
 void oracles_enhanced_compose_hud(const uint32_t *core, const OraclesEnhancedCompose *in, uint32_t *out);
+/* The game's image one colour, its 160x144 (`core`): a blank between two rooms, the LCD off (which the cores show
+ * white), a flash or a fade to its end.  Returns 1 and writes `size.width * size.height` pixels of that colour over
+ * `out` (world, gutters, frame, HUD band alike: the whole surface shows the void as the game's screen does), its colour
+ * in `colour` when not NULL; 0 and `out` untouched otherwise, or without an image. */
+int oracles_enhanced_compose_void(const uint32_t *core, OraclesEnhancedSize size, uint32_t *out, uint32_t *colour);
 /* An RGB555 colour of a source that does not carry the game's palette fade, as the compose draws it: the fade
  * (-32 to 31) applied as the game applies it, then the pixel of `colours` (NULL: plain RGB). */
 uint32_t oracles_enhanced_faded_pixel(const uint32_t *colours, uint32_t rgb555, int fade);

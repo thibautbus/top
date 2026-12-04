@@ -445,11 +445,13 @@ void ev_check_reference_visited(OraclesEnhancedView *v)
 }
 
 /* The setting where Link is: in a dungeon, a large room of one (its groups 4 to 7, as the band's large grid), Dungeons
- * and Hidden show the room in play alone, as the game does; outside, Hidden keeps the rooms never entered dark. */
+ * and Hidden show the room in play alone, as the game does; outside, Hidden keeps the rooms never entered dark.
+ * Visited keeps them dark wherever he is, a dungeon's rooms read from their flags as the rooms outside, never alone. */
 void ev_unvisited_apply(OraclesEnhancedView *v)
 {
-    const int only = v->unvisited_mode != ORACLES_ENHANCED_UNVISITED_SHOWN && v->observation.large_grid;
-    const int hidden = v->unvisited_mode == ORACLES_ENHANCED_UNVISITED_HIDDEN || only;
+    const int visited = v->unvisited_mode == ORACLES_ENHANCED_UNVISITED_VISITED;
+    const int only = v->unvisited_mode != ORACLES_ENHANCED_UNVISITED_SHOWN && !visited && v->observation.large_grid;
+    const int hidden = v->unvisited_mode == ORACLES_ENHANCED_UNVISITED_HIDDEN || visited || only;
     if (v->unvisited_hidden == hidden && v->room_only == only) return;
     v->unvisited_hidden = hidden;
     v->room_only = only;
@@ -460,7 +462,8 @@ void ev_unvisited_apply(OraclesEnhancedView *v)
 
 void oracles_enhanced_view_set_unvisited_hidden(OraclesEnhancedView *v, int mode)
 {
-    v->unvisited_mode = mode == ORACLES_ENHANCED_UNVISITED_HIDDEN || mode == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? mode : ORACLES_ENHANCED_UNVISITED_SHOWN;
+    v->unvisited_mode = mode == ORACLES_ENHANCED_UNVISITED_HIDDEN || mode == ORACLES_ENHANCED_UNVISITED_DUNGEONS || mode == ORACLES_ENHANCED_UNVISITED_VISITED
+                        ? mode : ORACLES_ENHANCED_UNVISITED_SHOWN;
     ev_unvisited_apply(v);
 }
 

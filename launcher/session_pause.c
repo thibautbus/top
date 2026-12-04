@@ -60,6 +60,8 @@ static int pause_settings_changed(void *opaque)
                                       s->swim_setting, s->hotkeys_game, s->hotkeys_setting, s->text_speed_setting, s->vsync_setting,
                                       s->view ? s->menus_large : -1, s->view && !s->unvisited_option ? oracles_enhanced_view_unvisited_hidden(s->view) : -1,
                                       oracles_settings_filter_index(oracles_sdl_filter_name()), s->view ? s->settings_hud_panel : -1,
+                                      s->view ? s->settings_hud_look[0] : -1, s->view ? s->settings_hud_look[1] : -1,
+                                      s->view ? s->settings_hud_look[2] : -1, s->view ? s->settings_hud_look[3] : -1,
                                       s->view && !s->screen_edge_option ? oracles_enhanced_view_screen_edge(s->view) : -1 };
     const unsigned changed = oracles_session_settings_changed(s->settings, s->screen_margin_option, s->text_size_option, &applied);
     if (changed & ORACLES_SESSION_CHANGED_FILTER) {   /* the image behind the pause at once, through the renderer made again if need be */
@@ -89,6 +91,10 @@ static int pause_settings_changed(void *opaque)
         oracles_enhanced_view_set_hud(s->view, applied.hud);
         oracles_enhanced_view_set_floating_neutral(s->view, applied.hud_panel);
         s->settings_hud_panel = applied.hud_panel;
+        oracles_enhanced_view_set_floating_look(s->view, (unsigned)applied.hud_layout, (unsigned)applied.hud_opacity, (unsigned)applied.hud_size,
+                                                (unsigned)applied.hud_corner);
+        s->settings_hud_look[0] = applied.hud_layout; s->settings_hud_look[1] = applied.hud_opacity;
+        s->settings_hud_look[2] = applied.hud_size; s->settings_hud_look[3] = applied.hud_corner;
         if (oracles_enhanced_view_redraw_hud(s->view)) {   /* the pause's image of a world frame, its bar laid out again at once */
             const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
             if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
@@ -116,6 +122,7 @@ static int pause_settings_changed(void *opaque)
     if (changed & ORACLES_SESSION_CHANGED_UNVISITED) {   /* the image behind the pause stays as it was composed: the game resuming shows it */
         oracles_enhanced_view_set_unvisited_hidden(s->view, applied.unvisited_hidden);
         fprintf(stderr, "oracles: unvisited rooms %s\n", applied.unvisited_hidden == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "dungeons"
+                                                         : applied.unvisited_hidden == ORACLES_ENHANCED_UNVISITED_VISITED ? "visited"
                                                          : applied.unvisited_hidden ? "hidden" : "shown");
     }
     if (changed & ORACLES_SESSION_CHANGED_SCREEN_EDGE) {   /* the same: the game resuming shows it */
@@ -180,8 +187,35 @@ static int pause_settings_changed(void *opaque)
         oracles_session_hotkey_keys(s, s->hotkeys_next != ORACLES_HOTKEYS_OFF);   /* off: the slots' keys do nothing from now on */
     }
     s->sdl.touch_vibration = s->settings->touch_vibration;   /* Controls' Touch vibration, from the pause too */
+    if (s->settings->flashes != s->flashes_setting) {          /* and the flashes, at once, over --flashes */
+        s->flashes_setting = s->settings->flashes;
+        s->sdl.flashes = s->flashes_setting;
+    }
+    if (s->settings->sound_console != s->sound_setting) {      /* and Display › Advanced's Sound, at once, over --sound */
+        s->sound_setting = s->settings->sound_console;
+        oracles_core_set_clean_sound(s->core, s->sound_setting != 1);
+    }
+    s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle, and its x2 or x4 */
+    s->turbo_speed = s->settings->turbo_speed;
     oracles_sdl_backend_rebind(&s->backend, &s->sdl);   /* s->sdl's names are the settings' own */
     return s->sdl.screen_margin;
+}
+
+void oracles_session_turbo_unmark(session *s)
+{
+    if (!s->turbo_mark) return;
+    s->turbo_mark = 0;
+    if (!s->view) {
+        oracles_sdl_backend_turbo_margin(&s->backend, 0u);   /* nor in the margin over the pause */
+        if (s->turbo_unmarked) oracles_sdl_backend_pause_pixels(&s->backend, s->turbo_unmarked);
+        return;
+    }
+    oracles_enhanced_view_set_turbo_mark(s->view, 0u);
+    if (!oracles_enhanced_view_lift_turbo_mark(s->view)) return;
+    const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
+    if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
+    oracles_sdl_backend_pause_pixels(&s->backend, pixels);
+    if (oracles_enhanced_view_hud(s->view) == ORACLES_ENHANCED_HUD_FLOATING) move_again(s);   /* its panel out of the panels' layer too */
 }
 
 /* The game's cheats as the pause's Cheats shows them: those the next frame begins with. */
@@ -239,6 +273,15 @@ static void pause_game_size(void *opaque, int *width, int *height)
     oracles_sdl_backend_pause_size(&s->backend, width, height);
 }
 
+/* The running game's language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0 neither. */
+static int text_cjk(const session *s)
+{
+    OraclesLanguage language;
+    if (!s->options || !s->options->language || oracles_language_parse(s->options->language, &language) != 0 || oracles_language_wide_box(language))
+        return 0;
+    return oracles_language_chinese(language) ? 1 : 2;
+}
+
 /* The window as window_scale= counts it, F11's toggle included; -2 for none; its size in *w x *h. */
 static int window_now(const session *s, SDL_Window *window, int *w, int *h)
 {
@@ -289,6 +332,17 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
     int width, height;
     oracles_sdl_backend_pause_view(&s->backend, &window, &renderer, &frame, &width, &height);
     oracles_sdl_backend_hold(&s->backend, 1);
+    oracles_turbo_log_stopped(&s->turbo, stderr);   /* the hold stopped it: said as the key's stop is */
+    oracles_session_turbo_unmark(s);
+    /* The world alone behind the menu: the floating panels taken off the pause's picture, and left out of it while the
+     * pause lasts, whatever it composes again (Display's settings, a load). */
+    const int panels_lifted = s->view && oracles_enhanced_view_hide_floating(s->view, 1);
+    if (panels_lifted) {
+        const uint32_t *pixels = oracles_enhanced_view_surface(s->view);
+        if (s->mod) pixels = oracles_mod_session_screen(s->mod, pixels, oracles_enhanced_view_width(s->view), oracles_enhanced_view_height(s->view));
+        oracles_sdl_backend_pause_pixels(&s->backend, pixels);
+        move_again(s);
+    }
     const oracles_sdl_menu_source source = oracles_sdl_backend_menu_source(&s->backend);
     const int device = oracles_home_menu_device((int)source);
     /* F11 and --fullscreen change the window without the settings: the pause's Window shows the window the game has. */
@@ -307,9 +361,13 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
 #else
                                            , 0, 0, NULL
 #endif
+                                           , text_cjk(s)
                                          };
     OraclesPauseResult result = oracles_pause_run(s->pause, window, renderer, frame, width, height, &services);
     if (result == ORACLES_PAUSE_RESUME && s->state_restart) result = ORACLES_PAUSE_QUIT;   /* the game starts again for its savestate */
+    if (s->view) oracles_enhanced_view_hide_floating(s->view, 0);   /* the next composition draws them again */
+    /* A pause that ends the session: its last picture kept with them, as the game showed it. */
+    if (panels_lifted && result != ORACLES_PAUSE_RESUME) oracles_enhanced_view_redraw_hud(s->view);
     if (result == ORACLES_PAUSE_RESUME) oracles_sdl_backend_hold(&s->backend, 0);   /* a pause that ends the session is past the last present */
     if (result == ORACLES_PAUSE_WINDOW_CLOSED) oracles_sdl_backend_set_window_closed(&s->backend);
     return result == ORACLES_PAUSE_RESUME ? ORACLES_HOST_PAUSE_RESUME : ORACLES_HOST_PAUSE_QUIT;

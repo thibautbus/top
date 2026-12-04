@@ -135,7 +135,7 @@ int oracles_enhanced_view_hud(const OraclesEnhancedView *v) { return v->hud; }
 int oracles_enhanced_view_redraw_hud(OraclesEnhancedView *v)
 {
     const uint32_t *core = oracles_core_pixels(v->core);   /* its status bar's lines, which the window drawn again keeps as they are */
-    if ((!v->have_view && !v->load_band) || !core) return 0;
+    if ((!v->have_view && !v->load_band) || v->void_shown || !core) return 0;   /* a void has no bar to draw again */
     /* To or from floating the band changes height: the frame composed again from the same moment of the game, the
      * camera started again from Link in the band's new height, as the game resuming would show it. */
     if (v->band_top != oracles_enhanced_band_top(v->hud == ORACLES_ENHANCED_HUD_FLOATING) || !v->band_top) {

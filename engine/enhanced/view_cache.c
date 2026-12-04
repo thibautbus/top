@@ -403,7 +403,8 @@ void ev_invalidate_by_reads(OraclesEnhancedView *v)
          * date.  The raw count keeps those that set tiles instead. */
         if (objects_stale && e->object_count && e->group == v->observer.ref_group && e->room != v->observer.ref_room && ev_room_in_view(v, e->room, 0)) {
             stale_any_shown = 1;
-            if (oracles_enhanced_tags_draw_objects(e->tags, e->tag_count) || oracles_enhanced_tags_draw_objects(e->tags_before, e->tag_count_before)) stale_shown = 1;
+            if (oracles_enhanced_tags_draw_objects(e->tags, e->tag_count) || oracles_enhanced_tags_draw_objects(e->tags_before, e->tag_count_before)
+                || (e->large && ev_entry_shows_objects(v, e))) stale_shown = 1;   /* a large room's people past the window */
         }
     }
     if (stale_shown) v->objects_stale_frames++;

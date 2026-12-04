@@ -49,6 +49,25 @@ static int kind_index(OraclesGuestEventType type, unsigned *kind)
     }
 }
 
+/* An object created in the room's first update by an interaction the room did
+ * not create: one the game carried in from the room before, which it keeps
+ * across screens when the two low bits of its `enabled` are set (Seasons' Rosa
+ * and the strange brothers' event starters, which spawn the hiders of each
+ * screen they lead Link through).  The creator is the object whose code runs
+ * (hActiveObjectType, hActiveObject), an interaction ($40) in the slot D points
+ * at, which the allocator leaves as it is: an enemy of the room in the same slot
+ * spawning its bush (Ages' 0:2b) is not the interaction carried there. */
+static int created_by_carried(const OraclesObjects *o, const OraclesGuestEvent *event)
+{
+    const OraclesGuestTables *t = oracles_guest_tables(o->guest);
+    if (!t || t->active_object_type.bank == ORACLES_GUEST_ABSENT || t->active_object.bank == ORACLES_GUEST_ABSENT) return 0;
+    if (oracles_guest_read8(o->guest, t->active_object_type) != 0x40u || oracles_guest_read8(o->guest, t->active_object) != event->d) return 0;
+    const unsigned slot = (unsigned)(event->d - (ORACLES_OBJECTS_BASE >> 8));
+    if (slot >= SLOTS || o->number[0][slot]) return 0;
+    const uint8_t *creator = oracles_guest_object(o->guest, slot, ORACLES_OBJECT_KIND_INTERACTION);
+    return creator && (creator[ORACLES_OBJ_ENABLED] & 3u) == 3u;
+}
+
 void oracles_objects_event(OraclesObjects *o, const OraclesGuestEvent *event)
 {
     if (!o) return;
@@ -96,9 +115,11 @@ void oracles_objects_event(OraclesObjects *o, const OraclesGuestEvent *event)
                 o->created_key[k][slot][1] = p[ORACLES_OBJ_SUBID];
                 o->created_key[k][slot][2] = p[ORACLES_OBJ_VAR03];
             }
-    } else if (kind_index(event->type, &kind) && !o->in_initialisation && !o->in_settling) {
+    } else if (kind_index(event->type, &kind) && ((!o->in_initialisation && !o->in_settling) || (o->in_settling && created_by_carried(o, event)))) {
         /* Created later still, in the room's own time, into a slot a numbered
-         * object may have left: never numbered, never paired (docs/ARCHITECTURE.md, pairing). */
+         * object may have left: never numbered, never paired (docs/ARCHITECTURE.md, pairing).
+         * So is what an interaction carried in from the room before creates in the
+         * first update: that object is not the room's, nor is what it makes. */
         const unsigned slot = (unsigned)(event->h - (ORACLES_OBJECTS_BASE >> 8));
         if (slot >= SLOTS) return;
         o->number[kind][slot] = 0;

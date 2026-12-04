@@ -3,7 +3,8 @@
  * a call, a secret and lines aligned with spaces left as they are; a word too wide for a line; a word broken at a hyphen
  * joined again in German and Italian, a capital after it or a word the language writes with it keeping the hyphen, and
  * broken there again when it must; a compound's hyphen kept in English, French and Spanish, but in a word they write
- * whole; never a hyphen in Japanese; Polish's small letters where the European font has capitals; a line measured with a symbol on its tile, two colours in a tile, a name and a
+ * whole; never a hyphen in Japanese; Polish's small letters where the European font has capitals; Brazilian
+ * Portuguese's letters from $91 and $b1; a line measured with a symbol on its tile, two colours in a tile, a name and a
  * number at their widest; a text after its \jump as it is; the texts called within a line; the table of kept texts. */
 #include "language_internal.h"
 
@@ -157,6 +158,18 @@ static void test_compounds(void)
     CHECK(polish && wrapped(polish, "Goro-\x01" "tance!\x01" "bb\x01" "cc", out, &n) == WRAP_DONE && same(out, n, "Goro-tance! bb cc"));
     CHECK(french && wrapped(french, broken, out, &n) == WRAP_DONE && same(out, n, "a ra\x88ni-\x83" "ci\x80! bb cc"));
     language_wrap_free(polish);
+    /* In Brazilian Portuguese $b1 to $b7 are small letters and $91 to $97 capitals, where German has its sharp s at $91: a word broken before a small one is joined, its letters all the word's, its hyphen dropped where
+     * neither part is written alone; before a capital the hyphen stays.  German joins before its sharp s; French, whose font
+     * has none of these letters, ends no word with them: the line joins with a space. */
+    static const char *const accented = "a cora\xa4\xb6-\x01" "\xb3zi\xb1!\x01" "bb\x01" "cc";
+    static const char *const capital = "a ra-\x01" "\x91gua\x01" "bb\x01" "cc";
+    language_wrap *brazilian = language_wrap_new(&font, WIDTH, ORACLES_LANGUAGE_PORTUGUESE_BR), *german = language_wrap_new(&font, WIDTH, ORACLES_LANGUAGE_GERMAN);
+    CHECK(brazilian && wrapped(brazilian, accented, out, &n) == WRAP_DONE && same(out, n, "a cora\xa4\xb6\xb3zi\xb1! bb cc"));
+    CHECK(brazilian && wrapped(brazilian, capital, out, &n) == WRAP_DONE && same(out, n, "a ra-\x91gua bb cc"));
+    CHECK(german && wrapped(german, capital, out, &n) == WRAP_DONE && same(out, n, "a ra\x91gua bb cc"));
+    CHECK(french && wrapped(french, accented, out, &n) == WRAP_DONE && same(out, n, "a cora\xa4\xb6- \xb3zi\xb1! bb cc"));
+    language_wrap_free(brazilian);
+    language_wrap_free(german);
     language_wrap_free(french);
 }
 

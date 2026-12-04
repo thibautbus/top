@@ -36,6 +36,16 @@ OraclesUserDirKind oracles_user_dir(const char *forced, const char *exe_dir, cha
 /* What the last oracles_user_dir chose: the run's folder, which a marker put or removed since does not change. */
 OraclesUserDirKind oracles_user_dir_chosen(void);
 
+/* The launcher's log where it writes one in the folder of the player's data (main.c): this run's, and the run's before. */
+#define ORACLES_LOG_FILE "the-oracles-project.log"
+#define ORACLES_LOG_PREVIOUS "the-oracles-project.previous.log"
+
+/* The log's path in `dir` (with its trailing separator) into `path`, the log there renamed to the previous run's,
+ * replacing the one before it: 1.  2 when the log there cannot be renamed (on Windows, another launcher writing it):
+ * `path` is then the-oracles-project.<id>.log, `id` the process's, so that neither cuts the other's.  0 when a path is
+ * longer than `capacity`, or than the previous run's room. */
+int oracles_log_rotate(const char *dir, unsigned long id, char *path, size_t capacity);
+
 /* What turning the portable mode on or off did. */
 typedef enum OraclesPortableResult {
     ORACLES_PORTABLE_COPIED,          /* turned: the data copied into the folder the next launch uses, which had none */

@@ -163,6 +163,7 @@ typedef struct OraclesEnhancedObservation {
     int32_t window_left, window_top;         /* world position of the core's game-area window as drawn in the frame on screen */
     int drawn_camera_x, drawn_camera_y;      /* the game's camera (hCameraX/Y) that frame was drawn with, room-local, signed */
     int drawn_offset_x, drawn_offset_y;      /* and its screen offsets (wScreenOffsetX/Y): SCX = camera + offset, SCY = camera + offset - 16 */
+    int window_held;                         /* the game's logic ran past the vblank: the next frame shows this window again, kept */
     int link_step_x, link_step_y;            /* Link's move since the previous observation: the frame on screen drew him that much behind world.link */
     int drawn_link_dy;                       /* the view draws Link that many pixels below the game's sprite (walking diagonally, in phase with his x) */
     int drawn_sub_x, drawn_sub_y;            /* Link's 256ths of a pixel where the frame on screen draws him (the previous observation's) */

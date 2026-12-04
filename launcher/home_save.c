@@ -46,6 +46,10 @@ static void open_folder(void *opaque, int game, char *message, size_t capacity)
 {
     const OraclesHomeGames *games = opaque;
     char save[ORACLES_SETTINGS_PATH_LENGTH], folder[ORACLES_SETTINGS_PATH_LENGTH];
+    if (oracles_home_games_saves_missing(games)) {
+        snprintf(message, capacity, "The saves folder is not there: %s", oracles_home_games_saves_folder(games));
+        return;
+    }
     oracles_home_games_save_path(games, game, save, sizeof save);
     folder_of(save, folder, sizeof folder);
 #ifdef __ANDROID__
@@ -150,6 +154,12 @@ static void replace_save(void *opaque, int game, OraclesHomeNav *nav)
     if (nav->save_flow.state != ORACLES_SAVE_FLOW_CONFIRM || games->import.game != game) return;
     char save[ORACLES_SETTINGS_PATH_LENGTH], error[200];
     static OraclesSaveKept kept;
+    /* Settings' Saves folder gone (a drive unplugged): nothing written, rather than a folder made in its place. */
+    if (oracles_home_games_saves_missing(games)) {
+        fprintf(stderr, "oracles: the save is not imported: the saves folder %s is not there\n", oracles_home_games_saves_folder(games));
+        status(nav, ORACLES_SAVE_FLOW_REFUSED, "Nothing replaced: the saves folder is not there.", NULL);
+        return;
+    }
     oracles_home_games_save_path(games, game, save, sizeof save);
     if (!save[0] || !oracles_save_transfer_import(save, games->import.data, games->import.size, time(NULL), &kept, error, sizeof error)) {
         fprintf(stderr, "oracles: the save %s is not imported: %s\n", save, save[0] ? error : "no ROM");
@@ -167,7 +177,8 @@ static void replace_save(void *opaque, int game, OraclesHomeNav *nav)
     const unsigned moved = (kept.save[0] ? ORACLES_PAGE_KEPT_SAVE : 0u) | (kept.state[0] ? ORACLES_PAGE_KEPT_STATE : 0u)
                            | (kept.mods_save[0] ? ORACLES_PAGE_KEPT_MODS_SAVE : 0u) | (kept.mods_state[0] ? ORACLES_PAGE_KEPT_MODS_STATE : 0u)
                            | (kept.mods_store[0] ? ORACLES_PAGE_KEPT_MODS_STORE : 0u);
-    oracles_page_import_done(moved, oracles_home_fan_game(game) != NULL, games->import.english, done, kept_line);
+    const int place = oracles_home_games_saves_folder(games)[0] ? ORACLES_PAGE_SAVES_FOLDER : oracles_home_fan_game(game) != NULL;
+    oracles_page_import_done(moved, place, games->import.english, done, kept_line);
     status(nav, ORACLES_SAVE_FLOW_DONE, done, kept_line);
 }
 

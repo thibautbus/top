@@ -3,6 +3,30 @@
 #include "backends.h"
 #include "ui_controls_nav.h"
 
+int oracles_home_focus_click(OraclesFocusClick *click, const SDL_Event *event, int gain_pending)
+{
+    switch (event->type) {
+        case SDL_EVENT_WINDOW_FOCUS_GAINED:
+            click->gained_ns = event->common.timestamp;
+            click->due = !click->taken;
+            click->taken = 0;
+            return 0;
+        case SDL_EVENT_MOUSE_BUTTON_DOWN: {
+            /* X11 hands the window the click that focused it; Windows and macOS keep it, so a late press is the player's. */
+            const int focusing = gain_pending || (click->due && event->common.timestamp <= click->gained_ns + ORACLES_FOCUS_CLICK_NS);
+            click->due = 0;
+            click->taken = gain_pending;
+            if (focusing) click->button = event->button.button;
+            return focusing;
+        }
+        case SDL_EVENT_MOUSE_BUTTON_UP:
+            if (!click->button || event->button.button != click->button) return 0;
+            click->button = 0;
+            return 1;
+        default: return 0;
+    }
+}
+
 int oracles_home_key_action(SDL_Keycode key, OraclesHomeAction *action)
 {
     switch (key) {
@@ -73,23 +97,28 @@ int oracles_home_capture(OraclesHomeNav *nav, const SDL_Event *event, OraclesHom
         return 1;
     }
     const int menu = nav->controls.row == ORACLES_CONTROLS_ROW_MENU;
+    const int turbo = nav->controls.row == ORACLES_CONTROLS_ROW_TURBO;
     if (event->type == SDL_EVENT_GAMEPAD_BUTTON_DOWN) {
         const SDL_GamepadButton button = (SDL_GamepadButton)oracles_sdl_pad_button(event);
         int menu_button, menu_trigger;
         oracles_sdl_menu_input(nav->controls.menu_pad, &menu_button, &menu_trigger);
         if (button == SDL_GAMEPAD_BUTTON_GUIDE || (int)button == menu_button) { oracles_controls_cancel(nav); return 1; }
-        const int keyboard_cell = !menu && (nav->controls.column == 0 || nav->controls.column == 2);
-        /* A keyboard cell waits for a key; a controller's B gives up waiting, as Escape does, and so in Menu's cell
-         * while the game has B. */
-        if ((keyboard_cell || (menu && !oracles_controls_menu_free(&nav->controls, "b"))) && button == SDL_GAMEPAD_BUTTON_EAST)
+        const int keyboard_cell = !menu && (turbo ? nav->controls.column == ORACLES_CONTROLS_TURBO_KEY : nav->controls.column == 0 || nav->controls.column == 2);
+        /* A keyboard cell waits for a key; a controller's B gives up waiting, as Escape does, and so in Menu's cell and
+         * Turbo's while the game has B. */
+        const int b_taken = menu ? !oracles_controls_menu_free(&nav->controls, "b") : turbo && !oracles_controls_turbo_pad_free(&nav->controls, "b");
+        if ((keyboard_cell || b_taken) && button == SDL_GAMEPAD_BUTTON_EAST)
             oracles_controls_cancel(nav);
         else *command = oracles_controls_capture_button(nav, SDL_GetGamepadStringForButton(button));
         return 1;
     }
-    /* Menu's cell takes a trigger pressed past half its travel too. */
-    if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && menu
+    /* Menu's cell and Turbo's button take a trigger pressed past half its travel too.  In Turbo's, the menu's trigger
+     * is left to the screen: its Back, read with the trigger's hold, gives up waiting once for the whole press. */
+    if (event->type == SDL_EVENT_GAMEPAD_AXIS_MOTION && (menu || turbo)
         && (event->gaxis.axis == SDL_GAMEPAD_AXIS_LEFT_TRIGGER || event->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER)) {
-        int held = 0;
+        int held = 0, menu_button, menu_trigger;
+        oracles_sdl_menu_input(nav->controls.menu_pad, &menu_button, &menu_trigger);
+        if (turbo && (int)event->gaxis.axis == menu_trigger) return 0;
         if (oracles_sdl_trigger_pressed(event->gaxis.value, &held))
             *command = oracles_controls_capture_button(nav, SDL_GetGamepadStringForAxis((SDL_GamepadAxis)event->gaxis.axis));
         return 1;

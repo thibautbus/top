@@ -87,6 +87,10 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_CHOOSE_EU_ROM,  /* an Oracle's page: the system's file dialog for its European ROM */
     ORACLES_HOME_CHOOSE_JP_ROM,  /* Cartridge › Editions: the system's file dialog for its Japanese ROM */
     ORACLES_HOME_CHOOSE_PL_ROM,  /* Cartridge › Editions: the same for its Polish ROM or Kaxus's patch */
+    ORACLES_HOME_CHOOSE_PT_BR_ROM,   /* Cartridge › Editions: the same for its Brazilian Portuguese ROM or Kl3b1nh0's patch */
+    ORACLES_HOME_CHOOSE_ZH_CN_ROM,   /* Cartridge › Editions: the same for its simplified Chinese ROM or the Chinese translation's patch */
+    ORACLES_HOME_CHOOSE_ZH_TW_ROM,   /* the same for its traditional Chinese ROM or that patch */
+    ORACLES_HOME_CHOOSE_KO_ROM,      /* the same for its Korean ROM or Herrero and team's patch */
     ORACLES_HOME_OPEN_FOLDER,    /* the game's page: the folder of its save in the system's file manager */
     ORACLES_HOME_OPEN_MODS,      /* Mods: the mods folder in the system's file manager, made if it is not there */
     ORACLES_HOME_START_AGES_MODS,      /* Mods' Play: the game with the mods active on its page, on its own save */
@@ -100,6 +104,8 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_EXPORT_MODS_SAVE,   /* Android, Mods: the document picker for a copy of the game with mods' save */
     ORACLES_HOME_PORTABLE,       /* Settings' Portable mode: turned to nav->portable_wanted, the launcher's data copied (portable.h) */
     ORACLES_HOME_OPEN_LICENCES,  /* Settings' Licences: the list of the licences in the system's browser, the launcher staying */
+    ORACLES_HOME_CHOOSE_SAVES,   /* Settings' Saves folder: the system's dialog for a folder, each game's saves copied there (saves_folder.h) */
+    ORACLES_HOME_SAVES_DEFAULT,  /* Settings' Saves folder's Default: each game's saves copied back beside its ROM, kept there */
     /* A build with RetroAchievements (ui_achievements.h): the login's name and password sent, the account forgotten, the
      * player's guide in the system's browser, the login sent given up (its answer dropped), the clipboard pasted from the
      * launcher's keyboard. */
@@ -112,7 +118,7 @@ typedef enum OraclesHomeCommand {
     ORACLES_HOME_RESUME,
     ORACLES_HOME_SAVE_STATE,
     ORACLES_HOME_LOAD_STATE,
-    ORACLES_HOME_QUIT_GAME       /* Quit to launcher: the session ends as Escape ended it before the pause */
+    ORACLES_HOME_QUIT_GAME       /* Quit to launcher (Quit game after --play): the session ends as Escape ended it before the pause */
 } OraclesHomeCommand;
 
 typedef enum OraclesScreen {
@@ -195,6 +201,8 @@ typedef struct OraclesHomeFanGame {
 extern const OraclesHomeFanGame oracles_home_fan_games[ORACLES_HOME_FAN_GAMES];
 /* The fan game of `game` (ORACLES_HOME_GAME_*), NULL for an Oracle or none. */
 const OraclesHomeFanGame *oracles_home_fan_game(int game);
+/* The newest release of Oracles Combined recognised, "1.6": the one an older release's image recommends. */
+extern const char oracles_home_combined_release[];
 /* A menu entry's reason (no final period, as the menu's notes): what a game lacks, "Not available for this game"; what
  * the player can change, "Needs an original ROM". */
 extern const char oracles_home_not_available[], oracles_home_original_only[];
@@ -224,9 +232,12 @@ typedef struct OraclesHomeEuropean {
     char reason[ORACLES_HOME_TEXT_LENGTH];
 } OraclesHomeEuropean;
 
-/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM or its Polish source, as the page keeps it:
- * NONE, ORIGINAL when it is this game's (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason
- * when it cannot be read; the Polish source as `patch` names it, 0 a patched ROM, 1 Kaxus's patch (a .bps), 2 its zip. */
+/* One of an Oracle's other editions (Cartridge › Editions), its Japanese ROM, its Polish, Brazilian Portuguese,
+ * simplified Chinese, traditional Chinese or Korean source, as the page keeps it: NONE, ORIGINAL when it is this game's
+ * (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason when it cannot be read; a fan
+ * translation's source as `patch` names it, 0 a patched ROM, 1 the patch (Kaxus's .bps, Kl3b1nh0's .ips, the
+ * Chinese translation's .bps, Herrero and team's .ips), 2 its zip. */
+#define ORACLES_HOME_OWN_EDITIONS 6
 typedef struct OraclesHomeEdition {
     OraclesRomState state;
     int patch;
@@ -257,13 +268,17 @@ typedef struct OraclesHomeGame {
     char patch_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char patch_reason[ORACLES_HOME_TEXT_LENGTH];
     char image_reason[ORACLES_HOME_TEXT_LENGTH];
-    const char *image_language;                  /* a recognised image's language, its patch coming in several (Oracles Combined's), or NULL */
+    const char *image_language;                  /* the image's language, its patch coming in several (Oracles Combined's), or NULL */
+    const char *image_older;                     /* a recognised image of an older release of Oracles Combined: its version ("1.5"), or NULL */
     char save_file[ORACLES_HOME_TEXT_LENGTH];    /* the save's name, empty when it does not exist yet */
     char save_written[32];                       /* "21 Sep 2026, 22:14" */
+    int save_in_folder;                          /* its save goes in Settings' Saves folder, not beside its ROM or patch (1), a
+                                                  * folder not there now (2) */
     int mods_save;                               /* an Oracle's: the save its game with mods plays on, NAME.mods.sav, is there (read with the mods) */
     int hotkeys;                                 /* item hotkeys: 0 off, 1 use, 2 equip, as the policy numbers them */
     int hotkeys_failed;                          /* they could not attach to this ROM in a session: it plays without them */
     unsigned cheats;                             /* the game's cheats on, settings.txt's cheats_<game>= (ui_page_nav.h) */
+    int advance_shop;                            /* Cartridge's Advance Shop on, settings.txt's advance_shop_<game>= (ui_page_nav.h) */
     /* An Oracle's European ROM, which its English and official translations come from: NONE, ORIGINAL when it is this
      * game's (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason when it cannot be read; a fan
      * game's, its Oracle's (the state alone), NONE while the fan games' languages are off.  The language the game plays in, an index of oracles_page_language_names
@@ -272,9 +287,11 @@ typedef struct OraclesHomeGame {
     char eu_file[ORACLES_HOME_TEXT_LENGTH];
     char eu_folder[ORACLES_HOME_TEXT_LENGTH * 4];
     char eu_reason[ORACLES_HOME_TEXT_LENGTH];
-    /* An Oracle's Japanese ROM (`editions[0]`) and its Polish ROM or Kaxus's patch (`editions[1]`), which Japanese and Polish
-     * come from; NONE for a fan game. */
-    OraclesHomeEdition editions[2];
+    /* An Oracle's Japanese ROM (`editions[0]`), its Polish ROM or Kaxus's patch (`editions[1]`), its Brazilian
+     * Portuguese ROM or Kl3b1nh0's patch (`editions[2]`), its simplified and traditional Chinese ROM or the Chinese
+     * translation's patch, which applies to its Japanese ROM (`editions[3]`, `editions[4]`), and its Korean ROM or
+     * Herrero and team's patch (`editions[5]`), which Japanese and the fan translations come from; NONE for a fan game. */
+    OraclesHomeEdition editions[ORACLES_HOME_OWN_EDITIONS];
     int language;
     OraclesHomeFont font;                        /* its ROM's, a fan game's base ROM's */
     /* What its profile does not qualify (ORACLES_HOME_REFUSES_*), which its pages dim, say or leave out: the profile of
@@ -289,7 +306,8 @@ enum {
     ORACLES_HOME_REFUSES_SWIM_HOLD = 1u << 2,   /* Swimming's Hold */
     ORACLES_HOME_REFUSES_HOTKEYS = 1u << 3,     /* the item hotkeys */
     ORACLES_HOME_REFUSES_CHEATS = 1u << 4,
-    ORACLES_HOME_REFUSES_TEXT_SPEED = 1u << 5   /* Text speed's Instant */
+    ORACLES_HOME_REFUSES_TEXT_SPEED = 1u << 5,  /* Text speed's Instant */
+    ORACLES_HOME_REFUSES_ADVANCE_SHOP = 1u << 6 /* Cartridge's Advance Shop */
 };
 
 /* The choices of Display, the same for every game. */
@@ -299,6 +317,10 @@ typedef struct OraclesHomeDisplay {
     int hud;                    /* the HUD: 0 Original, 1 Full width (the default), 2 Wide layout, 3 Floating, the settings' hud=; in Enhanced
                                  * only, from a game too, where it applies at once */
     int hud_panel;              /* Floating's panels: 0 the bar's color, 1 neutral, the settings' hud_panel=; as the HUD */
+    int hud_layout;             /* their buttons as drawn: 0 BAYX (the default), 1 ABXY, the settings' hud_layout=; as the HUD */
+    int hud_opacity;            /* their opacity in percent: 60, 80 (the default) or 100, the settings' hud_opacity=; as the HUD */
+    int hud_size;               /* their size: 0 Normal (the default), 1 Small, 2 Medium, the settings' hud_size=; as the HUD */
+    int hud_corner;             /* B, A and the hotkeys: 0 bottom left (the default), 1 bottom right, the settings' hud_corner=; as the HUD */
     int text;                   /* the text: 0 Classic (the default), 1 Compact, the settings' text=; in Enhanced only; not from a
                                  * game, which keeps the texts it laid out at its start */
     int text_box;               /* the text box: 0 Standard (the default), 1 Wide, the settings' text_box=; in Enhanced only, Ages
@@ -337,7 +359,7 @@ typedef struct OraclesHomeDisplay {
                                  * fills it badly; in Enhanced only, not from a game */
     int menus;                  /* Menus: 0 View, 1 Large, the settings' menus= (Large Android's default); in Enhanced only, from a game
                                  * too, where it applies at once */
-    int unvisited;              /* Unvisited rooms: 0 Shown, 1 Hidden, 2 Dungeons (the default), the settings' unvisited_rooms=; in Enhanced only,
+    int unvisited;              /* Unvisited rooms: 0 Shown, 1 Hidden, 2 Dungeons (the default), 3 Visited, the settings' unvisited_rooms=; in Enhanced only,
                                  * from a game too, where it applies when the game resumes */
     int unvisited_fixed;        /* --unvisited-rooms gave it for the run: the row shows it, dimmed and inert, and it is never stored */
     int screen_edge;            /* Screen edge: 0 Off (the default), 1 Dim, 2 Outline, the settings' screen_edge=; in Enhanced only, from a game
@@ -346,6 +368,10 @@ typedef struct OraclesHomeDisplay {
     int filter;                 /* Filter: an index of oracles_display_filter_names, 0 Off (the default), the settings' filter=; in either
                                  * profile, from a game too, where it applies at once */
     int filter_shown;           /* the choice the row shows while it has the focus, one it refuses (not kept); -1: the one kept */
+    int flashes;                /* Flashes: 0 Original (the default), 1 Soft, the settings' flashes=; in either profile, from a game too,
+                                 * where it applies at once */
+    int sound;                  /* Sound: 0 Clean (the default), 1 Console, the settings' sound=; on Accurate alone, from a game too,
+                                 * where it applies at once */
     int filters_basic;          /* the device runs no shader filter (no GPU device): Off and Smooth alone */
     unsigned filters_refused;   /* the filters the device refused (1 << index): greyed as the device's */
     float picture_scale;        /* from the pause, the scale the game's picture has on the screen; 0: worked out from the choices */
@@ -369,6 +395,9 @@ typedef struct OraclesHomeControls {
     char hotkey_keys[ORACLES_HOME_HOTKEY_ROWS][ORACLES_HOME_NAME_LENGTH];
     char hotkey_pads[ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];
     char menu_pad[ORACLES_HOME_NAME_LENGTH];   /* the controller's Escape: the pause menu in a game, Back here (settings.txt's menu_pad=) */
+    char turbo_key[ORACLES_HOME_NAME_LENGTH], turbo_pad[ORACLES_HOME_NAME_LENGTH];   /* the turbo's (key_turbo=, pad_turbo=) */
+    int turbo_toggle;            /* Turbo: 0 Hold, 1 Toggle (settings.txt's turbo=) */
+    int turbo_speed;             /* Turbo: 2 or 4, the game at twice or four times its speed (settings.txt's turbo_speed=) */
     char items[3][ORACLES_HOME_SLOTS][ORACLES_HOME_NAME_LENGTH];   /* the item in each slot, empty when none: Ages', Seasons', Oracles Combined's */
     int swim_hold;               /* Swimming, for every game: 0 Tap, 1 Hold (settings.txt's swim_hold=) */
     int touch_vibration;         /* Touch vibration, Android's: 1 On, 0 Off (settings.txt's touch_vibration=) */
@@ -480,8 +509,10 @@ typedef struct OraclesHomeNav {
     int advanced;                      /* Display shows its Advanced rows in place of its own */
     int text_page;                     /* Display shows its Text rows in place of its own (Display › Text) */
     int picture_page;                  /* Display shows its Picture rows in place of its own (Display › Picture) */
+    int panels_page;                   /* Display shows its Panels rows in place of its own (Display › Panels) */
     float display_scroll;              /* 4:3: how far Display's rows are scrolled up, a page taller than its room following the
                                         * highlight (oracles_ui_display_follow); 0 where it fits */
+    float game_scroll;                 /* how far Cartridge's rows are scrolled up, the same (oracles_ui_game_follow) */
     /* The fan games' Language row, their language beside Cartridge and their games started in it: 0 in the product,
      * whose host leaves them off (OraclesHomeGames); 1 lays them out as the mockup's fanLang does. */
     int fan_languages;
@@ -504,7 +535,13 @@ typedef struct OraclesHomeNav {
      * menu reduced in a 16:9 window under 960 pixels wide (oracles_ui_layout_narrow), and Load state's note
      * ("from 22:14"), empty while there is no savestate: Load state is then greyed, "No savestate yet". */
     int in_game, narrow;
+    /* In the pause, the running game's language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0
+     * neither (oracles_display_cjk). */
+    int text_cjk;
     OraclesProfile playing;
+    /* The game was started by --play, without the home screen: the pause's last item is Quit game, which ends the
+     * launcher. */
+    int quit_exits;
     char load_note[ORACLES_HOME_NAME_LENGTH];
     /* The pause menu's line on the item hotkeys under its list, due as the pause opened (oracles_controls_hotkeys_tip_due):
      * shown there while they stay off (oracles_home_hotkeys_line). */
@@ -523,6 +560,9 @@ typedef struct OraclesHomeNav {
      * while the update check is on (`update_check`, settings.txt's update_check=, Settings' row). */
     char update[ORACLES_HOME_NAME_LENGTH];
     int update_check;
+    /* Settings' Pause when unfocused (settings.txt's pause_unfocused=): `pause_unfocused`, 1 On, 0 Off; `unfocused_shown`,
+     * the row shown, on the desktops (Android pauses a game sent to the background on its own). */
+    int pause_unfocused, unfocused_shown;
     /* Settings' Portable mode (launcher/portable.h), where the launcher's folder can keep its data (Windows, Linux's
      * archive; not with ORACLES_SETTINGS_DIR): `portable_shown`; `portable`, its switch (portable.txt beside the
      * executable), which the next launch follows; while it turns, `portable_wanted` and the status
@@ -531,8 +571,28 @@ typedef struct OraclesHomeNav {
      * which stay where they are with their saves. */
     int portable_shown, portable, portable_wanted, portable_status;
     unsigned games_outside;
+    /* Settings' Saves folder (settings.txt's saves_folder=, launcher/saves_folder.h): `saves_shown`, the row, which the
+     * refresh shows everywhere; `saves_live`, a folder can be chosen here (not on Android, whose games keep their saves
+     * beside their ROMs in the launcher's own folder: the row greyed); `saves_folder`, the folder chosen as the page shows
+     * it, empty for beside each ROM; `saves_missing`, that folder is not there now (a drive unplugged): the games do not
+     * start until it is back; `saves_action`, with a folder chosen, the action left and right highlight, 0 Change…, 1
+     * Default; the last change's status and its tone (an OraclesTone), empty for none, until Settings closes. */
+    int saves_shown, saves_live, saves_missing, saves_action;
+    char saves_folder[ORACLES_HOME_TEXT_LENGTH * 4];
+    char saves_status[ORACLES_HOME_TEXT_LENGTH];
+    int saves_tone;
+    float about_scroll;                /* 4:3: how far Settings is scrolled up, a page taller than its room following the highlight
+                                        * (oracles_ui_about_follow); 0 where it fits */
     OraclesHomeAchievements achievements;
 } OraclesHomeNav;
+
+/* The icon beside Cartridge and beside a fan game in the list: the worst status of the game's Cartridge page, to watch
+ * (orange) or refused (red), none while every status is fine or a file is only missing (oracles_page_alert). */
+typedef enum OraclesHomeAlert {
+    ORACLES_HOME_ALERT_NONE,
+    ORACLES_HOME_ALERT_WARN,
+    ORACLES_HOME_ALERT_ERROR
+} OraclesHomeAlert;
 
 typedef struct OraclesHomeItem {
     OraclesHomeItemId id;
@@ -541,6 +601,7 @@ typedef struct OraclesHomeItem {
     int disabled;
     const char *reason;     /* shown in place of the note while a disabled item is highlighted */
     char text[ORACLES_HOME_STATE_LENGTH];   /* a note made for the item (a fan game's state in the list), which `note` then points to */
+    OraclesHomeAlert alert; /* drawn between the note and the label */
 } OraclesHomeItem;
 
 typedef struct OraclesHomeHint {

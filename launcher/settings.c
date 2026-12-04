@@ -1,10 +1,13 @@
 #include "settings.h"
 
 #include "core.h"
+#include "floating.h"
 
 #include "hotkey_lines.h"
 #include "guest_tables.h"
 #include "portable.h"
+
+#include <SDL3/SDL.h>
 
 #include <ctype.h>
 #include <stdarg.h>
@@ -17,11 +20,13 @@ static const char *const pad_setting_names[4] = { "a", "b", "select", "start" };
 /* The defaults are Controls' (ui_controls_nav.c): its Reset to defaults and a new file agree. */
 
 static const char *const game_names[ORACLES_SETTINGS_GAMES] = { "ages", "seasons" };
+static const char *const shop_names[ORACLES_SETTINGS_SHOP_GAMES] = { "ages", "seasons", "combined" };   /* advance_shop_<name>= */
 static const char *const profile_names[ORACLES_PROFILES] = { "faithful", "enhanced" };
 static const char *const view_names[3] = { "near", "medium", "far" };   /* OraclesEnhancedLevel's order */
 const char *const oracles_settings_core_names[2] = { "sameboy", "mgba" };   /* OraclesCoreKind's order */
 const char *const oracles_settings_quality_names[5] = { "low", "medium", "high", "max", "custom" };   /* OraclesQuality's order */
-const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl" };
+const char *const oracles_settings_language_names[ORACLES_SETTINGS_LANGUAGES] = { "en", "en-eu", "fr", "de", "it", "es", "ja", "pl", "pt-br",
+                                                                                         "zh-cn", "zh-tw", "ko" };
 
 /* Each profile's view's level (an OraclesEnhancedLevel), core (an OraclesCoreKind) and neighbour workers (0 auto). */
 static const struct { int view, core, ghosts; } qualities[ORACLES_QUALITIES] = {
@@ -275,15 +280,24 @@ void oracles_settings_path_read(const char *base, const char *value, char *out, 
 
 unsigned oracles_settings_games_outside(const oracles_settings *s, const char *exe_dir)
 {
-    const char *paths[ORACLES_SETTINGS_GAMES * 4 + ORACLES_HOME_FAN_GAMES];
+    const char *paths[ORACLES_SETTINGS_GAMES * 8 + ORACLES_HOME_FAN_GAMES + 1];
     unsigned count = 0, outside = 0;
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
         paths[count++] = s->rom[g];
         paths[count++] = s->eu_rom[g];
         paths[count++] = s->jp_rom[g];
         paths[count++] = s->pl_rom[g];
+        paths[count++] = s->pt_br_rom[g];
+        paths[count++] = s->zh_cn_rom[g];
+        paths[count++] = s->zh_tw_rom[g];
+        paths[count++] = s->ko_rom[g];
     }
     for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) paths[count++] = s->patch[f];
+    char saves[ORACLES_SETTINGS_PATH_LENGTH + 4];   /* Settings' Saves folder, its saves a file in it */
+    if (s->saves_folder[0]) {
+        snprintf(saves, sizeof saves, "%s/x", s->saves_folder);
+        paths[count++] = saves;
+    }
     char written[ORACLES_SETTINGS_PATH_LENGTH];
     for (unsigned i = 0; i < count; i++) {
         if (!paths[i][0]) continue;
@@ -328,8 +342,9 @@ void oracles_settings_last_picture(const oracles_settings *s, int title, char *o
 
 void oracles_settings_language_pack(const oracles_settings *s, OraclesSettingsGame g, int language, char *out, size_t capacity)
 {
-    char name[32];
-    snprintf(name, sizeof name, "language-%s%s.pack", game_names[g], language == ORACLES_SETTINGS_JAPANESE ? "-ja" : language == ORACLES_SETTINGS_POLISH ? "-pl" : "");
+    char name[48];
+    const int own = language >= ORACLES_SETTINGS_JAPANESE && language < ORACLES_SETTINGS_LANGUAGES;
+    snprintf(name, sizeof name, "language-%s%s%s.pack", game_names[g], own ? "-" : "", own ? oracles_settings_language_names[language] : "");
     beside(s, name, out, capacity);
 }
 
@@ -365,12 +380,20 @@ void oracles_settings_defaults(oracles_settings *s)
     }
     copy_name(s->hotkey_bind_b, oracles_controls_default_hotkey_keys[ORACLES_HOTKEY_SLOTS]);
     copy_name(s->hotkey_bind_a, oracles_controls_default_hotkey_keys[ORACLES_HOTKEY_SLOTS + 1]);
+    copy_name(s->turbo_key, oracles_controls_default_turbo_key);
+    copy_name(s->turbo_pad, oracles_controls_default_turbo_pad);
+    s->turbo_toggle = 0;
+    s->turbo_speed = 2u;
     memset(s->hotkeys, 0, sizeof s->hotkeys);
     memset(s->rom, 0, sizeof s->rom);
     memset(s->patch, 0, sizeof s->patch);
     memset(s->eu_rom, 0, sizeof s->eu_rom);
     memset(s->jp_rom, 0, sizeof s->jp_rom);
     memset(s->pl_rom, 0, sizeof s->pl_rom);
+    memset(s->pt_br_rom, 0, sizeof s->pt_br_rom);
+    memset(s->zh_cn_rom, 0, sizeof s->zh_cn_rom);
+    memset(s->zh_tw_rom, 0, sizeof s->zh_tw_rom);
+    memset(s->ko_rom, 0, sizeof s->ko_rom);
     memset(s->language, 0, sizeof s->language);   /* English, the US ROM's own */
     memset(s->fan_language, 0, sizeof s->fan_language);
     memset(s->mods, 0, sizeof s->mods);
@@ -379,6 +402,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->paths_relative = 0;
     memset(s->cheats, 0, sizeof s->cheats);   /* the game as it plays */
     memset(s->fan_cheats, 0, sizeof s->fan_cheats);
+    memset(s->advance_shop, 0, sizeof s->advance_shop);   /* the shop closed, as on a Game Boy Color */
     /* A first opening plays Enhanced, the view drawn back with the continuous transitions it carries, fullscreen. */
     s->profile = ORACLES_PROFILE_ENHANCED;
     s->transitions = 1;
@@ -396,6 +420,10 @@ void oracles_settings_defaults(oracles_settings *s)
     s->ghosts = 0;   /* auto */
     s->hud = 1;   /* full: the bar across the whole view, not a strip between two dark bands */
     s->hud_panel = 0;   /* floating, the panels in the bar's colour */
+    s->hud_layout = 0;   /* bayx */
+    s->hud_opacity = 80;
+    s->hud_size = 0;
+    s->hud_corner = 0;   /* left */
 #ifdef __ANDROID__
     s->menus_large = 1;   /* a small screen: the framed core at the view's scale, often 1 or 2, is hard to read */
 #else
@@ -404,6 +432,7 @@ void oracles_settings_defaults(oracles_settings *s)
     /* No core chosen: the build's default plays, and is not written, so that a build with another default (an update
      * of the application, a build on the other core) plays its own. */
     s->core = -1;
+    s->sound_console = -1;   /* not chosen: clean plays, and is not written, so that another default can come */
     s->achievements_sound = 1;
     s->subpixel_camera = -1;   /* not chosen: the platform's default, not written, so that another default can come */
     for (unsigned g = 0; g < ORACLES_HOTKEY_GAMES; g++) s->item_hotkeys[g] = ORACLES_HOTKEYS_OFF;
@@ -414,13 +443,16 @@ void oracles_settings_defaults(oracles_settings *s)
     s->filter = 0;   /* off */
     s->screen_margin = ORACLES_SCREEN_MARGIN_OFF;
     s->touch_vibration = 1;
+    s->flashes = 0;   /* original */
     s->quality_hint = -1;
     s->menu_tip = s->hotkeys_tip = 0;
     s->update_check = 1;
+    s->pause_unfocused = 1;
+    s->saves_folder[0] = 0;   /* beside each ROM */
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `screen_edge=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `screen_edge=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `flashes=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `saves_folder=`, `turbo=`, `turbo_speed=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -476,12 +508,33 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         for (int c = 0; c < 2; c++) if (!strcmp(word, oracles_settings_core_names[c])) s->core = c;
         return 1;
     }
+    if (!strcmp(name, "sound")) {
+        if (!strcmp(word, "clean") || !strcmp(word, "console")) s->sound_console = !strcmp(word, "console");
+        return 1;
+    }
     if (!strcmp(name, "menus")) {
         if (!strcmp(word, "large") || !strcmp(word, "view")) s->menus_large = !strcmp(word, "large");
         return 1;
     }
     if (!strcmp(name, "hud_panel")) {
         if (!strcmp(word, "bar") || !strcmp(word, "neutral")) s->hud_panel = !strcmp(word, "neutral");
+        return 1;
+    }
+    if (!strcmp(name, "hud_layout")) {
+        if (!strcmp(word, "bayx") || !strcmp(word, "abxy")) s->hud_layout = !strcmp(word, "abxy");
+        return 1;
+    }
+    if (!strcmp(name, "hud_opacity")) {
+        if (!strcmp(word, "60") || !strcmp(word, "80") || !strcmp(word, "100")) s->hud_opacity = atoi(word);
+        return 1;
+    }
+    if (!strcmp(name, "hud_size")) {
+        if (!strcmp(word, "normal") || !strcmp(word, "medium") || !strcmp(word, "small"))
+            s->hud_size = !strcmp(word, "small") ? ORACLES_FLOATING_SMALL : !strcmp(word, "medium") ? ORACLES_FLOATING_MEDIUM : ORACLES_FLOATING_NORMAL;
+        return 1;
+    }
+    if (!strcmp(name, "hud_corner")) {
+        if (!strcmp(word, "left") || !strcmp(word, "right")) s->hud_corner = !strcmp(word, "right");
         return 1;
     }
     if (!strcmp(name, "hud")) {
@@ -495,8 +548,31 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         if (!strcmp(word, "on") || !strcmp(word, "off")) s->update_check = !strcmp(word, "on");
         return 1;
     }
+    if (!strcmp(name, "turbo")) {
+        if (!strcmp(word, "hold") || !strcmp(word, "toggle")) s->turbo_toggle = !strcmp(word, "toggle");
+        return 1;
+    }
+    if (!strcmp(name, "turbo_speed")) {
+        if (!strcmp(word, "2") || !strcmp(word, "4")) s->turbo_speed = word[0] == '4' ? 4u : 2u;
+        return 1;
+    }
+    if (!strcmp(name, "pause_unfocused")) {
+        if (!strcmp(word, "on") || !strcmp(word, "off")) s->pause_unfocused = !strcmp(word, "on");
+        return 1;
+    }
+    if (!strcmp(name, "saves_folder")) {
+        /* "." is the executable's folder itself, as the portable mode writes it. */
+        const size_t base = strlen(s->exe_dir);
+        if (!strcmp(value, ".") && base > 1u) snprintf(s->saves_folder, sizeof s->saves_folder, "%.*s", (int)(base - 1u), s->exe_dir);
+        else oracles_settings_path_read(s->exe_dir, value, s->saves_folder, sizeof s->saves_folder);
+        return 1;
+    }
     if (!strcmp(name, "touch_vibration")) {
         if (!strcmp(word, "on") || !strcmp(word, "off")) s->touch_vibration = !strcmp(word, "on");
+        return 1;
+    }
+    if (!strcmp(name, "flashes")) {
+        if (!strcmp(word, "original") || !strcmp(word, "soft")) s->flashes = !strcmp(word, "soft");
         return 1;
     }
     if (!strcmp(name, "ghosts")) {
@@ -512,8 +588,8 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         return 1;
     }
     if (!strcmp(name, "unvisited_rooms")) {
-        if (!strcmp(word, "shown") || !strcmp(word, "hidden") || !strcmp(word, "dungeons"))
-            s->unvisited_hidden = !strcmp(word, "hidden") ? 1 : !strcmp(word, "dungeons") ? 2 : 0;
+        if (!strcmp(word, "shown") || !strcmp(word, "hidden") || !strcmp(word, "dungeons") || !strcmp(word, "visited"))
+            s->unvisited_hidden = !strcmp(word, "hidden") ? 1 : !strcmp(word, "dungeons") ? 2 : !strcmp(word, "visited") ? 3 : 0;
         else s->unvisited_hidden = 2;
         if (s->unvisited_old_shown != 2) s->unvisited_old_shown = s->unvisited_hidden == 0;
         return 1;
@@ -533,6 +609,14 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->jp_rom[g], sizeof s->jp_rom[g]); return 1; }
         snprintf(expected, sizeof expected, "pl_rom_%s", game_names[g]);
         if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->pl_rom[g], sizeof s->pl_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "pt_br_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->pt_br_rom[g], sizeof s->pt_br_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "zh_cn_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->zh_cn_rom[g], sizeof s->zh_cn_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "zh_tw_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->zh_tw_rom[g], sizeof s->zh_tw_rom[g]); return 1; }
+        snprintf(expected, sizeof expected, "ko_rom_%s", game_names[g]);
+        if (!strcmp(name, expected)) { oracles_settings_path_read(s->exe_dir, value, s->ko_rom[g], sizeof s->ko_rom[g]); return 1; }
         snprintf(expected, sizeof expected, "language_%s", game_names[g]);
         if (!strcmp(name, expected)) {
             for (int l = 0; l < ORACLES_SETTINGS_LANGUAGES; l++) if (!strcmp(word, oracles_settings_language_names[l])) s->language[g] = l;
@@ -551,6 +635,13 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
             if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[g] = oracles_settings_hotkeys_mode(word);
             return 1;
         }
+    }
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) {
+        char expected[32];
+        snprintf(expected, sizeof expected, "advance_shop_%s", shop_names[g]);
+        if (strcmp(name, expected)) continue;
+        if (!strcmp(word, "on") || !strcmp(word, "off")) s->advance_shop[g] = !strcmp(word, "on");
+        return 1;
     }
     if (!strcmp(name, "item_hotkeys_combined")) {
         if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] = oracles_settings_hotkeys_mode(word);
@@ -641,6 +732,29 @@ static void keep_unknown(oracles_settings *s, const char *after, const char *lin
     snprintf(s->unknown + used, sizeof s->unknown - used, "%s\t%s\n", after, line);
 }
 
+static int same_key_name(const char *a, const char *b)
+{
+    if (!a[0] || !b[0]) return 0;
+    for (; *a && *b; a++, b++) if (tolower((unsigned char)*a) != tolower((unsigned char)*b)) return 0;
+    return *a == *b;
+}
+
+/* A file of a version before the turbo, its key or its button not named in it: Tab or the right stick's click where
+ * another action already has it (the game's buttons, an item hotkey's slot or bind key, the menu's button, as the player
+ * set them) is left to that action, the turbo without one; Controls gives it one. */
+static void turbo_defaults_free(oracles_settings *s, unsigned read)
+{
+    int taken = 0;
+    for (unsigned i = 0; i < ORACLES_BINDINGS; i++) taken |= same_key_name(s->key_names[i], s->turbo_key);
+    for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) taken |= same_key_name(s->hotkey_key_names[i], s->turbo_key);
+    taken |= same_key_name(s->hotkey_bind_b, s->turbo_key) || same_key_name(s->hotkey_bind_a, s->turbo_key);
+    if (!(read & 1u) && taken) s->turbo_key[0] = 0;
+    taken = same_key_name(s->menu_pad, s->turbo_pad);
+    for (unsigned i = 0; i < 4u; i++) taken |= same_key_name(s->pad_names[i], s->turbo_pad);
+    for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) taken |= same_key_name(s->hotkey_pad_names[i], s->turbo_pad);
+    if (!(read & 2u) && taken) s->turbo_pad[0] = 0;
+}
+
 void oracles_settings_load(oracles_settings *s)
 {
     if (!s->path[0]) return;
@@ -648,6 +762,7 @@ void oracles_settings_load(oracles_settings *s)
     if (!f) { s->first_run = 1; return; }
     s->unknown[0] = 0;
     char line[LINE_LENGTH], kept[LINE_LENGTH], trimmed[LINE_LENGTH], word[LINE_LENGTH], after[64] = "";
+    unsigned turbo_read = 0;   /* key_turbo= (1) and pad_turbo= (2) read */
     while (fgets(line, sizeof line, f)) {
         line[strcspn(line, "\r\n")] = 0;
         char *equals = strchr(line, '=');
@@ -672,6 +787,8 @@ void oracles_settings_load(oracles_settings *s)
         else if (!strcmp(name, "subpixel_camera")) s->subpixel_camera = atoi(word) != 0;   /* set either way */
         else if (load_launcher(s, name, value, word)) {}
         else if (load_name(name, value, "key_hotkey_bind_", "b", s->hotkey_bind_b) || load_name(name, value, "key_hotkey_bind_", "a", s->hotkey_bind_a)) {}
+        else if (load_name(name, value, "key_", "turbo", s->turbo_key)) turbo_read |= 1;
+        else if (load_name(name, value, "pad_", "turbo", s->turbo_pad)) turbo_read |= 2;
         else {
             unsigned game = 0, n = 0;
             OraclesHotkeySlot slot;
@@ -689,6 +806,7 @@ void oracles_settings_load(oracles_settings *s)
         else keep_unknown(s, after, kept);
     }
     fclose(f);
+    turbo_defaults_free(s, turbo_read);
     /* Shown was the default of a file written without unvisited_rooms_default=: read as the default it now is. */
     if (s->unvisited_old_shown == 1) s->unvisited_hidden = 2;
     s->unvisited_old_shown = 0;
@@ -738,6 +856,24 @@ static void put_tip(writer *w, const char *name, int count)
     else put(w, "%s=%d\n", name, count);
 }
 
+/* A folder's path as written: relative to the executable's folder in the portable mode, that folder itself ".". */
+static const char *written_folder(const oracles_settings *s, const char *folder, char *out, size_t capacity)
+{
+    if (!folder[0] || !s->paths_relative || !s->exe_dir[0]) { snprintf(out, capacity, "%s", folder); return out; }
+    /* A file in it, its name then dropped: the folder below the executable's, or the executable's own. */
+    char inside[ORACLES_SETTINGS_PATH_LENGTH + 4];
+    const size_t length = strlen(folder);
+    const int separated = folder[length - 1] == '/' || folder[length - 1] == '\\';
+    snprintf(inside, sizeof inside, "%s%sx", folder, separated ? "" : (strchr(s->exe_dir, '\\') ? "\\" : "/"));
+    char written[ORACLES_SETTINGS_PATH_LENGTH + 4];
+    oracles_settings_path_written(s->exe_dir, inside, written, sizeof written);
+    if (!strcmp(written, inside)) { snprintf(out, capacity, "%s", folder); return out; }
+    const size_t kept = strlen(written) - 1u;   /* without the "x" */
+    if (kept == 0u) snprintf(out, capacity, ".");
+    else snprintf(out, capacity, "%.*s", (int)(kept - 1u), written);   /* without its separator */
+    return out;
+}
+
 /* A ROM's or a patch's path as written: relative to the executable's folder in the portable mode. */
 static const char *written_path(const oracles_settings *s, const char *path, char *out, size_t capacity)
 {
@@ -778,12 +914,20 @@ int oracles_settings_store(const oracles_settings *s)
                "# and eu_rom_seasons joined.\n");
     for (unsigned g = 0; g < ORACLES_HOME_FAN_GAMES; g++) put(&w, "patch_%s=%s\n", oracles_home_fan_games[g].key, written_path(s, s->patch[g], kept, sizeof kept));
     put(&w, "# Each Oracle's European ROM (Cartridge's European ROM), whose English and official translations it plays in, its\n"
-               "# Japanese ROM, whose Japanese it plays in, its Polish ROM or Kaxus's patch, whose Polish it plays in, and its\n"
-               "# language: en (English (US), the US ROM's own), en-eu (English (EU), the European ROM's), fr, de, it or es, which\n"
-               "# need the European ROM, ja, which needs the Japanese ROM, or pl, which needs the Polish ROM or the patch.\n");
+               "# Japanese ROM, whose Japanese it plays in, its Polish ROM or Kaxus's patch, whose Polish it plays in, its\n"
+               "# Brazilian Portuguese ROM or Kl3b1nh0's patch, whose Brazilian Portuguese it plays in, its simplified and\n"
+               "# traditional Chinese ROM or the Chinese fan translation's patch, applied to its Japanese ROM, whose Chinese it plays\n"
+               "# in, its Korean ROM or Herrero and team's patch, whose Korean it plays in, and its language: en (English (US), the\n"
+               "# US ROM's own), en-eu (English (EU), the European ROM's), fr, de, it or es, which need the European ROM, ja, which\n"
+               "# needs the Japanese ROM, pl, pt-br, zh-cn, zh-tw or ko, which need that translation's ROM or patch (zh-cn and\n"
+               "# zh-tw's patch the Japanese ROM too).\n");
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "eu_rom_%s=%s\n", game_names[g], written_path(s, s->eu_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "jp_rom_%s=%s\n", game_names[g], written_path(s, s->jp_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "pl_rom_%s=%s\n", game_names[g], written_path(s, s->pl_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "pt_br_rom_%s=%s\n", game_names[g], written_path(s, s->pt_br_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "zh_cn_rom_%s=%s\n", game_names[g], written_path(s, s->zh_cn_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "zh_tw_rom_%s=%s\n", game_names[g], written_path(s, s->zh_tw_rom[g], kept, sizeof kept));
+    for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "ko_rom_%s=%s\n", game_names[g], written_path(s, s->ko_rom[g], kept, sizeof kept));
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++)
         put(&w, "language_%s=%s\n", game_names[g],
                 oracles_settings_language_names[s->language[g] > 0 && s->language[g] < ORACLES_SETTINGS_LANGUAGES ? s->language[g] : 0]);
@@ -808,6 +952,9 @@ int oracles_settings_store(const oracles_settings *s)
         char names[64];
         put(&w, "cheats_%s=%s\n", oracles_home_fan_games[g].key, oracles_cheats_format(s->fan_cheats[g], NULL, names, sizeof names));
     }
+    put(&w, "# Each game's Advance Shop (its Cartridge), off|on: the shop the game keeps for the Game Boy Advance opened from\n"
+               "# power on, the Game Boy Color's colours kept.\n");
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) put(&w, "advance_shop_%s=%s\n", shop_names[g], s->advance_shop[g] ? "on" : "off");
     put(&w, "# Display, for the games the home screen starts: the profile (faithful or enhanced), the view in enhanced (near,\n"
                "# medium or far, how much of the world it shows, in the screen's shape), the continuous transitions (off|on, in\n"
                "# enhanced only), and the window, 2, 3 or 4 times its surface or full (the screen); enhanced, far, on and full at\n"
@@ -818,6 +965,10 @@ int oracles_settings_store(const oracles_settings *s)
                "# a savestate loads only on the core it was taken on.  Without a core= line, the application's default (%s).\n",
             oracles_settings_core_names[oracles_settings_core(s)]);
     if (s->core == ORACLES_CORE_SAMEBOY || s->core == ORACLES_CORE_MGBA) put(&w, "core=%s\n", oracles_settings_core_names[s->core]);
+    put(&w, "# The sound on sameboy: clean (without the pops the console makes when a game turns a sound off and on between\n"
+               "# two notes) or console (with them, as the Game Boy Color plays); mgba has no such pops either way.  Without a\n"
+               "# sound= line, clean.\n");
+    if (s->sound_console == 0 || s->sound_console == 1) put(&w, "sound=%s\n", s->sound_console ? "console" : "clean");
     put(&w, "# The game's menus, its map and its cutscenes in Enhanced: large (at their own largest whole scale, as Faithful\n"
                "# shows them) or view (framed at the view's scale).\n");
     put(&w, "menus=%s\n", s->menus_large ? "large" : "view");
@@ -826,6 +977,11 @@ int oracles_settings_store(const oracles_settings *s)
                "# and the money at the left corner, the items at the right).\n");
     put(&w, "hud=%s\n", oracles_settings_hud_names[s->hud >= 0 && s->hud < ORACLES_SETTINGS_HUDS ? s->hud : 1]);
     if (s->hud_panel) put(&w, "hud_panel=neutral\n");
+    if (s->hud_layout) put(&w, "hud_layout=abxy\n");
+    if (s->hud_opacity == 60 || s->hud_opacity == 100) put(&w, "hud_opacity=%d\n", s->hud_opacity);
+    if (s->hud_size == ORACLES_FLOATING_SMALL || s->hud_size == ORACLES_FLOATING_MEDIUM)
+        put(&w, "hud_size=%s\n", s->hud_size == ORACLES_FLOATING_SMALL ? "small" : "medium");
+    if (s->hud_corner) put(&w, "hud_corner=right\n");
     put(&w, "# The view's shape: auto (the screen's, nearer 4:3 or 16:9), 16:9 or 4:3, whatever the screen.\n");
     put(&w, "aspect=%s\n", oracles_settings_aspect_names[s->aspect >= 0 && s->aspect < 3 ? s->aspect : 0]);
     put(&w, "# The far view: screen (fitted to a screen its size fills badly, 426x320 on 1280x960 and 412x360 on 1240x1080,\n"
@@ -833,9 +989,10 @@ int oracles_settings_store(const oracles_settings *s)
     put(&w, "far=%s\n", s->far_fixed ? "fixed" : "screen");
     put(&w, "# The rooms around Link in enhanced: dungeons (in a dungeon, the room he is in alone, as in the game; every room\n"
                "# shown elsewhere), hidden (the same in a dungeon; elsewhere the rooms he has never entered kept dark until he\n"
-               "# enters them, as on the game's map) or shown (every room).  unvisited_rooms_default= names the default the\n"
-               "# file was written under: without it, shown, the default before, reads as dungeons.\n");
-    put(&w, "unvisited_rooms=%s\n", s->unvisited_hidden == 2 ? "dungeons" : s->unvisited_hidden == 1 ? "hidden" : "shown");
+               "# enters them, as on the game's map), visited (those kept dark everywhere, dungeons included, as the dungeon's\n"
+               "# map fills in) or shown (every room).  unvisited_rooms_default= names the default the file was written under:\n"
+               "# without it, shown, the default before, reads as dungeons.\n");
+    put(&w, "unvisited_rooms=%s\n", s->unvisited_hidden == 3 ? "visited" : s->unvisited_hidden == 2 ? "dungeons" : s->unvisited_hidden == 1 ? "hidden" : "shown");
     put(&w, "unvisited_rooms_default=dungeons\n");
     put(&w, "# The screen in play marked in enhanced, to see where the next scroll starts: off, dim (the rooms around it\n"
                "# dimmed) or outline (a faint line just outside it).\n");
@@ -876,12 +1033,21 @@ int oracles_settings_store(const oracles_settings *s)
                "# curved edge Android reports above or below), small or large (24 or 48 dp clear at the top and at the bottom,\n"
                "# for a screen whose edges hide part of the picture, auto's too where it is larger).\n");
     put(&w, "screen_margin=%s\n", oracles_screen_margin_names[s->screen_margin >= 0 && s->screen_margin < ORACLES_SCREEN_MARGINS ? s->screen_margin : 0]);
+    put(&w, "# The game's flashes: original (as the game draws them) or soft (the picture brightens and darkens more slowly,\n"
+               "# and flashes less often, as the screen shows it; the game itself is unchanged), in both profiles; at the next Play.\n");
+    put(&w, "flashes=%s\n", s->flashes ? "soft" : "original");
     put(&w, "# The touch controls on Android: on (a short vibration as a finger presses a button or adds a direction on the\n"
                "# d-pad, when the system's touch feedback is on) or off (none).\n");
     put(&w, "touch_vibration=%s\n", s->touch_vibration ? "on" : "off");
     put(&w, "# The update check: on (when the home screen opens, one anonymous request to GitHub for the latest release, which\n"
                "# the home screen names when it is newer; nothing is sent but the request) or off (no request).\n");
     put(&w, "update_check=%s\n", s->update_check ? "on" : "off");
+    put(&w, "# A game's window losing the focus (another window chosen, Alt-Tab), on Windows, macOS and Linux: on (the game opens\n"
+               "# its pause menu) or off (it keeps playing).\n");
+    put(&w, "pause_unfocused=%s\n", s->pause_unfocused ? "on" : "off");
+    put(&w, "# The folder of every game's save and savestates (Settings' Saves folder), under the names they have beside the\n"
+               "# ROM; empty: each beside its ROM, a fan game's beside its patch.\n");
+    put(&w, "saves_folder=%s\n", written_folder(s, s->saves_folder, kept, sizeof kept));
     put(&w, "launcher_window=%dx%d\n", s->launcher_width, s->launcher_height);
     for (unsigned i = 0; i < ORACLES_BINDINGS; i++) put(&w, "key_%s=%s\n", oracles_sdl_binding_names[i], s->key_names[i]);
     for (unsigned i = 0; i < 4; i++) put(&w, "pad_%s=%s\n", pad_setting_names[i], s->pad_names[i]);
@@ -899,6 +1065,10 @@ int oracles_settings_store(const oracles_settings *s)
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "key_hotkey%u=%s\n", i + 1u, s->hotkey_key_names[i]);
     put(&w, "key_hotkey_bind_b=%s\nkey_hotkey_bind_a=%s\n", s->hotkey_bind_b, s->hotkey_bind_a);
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "pad_hotkey%u=%s\n", i + 1u, s->hotkey_pad_names[i]);
+    put(&w, "# The turbo, the game at twice or four times its speed, in every game: its key and its controller's button, or\n"
+               "# lefttrigger or righttrigger (empty: none), hold (while held) or toggle (one press on, one off), and its speed, 2 or 4.\n");
+    put(&w, "key_turbo=%s\npad_turbo=%s\nturbo=%s\nturbo_speed=%u\n", s->turbo_key, s->turbo_pad, s->turbo_toggle ? "toggle" : "hold",
+        s->turbo_speed == 4u ? 4u : 2u);
     for (unsigned game = 0; game < ORACLES_HOTKEY_GAMES; game++)
         for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) {
             char line[64];
@@ -912,9 +1082,9 @@ int oracles_settings_store(const oracles_settings *s)
     place(&w, NULL, 0);
     const int written = !ferror(f) && fflush(f) == 0;
     if (fclose(f) != 0 || !written) { remove(temporary); return 0; }
-    if (rename(temporary, s->path) == 0) return 1;
-    remove(s->path);   /* where rename does not replace a file */
-    if (rename(temporary, s->path) == 0) return 1;
+    /* Renamed over settings.txt in one step, which is never missing meanwhile: SDL replaces the file on Windows too
+     * (MoveFileEx), where rename does not. */
+    if (SDL_RenamePath(temporary, s->path)) return 1;
     remove(temporary);
     return 0;
 }

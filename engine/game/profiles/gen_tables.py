@@ -132,7 +132,9 @@ FAN_GAMES = [("moonrise", "engine/game/profiles/moonrise-regalia/manifest.json")
              ("temple", "engine/game/profiles/temple-of-seasons/manifest.json"),
              ("kinomi", "engine/game/profiles/gifts-of-kinomi/manifest.json"),
              ("combined_ages", "engine/game/profiles/oracles-combined/ages/manifest.json"),
-             ("combined_seasons", "engine/game/profiles/oracles-combined/seasons/manifest.json")]
+             ("combined_seasons", "engine/game/profiles/oracles-combined/seasons/manifest.json"),
+             ("combined_1_5_ages", "engine/game/profiles/oracles-combined-1.5/ages/manifest.json"),
+             ("combined_1_5_seasons", "engine/game/profiles/oracles-combined-1.5/seasons/manifest.json")]
 
 
 # What a manifest may hold: its sections, and in them addresses, sizes, names and one-line reasons.  Any other key is

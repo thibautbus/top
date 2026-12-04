@@ -80,7 +80,7 @@ int main(int argc, char **argv)
         if (older) { fprintf(older, "oracles-route 4\ngame ages\noptions swim-hold\ninputs\n0 keys 00\n"); fclose(older); }
         CHECK(oracles_route_read(path, &back, error, sizeof error) == -1 && strstr(error, "format 5"));
         older = fopen(path, "w");
-        if (older) { fprintf(older, "oracles-route 17\ngame ages\ninputs\n0 keys 00\n"); fclose(older); }
+        if (older) { fprintf(older, "oracles-route 18\ngame ages\ninputs\n0 keys 00\n"); fclose(older); }
         CHECK(oracles_route_read(path, &back, error, sizeof error) == -1);   /* a later format */
     }
     {
@@ -252,6 +252,24 @@ int main(int argc, char **argv)
         CHECK(oracles_route_read(path, &back, error, sizeof error) == -1 && strstr(error, "format 15"));
     }
     {
+        OraclesRouteHeader shop = route.header;
+        snprintf(shop.options, sizeof shop.options, "%s", "continuous-transitions," ORACLES_ROUTE_OPTION_ADVANCE_SHOP);
+        OraclesRouteWriter writer_shop;
+        CHECK(oracles_route_writer_open(&writer_shop, path, &shop) == 0 && writer_shop.format == ORACLES_ROUTE_FORMAT_ADVANCE_SHOP);
+        oracles_route_writer_record(&writer_shop, 0, 0x00);
+        CHECK(oracles_route_writer_close(&writer_shop) == 0);
+        OraclesRoute back;
+        CHECK(oracles_route_read(path, &back, error, sizeof error) == 0 && back.format == 17u);
+        CHECK(oracles_route_has_option(&back.header, ORACLES_ROUTE_OPTION_ADVANCE_SHOP) && !strcmp(back.header.options, shop.options));
+        oracles_route_free(&back);
+        FILE *older = fopen(path, "w");
+        if (older) { fprintf(older, "oracles-route 16\ngame seasons\noptions advance-shop\ninputs\n0 keys 00\n"); fclose(older); }
+        CHECK(oracles_route_read(path, &back, error, sizeof error) == -1 && strstr(error, "format 17"));
+        snprintf(shop.options, sizeof shop.options, "%s", "swim-hold");
+        CHECK(oracles_route_writer_open(&writer_shop, path, &shop) == 0 && writer_shop.format == ORACLES_ROUTE_FORMAT_SWIM_HOLD);
+        oracles_route_writer_close(&writer_shop);
+    }
+    {
         /* A cheat changed during the session: a `cheat` line, in a route opened in the format a session that may change
          * one writes from the start (a route opened in an earlier one cannot carry it); two cheats at a same frame, one
          * cheat's frames increasing. */
@@ -357,7 +375,7 @@ int main(int argc, char **argv)
             "oracles-route 10\ninputs\n10 set item-hotkeys on\n",
             "oracles-route 10\ninputs\n10 set view far\n",                                /* a setting this reader does not know */
             "oracles-route 10\ninputs\n10 set swim-hold on now\n",
-            "oracles-route 17\ninputs\n0 keys 00\n",                                      /* a later format */
+            "oracles-route 18\ninputs\n0 keys 00\n",                                      /* a later format */
         };
         for (unsigned i = 0; i < sizeof malformed / sizeof malformed[0]; i++) {
             FILE *bad = fopen(path, "w");
@@ -387,7 +405,7 @@ int main(int argc, char **argv)
     CHECK(oracles_route_read(path, &route, error, sizeof error) == -1);
     CHECK(strstr(error, "line 5") != NULL);
     f = fopen(path, "w");
-    fprintf(f, "oracles-route 17\ninputs\n");
+    fprintf(f, "oracles-route 18\ninputs\n");
     fclose(f);
     CHECK(oracles_route_read(path, &route, error, sizeof error) == -1);
     /* Format 2: the verbs that change the game's state, written and read back.  Two verbs may share a
@@ -469,7 +487,7 @@ int main(int argc, char **argv)
         "oracles-route 2\ninputs\n10 equip\n",
         "oracles-route 2\ninputs\n10 use s3 0a\n",                               /* a use is carried by a button */
         "oracles-route 2\nmods claw-game@2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\ninputs\n0 keys 00\n",   /* mods need format 3 */
-        "oracles-route 17\ninputs\n0 keys 00\n",                                /* a format to come */
+        "oracles-route 18\ninputs\n0 keys 00\n",                                /* a format to come */
         "oracles-route 13\ninputs\n10 sound 56\n",                             /* the sound needs format 14 */
         "oracles-route 13\ninputs\n10 throw b\n",                              /* and the throw */
         "oracles-route 14\ninputs\n10 throw s3\n",                             /* a throw is on a button */

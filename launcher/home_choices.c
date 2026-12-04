@@ -15,7 +15,7 @@
 
 const OraclesRomRevision oracles_home_fan_revisions[ORACLES_HOME_FAN_GAMES] = {
     [ORACLES_HOME_FAN_KINOMI] = ORACLES_ROM_REVISION_KINOMI_1_1_2, [ORACLES_HOME_FAN_MOONRISE] = ORACLES_ROM_REVISION_MOONRISE_1_0_6,
-    [ORACLES_HOME_FAN_COMBINED] = ORACLES_ROM_REVISION_COMBINED_1_5_EN, [ORACLES_HOME_FAN_TEMPLE] = ORACLES_ROM_REVISION_TEMPLE_1_073 };
+    [ORACLES_HOME_FAN_COMBINED] = ORACLES_ROM_REVISION_COMBINED_1_6_EN, [ORACLES_HOME_FAN_TEMPLE] = ORACLES_ROM_REVISION_TEMPLE_1_073 };
 
 unsigned oracles_home_refusals(OraclesGame family, OraclesRomRevision revision)
 {
@@ -24,7 +24,8 @@ unsigned oracles_home_refusals(OraclesGame family, OraclesRomRevision revision)
     return (oracles_compat_host_text_box(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_BOX) | (oracles_compat_text_size(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SIZE)
            | (oracles_compat_swim_hold(profile) ? 0u : ORACLES_HOME_REFUSES_SWIM_HOLD)
            | (oracles_compat_item_hotkeys(profile) ? 0u : ORACLES_HOME_REFUSES_HOTKEYS) | (oracles_compat_cheats(profile) ? 0u : ORACLES_HOME_REFUSES_CHEATS)
-           | (oracles_compat_text_instant(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SPEED);
+           | (oracles_compat_text_instant(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SPEED)
+           | (oracles_compat_advance_shop(profile) ? 0u : ORACLES_HOME_REFUSES_ADVANCE_SHOP);
 }
 
 unsigned oracles_home_cheats(const oracles_settings *settings, int game)
@@ -32,6 +33,17 @@ unsigned oracles_home_cheats(const oracles_settings *settings, int game)
     const OraclesHomeFanGame *fan = oracles_home_fan_game(game);
     if (fan) return settings->fan_cheats[fan - oracles_home_fan_games];
     return settings->cheats[game == ORACLES_HOME_GAME_SEASONS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES];
+}
+
+void oracles_home_store_advance_shop(const OraclesHomeNav *nav, oracles_settings *prefs)
+{
+    for (int g = 0; g < ORACLES_HOME_GAMES; g++) {
+        const OraclesHomeGame *game = &nav->games[g];
+        const OraclesHomeFanGame *fan = oracles_home_fan_game(g);
+        if (game->refuses & ORACLES_HOME_REFUSES_ADVANCE_SHOP) continue;
+        if (!fan) prefs->advance_shop[g == ORACLES_HOME_GAME_SEASONS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES] = game->advance_shop;
+        else if (fan->joined) prefs->advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] = game->advance_shop;
+    }
 }
 
 void oracles_home_store_cheats(const OraclesHomeNav *nav, oracles_settings *prefs)
@@ -55,6 +67,10 @@ void oracles_home_inspect_display(const oracles_settings *settings, OraclesHomeD
     display->transitions = settings->transitions;
     display->hud = settings->hud;
     display->hud_panel = settings->hud_panel;
+    display->hud_layout = settings->hud_layout;
+    display->hud_opacity = settings->hud_opacity;
+    display->hud_size = settings->hud_size;
+    display->hud_corner = settings->hud_corner;
     display->text = settings->compact_text;
     display->text_box = settings->text_box_wide;
     display->text_size = settings->text_size;
@@ -68,6 +84,8 @@ void oracles_home_inspect_display(const oracles_settings *settings, OraclesHomeD
     display->screen_edge = settings->screen_edge;
     display->filter = settings->filter >= 0 && settings->filter < ORACLES_DISPLAY_FILTERS ? settings->filter : 0;
     display->filter_shown = -1;
+    display->flashes = settings->flashes != 0;
+    display->sound = settings->sound_console == 1;
     display->unvisited_fixed = display->screen_edge_fixed = 0;
     display->core = oracles_settings_core(settings);
     display->window = settings->window_scale ? settings->window_scale - 2 : 3;
@@ -122,6 +140,10 @@ void oracles_home_inspect_controls(const oracles_settings *settings, OraclesHome
     snprintf(c->menu_pad, sizeof c->menu_pad, "%s", settings->menu_pad);
     snprintf(c->hotkey_keys[ORACLES_HOME_SLOTS], sizeof c->hotkey_keys[0], "%s", settings->hotkey_bind_b);
     snprintf(c->hotkey_keys[ORACLES_HOME_SLOTS + 1], sizeof c->hotkey_keys[0], "%s", settings->hotkey_bind_a);
+    snprintf(c->turbo_key, sizeof c->turbo_key, "%s", settings->turbo_key);
+    snprintf(c->turbo_pad, sizeof c->turbo_pad, "%s", settings->turbo_pad);
+    c->turbo_toggle = settings->turbo_toggle;
+    c->turbo_speed = settings->turbo_speed == 4u ? 4 : 2;
     c->swim_hold = settings->swim_hold;
     c->touch_vibration = settings->touch_vibration;
     c->menu_tip = settings->menu_tip;
@@ -163,6 +185,10 @@ void oracles_home_store_controls(const OraclesHomeControls *c, oracles_settings 
     snprintf(settings->menu_pad, sizeof settings->menu_pad, "%s", c->menu_pad);
     snprintf(settings->hotkey_bind_b, sizeof settings->hotkey_bind_b, "%s", c->hotkey_keys[ORACLES_HOME_SLOTS]);
     snprintf(settings->hotkey_bind_a, sizeof settings->hotkey_bind_a, "%s", c->hotkey_keys[ORACLES_HOME_SLOTS + 1]);
+    snprintf(settings->turbo_key, sizeof settings->turbo_key, "%s", c->turbo_key);
+    snprintf(settings->turbo_pad, sizeof settings->turbo_pad, "%s", c->turbo_pad);
+    settings->turbo_toggle = c->turbo_toggle;   /* a running game takes it at once, from its pause too */
+    settings->turbo_speed = c->turbo_speed == 4 ? 4u : 2u;   /* and its speed */
     settings->swim_hold = c->swim_hold;   /* a game started next takes it; a running one keeps its own */
     settings->touch_vibration = c->touch_vibration;   /* a running game takes it at once, from its pause too */
     settings->menu_tip = c->menu_tip;
@@ -200,6 +226,10 @@ void oracles_home_store_display(const OraclesHomeDisplay *display, int in_game, 
     prefs->profile = display->profile;
     prefs->transitions = display->transitions;
     prefs->hud_panel = display->hud_panel;
+    prefs->hud_layout = display->hud_layout;
+    prefs->hud_opacity = display->hud_opacity;
+    prefs->hud_size = display->hud_size;
+    prefs->hud_corner = display->hud_corner;
     prefs->hud = display->hud;   /* a running game takes it at once (the pause's settings_changed) */
     /* The text a game lays its texts out for at its start: the next Play's, from the pause too; never --text's. */
     if (!display->text_fixed) prefs->compact_text = display->text;
@@ -211,6 +241,9 @@ void oracles_home_store_display(const OraclesHomeDisplay *display, int in_game, 
     prefs->menus_large = display->menus;   /* a running game takes it at once (the pause's settings_changed) */
     if (!in_game) prefs->far_fixed = display->far_fixed;   /* the view's size: the next Play's, never the pause's */
     prefs->filter = display->filter;   /* a running game takes it at once (the pause's settings_changed) */
+    prefs->flashes = display->flashes;   /* and the flashes */
+    /* Sound is written once the player chooses one other than Clean, the default, as Core is; a running game takes it at once. */
+    if (prefs->sound_console >= 0 || display->sound) prefs->sound_console = display->sound;
     if (!display->unvisited_fixed) prefs->unvisited_hidden = display->unvisited;   /* a running game takes it when it resumes; never --unvisited-rooms' */
     if (!display->screen_edge_fixed) prefs->screen_edge = display->screen_edge;   /* the same; never --screen-edge's */
     /* The core is stored once the player chooses one other than the playing default; a game's core is its own, perhaps

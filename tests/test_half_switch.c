@@ -126,7 +126,7 @@ static void three_switches(const uint8_t *image, const OraclesCompatProfile *age
 int main(void)
 {
     uint8_t *image = make_image();
-    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
     const OraclesCompatProfile *ages = oracles_compat_find(&info), *seasons = oracles_compat_half(ages, 1);
     CHECK(image != NULL && ages != NULL && seasons != NULL);
     if (!image || !ages || !seasons) return 1;

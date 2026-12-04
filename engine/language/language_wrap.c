@@ -73,6 +73,7 @@ language_wrap *language_wrap_new(const OraclesTextFont *font, unsigned width, Or
     wrap->syllables = language == ORACLES_LANGUAGE_GERMAN || language == ORACLES_LANGUAGE_ITALIAN;
     wrap->japanese = language == ORACLES_LANGUAGE_JAPANESE;
     wrap->polish = language == ORACLES_LANGUAGE_POLISH;
+    wrap->brazilian = language == ORACLES_LANGUAGE_PORTUGUESE_BR;
     wrap->name_letter = wrap->digit = '0';
     /* A name is written on the US name screen: ASCII. */
     for (unsigned c = SPACE + 1u; c < 0x7fu; c++)
@@ -316,7 +317,7 @@ static int words_of(const language_wrap *wrap, const uint8_t *text, size_t from,
             const uint8_t c = text[at];
             hyphen = 0;
             dash = !wrap->japanese && c == HYPHEN && previous == HYPHEN;
-            if (is_letter(c)) {
+            if (is_letter_in(wrap, c)) {
                 if (!in_run) run = at;
                 in_run = 1;
             } else {
@@ -338,7 +339,7 @@ static int words_of(const language_wrap *wrap, const uint8_t *text, size_t from,
         if (gap_end - at > 1u) return -1;   /* two spaces in a row: an alignment */
         if (gap_end < to && text[gap_end] == CODE_NEWLINE) {
             const uint8_t next = first_printed(text, gap_end + 1u, to);
-            if (gap_end == at && hyphen && next && (is_letter(next) || (next >= '0' && next <= '9'))) {
+            if (gap_end == at && hyphen && next && (is_letter_in(wrap, next) || (next >= '0' && next <= '9'))) {
                 /* A hyphen at the line's end, inside a word: the word goes on at the next line, joined as one the
                  * language writes with its hyphen (the word, or its part after the hyphen).  Else, when a small letter
                  * follows, without it in a language that breaks its words by syllables; in the others, whose hyphens at
@@ -349,7 +350,7 @@ static int words_of(const language_wrap *wrap, const uint8_t *text, size_t from,
                 for (size_t i = letters; i < p->to[w] && n < LEARNED_BYTES; i++) joined[n++] = text[i];
                 while (right < to && text[right] < ORACLES_TEXT_FIRST_CHARACTER && text[right] > CODE_NEWLINE) right += 2u;
                 const size_t tail = n;
-                for (size_t i = right; i < to && is_letter(text[i]) && n < LEARNED_BYTES; i++) joined[n++] = text[i];
+                for (size_t i = right; i < to && is_letter_in(wrap, text[i]) && n < LEARNED_BYTES; i++) joined[n++] = text[i];
                 const int own = language_wrap_learned(wrap, joined, n) || language_wrap_learned_tail(wrap, joined + tail, n - tail);
                 const int broken = wrap->syllables || (tail && language_wrap_written_whole(wrap, joined, tail - 1u, joined + tail, n - tail))
                     || (tail && n > tail && !language_wrap_written_whole(wrap, joined, tail - 1u, NULL, 0) && !language_wrap_written_whole(wrap, joined + tail, n - tail, NULL, 0));

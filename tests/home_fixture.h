@@ -6,8 +6,8 @@
 #include "ui_home_nav.h"
 
 /* Moonrise Regalia's; Gifts of Kinomi's and Temple of Seasons' keep the swim's hold. */
-#define FAN_REFUSES (ORACLES_HOME_REFUSES_SWIM_HOLD | ORACLES_HOME_REFUSES_HOTKEYS)
-#define SWIM_FAN_REFUSES ORACLES_HOME_REFUSES_HOTKEYS
+#define FAN_REFUSES (ORACLES_HOME_REFUSES_SWIM_HOLD | ORACLES_HOME_REFUSES_HOTKEYS | ORACLES_HOME_REFUSES_ADVANCE_SHOP)
+#define SWIM_FAN_REFUSES (ORACLES_HOME_REFUSES_HOTKEYS | ORACLES_HOME_REFUSES_ADVANCE_SHOP)
 /* As the mockup draws the fan games, before they had cheats: their menu and pause without Cheats. */
 #define MOCKUP_FAN_REFUSES (FAN_REFUSES | ORACLES_HOME_REFUSES_CHEATS)
 
