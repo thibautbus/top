@@ -320,7 +320,6 @@ int oracles_session_display_paces_now(void *opaque)
 oracles_host_pause_result oracles_session_pause(void *opaque)
 {
     session *s = opaque;
-    s->fast_forward = 0;   /* its key's release goes to the menu: the game resumes at its own pace */
     SDL_Window *window;
     SDL_Renderer *renderer;
     SDL_Texture *frame;

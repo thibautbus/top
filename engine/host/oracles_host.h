@@ -171,12 +171,6 @@ typedef struct oracles_host_run_config {
     uint32_t save_interval_frames;
     oracles_host_store_save_fn store_save;
     void *store_save_opaque;
-    /* Fast forward: the frames run for each one shown, asked before each frame; 1 (or NULL) the game's own pace.  Above
-     * 1, only every speed-th frame is presented and paced (or waits for the display), so that the game runs that many
-     * times as fast where the machine keeps up; the frames between run whole, hooks and frame source included, and the
-     * sound is sped up with them, each speed stereo samples averaged into one. */
-    unsigned (*speed)(void *opaque);
-    void *speed_opaque;
     /* Receives ORACLES_HOST_EVENT_COMMAND events between two frames; NULL ignores them. */
     void (*on_command)(void *opaque, int command);
     void *on_command_opaque;

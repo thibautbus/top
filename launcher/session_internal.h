@@ -51,7 +51,6 @@ typedef struct session {
     int pause_cheats;
     unsigned cheats_next, cheats_route, cheats_used;
     int cheats_pending;
-    int fast_forward;                         /* Tab or the right trigger held: the game run ORACLES_SESSION_FAST_FORWARD times as fast (host speed) */
     /* The other settings the pause changes while the game runs (pause_settings_changed), each as the settings had it
      * when the game last took it, -1 when the pause cannot change the game's (OraclesSessionApplied): the swim's hold,
      * which the next frame begins with; the item hotkeys' mode of the settings' game the game plays (hotkeys_game, -1

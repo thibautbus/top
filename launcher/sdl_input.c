@@ -331,10 +331,6 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
             if (e->key.key == SDLK_F3) { sb_push_command(backend, ORACLES_COMMAND_TOGGLE_ENHANCED); break; }
             if (e->key.key == SDLK_F5) { sb_push_command(backend, ORACLES_COMMAND_SAVE_STATE); break; }
             if (e->key.key == SDLK_F7) { sb_push_command(backend, ORACLES_COMMAND_LOAD_STATE); break; }
-            if (e->key.key == SDLK_TAB && !translate_key(backend, e->key.key, &button) && !translate_hotkey(backend, e->key.key, &button)) {
-                sb_push_command(backend, ORACLES_COMMAND_FAST_FORWARD_ON);
-                break;
-            }
             if (translate_key(backend, e->key.key, &button)) sb_push_button(backend, button, 1);
             else if (translate_hotkey(backend, e->key.key, &button)) push_hotkey(backend, button, 1, 1);
             /* Not with Alt or the system's key: Alt+Tab leaves the window, it starts no turbo. */
@@ -342,10 +338,6 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
                 oracles_turbo_key(&backend->turbo, ORACLES_TURBO_KEYBOARD, 1);
             break;
         case SDL_EVENT_KEY_UP:
-            if (e->key.key == SDLK_TAB && !translate_key(backend, e->key.key, &button) && !translate_hotkey(backend, e->key.key, &button)) {
-                sb_push_command(backend, ORACLES_COMMAND_FAST_FORWARD_OFF);
-                break;
-            }
             if (translate_key(backend, e->key.key, &button)) sb_push_button(backend, button, 0);
             else if (translate_hotkey(backend, e->key.key, &button)) push_hotkey(backend, button, 0, 1);
             else if (e->key.key == backend->turbo_key && e->key.key != SDLK_UNKNOWN) oracles_turbo_key(&backend->turbo, ORACLES_TURBO_KEYBOARD, 0);
@@ -366,13 +358,6 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
             else if (e->gaxis.axis == SDL_GAMEPAD_AXIS_LEFTY) update_axis(backend, ORACLES_KEY_UP, ORACLES_KEY_DOWN, e->gaxis.value);
             else if (oracles_sdl_trigger_moved(e, backend->menu_trigger, &backend->menu_trigger_held))
                 push_menu(backend, e->gaxis.which, SDL_GetGamepadStringForAxis((SDL_GamepadAxis)e->gaxis.axis));
-            else if (e->gaxis.axis == SDL_GAMEPAD_AXIS_RIGHT_TRIGGER && backend->menu_trigger != SDL_GAMEPAD_AXIS_RIGHT_TRIGGER) {
-                /* Fast forward while the right trigger is held, its press and release with the menu trigger's hysteresis. */
-                const int was = backend->fast_trigger_held;
-                (void)oracles_sdl_trigger_pressed(e->gaxis.value, &backend->fast_trigger_held);
-                if (backend->fast_trigger_held != was)
-                    sb_push_command(backend, backend->fast_trigger_held ? ORACLES_COMMAND_FAST_FORWARD_ON : ORACLES_COMMAND_FAST_FORWARD_OFF);
-            }
             break;
         case SDL_EVENT_GAMEPAD_ADDED:
         case SDL_EVENT_GAMEPAD_REMOVED:

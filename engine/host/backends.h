@@ -74,8 +74,6 @@ enum {
     ORACLES_COMMAND_SAVE_STATE = 2,
     ORACLES_COMMAND_LOAD_STATE = 3,
     ORACLES_COMMAND_TOGGLE_ENHANCED = 4,  /* F3: the wide world or the framed core, in the Enhanced profile */
-    ORACLES_COMMAND_FAST_FORWARD_ON = 5,  /* Tab or the right trigger held: fast forward, until */
-    ORACLES_COMMAND_FAST_FORWARD_OFF = 6, /* its release */
     /* A hotkey slot's key or button went down or up: ORACLES_COMMAND_HOTKEY + slot * 8 + modifier * 2 + pressed,
      * the modifier being 0 (none), 1 (the bind-B key is held), 2 (the bind-A key) or 3 (none, from a controller's
      * button: the hotbar shows the keys of the device used last). */

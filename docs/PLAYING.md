@@ -252,7 +252,6 @@ Dungeons and Hidden change only the picture, never the game or its savestates. F
 | In game | Menu | Esc | L3 | Opens the pause menu, as the controller's Guide button does. The controller's button may be any button the game leaves free, or a trigger. |
 | In game | Turbo | Tab | R3 | Plays the game at twice or four times its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. |
 | In game | F2, F3, F5, F7, F11 | | | Color correction, wide world or frame, save state, load state, fullscreen. These keys do not change. |
-| In game | Fast forward, held | Tab | right trigger | The game runs four times as fast while held, its sound sped up with it; letting go, or the pause menu, brings it back to its own pace. Tab, or the right trigger, stays the game's where you bind it to a button, or the trigger to the menu. |
 
 | Row | Choices | Default | What it does | Plays in | From the pause |
 | --- | --- | --- | --- | --- | --- |
@@ -549,7 +548,6 @@ In Ages, Seasons and Oracles Combined with the item hotkeys off, a discreet line
 | Wide view or the game's screen | F3 | |
 | Save state, load state | F5, F7 | |
 | Fullscreen | F11 | |
-| Fast forward, while held | Tab | right trigger |
 | Item hotkeys | A, S, Q, W | X, Y, LB, RB |
 | Turbo, the game at twice or four times its speed ([Turbo](#turbo)) | Tab | R3 (the right stick's click) |
 

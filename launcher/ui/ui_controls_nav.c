@@ -22,9 +22,8 @@ const char *const oracles_controls_turbo_choices[2] = { "Hold", "Toggle" };
 const char *const oracles_controls_turbo_speeds[2] = { "\xc3\x97" "2", "\xc3\x97" "4" };
 const char oracles_controls_turbo_text[] = "Turbo plays at \xc3\x97" "2 or \xc3\x97" "4. Hold: while held. Toggle: one press on, one off.";
 const char *const oracles_controls_tab_names[ORACLES_CONTROLS_TABS] = { "Buttons", "Hotkeys", "In game" };
-const char *const oracles_controls_shortcuts[ORACLES_CONTROLS_SHORTCUTS][2] = {
+const char *const oracles_controls_shortcuts[6][2] = {
     { "F2", "Color" }, { "F3", "Wide world or frame" }, { "F5", "Save state" }, { "F7", "Load state" }, { "F11", "Fullscreen" }, { "Esc", "Menu" },
-    { "Tab", "Fast forward, held" },
 };
 
 int oracles_controls_shortcut_shown(const OraclesHomeNav *nav, int i)
