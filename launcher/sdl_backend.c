@@ -552,7 +552,8 @@ int oracles_sdl_backend_pause_image_as(const oracles_host_backend *backend, cons
     sdl_backend *state = backend->opaque;
     if (!state->texture) return 0;
     OraclesSdlFilter *filter = filtered ? state->filter : NULL;
-    oracles_sdl_filter_place(filter, image, state->shown_cropped ? state->shown_part.w : (float)state->frame_width,
+    const SDL_FRect whole = sb_whole_place(image);
+    oracles_sdl_filter_place(filter, state->shown_subpixel ? &whole : image, state->shown_cropped ? state->shown_part.w : (float)state->frame_width,
                              state->shown_cropped ? state->shown_part.h : (float)state->frame_height);
     oracles_sdl_filter_use(filter, 1);
     if (!state->shown_subpixel) {

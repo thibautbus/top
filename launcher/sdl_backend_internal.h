@@ -191,6 +191,10 @@ int sb_sdl_poll_event(void *opaque, oracles_host_event *event, int *has_event);
 int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp, int layered, const SDL_FRect *to);
 /* The last frame's move (`shown`) drawn into `to`, in the window's pixels, placed at its whole pixels and cut to it. */
 int sb_draw_subpixel_cut(sdl_backend *backend, const SDL_FRect *to);
+/* `to` at its whole pixels, where sb_draw_subpixel_cut and the logical presentation's viewport draw the frame (SDL
+ * centres it at a half pixel where the margin is odd): the place the filter takes for it, so that the masks drawn on the
+ * picture's own pixels (sb_draw_half_panels) and CRT's curve stand on the texels drawn. */
+static inline SDL_FRect sb_whole_place(const SDL_FRect *to) { return (SDL_FRect){ SDL_floorf(to->x), SDL_floorf(to->y), to->w, to->h }; }
 /* Link's layer and the patch under him, placed as `at` places them, into the layer's texture, with the frame's pixels
  * around them (`frame`, `frame_pitch` bytes a line; NULL: none), made or made again as their pitch needs: 1 when done. */
 int sb_upload_layer(sdl_backend *backend, const uint32_t *layer, const uint32_t *patch, const oracles_host_video_subpixel *at, const uint32_t *frame,

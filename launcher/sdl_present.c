@@ -343,7 +343,8 @@ int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
     SDL_SetTextureScaleMode(backend->panels, oracles_sdl_filter_smooth() ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
     SDL_SetTextureBlendMode(backend->panels, backend->panels_straight && !apart ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_BLEND_PREMULTIPLIED);
     if (apart) oracles_sdl_filter_part_cells(backend->filter, 1);   /* the screen's masks run on from the picture into them */
-    const float x0 = SDL_floorf(to->x), y0 = SDL_floorf(to->y);   /* the picture's whole place, as the band's */
+    const SDL_FRect whole = sb_whole_place(to);   /* the picture's whole place, as the band's */
+    const float x0 = whole.x, y0 = whole.y;
     const uint32_t layer_w = oracles_floating_layer_side((uint32_t)backend->frame_width, backend->panels_quarters);
     const uint32_t layer_h = oracles_floating_layer_side((uint32_t)backend->frame_height, backend->panels_quarters);
     const float unit = oracles_floating_screen_unit(to->w / (float)backend->frame_width, backend->panels_quarters);
@@ -462,7 +463,7 @@ void sb_take_subpixel(sdl_backend *backend, const oracles_host_video_frame *fram
 int sb_draw_subpixel_cut(sdl_backend *backend, const SDL_FRect *to)
 {
     /* At its whole pixels and cut to it, as the logical presentation's viewport places and cuts the frame. */
-    const SDL_FRect at = { SDL_floorf(to->x), SDL_floorf(to->y), to->w, to->h };
+    const SDL_FRect at = sb_whole_place(to);
     SDL_Rect cut = { (int)at.x, (int)at.y, (int)at.w, (int)at.h };
     const bool clipped = SDL_RenderClipEnabled(backend->renderer);
     SDL_Rect before = { 0, 0, 0, 0 };
@@ -482,9 +483,11 @@ static int draw_frame_direct(void *opaque, SDL_Renderer *renderer, const SDL_FRe
     (void)renderer;
     sdl_backend *backend = opaque;
     const oracles_host_video_frame *frame = backend->presenting;
-    oracles_sdl_filter_place(backend->filter, to, part ? part->w : (float)backend->frame_width, part ? part->h : (float)backend->frame_height);
+    const int moved = frame && frame->subpixel && !part;
+    const SDL_FRect whole = sb_whole_place(to);
+    oracles_sdl_filter_place(backend->filter, moved ? &whole : to, part ? part->w : (float)backend->frame_width, part ? part->h : (float)backend->frame_height);
     oracles_sdl_filter_use(backend->filter, 1);   /* the shader set again for this picture's size */
-    if (!frame || !frame->subpixel || part) return 0;
+    if (!moved) return 0;
     sb_take_subpixel(backend, frame);
     if (!sb_draw_subpixel_cut(backend, to)) { backend->shown_subpixel = 0; return 0; }
     return 1;
@@ -627,7 +630,10 @@ int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
     if (!direct) {
         if (!SDL_RenderClear(backend->renderer)) return 0;
         SDL_FRect picture;
-        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) oracles_sdl_filter_place(backend->filter, &picture, (float)logical_w, (float)logical_h);
+        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) {
+            const SDL_FRect whole = sb_whole_place(&picture);
+            oracles_sdl_filter_place(backend->filter, &whole, (float)logical_w, (float)logical_h);
+        }
         oracles_sdl_filter_use(backend->filter, 1);
         int drawn;
         if (frame->subpixel && !cropped) {

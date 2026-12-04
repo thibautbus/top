@@ -1860,7 +1860,7 @@ enum { HALF_SHOWN, HALF_FAR, HALF_SOLID, HALF_BARE, HALF_SOLID_DARK, HALF_BAKED,
  * grey drawn in the frame itself, black, at half the panels' place and size, none apart.  NULL where the GPU renderer cannot be made. */
 static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
 {
-    static uint32_t pixels[512 * 288], panels[512 * 288];
+    static uint32_t pixels[640 * 288], panels[640 * 288];
     const int reference = variant == HALF_FAR, grey = variant == HALF_SOLID || variant == HALF_BARE || variant == HALF_SOLID_DARK || variant == HALF_BAKED;
     const unsigned quarters = hc->quarters ? (unsigned)hc->quarters : 2u;
     const int lw = (int)oracles_floating_layer_side((uint32_t)hc->frame_w, quarters), lh = (int)oracles_floating_layer_side(144u, quarters);
@@ -2029,7 +2029,11 @@ static long part_differing(const SDL_Surface *a, const SDL_Surface *b, int x0, i
  * off, through CRT and through xBR, still and moved, at four and eight times: a unit of 3 and of 6; and where the unit
  * rounds, the picture then larger in the panels' pixels than their layer, the right and bottom ones kept to their corner:
  * with Fill on 1024 x 768, 400 x 144 at 2.56 times (a unit of 2, too small for CRT) and 300 x 144 at 3.41 (3, off and
- * through xBR), and at three times (2). */
+ * through xBR), and at three times (2).  Under Scanlines, CRT and LCD, Small's and Medium's masks running on from the
+ * picture's where SDL centres it at a half pixel and its viewport draws it from the whole pixel before: with Fill on
+ * 1024 x 768, 300 x 144 at 3.41 times from 0, 138.5 (a unit of 2, and 3) and 160 x 144 at 5.33 from 85.5, 0 (3, and 4),
+ * also through the pause's image and the screen margin's own drawing; and Small's at three times, 300 x 144 from 62, 168,
+ * and 301 x 144 from 60.5, 168 (Scaling's whole steps, which SDL centres at a half pixel too). */
 static void half_panels(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
@@ -2041,7 +2045,10 @@ static void half_panels(void)
                                       { 1792, 1008, 256, 0, 0, 1 } };
     static const char *const others_names[3] = { "off", "crt", "xbr" };
     static const int rounded[3][4] = { { 1024, 768, 400, 1 }, { 768, 432, 256, 0 }, { 1024, 768, 300, 1 } };
-    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2 + 2 * 3 * 2 + 3 * 3 * 2];
+    static const int fractional[4][7] = { { 1024, 768, 300, 1, 1, 3, 1 }, { 1024, 768, 160, 1, 1, 3, 0 }, { 1024, 768, 300, 1, 0, 0, 1 },
+                                          { 1024, 768, 301, 1, 0, 0, 0 } };
+    static const char *const masks[3] = { "scanlines", "crt", "lcd" };
+    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2 + 2 * 3 * 2 + 3 * 3 * 2 + 4 * 2 * 3 * 2 + 4];
     int count = 0;
     for (int i = 0; i < 4 * 8 * 2; i++)
         cases[count++] = (half_case){ names[(i / 2) % 8], NULL, i % 2, windows[i / 16][0], windows[i / 16][1], 256, 0, 0, 0, 0, 0 };
@@ -2059,6 +2066,14 @@ static void half_panels(void)
         if (i / 6 == 2 && (i / 2) % 3 == 1) continue;
         cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, rounded[i / 6][0], rounded[i / 6][1], rounded[i / 6][2], rounded[i / 6][3], rounded[i / 6][3], 0, 0, 3 };
     }
+    for (int i = 0; i < 4 * 2 * 3 * 2; i++) {
+        const int *o = fractional[i / 12];
+        const int quarters = (i / 6) % 2 ? o[5] : 0;
+        if (((i / 6) % 2 && !quarters) || (!o[6] && (i / 2) % 3 == 0)) continue;   /* Scanlines' rows only where the picture stands at a half row */
+        cases[count++] = (half_case){ masks[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], 0, 0, quarters };
+    }
+    for (int i = 0; i < 4; i++)   /* the same through the pause's image and the screen margin's own drawing */
+        cases[count++] = (half_case){ masks[1 + i % 2], NULL, 0, 1024, 768, 300, 1, 1, i / 2, !(i / 2), i % 2 ? 3 : 0 };
     unsigned compared = 0, seamless = 0;
     for (int i = 0; i < count; i++) {
         const half_case *hc = &cases[i];
