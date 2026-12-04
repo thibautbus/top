@@ -268,6 +268,7 @@ typedef struct OraclesHomeGame {
     int hotkeys;                                 /* item hotkeys: 0 off, 1 use, 2 equip, as the policy numbers them */
     int hotkeys_failed;                          /* they could not attach to this ROM in a session: it plays without them */
     unsigned cheats;                             /* the game's cheats on, settings.txt's cheats_<game>= (ui_page_nav.h) */
+    int advance_shop;                            /* Cartridge's Advance Shop on, settings.txt's advance_shop_<game>= (ui_page_nav.h) */
     /* An Oracle's European ROM, which its English and official translations come from: NONE, ORIGINAL when it is this
      * game's (recognized), UNRECOGNISED for another file, REFUSED with the loader's reason when it cannot be read; a fan
      * game's, its Oracle's (the state alone), NONE while the fan games' languages are off.  The language the game plays in, an index of oracles_page_language_names
@@ -293,7 +294,8 @@ enum {
     ORACLES_HOME_REFUSES_SWIM_HOLD = 1u << 2,   /* Swimming's Hold */
     ORACLES_HOME_REFUSES_HOTKEYS = 1u << 3,     /* the item hotkeys */
     ORACLES_HOME_REFUSES_CHEATS = 1u << 4,
-    ORACLES_HOME_REFUSES_TEXT_SPEED = 1u << 5   /* Text speed's Instant */
+    ORACLES_HOME_REFUSES_TEXT_SPEED = 1u << 5,  /* Text speed's Instant */
+    ORACLES_HOME_REFUSES_ADVANCE_SHOP = 1u << 6 /* Cartridge's Advance Shop */
 };
 
 /* The choices of Display, the same for every game. */
@@ -490,6 +492,7 @@ typedef struct OraclesHomeNav {
     int panels_page;                   /* Display shows its Panels rows in place of its own (Display › Panels) */
     float display_scroll;              /* 4:3: how far Display's rows are scrolled up, a page taller than its room following the
                                         * highlight (oracles_ui_display_follow); 0 where it fits */
+    float game_scroll;                 /* 4:3: how far Cartridge's rows are scrolled up, the same (oracles_ui_game_follow) */
     /* The fan games' Language row, their language beside Cartridge and their games started in it: 0 in the product,
      * whose host leaves them off (OraclesHomeGames); 1 lays them out as the mockup's fanLang does. */
     int fan_languages;

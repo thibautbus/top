@@ -86,6 +86,13 @@ int oracles_session_replay_route(session *s, const OraclesSessionOptions *o, cha
     if (route_instant != s->text_instant)
         fprintf(stderr, "oracles: the route was recorded with the %s text speed: the replay plays with it\n", route_instant ? "instant" : "classic");
     s->text_instant = route_instant;
+    /* The Advance Shop, a setting of each game: the route's, whatever it is. */
+    const int route_shop = oracles_route_has_option(&s->play.header, ORACLES_ROUTE_OPTION_ADVANCE_SHOP);
+    if (route_shop && !oracles_compat_advance_shop(s->profile))
+        return refuse(error, capacity, "the route was recorded with the Advance Shop, which %s does not support", s->profile ? oracles_compat_name(s->profile) : "this image");
+    if (route_shop != s->advance_shop)
+        fprintf(stderr, "oracles: the route was recorded with the Advance Shop %s: the replay plays with it %s\n", route_shop ? "on" : "off", route_shop ? "on" : "off");
+    s->advance_shop = route_shop;
     /* The compact text, a setting of every game: the route's, whatever it is (check_profile refuses it in Faithful). */
     const int route_compact = oracles_route_has_option(&s->play.header, ORACLES_ROUTE_OPTION_TEXT_COMPACT) && oracles_session_compact_language(o->language);
     if (route_compact != s->compact_text)
@@ -190,6 +197,10 @@ int oracles_session_record_route(session *s, const OraclesSessionOptions *o, cha
     if (s->text_instant) {   /* its pages pace the dialogues: a replay plays with it */
         const size_t used = strlen(header.options);
         snprintf(header.options + used, sizeof header.options - used, "%s" ORACLES_ROUTE_OPTION_TEXT_INSTANT, used ? "," : "");
+    }
+    if (s->advance_shop) {   /* the shop's door is open from power on: a replay opens it too */
+        const size_t used = strlen(header.options);
+        snprintf(header.options + used, sizeof header.options - used, "%s" ORACLES_ROUTE_OPTION_ADVANCE_SHOP, used ? "," : "");
     }
     if (s->cheats) {   /* a cheat's answers are not in the keys: a replay gives them too */
         const size_t used = strlen(header.options);

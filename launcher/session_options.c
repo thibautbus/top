@@ -3,6 +3,8 @@
 #include "session.h"
 
 #include "compositor.h"
+#include "guest.h"
+#include "profile.h"
 #include "room_predict.h"
 #include "room_transition.h"
 #include "safe_area.h"
@@ -12,6 +14,21 @@
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+
+int oracles_session_advance_shop(int asked, const OraclesCompatProfile *profile, const uint8_t *rom, size_t size, int from_home, char *why,
+                                 size_t capacity)
+{
+    if (capacity) why[0] = 0;
+    if (!asked) return 0;
+    const char *name = profile ? oracles_compat_name(profile) : "this image";
+    if (!oracles_compat_advance_shop(profile))
+        snprintf(why, capacity, from_home ? "the Advance Shop is not qualified for %s; this game plays with the shop closed" : "%s does not support --advance-shop", name);
+    else if (!oracles_guest_find_gameboy_type_write(oracles_compat_guest_tables(profile), rom, size))
+        snprintf(why, capacity, from_home ? "the Advance Shop cannot find begin's write of hGameboyType in %s; this game plays with the shop closed"
+                                          : "the Advance Shop cannot find begin's write of hGameboyType in %s", name);
+    else return 1;
+    return from_home ? 0 : -1;
+}
 
 void oracles_session_defaults(OraclesSessionOptions *options)
 {

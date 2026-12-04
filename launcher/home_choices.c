@@ -24,7 +24,8 @@ unsigned oracles_home_refusals(OraclesGame family, OraclesRomRevision revision)
     return (oracles_compat_host_text_box(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_BOX) | (oracles_compat_text_size(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SIZE)
            | (oracles_compat_swim_hold(profile) ? 0u : ORACLES_HOME_REFUSES_SWIM_HOLD)
            | (oracles_compat_item_hotkeys(profile) ? 0u : ORACLES_HOME_REFUSES_HOTKEYS) | (oracles_compat_cheats(profile) ? 0u : ORACLES_HOME_REFUSES_CHEATS)
-           | (oracles_compat_text_instant(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SPEED);
+           | (oracles_compat_text_instant(profile) ? 0u : ORACLES_HOME_REFUSES_TEXT_SPEED)
+           | (oracles_compat_advance_shop(profile) ? 0u : ORACLES_HOME_REFUSES_ADVANCE_SHOP);
 }
 
 unsigned oracles_home_cheats(const oracles_settings *settings, int game)
@@ -32,6 +33,17 @@ unsigned oracles_home_cheats(const oracles_settings *settings, int game)
     const OraclesHomeFanGame *fan = oracles_home_fan_game(game);
     if (fan) return settings->fan_cheats[fan - oracles_home_fan_games];
     return settings->cheats[game == ORACLES_HOME_GAME_SEASONS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES];
+}
+
+void oracles_home_store_advance_shop(const OraclesHomeNav *nav, oracles_settings *prefs)
+{
+    for (int g = 0; g < ORACLES_HOME_GAMES; g++) {
+        const OraclesHomeGame *game = &nav->games[g];
+        const OraclesHomeFanGame *fan = oracles_home_fan_game(g);
+        if (game->refuses & ORACLES_HOME_REFUSES_ADVANCE_SHOP) continue;
+        if (!fan) prefs->advance_shop[g == ORACLES_HOME_GAME_SEASONS ? ORACLES_SETTINGS_SEASONS : ORACLES_SETTINGS_AGES] = game->advance_shop;
+        else if (fan->joined) prefs->advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] = game->advance_shop;
+    }
 }
 
 void oracles_home_store_cheats(const OraclesHomeNav *nav, oracles_settings *prefs)

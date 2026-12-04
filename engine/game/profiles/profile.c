@@ -55,27 +55,27 @@ static const uint8_t combined_seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2
 #define COMBINED_AGES(LANG, lang) \
     { .id = "combined-1.6-" #lang "-ages", .name = "Oracles Combined 1.6 (Oracle of Ages)", .family = ORACLES_GAME_AGES, COMBINED_HALF(AGES, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
-      .swim_hold = 1, .cheats = 1, .text_instant = 1, \
+      .swim_hold = 1, .cheats = 1, .text_instant = 1, .advance_shop = 1, \
       .guest_tables = &oracles_guest_tables_combined_ages_##lang, .data_tables = &oracles_tables_combined_ages, .room_flag_pages = combined_ages_room_flag_pages, \
       .map_width = 14, .map_height = 14, \
       .open_water_rules = 1, .maku_tree_rules = 1, .maku_isolation_rules = 1, .sea_level_rules = 1, .forest_scrambler_rules = 1, .ages_water_rules = 1 }
 #define COMBINED_SEASONS(LANG, lang) \
     { .id = "combined-1.6-" #lang "-seasons", .name = "Oracles Combined 1.6 (Oracle of Seasons)", .family = ORACLES_GAME_SEASONS, COMBINED_HALF(SEASONS, LANG), \
       .continuous_transitions = 1, .continuous_swim = 1, .zoom_out = 1, .continuous_diagonal = 1, .predict_collisions = 1, .continuous_steps = 1, .continuous_line = 1, \
-      .swim_hold = 1, .cheats = 1, .text_instant = 1, \
+      .swim_hold = 1, .cheats = 1, .text_instant = 1, .advance_shop = 1, \
       .guest_tables = &oracles_guest_tables_combined_seasons_##lang, .data_tables = &oracles_tables_combined_seasons, .room_flag_pages = combined_seasons_room_flag_pages, \
       .map_width = 16, .map_height = 16, .second_map_width = 11, .second_map_height = 8, \
       .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1 }
 
 static const OraclesCompatProfile profiles[] = {
     { .id = "ages-original", .name = "Oracle of Ages", .revision = ORACLES_ROM_REVISION_AGES_US, .family = ORACLES_GAME_AGES,
-      .continuous_transitions = 1, .continuous_swim = 1, .item_hotkeys = 1, .zoom_out = 1, .swim_hold = 1, .continuous_diagonal = 1, .predict_collisions = 1, .room_code_replay = 1, .continuous_steps = 1, .continuous_line = 1, .cheats = 1, .compact_text = 1, .host_text_box = 1, .text_size = 1, .text_instant = 1,
+      .continuous_transitions = 1, .continuous_swim = 1, .item_hotkeys = 1, .zoom_out = 1, .swim_hold = 1, .continuous_diagonal = 1, .predict_collisions = 1, .room_code_replay = 1, .continuous_steps = 1, .continuous_line = 1, .cheats = 1, .compact_text = 1, .host_text_box = 1, .text_size = 1, .text_instant = 1, .advance_shop = 1,
       .guest_tables = &oracles_guest_tables_ages, .data_tables = &oracles_tables_ages, .room_flag_pages = ages_room_flag_pages,
       .map_width = 14, .map_height = 14,
       .open_water_rules = 1, .maku_tree_rules = 1, .maku_isolation_rules = 1, .sea_level_rules = 1, .forest_scrambler_rules = 1, .ages_water_rules = 1,
       .language_bank = ORACLES_IMAGE_LANGUAGE_BANK },
     { .id = "seasons-original", .name = "Oracle of Seasons", .revision = ORACLES_ROM_REVISION_SEASONS_US, .family = ORACLES_GAME_SEASONS,
-      .continuous_transitions = 1, .continuous_swim = 1, .item_hotkeys = 1, .zoom_out = 1, .swim_hold = 1, .continuous_diagonal = 1, .predict_collisions = 1, .room_code_replay = 1, .continuous_steps = 1, .continuous_line = 1, .cheats = 1, .compact_text = 1, .host_text_box = 1, .text_size = 1, .text_instant = 1,
+      .continuous_transitions = 1, .continuous_swim = 1, .item_hotkeys = 1, .zoom_out = 1, .swim_hold = 1, .continuous_diagonal = 1, .predict_collisions = 1, .room_code_replay = 1, .continuous_steps = 1, .continuous_line = 1, .cheats = 1, .compact_text = 1, .host_text_box = 1, .text_size = 1, .text_instant = 1, .advance_shop = 1,
       .guest_tables = &oracles_guest_tables_seasons, .data_tables = &oracles_tables_seasons, .room_flag_pages = seasons_room_flag_pages,
       .map_width = 16, .map_height = 16, .second_map_width = 11, .second_map_height = 8,   /* SUBROSIA_WIDTH, _HEIGHT */
       .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1,
@@ -208,6 +208,11 @@ int oracles_compat_text_size(const OraclesCompatProfile *profile)
 int oracles_compat_text_instant(const OraclesCompatProfile *profile)
 {
     return profile ? profile->text_instant : 0;
+}
+
+int oracles_compat_advance_shop(const OraclesCompatProfile *profile)
+{
+    return profile ? profile->advance_shop : 0;
 }
 const OraclesGuestTables *oracles_compat_guest_tables(const OraclesCompatProfile *profile)
 {

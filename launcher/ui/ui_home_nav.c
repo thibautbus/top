@@ -447,6 +447,7 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav, const OraclesHomeItem *i
         case ORACLES_HOME_ITEM_GAME:
             nav->screen = ORACLES_SCREEN_GAME;
             nav->row = 0;
+            nav->game_scroll = 0.0f;
             nav->eu_action = nav->editions = 0;
             nav->language_shown = -1;
             return ORACLES_HOME_STAY;

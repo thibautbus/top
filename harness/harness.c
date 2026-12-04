@@ -226,6 +226,24 @@ static void half_frame_end(run *r, OraclesGuest *bus, uint32_t frame)
     poke_core(r, frame);
 }
 
+/* The room of the Advance Shop's door and the door's tile, closed and open (roomSpecificTileChanges.s: Ages' 1:58,
+ * Seasons' 0:c5), by the game's family. */
+typedef struct shop_door { uint8_t group, room, position, closed, open; } shop_door;
+static const shop_door shop_doors[2] = { { 1, 0x58, 0x35, 0xa3, 0xde }, { 0, 0xc5, 0x14, 0xb7, 0xea } };
+
+/* --advance-shop: the frame counted when Link's room is the door's, its tile open or closed. */
+static void shop_door_frame(run *r, OraclesGuest *bus)
+{
+    const OraclesGuestTables *t = oracles_guest_tables(bus);
+    const shop_door *door = &shop_doors[oracles_compat_family(oracles_guest_profile(bus)) == ORACLES_GAME_SEASONS];
+    if (oracles_guest_read8(bus, t->active_group) != door->group || oracles_guest_read8(bus, t->active_room) != door->room) return;
+    const OraclesGuestSym at = { t->room_layout.bank, (uint16_t)(t->room_layout.addr + door->position) };
+    const uint8_t tile = oracles_guest_read8(bus, at);
+    r->shop_door_frames++;
+    r->shop_door_open += tile == door->open;
+    r->shop_door_closed += tile == door->closed;
+}
+
 /* The guest went to the other half of an image of two games: the checks read that half from here on, their counts
  * kept. */
 static void half_switched(void *opaque)
@@ -285,6 +303,7 @@ static void on_frame_end(void *opaque, uint32_t frame)
         return;
     }
     if (r->guest && oracles_guest_text_instant_armed(r->guest)) oracles_text_speed_check_frame_end(&r->text_speed, r->guest);
+    if (r->guest && oracles_guest_advance_shop(r->guest)) shop_door_frame(r, bus);
     if (r->transition) {
         /* Link swimming into a transition swims through it: the game freezes him, and reads the tile it takes as his own
          * (y+5) again at the first frame it runs after the one the transition ends on.  Out of the water there, where
@@ -771,6 +790,15 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
         fprintf(stderr, "harness: the route changes the swim's hold, which %s does not support\n", r->profile ? oracles_compat_name(r->profile) : "this image");
         return 1;
     }
+    const int route_advance_shop = oracles_route_has_option(&r->route.header, ORACLES_ROUTE_OPTION_ADVANCE_SHOP);
+    if ((o->advance_shop || route_advance_shop) && !oracles_compat_advance_shop(r->profile)) {
+        fprintf(stderr, "harness: %s does not support the Advance Shop; refusing the request and route option\n", r->profile ? oracles_compat_name(r->profile) : "this image");
+        return 1;
+    }
+    if (route_advance_shop && !o->advance_shop) {
+        o->advance_shop = 1;
+        fprintf(stderr, "harness: the route was recorded with --advance-shop: the option is on\n");
+    }
     const int route_text_instant = oracles_route_has_option(&r->route.header, ORACLES_ROUTE_OPTION_TEXT_INSTANT);
     r->text_speed_changed = oracles_route_sets(&r->route, ORACLES_ROUTE_SET_TEXT_SPEED);
     if ((o->text_instant || route_text_instant || r->text_speed_changed) && !oracles_compat_text_instant(r->profile)) {
@@ -853,6 +881,10 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
     if ((o->swim_hold || r->swim_changed)
         && (!r->guest || oracles_guest_set_swim_hold(r->guest, 1) != 0 || oracles_guest_set_swim_hold(r->guest, o->swim_hold) != 0)) {
         fprintf(stderr, "harness: --swim-hold and a route's set swim-hold lines need the hooks on, and the swim's strokes found in the ROM\n");
+        return 1;
+    }
+    if (o->advance_shop && (!r->guest || oracles_guest_set_advance_shop(r->guest, 1) != 0)) {
+        fprintf(stderr, "harness: --advance-shop needs the hooks on, and begin's write of hGameboyType found in the ROM\n");
         return 1;
     }
     if ((o->text_instant || r->text_speed_changed)

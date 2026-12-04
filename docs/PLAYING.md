@@ -5,7 +5,7 @@ The manual of The Oracles Project: what each page of the launcher does, and how 
 - [What you need](#what-you-need)
 - [Getting started](#getting-started)
 - [The home screen](#the-home-screen)
-- [Cartridge](#cartridge)
+- [Cartridge](#cartridge): [Advance Shop](#advance-shop)
 - [Display](#display): [Faithful and Enhanced](#faithful-and-enhanced), [View](#view), [HUD](#hud), [The camera](#the-camera), [Display › Text](#display--text), [Display › Picture](#display--picture), [Unvisited rooms](#unvisited-rooms), [Display › Advanced](#display--advanced)
 - [Controls](#controls)
 - [Gameplay options](#gameplay-options): [Continuous transitions](#continuous-transitions), [Hold to swim](#hold-to-swim), [Item hotkeys](#item-hotkeys), [Turbo](#turbo)
@@ -67,6 +67,7 @@ The home screen's bottom left has a **Settings** button, beside the version (**v
 | **Save** | **Open folder** and **Import save…**; on Android **Export save…** and **Import save…** | The game's save and its date ([Saves](#saves)). |
 | **Editions** (Ages, Seasons) | opens **Cartridge › Editions** | Other editions of the game, and fan translations, which the languages come from; beside it, those recognized ("European, Japanese", or "None"), after a red dot when one of them is refused or not the game's. |
 | **Language** (Ages, Seasons) | English (US), English (EU), French, German, Italian, Spanish, Japanese and Polish, each named in its own language | The text the game plays in. English (US) is the cartridge's; the others need their edition ([Languages](#languages)). |
+| **Advance Shop** (Ages, Seasons, Oracles Combined) | Off, On | On: opens the shop the game keeps for the Game Boy Advance ([Advance Shop](#advance-shop)). Off by default. |
 | **Play** | | Starts the game. |
 
 **Choose ROM…** opens the system's file dialog: on Linux the desktop's, or zenity's where it is installed. Without one, the launcher asks you to drop the file on the window. Dropping a file works everywhere: on a game's Cartridge page it is that game's ROM, or the patch on a fan game's page, and on the home screen the launcher recognizes the game and files the ROM under it. A Japanese ROM, a Polish ROM or Kaxus's patch, dropped anywhere or chosen with **Choose ROM…**, goes to its game's **Cartridge › Editions**, never in place of its ROM, and the toast says when the US ROM it plays with is still to choose; a European ROM goes to its own game too.
@@ -83,7 +84,15 @@ A file that is not the game's says so ("Not the Japanese ROM of Oracle of Ages")
 
 A ROM, a European ROM or a patch may come as a `.zip`. The zip must hold one ROM (a `.gbc` or `.gb` file) or one patch (a `.bps` file); its other files, such as a readme, are left aside. A zip of several ROMs, an encrypted zip, or a 7z or RAR archive is refused, and the page says why. The save of a zipped ROM goes beside the zip, under its name.
 
-The launcher remembers each game's ROM. A refused ROM shows its reason and is not remembered. Cartridge is on the home screen only: a game takes its ROM, its language and its save when it starts. The exact rules for files and zips are in [`REFERENCE.md`](REFERENCE.md#roms-patches-and-zips).
+The launcher remembers each game's ROM. A refused ROM shows its reason and is not remembered. Cartridge is on the home screen only: a game takes its ROM, its language, its Advance Shop and its save when it starts. On a 4:3 screen the page scrolls when its rows do not fit, as Display does, keeping the highlighted row in sight. The exact rules for files and zips are in [`REFERENCE.md`](REFERENCE.md#roms-patches-and-zips).
+
+### Advance Shop
+
+Each Oracle keeps a shop for the Game Boy Advance, closed on the Game Boy Color the port plays as. With **Cartridge › Advance Shop** on **On**, the game opens it, as it does on a Game Boy Advance, and nothing else changes: the colors stay the Game Boy Color's. It is off by default, and each game keeps its own.
+
+The game reads it once, as it powers on: a change applies when the game next starts, which is why the row is on the Cartridge page and not in the pause menu. It plays in Faithful and Enhanced, in Ages and Seasons on their original ROMs, in every language, and in Oracles Combined; the other fan games and a ROM the launcher does not recognize do not have it.
+
+A game saved inside the shop starts there again with the option on. With it off, or on another emulator or a Game Boy Color, the game puts Link outside, before the shop's door, as it always does there: the save stays good everywhere. The map remembers a visit, even with the option back off. [Achievements](#retroachievements) stay on with it, as on a Game Boy Advance. A savestate taken with Advance Shop On needs it On, and one taken with it Off needs it Off.
 
 ## Display
 
@@ -355,6 +364,7 @@ The launcher plays RetroAchievements in casual mode alone: it has no hardcore mo
 
 - **A savestate loaded** starts the achievements' progress again: an achievement whose conditions already hold in it waits for them to fail once before it can unlock.
 - **A cheat** suspends them until the game starts again, whether it was on from the start or turned on from the pause. The Cheats page warns you, a toast tells you, and the pause's list says "Suspended for this session". To have them back, turn the cheat off and start the game again.
+- **The Advance Shop** leaves them on: the game plays as on a Game Boy Advance, which RetroAchievements allows.
 - **A mod** plays along with them until it first changes the game: an item given or taken, rupees charged, a flag set. They are then suspended until the game starts again ("Achievements are paused until the game starts again: a mod changed the game.").
 
 ### Sessions and playing offline
@@ -520,7 +530,7 @@ In a game, the mouse cursor goes away once the mouse stays still a moment, and c
 
 **F5** saves the game's state, and **F7** loads it; so do **Save state** and **Load state** in the pause menu. The savestate is a file beside the save, `<save>.state`: one for each save.
 
-A savestate loads only as it was taken: on the same ROM and the same core, and with the options that change the game the same, such as the profile, the view's size, the continuous transitions, the compact text, the wide box, the language and the mods. A savestate refused says what loads it, to choose from the home screen. The game's own save is never in question: it loads on either core, with any option. There is no savestate during a mod's conversation.
+A savestate loads only as it was taken: on the same ROM and the same core, and with the options that change the game the same, such as the profile, the view's size, the continuous transitions, the compact text, the wide box, the language, the mods and the Advance Shop. A savestate refused says what loads it, to choose from the home screen. The game's own save is never in question: it loads on either core, with any option. There is no savestate during a mod's conversation.
 
 **Load state** in the pause menu loads a savestate taken with other Display settings all the same, as one made with an older version may be: the game starts again with the settings the savestate needs, changing as few as it can among **Profile**, **Core**, **Continuous transitions**, **Text**, **Text box**, **View**, **Far size** and **Screen margin**, which then stay chosen in Display as if you had chosen them, and a line over the game says what changed, such as "Display set to Fast (mGBA) and Near to load this savestate".
 

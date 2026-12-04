@@ -446,11 +446,21 @@ static void window_to_scene(const home_app *app, float x, float y, float *scene_
     oracles_ui_draw_to_scene(app->draw, x * kx, y * ky, scene_x, scene_y);
 }
 
-/* Display in 4:3 has rows to scroll: a page taller than its room. */
+/* Display or Cartridge in 4:3 has rows to scroll: a page taller than its room.  The scroll it keeps, NULL where none
+ * scrolls (Cartridge's import confirmation open, too); and that scroll moved by `dy`. */
 #define DISPLAY_WHEEL_STEP 34.0f
-static int display_scrolls(const home_app *app)
+static float page_scrolled(const home_app *app, float dy)
 {
-    return app->nav.screen == ORACLES_SCREEN_DISPLAY && app->nav.layout == ORACLES_UI_LAYOUT_4_3 && oracles_ui_display_scrolled(&app->nav, 1e6f) > 0.0f;
+    return app->nav.screen == ORACLES_SCREEN_DISPLAY ? oracles_ui_display_scrolled(&app->nav, dy) : oracles_ui_game_scrolled(&app->nav, dy);
+}
+
+static float *page_scroll(home_app *app)
+{
+    if (app->nav.layout != ORACLES_UI_LAYOUT_4_3) return NULL;
+    if (app->nav.screen == ORACLES_SCREEN_DISPLAY) return oracles_ui_display_scrolled(&app->nav, 1e6f) > 0.0f ? &app->nav.display_scroll : NULL;
+    if (app->nav.screen == ORACLES_SCREEN_GAME && app->nav.save_flow.state != ORACLES_SAVE_FLOW_CONFIRM)
+        return oracles_ui_game_scrolled(&app->nav, 1e6f) > 0.0f ? &app->nav.game_scroll : NULL;
+    return NULL;
 }
 
 static void pointer(home_app *app, float x, float y, int click)
@@ -469,9 +479,14 @@ static void pointer(home_app *app, float x, float y, int click)
         command(app, c);
         return;
     }
-    /* Display's row under a faded edge: nothing hovered; a click brings it into sight. */
-    if (hit.kind == ORACLES_UI_HIT_ROW && app->nav.screen == ORACLES_SCREEN_DISPLAY && hit.option == ORACLES_UI_DISPLAY_FADED) {
-        if (click) { oracles_display_reveal(&app->nav, hit.index); changed(app); }
+    /* Display's or Cartridge's row under a faded edge: nothing hovered; a click brings it into sight. */
+    if (hit.kind == ORACLES_UI_HIT_ROW && (app->nav.screen == ORACLES_SCREEN_DISPLAY || app->nav.screen == ORACLES_SCREEN_GAME)
+        && hit.option == ORACLES_UI_DISPLAY_FADED) {
+        if (click) {
+            if (app->nav.screen == ORACLES_SCREEN_GAME) oracles_page_reveal(&app->nav, hit.index);
+            else oracles_display_reveal(&app->nav, hit.index);
+            changed(app);
+        }
         return;
     }
     if (hit.kind == ORACLES_UI_HIT_ROW) {
@@ -632,17 +647,18 @@ static void handle(home_app *app, const SDL_Event *e)
             oracles_sdl_pads_event(&app->pads, e);
             break;
         case SDL_EVENT_MOUSE_MOTION:
-            /* Display's rows in 4:3, taller than their room, follow a drag (a finger's too). */
-            if ((e->motion.state & SDL_BUTTON_LMASK) && display_scrolls(app)) {
+            /* Display's or Cartridge's rows in 4:3, taller than their room, follow a drag (a finger's too). */
+            if ((e->motion.state & SDL_BUTTON_LMASK) && page_scroll(app)) {
                 float x0, y0, x1, y1;
                 int window_h = 0;
                 SDL_GetWindowSize(app->window, NULL, &window_h);
                 window_to_scene(app, 0.0f, 0.0f, &x0, &y0);
                 window_to_scene(app, 0.0f, e->motion.yrel, &x1, &y1);
                 if (oracles_ui_display_drag_moved(&app->display_drag, e->motion.y, (float)window_h)) {
-                    const float before = app->nav.display_scroll;
-                    app->nav.display_scroll = oracles_ui_display_scrolled(&app->nav, y0 - y1);
-                    if (app->nav.display_scroll != before) changed(app);
+                    float *scroll = page_scroll(app);
+                    const float before = *scroll;
+                    *scroll = page_scrolled(app, y0 - y1);
+                    if (*scroll != before) changed(app);
                     break;
                 }
             }
@@ -666,11 +682,12 @@ static void handle(home_app *app, const SDL_Event *e)
 #endif
             break;
         case SDL_EVENT_MOUSE_WHEEL:
-            /* Display's rows in 4:3, a notch a third of a row. */
-            if (display_scrolls(app) && e->wheel.y != 0.0f) {
-                const float before = app->nav.display_scroll;
-                app->nav.display_scroll = oracles_ui_display_scrolled(&app->nav, e->wheel.y > 0.0f ? -DISPLAY_WHEEL_STEP : DISPLAY_WHEEL_STEP);
-                if (app->nav.display_scroll != before) changed(app);
+            /* Display's or Cartridge's rows in 4:3, a notch a third of a row. */
+            if (page_scroll(app) && e->wheel.y != 0.0f) {
+                float *scroll = page_scroll(app);
+                const float before = *scroll;
+                *scroll = page_scrolled(app, e->wheel.y > 0.0f ? -DISPLAY_WHEEL_STEP : DISPLAY_WHEEL_STEP);
+                if (*scroll != before) changed(app);
                 break;
             }
 #ifdef ORACLES_RETROACHIEVEMENTS
@@ -712,7 +729,7 @@ static int render(home_app *app, double now)
     if (!SDL_GetRenderOutputSize(app->renderer, &w, &h)) return 0;
     /* The layout of the window's shape, chosen again at each frame: a resize across the middle of 4:3 and 16:9
      * changes it, and the pointer is then looked for in the new one. */
-    app->nav.layout = oracles_ui_layout_choose(w, h, app->nav.display.aspect);
+    oracles_page_set_layout(&app->nav, oracles_ui_layout_choose(w, h, app->nav.display.aspect));
 #ifdef ORACLES_RETROACHIEVEMENTS
     oracles_achievements_detail_follow(&app->nav);
 #endif

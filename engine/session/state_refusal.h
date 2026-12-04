@@ -29,6 +29,14 @@ int oracles_state_core_refusal(const char *taken_on, const char *now, char *mess
 int oracles_state_text_refusal(const char *taken_mods, const char *mods, int enhanced, int compact_chosen, int wide_chosen, char *message,
                                size_t message_capacity, char *detail, size_t detail_capacity);
 
+/* 1 when a state whose set of mods and gameplay options is `taken_mods` was taken with the Advance Shop on and the
+ * session's `mods` has it off, or the other way round: the byte a state carries opens the shop or keeps it closed, and
+ * the session's would not agree with it.  *message: "Refused: a savestate taken with Advance Shop On needs it On: choose
+ * On in Cartridge from the home screen" (Off: the same with Off); *detail with --advance-shop.  0, both empty, when
+ * they agree. */
+int oracles_state_advance_shop_refusal(const char *taken_mods, const char *mods, char *message, size_t message_capacity, char *detail,
+                                       size_t detail_capacity);
+
 /* The text a set of mods and gameplay options lays out, as oracles_state_text_refusal reads it: 1 for the host's (the
  * compact text, the wide box, or both, *compact and *wide saying which), 0 for the classic text in the game's box. */
 int oracles_state_text_taken(const char *mods, int *compact, int *wide);

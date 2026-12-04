@@ -121,6 +121,8 @@ typedef struct run {
     int scene_walks_taken;    /* a route of a format before scene walks were left to the game: the transitions take them */
     int text_speed_changed;   /* the route's `set text-speed` lines change the instant text, its points armed from the start */
     OraclesTextSpeedCheck text_speed;   /* with the instant text armed: its lines and pages */
+    /* --advance-shop: the frames Link's room is the shop's door's, and of them those the door's tile is open or closed. */
+    unsigned shop_door_frames, shop_door_open, shop_door_closed;
     /* An image of two games: the whole image, which a switch of halves reads again, and the first frame the game left
      * its half (oracles_guest_half_left), 0 for none.  Between two halves the checks that read the game through the
      * guest's tables wait; the fingerprints and the pokes go on. */

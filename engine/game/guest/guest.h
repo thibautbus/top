@@ -100,6 +100,7 @@ typedef enum OraclesGuestEventType {
     ORACLES_EVENT_EDGE_TEST_LEFT,          /* and the left edge's */
     ORACLES_EVENT_NAME_TEXT_CHARACTER,     /* the `call setLineTextBuffers` of the text's command that prints a name, with Japanese armed: */
     ORACLES_EVENT_NAME_FILE_CHARACTER,     /* and the file select's `call copyTextCharacterGfx`: a name's letter in capitals (the language transaction) */
+    ORACLES_EVENT_ADVANCE_SHOP,            /* begin's `ldh (<hGameboyType),a`, with the Advance Shop armed: its transaction runs here */
     ORACLES_EVENT_HALF_SWITCH              /* entry of swapGame, in a half of an image of two games: the guest leaves the game there
                                               when it switches to the other half (oracles_guest_half_left); never sent */
 } OraclesGuestEventType;
@@ -862,6 +863,28 @@ typedef struct OraclesGuestTextInstantCounts {
     unsigned voices_lost;    /* characters with a sound effect the loop went past while it was on: none */
 } OraclesGuestTextInstantCounts;
 void oracles_guest_text_instant_counts(const OraclesGuest *guest, OraclesGuestTextInstantCounts *counts);
+
+/* ---- the Advance Shop ---------------------------------------------------------------------
+ *
+ * Each Oracle keeps a shop for the Game Boy Advance, closed on a Game Boy
+ * Color.  begin (bank0.s) writes hGameboyType once at power on, $01 on a Color and $ff on an Advance; bit 7 opens the
+ * shop's door and keeps a file saved inside it there, and only $ff brightens the palettes.  With the Advance Shop on,
+ * at begin's `ldh (<hGameboyType),a`, the transaction gives $fe for a value that is not 0: the shop opens, the Color's
+ * palettes stay.  Nothing else is written; the ROM is untouched.  The byte is the game's from then on, in HRAM, which a
+ * savestate carries: the option applies at power on, and a savestate keeps the byte it was taken with. */
+
+/* Pure: the value written for a (begin's), $fe for one that is not 0. */
+uint8_t oracles_guest_advance_shop_value(uint8_t a);
+/* Pure: begin's `ldh (<hGameboyType),a` in `rom` (the flat image, from bank 0), begin reached by the entry's `nop / jp`,
+ * within its first $40 bytes; 0 when not found once. */
+uint16_t oracles_guest_find_gameboy_type_write(const OraclesGuestTables *tables, const uint8_t *rom, size_t size);
+/* Turns the Advance Shop on or off for the next power on, arming the point the first time it is on; -1, unchanged,
+ * when the profile does not qualify it, the point is not found once, or the hook table is full.  In an image of two
+ * games, the point is armed again in each half the game goes to. */
+int oracles_guest_set_advance_shop(OraclesGuest *guest, int on);
+int oracles_guest_advance_shop(const OraclesGuest *guest);
+/* The writes it changed since the attach: one a power on. */
+unsigned oracles_guest_advance_shop_writes(const OraclesGuest *guest);
 
 typedef struct OraclesGuestRegWrite {
     uint8_t ly;

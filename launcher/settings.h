@@ -24,6 +24,9 @@
 /* The unknown keys kept, at most this many bytes and lines (oracles_settings.unknown). */
 #define ORACLES_SETTINGS_UNKNOWN_LENGTH 16384
 #define ORACLES_SETTINGS_UNKNOWN_LINES 128
+/* The games Cartridge's Advance Shop is kept for: Ages, Seasons (ORACLES_SETTINGS_AGES, _SEASONS), then Oracles Combined. */
+#define ORACLES_SETTINGS_SHOP_GAMES 3
+#define ORACLES_SETTINGS_SHOP_COMBINED 2
 
 /* The games of the home screen's entries, in settings.txt's order. */
 typedef enum OraclesSettingsGame {
@@ -190,6 +193,9 @@ typedef struct oracles_settings {
      * each fan game's, its own, not its Oracle's. */
     unsigned cheats[ORACLES_SETTINGS_GAMES];
     unsigned fan_cheats[ORACLES_HOME_FAN_GAMES];
+    /* advance_shop_ages=, advance_shop_seasons=, advance_shop_combined=off|on: Cartridge's Advance Shop, the shop the game
+     * keeps for the Game Boy Advance opened from power on (0 Ages, 1 Seasons, 2 Oracles Combined); off by default. */
+    int advance_shop[ORACLES_SETTINGS_SHOP_GAMES];
     int launcher_width, launcher_height;                      /* launcher_window=WxH: the home screen's window as the player left it */
     int window_scale;             /* window_scale=2|3|4|full, Display's window for the games the home screen starts: 2 to 4, 0 fullscreen (the default) */
     int scaling_fill;             /* scaling=sharp|fill, Display's Scaling: the game in fullscreen at its largest whole scale (sharp, the

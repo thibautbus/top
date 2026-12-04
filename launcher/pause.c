@@ -780,7 +780,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
         if (p.dirty || ((p.moving || p.redraws > 0) && now - presented >= FRAME_MS) || (oracles_ui_home_due_ms(&p.view) >= 0.0 && now >= oracles_ui_home_due_ms(&p.view))) {
             renderer = p.renderer;   /* made again by a change of filter */
             SDL_GetRenderOutputSize(renderer, &out_w, &out_h);
-            p.nav.layout = oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect);
+            oracles_page_set_layout(&p.nav, oracles_ui_layout_pause(out_w, out_h, p.nav.display.aspect));
             p.nav.narrow = oracles_ui_layout_narrow(p.nav.layout, out_w);
             /* Fill as the session presents it (oracles_sdl_presentation): Scaling, which Display changes here, in fullscreen. */
             const int fill = p.nav.display.scaling && window && (SDL_GetWindowFlags(window) & SDL_WINDOW_FULLSCREEN);

@@ -61,6 +61,7 @@ typedef struct harness_options {
     int objects_capture, enhanced_objects, enhanced_threaded, enhanced_paced, enhanced_zoom_out, continuous_transitions, continuous_swim, continuous_diagonal, continuous_steps, continuous_line;
     int swim_hold;                         /* --swim-hold: the swim's strokes from a held button */
     int text_instant;                      /* --text-speed instant: each line of the text box whole */
+    int advance_shop;                      /* --advance-shop: the shop of the Game Boy Advance opened from power on */
     unsigned cheats;                       /* --cheats: a mask of OraclesGuestCheat */
     int compact_text;                      /* --text compact: the text box's lines in the font's own widths */
     int text_box_check;                    /* --text-box-check: the text box drawn by the host, against the core's image */

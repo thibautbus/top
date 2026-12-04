@@ -81,6 +81,7 @@ typedef enum OraclesGameRow {
     ORACLES_ROW_JP_ROM,
     ORACLES_ROW_PL_ROM,
     ORACLES_ROW_LANGUAGE,
+    ORACLES_ROW_ADVANCE_SHOP,    /* Ages', Seasons' and Oracles Combined's, on their recognized ROM or image */
     ORACLES_ROW_PLAY,
     ORACLES_GAME_ROWS
 } OraclesGameRow;
@@ -210,6 +211,13 @@ const char *oracles_page_language_reason(const OraclesHomeGame *game, int langua
 extern const char *const oracles_page_edition_labels[ORACLES_PAGE_EDITIONS];   /* "European ROM", "Japanese ROM", "Polish ROM or patch" */
 extern const char oracles_page_editions_explanation[];
 void oracles_page_editions_summary(const OraclesHomeGame *game, char *out, size_t capacity);
+/* The Advance Shop row, under Language: Ages' and Seasons' on their original ROM, Oracles Combined's on its recognized
+ * image (the games whose profile qualifies it), Off or On (game->advance_shop); left, right and OK switch it, a click on
+ * a choice takes it.  It applies at the next Play: begin writes the byte once, at power on.  Its explanation: "On: opens
+ * the shop the game keeps for the Game Boy Advance." */
+int oracles_page_advance_shop_shown(const OraclesHomeGame *game);
+extern const char *const oracles_page_advance_shop_choices[2];   /* "Off", "On" */
+extern const char oracles_page_advance_shop_explanation[];
 /* The section's name: "Cartridge", or "Cartridge › Editions" while its rows show. */
 const char *oracles_page_section(const OraclesHomeNav *nav);
 /* The row of an edition, ORACLES_ROW_EU_ROM to ORACLES_ROW_PL_ROM, and the edition of a row (-1 for none). */
@@ -254,6 +262,12 @@ void oracles_page_hover(OraclesHomeNav *nav, unsigned row, int option);
 /* On a game's page whose rows changed (a ROM found otherwise at a refresh, one dropped or chosen), the highlight moved
  * from a row the page no longer has to the nearest one it has, the one above first. */
 void oracles_page_keep_row(OraclesHomeNav *nav);
+/* The layout of the window's shape, chosen again (a resize across 4:3 and 16:9): Cartridge's or Display's scroll set
+ * again to keep the highlighted row in sight in the new one. */
+void oracles_page_set_layout(OraclesHomeNav *nav, OraclesUiLayout layout);
+/* 4:3: a row under one of the rows' faded edges, clicked (ORACLES_UI_DISPLAY_FADED): highlighted and brought into sight,
+ * nothing activated. */
+void oracles_page_reveal(OraclesHomeNav *nav, unsigned row);
 /* A click on a row, or on one of its options: European ROM's buttons (0 Choose… or Change…, 1 Remove), a language
  * (its index), Save's actions (0, 1) and, while the import's confirmation is open, its Replace (2) and Cancel (3);
  * `option` -1 for the row itself. */

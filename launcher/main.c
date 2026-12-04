@@ -6,7 +6,7 @@
  *                       [--mute] [--frames N] [--no-window]
  *                       [--screenshot PATH.ppm] [--record ROUTE] [--play ROUTE] [--continuous-transitions] [--continuous-swim] [--item-hotkeys=off|use|equip]
  *                       [--continuous-diagonal] [--continuous-steps] [--continuous-line]
- *                       [--swim-hold] [--cheats LIST] [--text classic|compact] [--text-speed classic|instant]
+ *                       [--swim-hold] [--cheats LIST] [--text classic|compact] [--text-speed classic|instant] [--advance-shop]
  *                       [--zoom-out]
  *   the-oracles-project --launcher-screenshot PATH.ppm [--launcher-size WxH] [--launcher-input up,down,...]
  *
@@ -181,7 +181,8 @@ static int usage(void)
                     "                           [--text classic|compact]   (Enhanced, the Oracles and their fan games: the text box's lines in the font's own widths, at the game's pace)\n"
                     "                           [--text-box standard|wide]   (Enhanced, Ages, Seasons and the fan games: the game's box, or a wider one drawn by the port, 192 pixels of text)\n"
                     "                           [--text-size normal|large|xlarge]   (Enhanced: the text box three halves as large, in whole screen pixels, or twice)\n"
-                    "                           [--text-speed classic|instant]   (the text letter by letter at the file screen's speed, or each line whole; A still turns the page)\n");
+                    "                           [--text-speed classic|instant]   (the text letter by letter at the file screen's speed, or each line whole; A still turns the page)\n"
+                    "                           [--advance-shop]   (Ages, Seasons and Oracles Combined: the shop the game keeps for the Game Boy Advance opened, the Color's palettes kept)\n");
     fprintf(stderr, "                           [--zoom-out]   (Enhanced drawn back, 480x270 or 480x360 in 4:3, three rooms across outdoors; --fullscreen --scale 4 fills 1920x1080; --view far)\n"
                     "                           [--view near|medium|far]   (Enhanced: how much of the world it shows, in the screen's shape)\n"
                     "                           [--core sameboy|mgba]   (the core: Accurate, the reference, or Fast, lighter)\n"
@@ -266,6 +267,7 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
         else if (!strcmp(argv[i], "--continuous-steps")) { o->continuous_steps = o->continuous_transitions = 1; o->enhanced = 1; }
         else if (!strcmp(argv[i], "--continuous-line")) { o->continuous_line = o->continuous_steps = o->continuous_transitions = 1; o->enhanced = 1; }
         else if (!strcmp(argv[i], "--swim-hold")) o->swim_hold = 1;
+        else if (!strcmp(argv[i], "--advance-shop")) o->advance_shop = 1;
         else if (!strcmp(argv[i], "--cheats") && more) {
             if (oracles_cheats_parse(argv[++i], NULL, &o->cheats) != 0) return 1;
             o->cheats_given = 1;

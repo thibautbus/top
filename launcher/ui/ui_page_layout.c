@@ -528,6 +528,19 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->rows[ORACLES_ROW_LANGUAGE] = pl_box(value_x, y, value_w, out->language_note.y + LANGUAGE_LINE + ROW_PAD_Y - y);
         y += out->rows[ORACLES_ROW_LANGUAGE].h + GAME_ROW_GAP;
     }
+    if (t->advance_shop_row) {
+        /* Advance Shop: its explanation at the left, Off and On at the right, both centred on the row. */
+        out->label_advance_shop = pl_line_at(&oracles_ui_row_label, "Advance Shop", left, y + LABEL_PAD_TOP, 0.0f);
+        inner_y = y + ROW_PAD_Y;
+        pl_choices(oracles_page_advance_shop_choices, NULL, 2, right, 0.0f, out->advance_shop);
+        const float choices_w = right - out->advance_shop[0].box.x, choice_h = out->advance_shop[0].box.h;
+        oracles_ui_wrap(&oracles_ui_row_text, t->advance_shop_explanation, inner_w - ROW_GAP - choices_w, inner_x, inner_y, &out->advance_shop_explanation);
+        const float inner_h = pl_max_f(out->advance_shop_explanation.h, choice_h);
+        pl_move_wrapped(&out->advance_shop_explanation, inner_y + (inner_h - out->advance_shop_explanation.h) * 0.5f);
+        for (int c = 0; c < 2; c++) pl_shift_option(&out->advance_shop[c], 0.0f, inner_y + (inner_h - choice_h) * 0.5f);
+        out->rows[ORACLES_ROW_ADVANCE_SHOP] = pl_box(value_x, y, value_w, inner_h + 2.0f * ROW_PAD_Y);
+        y += out->rows[ORACLES_ROW_ADVANCE_SHOP].h + GAME_ROW_GAP;
+    }
 
     /* Play, right-aligned across the whole panel, with a note when it cannot. */
     const float play_right = left + width - ROW_PAD_X;
@@ -778,6 +791,8 @@ static float edition_4_3(OraclesUiGameTexts *t, int e, float y, OraclesUiGameLay
     return y + out->rows[row].h + ROW_GAP_4_3;
 }
 
+static void game_room_4_3(const OraclesUiGameTexts *t, OraclesUiGameLayout *out);
+
 static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
 {
     pl_page_head_4_3(t->section ? t->section : "Cartridge", t->over, t->title, t->state, &out->head);
@@ -887,8 +902,90 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         out->rows[ORACLES_ROW_LANGUAGE] = pl_box(ROWS_X_4_3, y, ROWS_W_4_3, help->y + LANGUAGE_LINE_4_3 + LANGUAGE_PAD_Y_4_3 - y);
         y += out->rows[ORACLES_ROW_LANGUAGE].h + ROW_GAP_4_3;
     }
+    if (t->advance_shop_row) {
+        /* Advance Shop: its label at the left of Off and On, both centred on them, then its explanation on one line across
+         * the row, as Language's. */
+        const float top = y + LANGUAGE_PAD_Y_4_3;
+        float x = GAME_VALUE_X_4_3, choice_h = 0.0f;
+        for (int c = 0; c < 2; c++) {
+            OraclesUiOptionLayout *o = &out->advance_shop[c];
+            o->name = pl_line_at(&oracles_ui_row_button_4_3, oracles_page_advance_shop_choices[c], 0.0f, 0.0f, 0.0f);
+            o->box = pl_box(x, 0.0f, pl_max_f(OPTION_MIN_W_4_3, o->name.w + 2.0f * (OPTION_PAD_X_4_3 + OPTION_BORDER_4_3)),
+                            pl_max_f(OPTION_MIN_H_4_3, o->name.h + 2.0f * (OPTION_PAD_Y_4_3 + OPTION_BORDER_4_3)));
+            choice_h = pl_max_f(choice_h, o->box.h);
+            x += o->box.w + OPTION_GAP_4_3;
+        }
+        out->label_advance_shop = pl_line_at(&oracles_ui_row_label_4_3, "Advance Shop", LEFT_4_3, 0.0f, LANGUAGE_LINE_4_3);
+        const float track = pl_max_f(out->label_advance_shop.h, choice_h);
+        pl_move_line(&out->label_advance_shop, LEFT_4_3, top + (track - out->label_advance_shop.h) * 0.5f);
+        for (int c = 0; c < 2; c++) {
+            OraclesUiOptionLayout *o = &out->advance_shop[c];
+            o->box.y = top + (track - o->box.h) * 0.5f;
+            pl_move_line(&o->name, o->box.x + (o->box.w - o->name.w) * 0.5f, o->box.y + (o->box.h - o->name.h) * 0.5f);
+        }
+        OraclesUiWrapped *e = &out->advance_shop_explanation;
+        e->count = 1;
+        snprintf(e->text[0], sizeof e->text[0], "%s", t->advance_shop_explanation);
+        e->lines[0] = pl_line_at(&oracles_ui_row_text_4_3, t->advance_shop_explanation, LEFT_4_3, top + track + LANGUAGE_HELP_GAP_4_3, LANGUAGE_LINE_4_3);
+        e->w = e->lines[0].w;
+        e->h = e->lines[0].h;
+        out->rows[ORACLES_ROW_ADVANCE_SHOP] = pl_box(ROWS_X_4_3, y, ROWS_W_4_3, e->lines[0].y + LANGUAGE_LINE_4_3 + LANGUAGE_PAD_Y_4_3 - y);
+        y += out->rows[ORACLES_ROW_ADVANCE_SHOP].h + ROW_GAP_4_3;
+    }
 
     out->rows[ORACLES_ROW_PLAY] = pl_play_4_3_row(t->play_note, y, &out->play_note, &out->play, &out->play_dot);
+    game_room_4_3(t, out);
+}
+
+/* 4:3's rows' room under the header, and the scroll kept within the page's ends: none while the rows fit. */
+#define GAME_ROOM_H_4_3 774.0f
+static void game_room_4_3(const OraclesUiGameTexts *t, OraclesUiGameLayout *out)
+{
+    out->rows_room = pl_box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, GAME_ROOM_H_4_3);
+    const OraclesUiBox *play = &out->rows[ORACLES_ROW_PLAY];
+    const float full = play->y + play->h - ROWS_Y_4_3;
+    out->scroll_max = full > GAME_ROOM_H_4_3 + 1.0f ? full - GAME_ROOM_H_4_3 : 0.0f;
+    out->scroll = fminf(pl_max_f(t->scroll, 0.0f), out->scroll_max);
+}
+
+/* The scroll that keeps row `row` in sight from `scroll`, as little moved as can be. */
+static float game_follow_4_3(const OraclesUiGameLayout *out, unsigned row, float scroll)
+{
+    if (out->scroll_max <= 0.0f) return 0.0f;
+    const float full = out->scroll_max + GAME_ROOM_H_4_3;
+    float o = fminf(pl_max_f(scroll, 0.0f), out->scroll_max);
+    if (row < ORACLES_GAME_ROWS && out->rows[row].h > 0.0f) {
+        const float top = out->rows[row].y - ROWS_Y_4_3, bottom = top + out->rows[row].h;
+        const float clear_below = bottom < full - 1.0f ? ROWS_FADE_4_3 : 0.0f, clear_above = top > 1.0f ? ROWS_FADE_4_3 : 0.0f;
+        if (bottom - o > GAME_ROOM_H_4_3 - clear_below) o = bottom - GAME_ROOM_H_4_3 + clear_below;
+        if (top - o < clear_above) o = top - clear_above;
+    }
+    return roundf(fminf(pl_max_f(o, 0.0f), out->scroll_max));
+}
+
+float oracles_ui_game_follow(const OraclesHomeNav *nav)
+{
+    /* The keys may act before anything is drawn (a capture's inputs): the fonts the layout measures with, loaded here. */
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || nav->screen != ORACLES_SCREEN_GAME || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    return game_follow_4_3(&l, t.row, nav->game_scroll);
+}
+
+float oracles_ui_game_scrolled(const OraclesHomeNav *nav, float dy)
+{
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || nav->screen != ORACLES_SCREEN_GAME || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    return roundf(fminf(fmaxf(nav->game_scroll + dy, 0.0f), l.scroll_max));
 }
 
 
@@ -948,6 +1045,11 @@ void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, cha
         tones->editions_worst = oracles_page_worst_tone(tones->editions, ORACLES_PAGE_EDITIONS);
         t->editions_dot = tones->editions_worst == ORACLES_TONE_WARN || tones->editions_worst == ORACLES_TONE_ERROR;
     }
+    t->advance_shop_row = !t->editions && oracles_page_advance_shop_shown(game);
+    t->advance_shop = game->advance_shop;
+    t->advance_shop_explanation = oracles_page_advance_shop_explanation;
+    t->row = nav->row;
+    t->scroll = nav->game_scroll;
     t->languages = !t->editions && oracles_page_language_shown(nav, game);
     if (t->languages) {
         t->language_count = oracles_page_languages_shown(game, t->language_order);

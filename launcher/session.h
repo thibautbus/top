@@ -62,6 +62,8 @@ typedef struct OraclesSessionOptions {
                                       * 0 for a game the home screen starts: settings.txt's text= */
     int text_size;                   /* --text-size: 1 normal, 2 large, 3 xlarge (the text box three halves or twice as large where the view holds
                                       * it); 0: settings.txt's text_size= */
+    int advance_shop;                /* --advance-shop, or settings.txt's advance_shop_<game>=on for a game the home screen starts: the shop of
+                                      * the Game Boy Advance opened from power on (Ages, Seasons, Oracles Combined) */
     int text_instant;                /* --text-speed: 1 classic, 2 instant (each line of the text box whole, in either profile); 0 for a game
                                       * the home screen starts: settings.txt's text_speed= */
     int unvisited_hidden;            /* --unvisited-rooms: 1 shown, 2 hidden (the rooms never entered kept dark, in Enhanced), 3 dungeons (kept
@@ -126,6 +128,13 @@ void oracles_session_far_screen(const OraclesSessionOptions *options, const orac
  * `window`.  Returns the profile, *surface the view's (160x144 in Faithful). */
 OraclesProfile oracles_session_display_options(OraclesSessionOptions *o, const oracles_settings *settings, int enhanced_allowed,
                                                struct SDL_Window *window, struct OraclesEnhancedSize *surface);
+/* Whether a session asked for the Advance Shop (`asked`) plays with it, on the image `rom` of `profile`: 1 when its
+ * profile qualifies it and begin's write of hGameboyType is found there; else, for a game the home screen started
+ * (`from_home`), 0, the game playing with the shop closed and *why saying so; for the command line, -1, the session
+ * refused with *why.  0 and *why empty when it was not asked. */
+struct OraclesCompatProfile;
+int oracles_session_advance_shop(int asked, const struct OraclesCompatProfile *profile, const uint8_t *rom, size_t size, int from_home, char *why,
+                                 size_t capacity);
 /* The surface of the view's level (an OraclesEnhancedLevel): the far view fitted to the band the options' screen
  * margin leaves of their screen (oracles_enhanced_far_fitting_band), else the level's size in the options' shape. */
 struct OraclesEnhancedSize oracles_session_view_size(const OraclesSessionOptions *options, int level);

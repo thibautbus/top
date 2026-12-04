@@ -40,7 +40,8 @@ int harness_usage(void)
                     "                       [--cheats no-damage,ammo,rupees]   (the cheats, Ages and Seasons: Link loses no heart, seeds and bombs are not used up, buying costs nothing\n"
                     "                                                (a mod's game.pay still charges); with those a route was recorded with, which are on by themselves)\n"
                     "                       [--text classic|compact]   (the text box's lines in the font's own widths, Oracles, fan games, with --enhanced-check alone; on by itself for a route recorded with it)\n"
-                    "                       [--text-speed classic|instant]   (each line of the text box whole, as a press of A at its start shows it, Oracles, fan games, Faithful and Enhanced; on by itself for a route recorded with it)\n");
+                    "                       [--text-speed classic|instant]   (each line of the text box whole, as a press of A at its start shows it, Oracles, fan games, Faithful and Enhanced; on by itself for a route recorded with it)\n"
+                    "                       [--advance-shop]   (the shop of the Game Boy Advance opened from power on, the Color's palettes kept: Ages, Seasons, Oracles Combined; on by itself for a route recorded with it)\n");
     fprintf(stderr,
                     "                       [--reminder-check]   (the frames whose status bar is in play for the launcher's reminder, and those it is drawn in a menu or a\n"
                     "                                             dialogue, which are not; the frame the reminder would start at)\n"
@@ -236,6 +237,7 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
         else if (!strcmp(argv[i], "--continuous-steps")) o->continuous_transitions = o->continuous_steps = 1;
         else if (!strcmp(argv[i], "--continuous-line")) o->continuous_transitions = o->continuous_steps = o->continuous_line = 1;
         else if (!strcmp(argv[i], "--swim-hold")) o->swim_hold = 1;
+        else if (!strcmp(argv[i], "--advance-shop")) o->advance_shop = 1;
         else if (!strcmp(argv[i], "--cheats") && i + 1 < argc) {
             if (oracles_cheats_parse(argv[++i], NULL, &o->cheats) != 0) { fprintf(stderr, "harness: --cheats names no-damage, ammo or rupees, not %s\n", argv[i]); return -1; }
         }

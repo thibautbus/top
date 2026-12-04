@@ -28,6 +28,31 @@ int oracles_state_transitions_refusal(int taken_with_transitions, int enhanced, 
     return 1;
 }
 
+/* Whether a list of words apart by commas or spaces has `word`. */
+static int listed_word(const char *list, const char *word)
+{
+    const size_t length = strlen(word);
+    for (const char *at = list; (at = strstr(at, word)) != NULL; at += length) {
+        const char after = at[length];
+        if ((at == list || at[-1] == ',' || at[-1] == ' ') && (after == 0 || after == ',' || after == ' ')) return 1;
+    }
+    return 0;
+}
+
+int oracles_state_advance_shop_refusal(const char *taken_mods, const char *mods, char *message, size_t message_capacity, char *detail,
+                                       size_t detail_capacity)
+{
+    if (message_capacity) message[0] = 0;
+    if (detail_capacity) detail[0] = 0;
+    const int taken = listed_word(taken_mods, ORACLES_ROUTE_OPTION_ADVANCE_SHOP), now = listed_word(mods, ORACLES_ROUTE_OPTION_ADVANCE_SHOP);
+    if (taken == now) return 0;
+    const char *on = taken ? "On" : "Off";
+    snprintf(message, message_capacity, "Refused: a savestate taken with Advance Shop %s needs it %s: choose %s in Cartridge from the home screen", on, on, on);
+    snprintf(detail, detail_capacity, "the savestate was taken with the Advance Shop %s, and this session has it %s (--advance-shop, or Advance Shop in "
+             "the launcher's Cartridge): it loads only with it %s", taken ? "on" : "off", now ? "on" : "off", taken ? "on" : "off");
+    return 1;
+}
+
 /* A core's name for the player, by its version's family ("sameboy-...", "mgba-..."), and the name --core takes. */
 static const char *core_label(const char *version) { return !strncmp(version, "mgba-", 5) ? "Fast (mGBA)" : "Accurate (SameBoy)"; }
 static const char *core_option(const char *version) { return !strncmp(version, "mgba-", 5) ? "mgba" : "sameboy"; }

@@ -24,6 +24,9 @@ overworld.route	enhanced	--view medium --aspect 4:3	enhanced.camera_jumps_y=0;en
 overworld.route	enhanced-threaded	--view medium --aspect 4:3	-	-	-
 # overworld.route in the far view with the status bar full width: the houses' loads keep the band as in play; the play area moves once, at the end of the first load, where Link walks out of his house into a room the camera only frames once he is in it.
 overworld.route	enhanced-zoom	--hud full	enhanced.load_band_frames=364;enhanced.load_blank_frames=255;enhanced.load_band_changes=0;enhanced.load_area_moves=1	sameboy:91bfeb3e84026488,mgba:d8ac6a16904998d8	-
+# overworld.route with the Advance Shop (--advance-shop): begin's one write of hGameboyType answered $fe, the shop's door open in 397 of the 441 frames Link's room is 0:c5, never closed; the live state as without it but that byte and the door's tile. The Enhanced view's neighbours and its predictor read the byte the game holds: the door drawn open from 0:c4 and 0:c6, no terrain predicted otherwise.
+overworld.route	faithful	--advance-shop	advance_shop.writes=1;advance_shop.door_frames=441;advance_shop.door_open=397;advance_shop.door_closed=0	-	-
+overworld.route	enhanced	--advance-shop	advance_shop.writes=1;advance_shop.door_frames=441;advance_shop.door_open=397;advance_shop.door_closed=0;enhanced.terrains_different=0;enhanced.live_diff_max=0;enhanced.ghost_failed=0;enhanced.ghost_wrong_room=0	sameboy:bf8e612cd2e65830,mgba:92c4cf3a896f7a14	-
 # On mGBA, continuous-transitions.route parts from its recording: at frame 6611 the game's logic on mGBA does not read the keys for three frames, still busy, where SameBoy reads them at once, so that A is held three frames less; it parts after 29 rooms in common. The row below holds mGBA's replay of it.
 continuous-transitions.route	faithful	-	ghost.transitions>=84;ghost.equal>=84	-	sameboy
 continuous-transitions.route	faithful	-	ghost.transitions>=36;ghost.equal>=36;cores.rooms_same>=29	-	mgba

@@ -534,6 +534,13 @@ static int check_profile(session *s, const OraclesSessionOptions *o, OraclesSess
         fprintf(stderr, "oracles: the instant text is not qualified for %s; this game plays with the classic text\n", s->profile ? oracles_compat_name(s->profile) : "this image");
         s->text_instant = 0;
     }
+    /* The Advance Shop, a setting of each game: the same, a game whose profile has none, or whose ROM's write it cannot
+     * find, playing with the shop closed; checked before a route records it. */
+    char shop_why[192];
+    const int shop = oracles_session_advance_shop(s->advance_shop, s->profile, s->rom, s->rom_size, from_home, shop_why, sizeof shop_why);
+    if (shop < 0) return failed(result, "%s", shop_why);
+    if (s->advance_shop && !shop) fprintf(stderr, "oracles: %s\n", shop_why);
+    s->advance_shop = shop;
     /* The cheats, a setting of each game: the same, a game whose profile has none playing without them. */
     if (s->cheats && !oracles_compat_cheats(s->profile)) {
         if (!from_home) return failed(result, "%s does not support --cheats", s->profile ? oracles_compat_name(s->profile) : "this image");
@@ -599,11 +606,12 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
     const int route_exchanges = o->play_path && s->play.action_count != 0;
     const int from_home = o->sdl.window != NULL;
     if (o->diagnostics || o->native_renderer || s->enhanced || s->hotkeys_mode != ORACLES_HOTKEYS_OFF || route_exchanges || s->mod || s->language
-        || s->swim_hold || s->swim_route || s->cheats || s->cheats_route || s->compact_text || s->text_box_wide || s->text_instant || s->text_speed_route) {
+        || s->swim_hold || s->swim_route || s->cheats || s->cheats_route || s->compact_text || s->text_box_wide || s->text_instant || s->text_speed_route
+        || s->advance_shop) {
         s->guest = oracles_guest_attach(s->core, s->profile);
         const int for_hotkeys_alone = !o->diagnostics && !o->native_renderer && !s->enhanced && !route_exchanges && !s->mod && !s->language && !s->swim_hold
                                    && !s->swim_route && !s->cheats && !s->cheats_route && !s->compact_text && !s->text_box_wide && !s->text_instant
-                                   && !s->text_speed_route;
+                                   && !s->text_speed_route && !s->advance_shop;
         if (!s->guest && from_home && for_hotkeys_alone) drop_hotkeys(s, result, "the hooks cannot be armed in this ROM");
         else if (!s->guest) return failed(result, "cannot arm the hooks for this game");
     }
@@ -614,12 +622,25 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         s->check = oracles_frame_check_start(s->guest, s->core, NULL, 0);
         fprintf(stderr, "oracles: native renderer on screen; the core's frame is compared with it every vblank\n");
     }
+    /* The Advance Shop's point, before the savestate's identity names it: one the guest cannot arm (its hooks full) plays
+     * the game with the shop closed from the home screen, as one its ROM does not qualify. */
+    if (s->advance_shop && oracles_guest_set_advance_shop(s->guest, 1) != 0) {
+        if (!from_home) return failed(result, "the Advance Shop cannot arm its point in this ROM");
+        fprintf(stderr, "oracles: the Advance Shop cannot arm its point; this game plays with the shop closed\n");
+        s->advance_shop = 0;
+    }
+    if (s->advance_shop) fprintf(stderr, "oracles: Advance Shop on: the shop of the Game Boy Advance opens\n");
     /* The gameplay options that change the guest state are part of a savestate's identity, like the mods; the swim
      * is not: a state saved with it is a state of the game without it too (the policy gives a doubled step back to the
      * game when it may not go on), and the states taken with the transitions before it load as they did. */
     snprintf(s->state_mods, sizeof s->state_mods, "%s%s%s%s%s", s->continuous_transitions ? ORACLES_ROUTE_OPTION_CONTINUOUS_TRANSITIONS : "",
              s->continuous_transitions && s->mod ? "," : "", oracles_mod_session_identity(s->mod),
              s->language && (s->continuous_transitions || s->mod) ? "," : "", oracles_language_session_identity(s->language));
+    /* The Advance Shop's byte is the state's: a state taken with it on opens the shop, one taken off keeps it closed. */
+    if (s->advance_shop) {
+        const size_t used = strlen(s->state_mods);
+        snprintf(s->state_mods + used, sizeof s->state_mods - used, "%s" ORACLES_ROUTE_OPTION_ADVANCE_SHOP, used ? "," : "");
+    }
     s->state_info.mods = s->state_mods;
     char error[256];
     if (s->mod && oracles_mod_session_attach(s->mod, s->guest, error, sizeof error) != 0) return failed(result, "%s", error);
@@ -921,6 +942,7 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
     s->continuous_line = o->continuous_line;
     s->swim_hold = o->swim_hold;
     s->text_instant = o->text_instant == 2;
+    s->advance_shop = o->advance_shop;
     s->text_speed_setting = -1;
     s->cheats = o->cheats;
     s->pause_cheats = 0;

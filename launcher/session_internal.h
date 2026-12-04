@@ -42,6 +42,7 @@ typedef struct session {
     int compact_text;                         /* the compact text: the option's, as a replayed route or the profile may change it */
     int text_box_wide;                        /* the host's wide text box: the same */
     int text_instant;                         /* the instant text: the option's, as a replayed route or the pause may change it */
+    int advance_shop;                         /* the Advance Shop: the option's, or a replayed route's */
     unsigned cheats;                          /* the cheats on (OraclesGuestCheat): the option's, as a replayed route or the profile may change them */
     /* The pause's Cheats: 1 when the pause has them (a pause, and a profile with cheats), the home screen keeping each
      * game's own, a fan game's too; the cheats the next frame begins with, once the pause changed them; the cheats a

@@ -998,6 +998,70 @@ static void display_scroll_hits(void)
     CHECK(!drag.dragged && !oracles_ui_display_drag_moved(&drag, 320.0f, 1080.0f) && oracles_ui_display_drag_moved(&drag, 327.0f, 1080.0f));
 }
 
+/* Cartridge in 4:3, Ages on its original ROM with its Advance Shop row, taller than its room: the pointer finds a row
+ * only where it is drawn, Advance Shop under the faded bottom edge found but marked so, Play brought into sight, Off
+ * and On then where the layout puts them scrolled; the wheel's scroll kept within the page's ends. */
+static void cartridge_scroll_hits(void)
+{
+    if (!oracles_ui_fonts_load()) { CHECK(0); return; }
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    nav.games[0].usable = 1;
+    nav.games[0].rom = ORACLES_ROM_ORIGINAL;
+    nav.layout = ORACLES_UI_LAYOUT_4_3;
+    nav.screen = ORACLES_SCREEN_GAME;
+    nav.row = ORACLES_ROW_ROM;
+    static OraclesUiGameTexts t;
+    static OraclesUiGameLayout l;
+    char state[ORACLES_HOME_STATE_LENGTH];
+    OraclesUiGameTones tones;
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    CHECK(t.advance_shop_row && l.scroll == 0.0f && l.scroll_max > 0.0f);
+    const OraclesUiBox *play = &l.rows[ORACLES_ROW_PLAY], *room = &l.rows_room;
+    int option;
+    CHECK(play->y + play->h > room->y + room->h);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y + room->h + 20.0f, &option) == -1);
+    /* Play wholly under the room; Advance Shop across its faded bottom edge, found there but marked so. */
+    CHECK(play->y >= room->y + room->h);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y + room->h - 10.0f, &option) == ORACLES_ROW_ADVANCE_SHOP && option == ORACLES_UI_DISPLAY_FADED);
+    oracles_page_reveal(&nav, ORACLES_ROW_PLAY);
+    CHECK(nav.row == ORACLES_ROW_PLAY && nav.game_scroll == l.scroll_max);
+    oracles_ui_game_texts(&nav, &t, state, &tones);
+    oracles_ui_layout_game(ORACLES_UI_LAYOUT_4_3, &t, &l);
+    const OraclesUiBox *on = &l.advance_shop[1].box;
+    CHECK(oracles_ui_page_hit(&nav, on->x + 8.0f, on->y - l.scroll + on->h * 0.5f, &option) == ORACLES_ROW_ADVANCE_SHOP && option == 1);
+    CHECK(oracles_ui_page_hit(&nav, play->x + play->w - 40.0f, play->y - l.scroll + play->h * 0.5f, &option) == ORACLES_ROW_PLAY && option == -1);
+    CHECK(oracles_ui_page_hit(&nav, play->x + 40.0f, room->y - 2.0f, &option) == -1);
+    nav.game_scroll = oracles_ui_game_scrolled(&nav, -1000.0f);
+    CHECK(nav.game_scroll == 0.0f && oracles_ui_game_scrolled(&nav, 1000.0f) == l.scroll_max);
+    /* In 16:9 it fits: no scroll. */
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    CHECK(oracles_ui_game_scrolled(&nav, 1000.0f) == 0.0f && oracles_ui_game_follow(&nav) == 0.0f);
+    /* Back to 4:3 on Advance Shop, the window resized: the rows scroll to keep it in sight; the page's rows changed
+     * while a file was chosen, the same. */
+    nav.row = ORACLES_ROW_ADVANCE_SHOP;
+    nav.game_scroll = 0.0f;
+    oracles_page_set_layout(&nav, ORACLES_UI_LAYOUT_4_3);
+    CHECK(nav.layout == ORACLES_UI_LAYOUT_4_3 && nav.game_scroll > 0.0f && nav.game_scroll == oracles_ui_game_follow(&nav));
+    nav.game_scroll = 0.0f;
+    oracles_page_keep_row(&nav);
+    CHECK(nav.row == ORACLES_ROW_ADVANCE_SHOP && nav.game_scroll > 0.0f);
+    /* Display the same: Picture highlighted, 16:9 to 4:3. */
+    nav.screen = ORACLES_SCREEN_DISPLAY;
+    nav.layout = ORACLES_UI_LAYOUT_16_9;
+    nav.row = ORACLES_DISPLAY_PICTURE;
+    nav.display_scroll = 0.0f;
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+    nav.display.screen_w = nav.display.room_w = 640;
+    nav.display.screen_h = 480;
+    nav.display.room_h = 416;
+    nav.display.fullscreen_only = 1;
+    oracles_page_set_layout(&nav, ORACLES_UI_LAYOUT_4_3);
+    CHECK(nav.display_scroll > 0.0f && nav.display_scroll == oracles_ui_display_follow(&nav));
+}
+
 static SDL_Event window_event(Uint32 type, Uint64 ns)
 {
     SDL_Event e;
@@ -1089,6 +1153,7 @@ int main(void)
     filters_refused();
     SDL_Quit();
     display_scroll_hits();
+    cartridge_scroll_hits();
     focus_click();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("oracles-launcher-menu: ok\n");

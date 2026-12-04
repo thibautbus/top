@@ -40,6 +40,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--text classic\|compact` | Enhanced, Ages, Seasons and the fan games: the text box's lines in the font's own widths and the texts laid out again for them (below), or as the game draws and lays them out; `text=` in the settings |
 | `--text-size normal\|large\|xlarge` | Enhanced: the text box three halves as large, in whole screen pixels, or twice as large, where it fits (below); `text_size=` in the settings |
 | `--text-speed classic\|instant` | the text box's lines letter by letter at the speed chosen on the file screen, or each line whole, A still turning the page (below); `text_speed=` in the settings |
+| `--advance-shop` | Ages, Seasons and Oracles Combined: the shop the game keeps for the Game Boy Advance opened from power on, the Game Boy Color's colors kept (below); `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` in the settings |
 | `--text-box standard\|wide` | Enhanced, Ages, Seasons and the fan games: the game's text box, or a wider one the port draws, 192 pixels of text, the texts laid out again for it, classic or compact (below); `text_box=` in the settings |
 | `--unvisited-rooms shown\|hidden\|dungeons` | Enhanced: every room around Link drawn (`shown`), or in a dungeon the room he is in alone, as in the game, every room drawn elsewhere (`dungeons`), or the same in a dungeon and elsewhere the rooms he has never entered kept dark until he enters them, as on the game's map (`hidden`, below), for this run; `unvisited_rooms=` in the settings |
 | `--item-hotkeys=off\|use\|equip` | the item hotkeys for this run |
@@ -54,7 +55,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit |
 | `--pretend-slow` | each game in Enhanced counts as one that ran slowly: back on the home screen, the suggestion of a lighter quality, to try it |
 
-- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--text`, `--text-speed`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
+- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
 - `--save`, `--frames`, `--no-window`, `--screenshot` and `--play` belong to the game `--rom` starts and are refused without it.
 - `--record ROUTE` without `--rom` records the first session the home screen starts.
 - `--vsync`, `--colour-correction`, `--camera`, `--aspect` and `--core` hold for the run they are given in and never change the settings file.
@@ -97,6 +98,9 @@ cheats_kinomi=
 cheats_moonrise=
 cheats_temple=ammo
 cheats_combined=
+advance_shop_ages=on
+advance_shop_seasons=off
+advance_shop_combined=off
 profile=enhanced
 view=far
 core=sameboy
@@ -220,6 +224,7 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `language_kinomi`, `language_moonrise`, `language_temple` | the same | `en` | none: read and written, not applied (the home screen plays the fan games in English); Oracles Combined has none, its patch giving its language | never |
 | `mods_ages`, `mods_seasons` | the mods' folder names, comma-separated, eight at most | empty | the Mods page's switches | at the Mods page's Play |
 | `cheats_ages`, `cheats_seasons`, `cheats_kinomi`, `cheats_moonrise`, `cheats_temple`, `cheats_combined` | `no-damage`, `ammo`, `rupees`, comma-separated | empty | the Cheats page | at the next Play; from the pause when the game resumes |
+| `advance_shop_ages`, `advance_shop_seasons`, `advance_shop_combined` | `off`, `on` | `off` | Cartridge › Advance Shop | at the next Play (the game reads it at power on) |
 | `item_hotkeys_ages`, `item_hotkeys_seasons`, `item_hotkeys_combined` | `off`, `use`, `equip` | `off` | Controls › Item hotkeys (Off, On: `use`; `equip` only by hand) | at the next Play; from the pause when the game resumes |
 | `swim_hold` | `off`, `on` | `off` | Controls › Swimming (Tap, Hold) | at the next Play; from the pause when the game resumes |
 | `touch_vibration` | `on`, `off` | `on` | Controls › Touch vibration (On, Off), on Android: a short vibration as a finger presses a touch control, a button or a direction it adds on the d-pad, when the system's touch feedback is on too; nothing elsewhere | at once, from the pause too |
@@ -267,6 +272,7 @@ A key's name and its value may have spaces around them and capitals, as in `upda
 - `text=` (`classic` or `compact`) is the compact text for every game the home screen starts in Enhanced (below), `text_box=` (`standard` or `wide`) its text box (below); both apply at the next Play, the texts being laid out when the game starts, and change from the home screen only, the pause showing them grayed.
 - `text_size=` (`normal`, `large` or `xlarge`) is the text box's size (below), which applies at once, from the pause too.
 - `unvisited_rooms=` (`shown`, `hidden` or `dungeons`) is Display › Picture's Unvisited rooms in Enhanced (below), for every game, `--unvisited-rooms` overriding it for a run without changing it; a value the launcher does not know is `dungeons`. Each store writes `unvisited_rooms_default=dungeons` after it, the default the file was written under: in a file without that line, written before Dungeons became the default, `shown` was the old default and reads as `dungeons`, while `hidden` and `dungeons` are kept.
+- `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` (`off` or `on`) are each game's Advance Shop, its Cartridge's row ([below](#the-advance-shop)), Oracles Combined's its own; a value the launcher does not know is `off`.
 - `cheats_ages=`, `cheats_seasons=`, `cheats_kinomi=`, `cheats_moonrise=` and `cheats_temple=` are each game's Cheats page, the cheats it starts with from the home screen (below), a fan game's its own and not its Oracle's, a list of their names; a cheat the launcher does not know (a later version's) is dropped, with a line on the standard error, the others kept.
 - `core=sameboy` or `core=mgba` appears once the player chooses a core in Display's Advanced rows: without it, the application's default plays (Accurate on the desktops, Fast on Android), so that an update that changes the default reaches a player who never chose. A game's save (`.sav`, the cartridge's RAM) is the same file on both cores: a game saved on one opens on the other; a savestate does not.
 
@@ -602,6 +608,14 @@ In a game that ran without the hooks (Faithful with no other option that needs t
 
 A route recorded with it replays with it (`text-instant` in its options), one recorded without replays without it whatever the setting, and a change from the pause applies from the frame the game resumes on, written in a route being recorded (`9120 set text-speed instant`, [`ROUTES.md`](ROUTES.md)); a savestate loads with it on or off.
 
+### The Advance Shop
+
+**Advance Shop** (Cartridge's Advance Shop, `--advance-shop`, `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` in the settings, off by default, in Faithful and Enhanced, Ages and Seasons on their original ROMs, in every language, and Oracles Combined): each Oracle keeps a shop for the Game Boy Advance. The game's entry writes `hGameboyType` once at power on, `$01` on a Game Boy Color and `$ff` on a Game Boy Advance; bit 7 opens the shop's door and keeps a game saved inside the shop there when it loads, and only `$ff` brightens the palettes. With the option on, at that write (`ldh (<hGameboyType),a`, found from the cartridge's entry), the port gives `$fe`: the shop opens and the Game Boy Color's colors stay. The ROM is not touched, its SHA-1 and its achievements' hash neither; off arms nothing.
+
+The byte is the game's from then on: the Enhanced view's neighbours and its predictor read it where the game keeps it, and a savestate carries it, so a savestate loads only with the option as it was taken (refused otherwise: "Refused: a savestate taken with Advance Shop On needs it On: choose On in Cartridge from the home screen", and the same with Off). A change applies at the next Play, the pause having no Cartridge. A game saved inside the shop and loaded with the option off, on another emulator or on a Game Boy Color, starts before the shop's door, outside, as the game has it. A route recorded with it replays with it (`advance-shop` in its options, format 17, [`ROUTES.md`](ROUTES.md)). RetroAchievements stay on with it. The other fan games, and a ROM no profile recognizes, do not have it: the row is not on their Cartridge, and `--advance-shop` with `--rom` refuses them.
+
+In a game that ran without the hooks (Faithful with no other option that needs them), it attaches them for the game: a check at each instruction, which a small device may feel.
+
 ### Unvisited rooms
 
 **Unvisited rooms** (Display › Picture's Unvisited rooms, `--unvisited-rooms shown|hidden|dungeons`, `unvisited_rooms=` in the settings, `dungeons` by default in the launcher, in Enhanced, Ages, Seasons and the fan games): with `shown`, every room around Link is drawn. With `dungeons` or `hidden`, in a dungeon (its large rooms) the view shows the room Link is in alone, as the game does, as [Unvisited rooms](PLAYING.md#unvisited-rooms) says: every other room of the dungeon is the band's black, visited or not (the game's record is not read there), its objects with it, cut straight at the room's edge with nothing of it shown, whatever the quality; the room in play is drawn whole as far as the view reaches. A scroll into the next room shows that room from the scroll's first frame beside the room left, with no fade, and the room left goes dark as the scroll ends, at the frame the room entered becomes the reference. Outside a dungeon, `dungeons` draws every room, and `hidden` keeps the rooms around Link that he has never entered dark but for their edge.
@@ -704,7 +718,7 @@ The save is written when it changes, about every five seconds and at exit, throu
 
 ### Savestates
 
-F5 saves and F7 loads a state (`<save>.state`, beside the `.sav`). A state is composite: the core's state in its own format, the host's state (the camera, empty in Faithful), the mods' storage, the continuous transitions' progress and the host's lines of the text box (each empty when unused), and the versions of the format, the core, the game, the ROM and the active mods, gameplay options included.
+F5 saves and F7 loads a state (`<save>.state`, beside the `.sav`). A state is composite: the core's state in its own format, the host's state (the camera, empty in Faithful), the mods' storage, the continuous transitions' progress and the host's lines of the text box (each empty when unused), and the versions of the format, the core, the game, the ROM and the active mods, gameplay options included (the continuous transitions, the language, the text's layout, the Advance Shop).
 
 A file made with another version, another ROM or other options is refused with a message that says which; Oracles Combined's names its game `ages` whichever half it was taken in, the half being the state's own, which the game loads into; one taken on the other core, Accurate (SameBoy) or Fast (mGBA), is refused by the core's name, the core to choose said on the standard error. Loading a state stops a route being replayed or recorded.
 

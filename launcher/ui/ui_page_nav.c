@@ -1,4 +1,5 @@
 #include "ui_page_nav.h"
+#include "ui_page_layout.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -543,8 +544,26 @@ void oracles_page_language_note(const OraclesHomeNav *nav, const OraclesHomeGame
                  game->fan->base == ORACLES_HOME_GAME_AGES ? "Ages" : "Seasons");
 }
 
+const char *const oracles_page_advance_shop_choices[2] = { "Off", "On" };
+const char oracles_page_advance_shop_explanation[] = "On: opens the shop the game keeps for the Game Boy Advance.";
+
+int oracles_page_advance_shop_shown(const OraclesHomeGame *game)
+{
+    if (game->refuses & ORACLES_HOME_REFUSES_ADVANCE_SHOP) return 0;
+    return game->fan ? game->fan->joined && game->image == ORACLES_ROM_ORIGINAL : game->rom == ORACLES_ROM_ORIGINAL;
+}
+
+/* Advance Shop: Off or On, which the host stores (ORACLES_HOME_STORE). */
+static OraclesHomeCommand advance_shop_set(OraclesHomeNav *nav, int on)
+{
+    OraclesHomeGame *game = oracles_page_game(nav);
+    if (game->advance_shop == (on != 0)) return ORACLES_HOME_STAY;
+    game->advance_shop = on != 0;
+    return ORACLES_HOME_STORE;
+}
+
 /* The page has the row: the Patch row is a fan game's only, European ROM an Oracle's with its original ROM, Language
- * that Oracle's and a fan game's. */
+ * that Oracle's and a fan game's, Advance Shop the games that have it. */
 static int has_row(const OraclesHomeNav *nav, unsigned row)
 {
     const OraclesHomeGame *game = oracles_page_game_const(nav);
@@ -553,6 +572,7 @@ static int has_row(const OraclesHomeNav *nav, unsigned row)
     if (oracles_page_row_edition(row) >= 0) return 0;
     if (row == ORACLES_ROW_EDITIONS) return oracles_page_eu_shown(game);
     if (row == ORACLES_ROW_LANGUAGE) return oracles_page_language_shown(nav, game);
+    if (row == ORACLES_ROW_ADVANCE_SHOP) return oracles_page_advance_shop_shown(game);
     if (row == ORACLES_ROW_JOINED) return game->fan && game->fan->joined;
     return row < ORACLES_GAME_ROWS && (row != ORACLES_ROW_PATCH || game->fan);
 }
@@ -643,6 +663,7 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav, unsigned row)
             return edition == 1 ? ORACLES_HOME_CHOOSE_JP_ROM : ORACLES_HOME_CHOOSE_PL_ROM;
         }
         case ORACLES_ROW_LANGUAGE: return language_step(nav, 1);
+        case ORACLES_ROW_ADVANCE_SHOP: return advance_shop_set(nav, !game->advance_shop);
         case ORACLES_ROW_PLAY: return game->usable ? oracles_home_start_command(page_game(nav)) : ORACLES_HOME_STAY;
         default: return ORACLES_HOME_STAY;
     }
@@ -666,7 +687,7 @@ static OraclesHomeCommand confirm_act(OraclesHomeNav *nav, OraclesHomeAction act
     return ORACLES_HOME_STAY;
 }
 
-OraclesHomeCommand oracles_page_act(OraclesHomeNav *nav, OraclesHomeAction action)
+static OraclesHomeCommand page_act(OraclesHomeNav *nav, OraclesHomeAction action)
 {
     if (nav->save_flow.state == ORACLES_SAVE_FLOW_CONFIRM) return confirm_act(nav, action);
     if (nav->editions && !oracles_page_eu_shown(oracles_page_game_const(nav))) nav->editions = 0;   /* its game's ROM gone */
@@ -686,6 +707,7 @@ OraclesHomeCommand oracles_page_act(OraclesHomeNav *nav, OraclesHomeAction actio
             if (edition >= 0 && oracles_page_edition_state(oracles_page_game_const(nav), edition) != ORACLES_ROM_NONE) nav->eu_action = action == ORACLES_HOME_RIGHT;
             if (row == ORACLES_ROW_SAVE) nav->save_action = action == ORACLES_HOME_RIGHT;
             if (row == ORACLES_ROW_LANGUAGE) return language_step(nav, action == ORACLES_HOME_RIGHT ? 1 : -1);
+            if (row == ORACLES_ROW_ADVANCE_SHOP) return activate(nav, row);   /* two choices: either way to the other */
             if (row == ORACLES_ROW_EDITIONS && action == ORACLES_HOME_RIGHT) return activate(nav, row);
             return ORACLES_HOME_STAY;
         }
@@ -708,6 +730,17 @@ OraclesHomeCommand oracles_page_act(OraclesHomeNav *nav, OraclesHomeAction actio
     return ORACLES_HOME_STAY;
 }
 
+/* The nearest row the page has to the highlighted one, the one above first. */
+static void nearest_row(OraclesHomeNav *nav)
+{
+    if (has_row(nav, nav->row)) return;
+    for (unsigned d = 1; d < ORACLES_GAME_ROWS; d++) {
+        if (nav->row >= d && has_row(nav, nav->row - d)) { nav->row -= d; return; }
+        if (nav->row + d < ORACLES_GAME_ROWS && has_row(nav, nav->row + d)) { nav->row += d; return; }
+    }
+    nav->row = ORACLES_ROW_ROM;
+}
+
 void oracles_page_keep_row(OraclesHomeNav *nav)
 {
     if (nav->screen != ORACLES_SCREEN_GAME) return;
@@ -716,12 +749,16 @@ void oracles_page_keep_row(OraclesHomeNav *nav)
         nav->editions = 0;
         nav->row = ORACLES_ROW_SAVE;
     }
-    if (has_row(nav, nav->row)) return;
-    for (unsigned d = 1; d < ORACLES_GAME_ROWS; d++) {
-        if (nav->row >= d && has_row(nav, nav->row - d)) { nav->row -= d; return; }
-        if (nav->row + d < ORACLES_GAME_ROWS && has_row(nav, nav->row + d)) { nav->row += d; return; }
-    }
-    nav->row = ORACLES_ROW_ROM;
+    nearest_row(nav);
+    nav->game_scroll = oracles_ui_game_follow(nav);   /* rows come or go, or change height: the highlight kept in sight */
+}
+
+void oracles_page_set_layout(OraclesHomeNav *nav, OraclesUiLayout layout)
+{
+    if (nav->layout == layout) return;
+    nav->layout = layout;
+    if (nav->screen == ORACLES_SCREEN_GAME) nav->game_scroll = oracles_ui_game_follow(nav);
+    if (nav->screen == ORACLES_SCREEN_DISPLAY) nav->display_scroll = oracles_ui_display_follow(nav);
 }
 
 void oracles_page_hover(OraclesHomeNav *nav, unsigned row, int option)
@@ -740,7 +777,7 @@ void oracles_page_hover(OraclesHomeNav *nav, unsigned row, int option)
     if (edition >= 0 && option >= 0 && oracles_page_edition_state(oracles_page_game_const(nav), edition) != ORACLES_ROM_NONE) nav->eu_action = option == 1;
 }
 
-OraclesHomeCommand oracles_page_click(OraclesHomeNav *nav, unsigned row, int option)
+static OraclesHomeCommand page_click(OraclesHomeNav *nav, unsigned row, int option)
 {
     /* The confirmation open: its buttons alone act. */
     if (nav->save_flow.state == ORACLES_SAVE_FLOW_CONFIRM) {
@@ -753,10 +790,40 @@ OraclesHomeCommand oracles_page_click(OraclesHomeNav *nav, unsigned row, int opt
     nav->row = row;
     /* A language clicked is chosen (a greyed one shown with its reason); the row itself only takes the highlight. */
     if (row == ORACLES_ROW_LANGUAGE) return option >= 0 ? language_set(nav, option) : ORACLES_HOME_STAY;
+    if (row == ORACLES_ROW_ADVANCE_SHOP) return option >= 0 ? advance_shop_set(nav, option == 1) : ORACLES_HOME_STAY;
     /* An edition: Remove clicked removes the file; elsewhere on the row, the dialog opens. */
     const int edition = oracles_page_row_edition(row);
     if (edition >= 0) nav->eu_action = option == 1 && oracles_page_edition_state(oracles_page_game_const(nav), edition) != ORACLES_ROM_NONE;
     /* Save: an action clicked acts; elsewhere on the row, the one left and right chose. */
     if (row == ORACLES_ROW_SAVE && option >= 0) nav->save_action = option == 1;
     return activate(nav, row);
+}
+
+/* The rows scrolled to keep the highlight in sight in 4:3, from where they were; from the top as Cartridge › Editions
+ * opens or closes. */
+static OraclesHomeCommand followed(OraclesHomeNav *nav, int editions, OraclesHomeCommand command)
+{
+    if (nav->editions != editions || nav->screen != ORACLES_SCREEN_GAME) nav->game_scroll = 0.0f;
+    if (nav->screen == ORACLES_SCREEN_GAME) nav->game_scroll = oracles_ui_game_follow(nav);
+    return command;
+}
+
+OraclesHomeCommand oracles_page_act(OraclesHomeNav *nav, OraclesHomeAction action)
+{
+    const int editions = nav->editions;
+    return followed(nav, editions, page_act(nav, action));
+}
+
+OraclesHomeCommand oracles_page_click(OraclesHomeNav *nav, unsigned row, int option)
+{
+    const int editions = nav->editions;
+    return followed(nav, editions, page_click(nav, row, option));
+}
+
+void oracles_page_reveal(OraclesHomeNav *nav, unsigned row)
+{
+    if (!has_row(nav, row)) return;
+    if (row != nav->row) nav->language_shown = -1;
+    nav->row = row;
+    nav->game_scroll = oracles_ui_game_follow(nav);
 }

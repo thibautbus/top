@@ -254,6 +254,10 @@ static int load_state(session *s, char *message, size_t capacity, int restart)
         fprintf(stderr, "oracles: %s\n", detail);
         refused = 1;
     }
+    if (!refused && mods_read && oracles_state_advance_shop_refusal(saved_mods, s->state_info.mods, message, capacity, detail, sizeof detail)) {
+        fprintf(stderr, "oracles: %s\n", detail);
+        refused = 1;
+    }
     if (!refused && mods_read
         && oracles_state_text_refusal(saved_mods, s->state_info.mods, s->enhanced, s->settings && s->settings->compact_text,
                                       s->settings && s->settings->text_box_wide && oracles_compat_host_text_box(s->profile), message, capacity, detail,

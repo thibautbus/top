@@ -27,8 +27,10 @@
  * its Text a link (test_launcher_text_page.c has Display › Text), which
  * moves Window's notes under the diagram in 16:9 and the help into the header in 4:3, every Display frame measured so,
  * HUD's row with its three choices (Wide layout chosen: 22a to 22e).  Oracles Combined's Cartridge on a patch of release
- * 1.5 (50m, 50m 640x480), and the alert icon's status for each of the page's lines.  A text is
+ * 1.5 (50m, 50m 640x480), the alert icon's status for each of the page's lines, and the Advance Shop row (50n, 50n
+ * 640x480, 50n combined, 50n combined 640x480).  A text is
  * compared by its left, its width and its baseline (in 4:3 its line box too). */
+#include "home_fixture.h"
 #include "layout_reference.h"
 #include "ui_page_layout.h"
 #include "ui_controls_nav.h"
@@ -470,7 +472,7 @@ static int same_offer(OraclesHomeNav *a, OraclesHomeNav *b)
     oracles_home_state(a, oracles_home_hero(a), sa);
     oracles_home_state(b, oracles_home_hero(b), sb);
     same = same && !strcmp(sa, sb) && oracles_display_played_profile(a) == oracles_display_played_profile(b);
-    for (unsigned f = 0; f < 6; f++) same = same && oracles_home_refuses(a, 1u << f) == oracles_home_refuses(b, 1u << f);
+    for (unsigned f = 0; f < 7; f++) same = same && oracles_home_refuses(a, 1u << f) == oracles_home_refuses(b, 1u << f);
     for (unsigned r = 0; r < ORACLES_DISPLAY_TEXT_ROWS; r++)
         same = same && oracles_display_text_row_live(a, r) == oracles_display_text_row_live(b, r)
                && !strcmp(oracles_display_text_note(a, r), oracles_display_text_note(b, r));
@@ -778,6 +780,8 @@ static void navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_BACK) == ORACLES_HOME_STAY && !nav.editions && nav.row == ORACLES_ROW_EDITIONS);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_LANGUAGE);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_ROW_ADVANCE_SHOP);
     /* Play starts the game; down from Play wraps to ROM. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_ROW_PLAY && oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_START_AGES);
@@ -3983,6 +3987,118 @@ static void alert_icon(void)
     CHECK(oracles_page_alert_tone(ORACLES_HOME_ALERT_NONE) == ORACLES_TONE_NONE);
 }
 
+/* Advance Shop (turn 50, step 5): its row against the reference, under Language for Ages, after Save for Oracles
+ * Combined, On highlighted, in 16:9 (50n, 50n combined) and at 640x480 (50n 640x480, 50n combined 640x480). */
+static void shop_row(const char *frame, const OraclesUiGameLayout *l, int four_three, int on_name)
+{
+    void (*line)(const char *, const char *, const OraclesUiLine *) = four_three ? layout_line : layout_text;
+    line(frame, "Advance Shop label", &l->label_advance_shop);
+    layout_box(frame, "shop row", &l->rows[ORACLES_ROW_ADVANCE_SHOP]);
+    CHECK(l->advance_shop_explanation.count == 1u);
+    line(frame, "shop expl", &l->advance_shop_explanation.lines[0]);
+    if (four_three) {
+        layout_near(frame, "shop expl box", "y", l->advance_shop_explanation.lines[0].y);
+        layout_near(frame, "shop expl box", "h", l->advance_shop_explanation.lines[0].h);
+    }
+    layout_box(frame, "shop off", &l->advance_shop[0].box);
+    layout_box(frame, "shop on", &l->advance_shop[1].box);
+    line(frame, "shop off name", &l->advance_shop[0].name);
+    if (on_name) line(frame, "shop on name", &l->advance_shop[1].name);
+    layout_box(frame, "Play row", &l->rows[ORACLES_ROW_PLAY]);
+    line(frame, "Play", &l->play);
+}
+
+/* The row's place and its keys: the Oracles on their original ROM and Oracles Combined on its recognized image have it,
+ * the other fan games, an unrecognised ROM and Cartridge › Editions not; left, right and OK switch it, a click on a
+ * choice takes it, each change for the host to store; at 640x480 the page scrolls to keep it in sight, and back up to
+ * ROM. */
+static void advance_shop_page(void)
+{
+    for (int four_three = 0; four_three < 2; four_three++) {
+        const OraclesUiLayout layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        char frame[40];
+        OraclesHomeNav nav;
+        oracles_home_init(&nav);
+        game_1h(&nav.games[0]);
+        nav.screen = ORACLES_SCREEN_GAME;
+        nav.layout = layout;
+        OraclesHomeGame *g = &nav.games[0];
+        eu_recognized(g, 0);
+        g->advance_shop = 1;
+        nav.row = ORACLES_ROW_ADVANCE_SHOP;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        OraclesUiGameTexts t;
+        OraclesUiGameLayout l;
+        texts_of(&nav, &t, state);
+        CHECK(t.advance_shop_row && t.advance_shop && !strcmp(t.advance_shop_explanation, "On: opens the shop the game keeps for the Game Boy Advance."));
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "50n%s", four_three ? " 640x480" : "");
+        shop_row(frame, &l, four_three, 1);
+        language_row(frame, &t, &l, four_three);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        /* 4:3: taller than its room, the rows scroll as little as brings Advance Shop in sight, Play under the fade. */
+        CHECK(!four_three ? l.scroll_max == 0.0f : l.scroll_max > 0.0f && l.rows[ORACLES_ROW_PLAY].y + l.rows[ORACLES_ROW_PLAY].h > l.rows_room.y + l.rows_room.h);
+        nav.row = ORACLES_ROW_LANGUAGE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ADVANCE_SHOP);
+        texts_of(&nav, &t, state);
+        oracles_ui_layout_game(layout, &t, &l);
+        CHECK(nav.game_scroll == l.scroll && (!four_three || (l.scroll > 0.0f && l.scroll < l.scroll_max)));
+        CHECK(l.rows[ORACLES_ROW_ADVANCE_SHOP].y + l.rows[ORACLES_ROW_ADVANCE_SHOP].h - l.scroll <= l.rows_room.y + l.rows_room.h - (four_three ? 40.0f : 0.0f)
+              || !four_three);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_PLAY && nav.game_scroll == l.scroll_max);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ROM && nav.game_scroll == 0.0f);
+        /* The keys: either way, or OK, to the other; a click on a choice takes it; on it again, nothing to store. */
+        nav.row = ORACLES_ROW_ADVANCE_SHOP;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && !g->advance_shop);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && g->advance_shop);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && !g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, 1) == ORACLES_HOME_STORE && g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, 1) == ORACLES_HOME_STAY && g->advance_shop);
+        CHECK(oracles_page_click(&nav, ORACLES_ROW_ADVANCE_SHOP, -1) == ORACLES_HOME_STAY && g->advance_shop);
+        /* Not in Cartridge › Editions, nor on an unrecognised ROM, nor without a ROM. */
+        nav.editions = 1;
+        texts_of(&nav, &t, state);
+        CHECK(!t.advance_shop_row);
+        nav.editions = 0;
+        g->rom = ORACLES_ROM_UNRECOGNISED;
+        CHECK(!oracles_page_advance_shop_shown(g));
+        g->rom = ORACLES_ROM_NONE;
+        CHECK(!oracles_page_advance_shop_shown(g));
+        g->rom = ORACLES_ROM_ORIGINAL;
+        g->refuses = ORACLES_HOME_REFUSES_ADVANCE_SHOP;
+        CHECK(!oracles_page_advance_shop_shown(g));
+
+        /* Oracles Combined on its recognized image: the row after Save, Off; not on an older release's image. */
+        oracles_home_init(&nav);
+        nav.layout = layout;
+        OraclesHomeGame *c = game_combined(&nav, "Oracles Combined v1.6 EN.bps", NULL);
+        nav.row = ORACLES_ROW_SAVE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_ADVANCE_SHOP);
+        texts_of(&nav, &t, state);
+        CHECK(t.advance_shop_row && !t.advance_shop && !t.european && !t.languages);
+        oracles_ui_layout_game(layout, &t, &l);
+        snprintf(frame, sizeof frame, "50n combined%s", four_three ? " 640x480" : "");
+        shop_row(frame, &l, four_three, 0);
+        layout_box(frame, "Save row", &l.rows[ORACLES_ROW_SAVE]);
+        if (!four_three) layout_box(frame, "panel", &l.panel);
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && c->advance_shop);
+        c->image = ORACLES_ROM_UNRECOGNISED;
+        c->image_older = "1.5";
+        CHECK(!oracles_page_advance_shop_shown(c));
+
+        /* The other fan games: never, their profiles refusing it. */
+        oracles_home_init(&nav);
+        game_1k(&nav);
+        fan_profiles(&nav);
+        OraclesHomeGame *m = &nav.games[ORACLES_HOME_GAME_MOONRISE];
+        CHECK(!oracles_page_advance_shop_shown(m));
+        m->refuses = 0;
+        CHECK(!oracles_page_advance_shop_shown(m));   /* a fan game made on one ROM has no Advance Shop whatever it is told */
+        nav.row = ORACLES_ROW_SAVE;
+        CHECK(oracles_home_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_ROW_PLAY);
+    }
+}
+
 int main(int argc, char **argv)
 {
     if (argc < 2 || !layout_reference_load(argv[1])) { fprintf(stderr, "usage: oracles-test-launcher-page launcher_layout_reference.json\n"); return 2; }
@@ -4028,6 +4144,7 @@ int main(int argc, char **argv)
     far_fitted_sizes();
     display_far_fitted();
     advanced_rows_stay();
+    advance_shop_page();
     if (layout_failures()) { fprintf(stderr, "%d failure(s)\n", layout_failures()); return 1; }
     printf("launcher pages: Cartridge and Display match the layout reference within %.1f px in both layouts, and their rows and options behave as expected\n",
            (double)LAYOUT_TOLERANCE);

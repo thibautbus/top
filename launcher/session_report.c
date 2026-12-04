@@ -164,6 +164,8 @@ void oracles_session_finish(session *s, const OraclesSessionOptions *o)
         oracles_guest_text_instant_counts(s->guest, &c);
         fprintf(stderr, "oracles: instant text: %u presses of A for the text's lines, %u voices kept\n", c.presses, c.voices_kept);
     }
+    if (s->ran && s->advance_shop && s->guest)
+        fprintf(stderr, "oracles: Advance Shop: %u write of hGameboyType answered $fe at power on\n", oracles_guest_advance_shop_writes(s->guest));
     if (s->ran && (s->compact_text || s->text_box_wide)) {
         OraclesGuestCompactCounts c;
         oracles_guest_compact_counts(s->guest, &c);

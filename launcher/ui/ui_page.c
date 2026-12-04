@@ -158,6 +158,15 @@ void oracles_ui_page_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracle
     head(draw, st, &l.head, t.section, t.over, t.state, accent);
     text(draw, nav->layout == ORACLES_UI_LAYOUT_4_3 ? &oracles_ui_page_credit_4_3 : &oracles_ui_page_credit, &l.head.credit, t.credit, oracles_ui_rgb(STATE));
     panel(draw, &l.panel);
+    /* 4:3: a page taller than its room scrolled in it, the highlight kept in sight, as Display's. */
+    const int scrolled = l.rows_room.h > 0.0f && l.scroll_max > 0.0f;
+    int saved_clip = 0;
+    SDL_Rect clip;
+    if (scrolled) {
+        oracles_ui_draw_clip_rect(draw, &saved_clip, &clip);
+        oracles_ui_draw_clip(draw, l.rows_room.x - 16.0f, l.rows_room.y, l.rows_room.w + 32.0f, l.rows_room.h);
+        oracles_ui_draw_shift(draw, -l.scroll);
+    }
     /* Language is dimmed, label and all, while it lists English (US) alone. */
     const float language_opacity = oracles_page_language_dimmed(game) ? ROW_NOT_APPLIED : 1.0f;
     for (unsigned r = 0; r < ORACLES_GAME_ROWS; r++) highlight_dimmed(draw, lk, &l.rows[r], r == row, r == ORACLES_ROW_LANGUAGE ? language_opacity : 1.0f);
@@ -270,6 +279,14 @@ void oracles_ui_page_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracle
         text(draw, st->row_text, &l.language_explanation, t.language_explanation, oracles_ui_rgba(NOTE, language_opacity));
         text(draw, st->row_note, &l.language_note, t.language_note, oracles_ui_rgba(NOTE_ITALIC, language_opacity));
     }
+    if (t.advance_shop_row) {
+        /* Advance Shop: its explanation, Off and On framed, the one chosen marked. */
+        text(draw, st->row_label, &l.label_advance_shop, "Advance Shop", oracles_ui_rgb(LABEL));
+        wrapped(draw, st->row_text, &l.advance_shop_explanation, oracles_ui_rgb(NOTE));
+        for (int c = 0; c < 2; c++)
+            option(draw, st, lk, &l.advance_shop[c], 0, oracles_page_advance_shop_choices[c], NULL, c == t.advance_shop, row == ORACLES_ROW_ADVANCE_SHOP, accent,
+                   CHOICE_OFF, 1.0f);
+    }
     if (t.editions) return;
 
     const OraclesUiColor play = !game->usable ? oracles_ui_rgb(row == ORACLES_ROW_PLAY ? BUTTON_DISABLED_FOCUSED : BUTTON_DISABLED)
@@ -277,6 +294,18 @@ void oracles_ui_page_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Oracle
     text(draw, st->row_text, &l.play_note, t.play_note, oracles_ui_rgb(NOTE));
     text(draw, st->play, &l.play, "Play", play);
     text(draw, st->play, &l.play_dot, oracles_ui_item_dot, play);
+    if (scrolled) {
+        oracles_ui_draw_shift(draw, l.scroll);
+        /* The edges more rows lie past fade into the page, as Display's. */
+        const OraclesUiBox *room = &l.rows_room;
+        for (int f = 0; f < (int)ROWS_FADE; f++) {
+            const float opacity = 1.0f - ((float)f + 0.5f) / ROWS_FADE;
+            if (l.scroll > 0.0f) oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
+            if (l.scroll < l.scroll_max)
+                oracles_ui_fill_rect(draw, room->x - 16.0f, room->y + room->h - 1.0f - (float)f, room->w + 32.0f, 1.0f, oracles_ui_rgba(SCENE_GROUND, opacity));
+        }
+        oracles_ui_draw_restore_clip(draw, saved_clip, &clip);
+    }
 }
 
 /* The import's confirmation: the scene dimmed, the panel, its texts, and its buttons framed, the one left and right
@@ -329,7 +358,19 @@ int oracles_ui_page_hit(const OraclesHomeNav *nav, float x, float y, int *option
         for (int i = 0; i < 2; i++) if (inside(&dialog.buttons[i], x, y)) { *option = 2 + i; return ORACLES_ROW_SAVE; }
         return -1;
     }
-    /* Save's actions, the editions' buttons, and the languages shown: the others are not drawn. */
+    /* 4:3: the rows of a page taller than its room, scrolled in it, reached there alone; under a faded edge, a row is found
+     * but marked so (ORACLES_UI_DISPLAY_FADED), as Display's. */
+    if (l.scroll_max > 0.0f) {
+        if (y < l.rows_room.y || y >= l.rows_room.y + l.rows_room.h) return -1;
+        const int faded = (l.scroll > 0.0f && y < l.rows_room.y + ROWS_FADE) || (l.scroll < l.scroll_max && y >= l.rows_room.y + l.rows_room.h - ROWS_FADE);
+        y += l.scroll;
+        if (faded) {
+            for (int r = 0; r < ORACLES_GAME_ROWS; r++) if (inside(&l.rows[r], x, y)) { *option = ORACLES_UI_DISPLAY_FADED; return r; }
+            return -1;
+        }
+    }
+    /* Save's actions, the editions' buttons, the languages shown and Advance Shop's choices: the others are not drawn. */
+    for (int c = 0; t.advance_shop_row && c < 2; c++) if (inside(&l.advance_shop[c].box, x, y)) { *option = c; return ORACLES_ROW_ADVANCE_SHOP; }
     for (int i = 0; !t.editions && i < ORACLES_PAGE_SAVE_ACTIONS; i++) if (inside(&l.save_button_boxes[i], x, y)) { *option = i; return ORACLES_ROW_SAVE; }
     for (int e = 0; t.editions && e < ORACLES_PAGE_EDITIONS; e++)
         for (unsigned i = 0; i < t.edition_buttons[e]; i++)

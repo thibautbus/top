@@ -80,6 +80,13 @@ typedef struct OraclesUiGameTexts {
     char joined_file[2][ORACLES_HOME_TEXT_LENGTH], joined_status[2][ORACLES_HOME_TEXT_LENGTH];
     unsigned image_notes;
     char image_note[ORACLES_PAGE_IMAGE_NOTES][ORACLES_HOME_TEXT_LENGTH];
+    /* Advance Shop (`advance_shop_row`): Off or On (`advance_shop`), its explanation. */
+    int advance_shop_row, advance_shop;
+    const char *advance_shop_explanation;
+    /* 4:3: the highlighted row, which a page taller than its room keeps in sight, and the page's kept scroll
+     * (nav->game_scroll, oracles_ui_game_follow). */
+    unsigned row;
+    float scroll;
 } OraclesUiGameTexts;
 
 typedef struct OraclesUiGameLayout {
@@ -130,6 +137,15 @@ typedef struct OraclesUiGameLayout {
     OraclesUiBox save_button_boxes[ORACLES_PAGE_SAVE_ACTIONS], save_dot;
     OraclesUiWrapped save_note, save_status, save_status2;
     OraclesUiLine play_note, play, play_dot;
+    /* Advance Shop: its label, its explanation (16:9 left of its choices, wrapped; 4:3 on a line across the row under
+     * them), Off and On framed, at the row's right in 16:9, from the values' column in 4:3. */
+    OraclesUiLine label_advance_shop;
+    OraclesUiWrapped advance_shop_explanation;
+    OraclesUiOptionLayout advance_shop[2];
+    /* 4:3: the rows' room, the box they show in, and how far they are scrolled up in it (0: they fit); every row's place is
+     * the page's, the drawing and the pointer moving them by `scroll`, as Display's. */
+    OraclesUiBox rows_room;
+    float scroll, scroll_max;
 } OraclesUiGameLayout;
 
 extern const OraclesUiTextStyle oracles_ui_page_section, oracles_ui_page_over, oracles_ui_page_title, oracles_ui_page_state;
@@ -175,6 +191,12 @@ typedef struct OraclesUiGameTones {
     OraclesTone editions_worst;   /* the worst of `editions`: the Editions row's dot */
 } OraclesUiGameTones;
 void oracles_ui_game_texts(const OraclesHomeNav *nav, OraclesUiGameTexts *t, char *state, OraclesUiGameTones *tones);
+
+/* 4:3: the scroll that keeps Cartridge's highlighted row in sight, moved as little as can be from nav->game_scroll, the
+ * rows kept 40 px clear of the room's edges where more lies past them; 0 where the page fits, and in 16:9. */
+float oracles_ui_game_follow(const OraclesHomeNav *nav);
+/* 4:3: nav->game_scroll moved by `dy` scene pixels (the wheel, a drag), kept within the page's ends; 0 where it fits. */
+float oracles_ui_game_scrolled(const OraclesHomeNav *nav, float dy);
 
 /* The head of a page in `layout`, under the section's name ("Cartridge", "Display"); NULL `state`: none. */
 void oracles_ui_layout_page_head(OraclesUiLayout layout, const char *section, const char *over, const char *title, const char *state,

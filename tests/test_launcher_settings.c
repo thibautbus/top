@@ -912,7 +912,7 @@ static void profile_refusals(void)
     CHECK(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_MOONRISE_1_0_6) == FAN_REFUSES);
     CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) == SWIM_FAN_REFUSES);
     /* Oracles Combined's images: Enhanced, the swim's hold, the cheats, the instant text, the text's box and size, the
-     * item hotkeys qualified. */
+     * item hotkeys and the Advance Shop qualified. */
     for (OraclesRomRevision r = ORACLES_ROM_REVISION_COMBINED_1_6_EN; r <= ORACLES_ROM_REVISION_COMBINED_1_6_IT; r++)
         CHECK(oracles_home_refusals(ORACLES_GAME_AGES, r) == 0u);
 }
@@ -1055,6 +1055,71 @@ static void fan_cheats(void)
     CHECK(s.cheats[ORACLES_SETTINGS_AGES] == ORACLES_CHEAT_AMMO && s.fan_cheats[ORACLES_HOME_FAN_KINOMI] == ORACLES_CHEAT_RUPEES);
 }
 
+/* Each game's Advance Shop in the settings: advance_shop_ages=, _seasons=, _combined=, off by default, read whatever the
+ * case and written back, a value it does not know the default; the page's into each game's key, a fan game's but Oracles
+ * Combined's never, nor a game's whose profile refuses it. */
+static void advance_shop_settings(const char *path)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) CHECK(s.advance_shop[g] == 0);
+    snprintf(s.path, sizeof s.path, "%s", path);
+    write_text(path, "Advance_Shop_Ages = ON\nadvance_shop_seasons=yes\nadvance_shop_combined=on\n");
+    oracles_settings_load(&s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_AGES] == 1 && s.advance_shop[ORACLES_SETTINGS_SEASONS] == 0 && s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 1);
+    CHECK(s.unknown[0] == 0);
+    oracles_settings_store(&s);
+    CHECK(file_has_line(path, "advance_shop_ages=on\n") && file_has_line(path, "advance_shop_seasons=off\n") && file_has_line(path, "advance_shop_combined=on\n"));
+    oracles_settings read_back;
+    oracles_settings_defaults(&read_back);
+    snprintf(read_back.path, sizeof read_back.path, "%s", path);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.advance_shop[ORACLES_SETTINGS_AGES] == 1 && read_back.advance_shop[ORACLES_SETTINGS_SEASONS] == 0
+          && read_back.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 1);
+    /* The page's: Seasons and Oracles Combined changed, Moonrise Regalia told On but refusing it. */
+    OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    fan_profiles(&nav);
+    nav.games[ORACLES_HOME_GAME_COMBINED].refuses = 0;   /* its real profile's */
+    nav.games[ORACLES_HOME_GAME_AGES].advance_shop = 1;
+    nav.games[ORACLES_HOME_GAME_SEASONS].advance_shop = 1;
+    nav.games[ORACLES_HOME_GAME_COMBINED].advance_shop = 0;
+    nav.games[ORACLES_HOME_GAME_MOONRISE].advance_shop = 1;
+    oracles_home_store_advance_shop(&nav, &s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_AGES] == 1 && s.advance_shop[ORACLES_SETTINGS_SEASONS] == 1 && s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 0);
+    nav.games[ORACLES_HOME_GAME_COMBINED].refuses = ORACLES_HOME_REFUSES_ADVANCE_SHOP;
+    nav.games[ORACLES_HOME_GAME_COMBINED].advance_shop = 1;
+    oracles_home_store_advance_shop(&nav, &s);
+    CHECK(s.advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] == 0);
+    /* The profiles: the Oracles' and Oracles Combined's have it, the other fan games' not. */
+    CHECK(!(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US) & ORACLES_HOME_REFUSES_ADVANCE_SHOP));
+    CHECK(!(oracles_home_refusals(ORACLES_GAME_AGES, ORACLES_ROM_REVISION_COMBINED_1_6_FR) & ORACLES_HOME_REFUSES_ADVANCE_SHOP));
+    CHECK(oracles_home_refusals(ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_TEMPLE_1_073) & ORACLES_HOME_REFUSES_ADVANCE_SHOP);
+}
+
+/* Whether a session plays the Advance Shop: on a profile that qualifies it, begin's write found, yes; else from the home
+ * screen the game plays with the shop closed and says why, from the command line the session is refused. */
+static void advance_shop_session(void)
+{
+    static uint8_t rom[0x8000];
+    static const uint8_t begin[] = { 0x00, 0xf3, 0xfe, 0x11, 0x3e, 0x00, 0x20, 0x07, 0x3c, 0xcb, 0x40, 0x28, 0x02, 0x3e, 0xff, 0xe0, 0x96 };
+    rom[0x100] = 0x00; rom[0x101] = 0xc3; rom[0x102] = 0x50; rom[0x103] = 0x01;
+    memcpy(rom + 0x150, begin, sizeof begin);
+    const OraclesRomInfo ages_info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_AGES_US, .known = 1 };
+    const OraclesRomInfo moonrise_info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_MOONRISE_1_0_6, .known = 1 };
+    const OraclesCompatProfile *ages = oracles_compat_find(&ages_info), *moonrise = oracles_compat_find(&moonrise_info);
+    char why[192];
+    CHECK(oracles_session_advance_shop(0, ages, rom, sizeof rom, 1, why, sizeof why) == 0 && !why[0]);
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 1, why, sizeof why) == 1 && !why[0]);
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 0, why, sizeof why) == 1);
+    CHECK(oracles_session_advance_shop(1, moonrise, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "plays with the shop closed"));
+    CHECK(oracles_session_advance_shop(1, moonrise, rom, sizeof rom, 0, why, sizeof why) == -1 && strstr(why, "does not support --advance-shop"));
+    CHECK(oracles_session_advance_shop(1, NULL, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "this image"));
+    rom[0x15f] = 0xea;   /* no write found */
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 1, why, sizeof why) == 0 && strstr(why, "cannot find begin's write") && strstr(why, "shop closed"));
+    CHECK(oracles_session_advance_shop(1, ages, rom, sizeof rom, 0, why, sizeof why) == -1 && strstr(why, "cannot find begin's write"));
+}
+
 /* About's Portable mode: its row where portable.txt would be read, never with ORACLES_SETTINGS_DIR, without the
  * executable's folder, in a macOS application, nor on macOS at all; each switch's result as the row says it. */
 static void portable_row(void)
@@ -1105,6 +1170,8 @@ int main(int argc, char **argv)
     if (argc < 2) { fprintf(stderr, "usage: oracles-test-launcher-settings TEMPORARY_FILE\n"); return 2; }
     const char *path = argv[1];
     fan_cheats();
+    advance_shop_settings(path);
+    advance_shop_session();
     portable_row();
     profile_refusals();
     offered_profiles();

@@ -164,6 +164,13 @@ void harness_report_checks(run *r, const harness_options *o, FILE *summary, uint
         fprintf(stderr, "swim's hold: strokes started by a held button: %u with the mermaid suit, %u with the flippers\n", mermaid, flippers);
         if (summary) fprintf(summary, "swim.mermaid_strokes=%u\nswim.flippers_strokes=%u\n", mermaid, flippers);
     }
+    if (o->advance_shop) {
+        const unsigned writes = oracles_guest_advance_shop_writes(r->guest);
+        fprintf(stderr, "advance shop: %u write of hGameboyType answered $fe; %u frames in the door's room, its tile open in %u, closed in %u\n", writes,
+                r->shop_door_frames, r->shop_door_open, r->shop_door_closed);
+        if (summary) fprintf(summary, "advance_shop.writes=%u\nadvance_shop.door_frames=%u\nadvance_shop.door_open=%u\nadvance_shop.door_closed=%u\n", writes,
+                             r->shop_door_frames, r->shop_door_open, r->shop_door_closed);
+    }
     if (o->text_instant || r->text_speed_changed) {
         oracles_text_speed_check_report(&r->text_speed, r->guest, stderr);
         if (summary) oracles_text_speed_check_summary(&r->text_speed, r->guest, summary);

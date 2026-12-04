@@ -18,6 +18,7 @@ static const char *const pad_setting_names[4] = { "a", "b", "select", "start" };
 /* The defaults are Controls' (ui_controls_nav.c): its Reset to defaults and a new file agree. */
 
 static const char *const game_names[ORACLES_SETTINGS_GAMES] = { "ages", "seasons" };
+static const char *const shop_names[ORACLES_SETTINGS_SHOP_GAMES] = { "ages", "seasons", "combined" };   /* advance_shop_<name>= */
 static const char *const profile_names[ORACLES_PROFILES] = { "faithful", "enhanced" };
 static const char *const view_names[3] = { "near", "medium", "far" };   /* OraclesEnhancedLevel's order */
 const char *const oracles_settings_core_names[2] = { "sameboy", "mgba" };   /* OraclesCoreKind's order */
@@ -383,6 +384,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->paths_relative = 0;
     memset(s->cheats, 0, sizeof s->cheats);   /* the game as it plays */
     memset(s->fan_cheats, 0, sizeof s->fan_cheats);
+    memset(s->advance_shop, 0, sizeof s->advance_shop);   /* the shop closed, as on a Game Boy Color */
     /* A first opening plays Enhanced, the view drawn back with the continuous transitions it carries, fullscreen. */
     s->profile = ORACLES_PROFILE_ENHANCED;
     s->transitions = 1;
@@ -428,7 +430,7 @@ void oracles_settings_defaults(oracles_settings *s)
     s->first_run = 0;
 }
 
-/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `turbo=` and `launcher_window=`: 1 when the
+/* `rom_<game>=`, `patch_<fan game>=`, `eu_rom_<game>=`, `language_<game>=`, `language_<fan game>=`, `profile=`, `transitions=`, `swim_hold=`, `text=`, `text_box=`, `text_size=`, `text_speed=`, `view=`, `aspect=`, `far=`, `unvisited_rooms=`, `ghosts=`, `menus=`, `hud=`, `hud_panel=`, `hud_layout=`, `hud_opacity=`, `hud_size=`, `hud_corner=`, `core=`, `item_hotkeys_<game>=`, `mods_<game>=`, `cheats_<game>=`, `cheats_<fan game>=`, `advance_shop_<game>=`, `window_scale=`, `scaling=`, `filter=`, `screen_margin=`, `touch_vibration=`, `quality_hint=`, `menu_tip=`, `hotkeys_tip=`, `menu_toast=`, `update_check=`, `pause_unfocused=`, `turbo=` and `launcher_window=`: 1 when the
  * line was one of them.  `value` is the line's after its =, without the spaces around it (the paths'), `word` the same in lower
  * case (the other keys'): `update_check = OFF` reads as update_check=off.  A value the launcher does not know leaves the
  * key's default. */
@@ -580,6 +582,13 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
             if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[g] = oracles_settings_hotkeys_mode(word);
             return 1;
         }
+    }
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) {
+        char expected[32];
+        snprintf(expected, sizeof expected, "advance_shop_%s", shop_names[g]);
+        if (strcmp(name, expected)) continue;
+        if (!strcmp(word, "on") || !strcmp(word, "off")) s->advance_shop[g] = !strcmp(word, "on");
+        return 1;
     }
     if (!strcmp(name, "item_hotkeys_combined")) {
         if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] = oracles_settings_hotkeys_mode(word);
@@ -864,6 +873,9 @@ int oracles_settings_store(const oracles_settings *s)
         char names[64];
         put(&w, "cheats_%s=%s\n", oracles_home_fan_games[g].key, oracles_cheats_format(s->fan_cheats[g], NULL, names, sizeof names));
     }
+    put(&w, "# Each game's Advance Shop (its Cartridge), off|on: the shop the game keeps for the Game Boy Advance opened from\n"
+               "# power on, the Game Boy Color's colours kept.\n");
+    for (unsigned g = 0; g < ORACLES_SETTINGS_SHOP_GAMES; g++) put(&w, "advance_shop_%s=%s\n", shop_names[g], s->advance_shop[g] ? "on" : "off");
     put(&w, "# Display, for the games the home screen starts: the profile (faithful or enhanced), the view in enhanced (near,\n"
                "# medium or far, how much of the world it shows, in the screen's shape), the continuous transitions (off|on, in\n"
                "# enhanced only), and the window, 2, 3 or 4 times its surface or full (the screen); enhanced, far, on and full at\n"

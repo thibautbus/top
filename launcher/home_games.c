@@ -206,6 +206,7 @@ static void inspect(OraclesHomeGames *games, OraclesSettingsGame g, OraclesHomeG
     state->refuses = oracles_home_refusals(game_of(g), g == ORACLES_SETTINGS_AGES ? ORACLES_ROM_REVISION_AGES_US : ORACLES_ROM_REVISION_SEASONS_US);
     state->hotkeys = (int)settings->item_hotkeys[g];
     state->cheats = settings->cheats[g];
+    state->advance_shop = settings->advance_shop[g];
     if (games->refused[g].path[0]) {
         /* A refused choice, shown and not kept: the ROM of settings.txt waits behind it. */
         split_path(games->refused[g].path, state->rom_file, sizeof state->rom_file, state->rom_folder, sizeof state->rom_folder);
@@ -415,6 +416,7 @@ static void inspect_fan(OraclesHomeGames *games, const OraclesHomeFanGame *fan, 
     if (state->refuses & ORACLES_HOME_REFUSES_HOTKEYS) state->hotkeys = state->hotkeys_failed = 0;
     else if (slots >= 0) { state->hotkeys = (int)settings->item_hotkeys[slots]; state->hotkeys_failed = 0; }
     state->cheats = oracles_home_cheats(settings, fan->game);   /* its own, not its Oracle's */
+    state->advance_shop = fan->joined ? settings->advance_shop[ORACLES_SETTINGS_SHOP_COMBINED] : 0;   /* Oracles Combined's own */
     state->save_file[0] = state->save_written[0] = state->last_session[0] = 0;
     const char *patch = games->refused_patch[f].path[0] ? games->refused_patch[f].path : settings->patch[f];
     if (!patch[0]) return;
@@ -684,6 +686,7 @@ static void store(void *opaque, const OraclesHomeNav *nav)
         if (slots >= 0 && !(nav->games[g].refuses & ORACLES_HOME_REFUSES_HOTKEYS)) prefs->item_hotkeys[slots] = (OraclesHotkeysMode)nav->games[g].hotkeys;
     }
     oracles_home_store_cheats(nav, prefs);   /* the page's, never --cheats' */
+    oracles_home_store_advance_shop(nav, prefs);
     oracles_home_store_controls(&nav->controls, prefs);
     oracles_home_store_display(&nav->display, nav->in_game, prefs);
     prefs->update_check = nav->update_check;   /* Settings': the next launch asks, or not */
@@ -1148,6 +1151,9 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
     o.swim_hold = o.swim_hold || games->settings->swim_hold;
     /* The text speed, in either profile, a fan game's too: the command line's, else settings.txt's text_speed=. */
     if (!o.text_instant) o.text_instant = games->settings->text_instant ? 2 : 1;
+    /* The Advance Shop: the command line's, else the game's Cartridge (advance_shop_<game>=); never where its profile refuses
+     * it (a fan game's but Oracles Combined's). */
+    o.advance_shop = (o.advance_shop || state.advance_shop) && !(state.refuses & ORACLES_HOME_REFUSES_ADVANCE_SHOP);
     /* The game's cheats: the command line's, else settings.txt's cheats_<game>= (a fan game's own); none where its
      * profile refuses them (an unrecognised ROM's). */
     if (state.refuses & ORACLES_HOME_REFUSES_CHEATS) o.cheats = 0;
