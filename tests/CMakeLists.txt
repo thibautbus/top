@@ -181,7 +181,7 @@ if(BUILD_TESTING)
     # The policy built alone, the guest's few calls answered by the test.
     set(ORACLES_ENGINE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/../engine)
     add_executable(oracles-test-room-transition-policy test_room_transition_policy.c ${ORACLES_ENGINE_DIR}/gameplay/room_transition.c
-                   ${ORACLES_ENGINE_DIR}/gameplay/room_predict.c ${ORACLES_ENGINE_DIR}/gameplay/room_scenes.c ${ORACLES_ENGINE_DIR}/game/guest/guest_swim_press.c)
+                   ${ORACLES_ENGINE_DIR}/gameplay/room_objects.c ${ORACLES_ENGINE_DIR}/gameplay/room_predict.c ${ORACLES_ENGINE_DIR}/gameplay/room_scenes.c ${ORACLES_ENGINE_DIR}/game/guest/guest_swim_press.c)
     target_include_directories(oracles-test-room-transition-policy PRIVATE ${ORACLES_ENGINE_DIR}/gameplay ${ORACLES_ENGINE_DIR}/game/guest
                                ${ORACLES_ENGINE_DIR}/game/profiles ${ORACLES_ENGINE_DIR}/game/data ${ORACLES_ENGINE_DIR}/core ${ORACLES_ENGINE_DIR}/rom)
     target_link_libraries(oracles-test-room-transition-policy PRIVATE oracles_data)

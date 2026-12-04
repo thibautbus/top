@@ -100,6 +100,7 @@ typedef struct run {
     unsigned wall_arrivals;   /* scrolls that left him in a wall, where the game's walk never stands him */
     int wall_arrival_depth;   /* the deepest of them, pixels past what his walk can leave */
     unsigned wall_scroll_frames;  /* frames of a scroll he was so in a wall of the room entered */
+    unsigned object_arrivals;     /* scrolls the policy took over that ended with him in the box of one of the room's interactions, drawn, that the game's own place on the straight path is clear of */
     /* With the continuous transitions, a glide in the water: from a frame no key is held (directions, A), his motion
      * left to slow down, how far he went until it stopped, against how far the game's swim routines take that motion
      * alone (oracles_room_transition_swim_step), the glide given up if a key is pressed again or he leaves the water. */

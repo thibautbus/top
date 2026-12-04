@@ -374,6 +374,16 @@ static void on_frame_end(void *opaque, uint32_t frame)
             unsigned direction = 0;
             uint16_t straight = 0;
             r->in_transition = 0;
+            /* At the frame that ends a scroll the interactions have run before the transition's own code: the first push
+             * of the room's NPCs (objectPreventLinkFromPassing) is the next frame's, out of the box he stands in now.  An
+             * arrival the policy made: in a box that the game's own place, on the straight path, is clear of. */
+            const uint8_t *objects = oracles_guest_wram(bus, ORACLES_OBJECTS_BANK);
+            unsigned place_direction = 0;
+            int place = 0;
+            uint16_t place_cross = 0;
+            if (r->wall_measured && objects && !(r->guest && oracles_guest_simulated_input(r->guest))
+                && oracles_room_transition_game_place(r->transition, &place_direction, &place) && oracles_room_transition_straight_cross(r->transition, NULL, &place_cross)
+                && oracles_room_arrival_made(objects, oracles_guest_read8(bus, t->link_object_index), place_direction, place, place_cross >> 8)) r->object_arrivals++;
             r->landing = r->swam_into && link && oracles_room_transition_straight_cross(r->transition, &direction, &straight);
             r->carried_off = (int16_t)(uint16_t)(((direction & 1u) ? y : x) - straight);
             r->landing_direction = direction;

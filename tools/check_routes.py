@@ -176,13 +176,16 @@ def prediction_rules(values: dict) -> list:
 # On every row whose transitions are continuous, but for the cap of the transitions alone (the harness measures it
 # otherwise): no scroll, the policy's or one it leaves to the game, leaves Link on foot on land in a wall of the room entered, where the game's
 # walk never stands him, his eight wall points as calculateAdjacentWallsBitset tests them, for the frames of normal play
-# after it (transitions.wall_arrivals); a row that gives the key its own rule (`transitions.wall_arrivals<=1`, or
-# `mgba:transitions.wall_arrivals<=1` for one core) holds that instead on the cores it names, the reason in a comment above it.
+# after it (transitions.wall_arrivals); nor does a scroll the policy takes over leave him, at its last frame, in the box
+# of one of the room entered's interactions, drawn, that the game's own place on the straight path is clear of, whose
+# push would take him out of it at the next (transitions.object_arrivals; not in the water at the line, where his moves
+# are the game's).
+# A row that gives a key its own rule (`transitions.wall_arrivals<=1`, or `mgba:transitions.wall_arrivals<=1` for one
+# core) holds that instead on the cores it names, the reason in a comment above it.
 def wall_rules(values: dict, expect: list, core: str) -> list:
     own = [rule.split(":", 1)[1] for rule in expect if rule.split(":", 1)[0] == core] + [rule for rule in expect if rule.split(":", 1)[0] not in CORES]
-    if "transitions.wall_arrivals" not in values or any(rule.startswith("transitions.wall_arrivals") for rule in own):
-        return []
-    return ["transitions.wall_arrivals=0"]
+    return [f"{key}=0" for key in ("transitions.wall_arrivals", "transitions.object_arrivals")
+            if key in values and not any(rule.startswith(key) for rule in own)]
 
 
 # On every Enhanced row (its counter in the summary): no person past the game's window that a large room's entry drew

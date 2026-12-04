@@ -58,10 +58,11 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
     if (r->transition) {
         OraclesRoomTransitionStats stats;
         oracles_room_transition_stats(r->transition, &stats);
-        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
-                stats.transitions, stats.walked_frames, stats.capped_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
+        fprintf(stderr, "continuous transitions: %u taken over, Link moved on %u frames, held back by a wall ahead on %u, by an object of the room entered (an NPC's box) on %u, left alone on %u (game/room %u, state %u, Link's state %u, not walking %u, airborne %u, swimming %u, under water %u, holding %u, item or hurt %u, animation data %u, a savestate loaded without the policy's progress %u), no animation %u\n",
+                stats.transitions, stats.walked_frames, stats.capped_frames, stats.object_held_frames, stats.refused_frames, stats.refused_by[0], stats.refused_by[1], stats.refused_by[2],
                 stats.refused_by[3], stats.refused_by[4], stats.refused_by[8], stats.refused_by[9], stats.refused_by[5], stats.refused_by[6], stats.refused_by[7], stats.refused_by[10],
                 stats.unanimated_frames);
+        if (summary) fprintf(summary, "transitions.object_held_frames=%u\n", stats.object_held_frames);
         fprintf(stderr, "continuous transitions: palettes refreshed after a palette transition on %u\n", stats.palette_refreshes);
         fprintf(stderr, "continuous transitions: swimming (--continuous-swim): %u taken over, Link moved on %u frames; %u started by his momentum at an edge, the direction not held\n", stats.swim_transitions, stats.swum_frames, stats.forced_transitions);
         unsigned by_state[8];
@@ -76,6 +77,8 @@ void harness_report_transitions(run *r, FILE *summary, uint8_t *rom)
             fprintf(stderr, "continuous transitions: on foot on land, scrolls that left Link in a wall of the room entered, where the game's walk never stands him: %u (%d px deep at most); "
                             "frames of a scroll he was so in one, its collisions loaded, the game's own move through it included: %u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
             if (summary) fprintf(summary, "transitions.wall_arrivals=%u\ntransitions.wall_arrival_depth=%d\ntransitions.wall_scroll_frames=%u\n", r->wall_arrivals, r->wall_arrival_depth, r->wall_scroll_frames);
+            fprintf(stderr, "continuous transitions: scrolls taken over that left Link in the box of one of the room entered's interactions, drawn, that the game's own place on the straight path is clear of, whose push then takes him out of it: %u\n", r->object_arrivals);
+            if (summary) fprintf(summary, "transitions.object_arrivals=%u\n", r->object_arrivals);
         }
         fprintf(stderr, "continuous transitions: glides in the water, keys let go until his motion stops, against the game's swim of that motion alone: in a room %u (%u otherwise: a wall), "
                         "across a scroll %u (%u otherwise, by %d/256 px at most)\n", r->glides, r->glides_unlike, r->edge_glides, r->edge_glides_unlike, r->edge_glide_off_max);

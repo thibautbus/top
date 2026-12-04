@@ -387,6 +387,96 @@ int main(void)
     r = (run){ 2u, 16u, 40 << 8, 121 << 8, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
     play(&r, &x, &y);
     CHECK(y == (137 << 8) + 0x80);
+    /* An NPC of the room entered (an interaction, drawn, radii 6 as Link's) at (40, 30) in it: beyond the game's distance
+     * he goes only as far as the game's test leaves him clear of its box (y=17, 13 above it), never into it, where its
+     * push would take him out once the scroll is over; 40 px across, it holds nothing. */
+    {
+        static uint8_t objects[0x1000];
+        memset(objects, 0, sizeof objects);
+        memset(collisions, 0, sizeof collisions);
+        objects[0x26] = objects[0x27] = 6;
+        uint8_t *npc = objects + 0x340;
+        npc[0x00] = 1; npc[0x1a] = 0x80; npc[0x0b] = 30; npc[0x0d] = 40; npc[0x26] = npc[0x27] = 6;
+        room_objects = objects;
+        OraclesRoomTransitionStats before, after;
+        r = (run){ 2u, 16u, 40 << 8, 121 << 8, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((y >> 8) - 128 == 17 && x == 40 << 8 && after.object_held_frames > before.object_held_frames && after.capped_frames == before.capped_frames);
+        /* At the game's own place already (y=9, its box from 18): held at that place, the game's own. */
+        npc[0x0b] = 21;
+        play(&r, &x, &y);
+        CHECK((y >> 8) - 128 == 9 || (y >> 8) - 128 == 8);
+        npc[0x0b] = 30; npc[0x0d] = 80;
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK(y - (121 << 8) == (12 + 2 + 16 + 2) << 8 && after.object_held_frames == before.object_held_frames);
+        /* Not drawn: nothing either. */
+        npc[0x0d] = 40; npc[0x1a] = 0;
+        play(&r, &x, &y);
+        CHECK(y - (121 << 8) == (12 + 2 + 16 + 2) << 8);
+        /* Gliding down on Ages' sea floor at two and three pixels a frame, no direction held: in the water too he stops on
+         * the last pixel short of its box (y=17), not the frame's whole glide short of it. */
+        {
+            run sea = r;
+            sea.sea_floor = 1; sea.angle = 0x80; sea.move_angle = 16u;
+            npc[0x1a] = 0x80;
+            for (int speed = 0x50; speed <= 0x78; speed += 0x28) {
+                sea.speed = (uint8_t)speed;
+                oracles_room_transition_stats(tr, &before);
+                play(&sea, &x, &y);
+                oracles_room_transition_stats(tr, &after);
+                CHECK(y - (128 << 8) == (17 << 8) + 0xff && after.object_held_frames > before.object_held_frames);
+            }
+            npc[0x1a] = 0;
+        }
+        /* Carried down and right toward it (the NPC at (60, 30)): his step along held where the carried path would
+         * meet its box, the carry going on above it. */
+        npc[0x1a] = 0x80; npc[0x0d] = 60;
+        r.angle = 12u;
+        play(&r, &x, &y);
+        CHECK((y >> 8) - 128 < 30 - 12 && (x >> 8) > 40 + 12);   /* above its box, carried on across: (62, 15) */
+        /* The same carry beside an NPC at (73, 22), 33 px across from where he starts: its straight path stays clear of
+         * its box all the way, but the carry would take him into it, where it ends with no NPC there (62, 15): the carry stops
+         * on the last pixel clear of it, his step along going on. */
+        npc[0x1a] = 0;
+        play(&r, &x, &y);
+        CHECK((x >> 8) == 62 && (y >> 8) - 128 == 15);
+        npc[0x1a] = 0x80; npc[0x0b] = 22; npc[0x0d] = 73;
+        oracles_room_transition_stats(tr, &before);
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((x >> 8) == 73 - 13 && (y >> 8) - 128 == 15 && after.object_held_frames > before.object_held_frames);
+        /* Gliding down and right on Ages' sea floor toward it, no direction held: the carry too stops on the last pixel
+         * short of its box (x=60), not the frame's whole carry short of it. */
+        {
+            run sea = r;
+            sea.sea_floor = 1; sea.angle = 0x80; sea.move_angle = 12u; sea.speed = 0x28;
+            oracles_room_transition_stats(tr, &before);
+            play(&sea, &x, &y);
+            oracles_room_transition_stats(tr, &after);
+            CHECK(x == (60 << 8) + 0xff && after.object_held_frames > before.object_held_frames);
+        }
+        /* The transitions alone, as the routes recorded with them were played: straight on into the NPC at (40, 30). */
+        npc[0x0b] = 30; npc[0x0d] = 40;
+        oracles_room_transition_stop(tr);
+        tr = oracles_room_transition_start((OraclesGuest *)rom, rom, rom_size, 0);
+        CHECK(tr != NULL);
+        if (!tr) return 1;
+        policy_under_test = tr;
+        r.angle = 16u;
+        play(&r, &x, &y);
+        oracles_room_transition_stats(tr, &after);
+        CHECK((y >> 8) - 128 > 30 - 12 && after.object_held_frames == 0);
+        oracles_room_transition_stop(tr);
+        tr = oracles_room_transition_start((OraclesGuest *)rom, rom, rom_size, 1);
+        CHECK(tr != NULL && oracles_room_transition_set_diagonal(tr, 1));
+        if (!tr) return 1;
+        policy_under_test = tr;
+        room_objects = NULL;
+    }
     /* Carried down and right, a hole in row 1 under the carried path's tile (y+5) beyond the game's distance and not
      * under the straight path's: the cap holds him where his tile stays clear of it. */
     memset(collisions, 0, sizeof collisions);
@@ -586,15 +676,36 @@ int main(void)
         r = (run){ 2u, 12u, 40 << 8, (121 << 8) + 0x80, 12, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0xb5, -0x4b, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 9 && end_respawn_x == 40 && (y >> 8) - 128 == 16 && (x >> 8) == 63);   /* he stands at 16, 63 */
+        /* The same place, as the harness reads it of the policy (oracles_room_transition_game_place), in each direction. */
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 2u && place == 9);
+        }
         r = (run){ 0u, 0u, 60 << 8, (6 << 8) + 0x40, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 118 && end_respawn_x == 60);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 0u && place == 118);
+        }
         r = (run){ 3u, 24u, 6 << 8, 60 << 8, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 60 && end_respawn_x == 151);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 3u && place == 151);
+        }
         r = (run){ 1u, 8u, (154 << 8) + 0x20, 60 << 8, 4, 2, collisions, 0, -1, 0, 0, 0, 0, 0, NULL, 0, 0, 1, 0, 0, 0, 0 };
         play(&r, &x, &y);
         CHECK(end_respawn && end_respawn_y == 60 && end_respawn_x == 9);
+        {
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 1u && place == 9);
+        }
         /* On the sea floor, the game having put him back on the edge 0.875 px further than the bus's bound in the water
          * leaves room to make up at the frame that starts the transition: the rest follows within it over the next
          * frames, so that he swims on from where his own step would have taken him. */
@@ -663,6 +774,12 @@ int main(void)
         play(&r, &x, &y);
         oracles_room_transition_stats(tr, &after);
         CHECK(y - (127 << 8) == 3 << 8 && !end_moved && animated == 3 && largest_along <= 0x100);
+        {
+            /* At the line, begun past the game's start (yh 121): its place counted from there, not from the line. */
+            unsigned direction = 9u;
+            int place = 0;
+            CHECK(oracles_room_transition_game_place(tr, &direction, &place) && direction == 2u && place == 9);
+        }
         CHECK(after.standing_frames == before.standing_frames && last_pose == 0);   /* no animation data: the step as frozen */
         /* With the ROM's tables (specialObjectAnimationTable, Link's list, the walk's entry: 2 frames of pose $54), he
          * stands in that pose from the frame it is let go, as the game stands him with nothing held. */
@@ -859,6 +976,29 @@ int main(void)
         CHECK(end_respawn && end_respawn_x == 9 && end_respawn_y == 9 && after.respawns_placed == before.respawns_placed + 1);
         CHECK(after.line_wall_frames > before.line_wall_frames && after.line_unknown_frames == before.line_unknown_frames);
         CHECK(oracles_room_transition_wall_excess(collisions, 160, 128, 14, 9) > 0);   /* where the steps from the line took him */
+        /* The same walk, the room clear, an NPC at (30, 9) of the room entered: past the game's place (9) his step stops
+         * on the last pixel clear of its box (17, 13 short of it), the machine's later steps undone, the frame that ends
+         * the scroll included. */
+        {
+            static uint8_t objects[0x1000];
+            static uint8_t clear[176];
+            memset(objects, 0, sizeof objects);
+            objects[0x26] = objects[0x27] = 6;
+            uint8_t *npc = objects + 0x340;
+            npc[0x00] = 1; npc[0x1a] = 0x80; npc[0x0b] = 9; npc[0x0d] = 30; npc[0x26] = npc[0x27] = 6;
+            room_objects = objects;
+            run beside_npc = r;
+            beside_npc.collisions = clear;
+            oracles_room_transition_stats(tr, &before);
+            play(&beside_npc, &x, &y);
+            oracles_room_transition_stats(tr, &after);
+            CHECK((x >> 8) == 160 + 17 && (y >> 8) == 9 && after.object_held_frames > before.object_held_frames);
+            /* None there: on to the scroll's end, past it. */
+            npc[0x00] = 0;
+            play(&beside_npc, &x, &y);
+            CHECK((x >> 8) > 160 + 30);
+            room_objects = NULL;
+        }
         /* Its collisions unknown through the scroll: held at the game's place (169), a step on at the frame that ends it,
          * which knows them. */
         r.unknown = 1;
@@ -1294,6 +1434,7 @@ int main(void)
             play(&r, &x, &y);
             oracles_room_transition_stats(tr, &after);
             CHECK(after.swim_line_frames > before.swim_line_frames && y > 128 << 8);
+            CHECK(!oracles_room_transition_game_place(tr, NULL, NULL));   /* swum at the line: the game's own swim, no place */
             CHECK(beside_land[c].crosses ? x >= 100 << 8 : x >= 90 << 8 && x < 96 << 8 && after.swim_held_frames > before.swim_held_frames);
         }
         swim_var2f = -1;
