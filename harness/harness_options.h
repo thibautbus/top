@@ -17,6 +17,7 @@ typedef struct harness_poke { uint32_t frame; uint8_t bank; uint16_t addr; uint8
 typedef struct harness_options {
     const char *rom_path, *patch_path, *joined_path, *route_path, *out_path, *compare_a, *compare_b, *samples_dir;
     const char *ghost_dir, *enhanced_dir, *summary_path, *objects_dir, *render_expect, *hotkeys_dir;
+    const char *ghost_chain;   /* --ghost-chain FRAME:DIRECTIONS: the live state at that frame run by a ghost room after room */
     const char *positions_path;               /* --positions: group, room and Link's position after every frame */
     const char *frame_times_path;             /* --frame-times: each frame's phases, timed */
     const char *sram_out_path;                /* --sram-out: the cartridge RAM at the end of the replay */

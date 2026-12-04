@@ -55,7 +55,7 @@ Besides the rows, the live-state fingerprints (--out) of the faithful row of
 a route and of each of its enhanced rows, the ghost synchronous and threaded,
 at both sizes, are compared: the presentation writes nothing into the live instance
 (ARCHITECTURE.md), on every route and in the mode that is played; so are those of
-its faithful rows with a check that only reads (READING_CHECKS).
+its faithful rows with a check that only reads (READING_CHECKS) and --ghost-chain.
 
 The ROMs are found by the SHA-1 of the route's header in $ORACLES_ROM_DIR,
 a fan game's as the image a BPS patch there makes of a ROM there, replayed
@@ -590,7 +590,8 @@ def view_free(options: list) -> list:
     """The options less the view's level and shape (--view, --aspect), the screen far is fitted to (--screen), the
     status bar's width or its panels floating (--hud, --hud-panel, --hud-layout, --hud-opacity, --hud-size, --hud-corner, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
     the rooms never visited kept dark (--unvisited-rooms), the hotbar's icons forgotten (--hotbar-forget-at) and the
-    large menus (--menus-large) and the turbo (--turbo-at), which do not change the game, and the checks that only read:
+    large menus (--menus-large) and the turbo (--turbo-at), which do not change the game, and the checks that only read
+    (READING_CHECKS, and a chain of ghost runs, --ghost-chain):
     a row of a size, of the bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of
     the icons forgotten, of the turbo, or of such a check, is compared with the faithful row of its route, or without a
     faithful row (the compact text, the wide box) with its row without them."""
@@ -600,7 +601,7 @@ def view_free(options: list) -> list:
             skip = False
         elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-layout", "--hud-opacity", "--hud-size", "--hud-corner",
                         "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
-                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at", "--turbo-at"):
+                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at", "--turbo-at", "--ghost-chain"):
             skip = True
         elif option == "--menus-large" or option in READING_CHECKS:
             pass

@@ -1220,15 +1220,17 @@ static void rejoin_paired(int both, int phase, unsigned *first_move, unsigned *r
     rig_stop(&r);
 }
 
-/* Held short of the room below while Link walks down a pixel a frame toward the map's bottom edge, a pixel or two behind
- * the camera never held, then let go (`release`) about when that camera stops at the edge: the camera rejoins it, a pixel
- * a frame on top of its own follow, and stops at the edge too, its follow never lost (the band framed for a frame, then
- * a snap back) nor its moves more than four pixels a frame. */
-static void rejoin_at_edge(unsigned release, unsigned *lost, int32_t *largest)
+/* Held short of the room ahead while Link walks a pixel a frame toward the map's edge on an axis (`axis` 0 across, 1
+ * down; `way` 1 toward the far edge, -1 toward the near one), a pixel or two behind the camera never held, then let go
+ * (`release`) about when that camera stops at the edge: the camera rejoins it, a pixel a frame on top of its own follow,
+ * and stops at the edge too, its follow never lost (the band framed for a frame, then a snap back) nor its moves more
+ * than four pixels a frame.  The map is fourteen rooms wide and eight high; `edge_at` gets the frame the camera never
+ * held stops at the edge. */
+static void rejoin_at_edge(int axis, int way, unsigned release, unsigned *lost, int32_t *largest, unsigned *edge_at)
 {
     rig r;
     memset(&r, 0, sizeof r);
-    *lost = 0; *largest = 0;
+    *lost = 0; *largest = 0; *edge_at = 0;
     CHECK(rig_start(&r));
     OraclesEnhancedCamera *held = r.guest ? oracles_enhanced_camera_start(r.guest) : NULL, *free_ = r.guest ? oracles_enhanced_camera_start(r.guest) : NULL;
     CHECK(held != NULL && free_ != NULL);
@@ -1239,26 +1241,31 @@ static void rejoin_at_edge(unsigned release, unsigned *lost, int32_t *largest)
         oracles_enhanced_camera_set_band(cameras[k], W, BAND_H);
         oracles_enhanced_camera_set_exact(cameras[k], 0);
     }
+    const int32_t size = axis ? 8 * 128 : 14 * 160, band = axis ? (int32_t)BAND_H : (int32_t)W, edge = way > 0 ? size - band : 0;
+    const int start = way > 0 ? size - band / 2 - 257 : band / 2 + 257, across_start = axis ? 60 + 5 * 160 : start, down_start = axis ? start : 60 + 3 * 128;
     int32_t bound = 0, last = 0, at_edge = 0;
-    int y = 640;
+    int across = across_start, down = down_start;
     for (unsigned f = 0; f < 320u; f++) {
         OraclesEnhancedObservation o;
         memset(&o, 0, sizeof o);
         o.playing = 1; o.grid = 1; o.epoch = 8;
-        const int row = y / 128;
-        CHECK(oracles_enhanced_world_from_room(0, (uint8_t)(row * 16 + 5), 0, 60, y - row * 128, 16, 14, 8, 0, 0, 0, 0, (uint8_t)(row * 16 + 5), W, &o.world) == 1);
-        const int step = f >= 20u ? 1 : 0;
-        o.link_step_y = step;
+        const int row = down / 128, col = across / 160;
+        CHECK(oracles_enhanced_world_from_room(0, (uint8_t)(row * 16 + col), 0, across - col * 160, down - row * 128, 16, 14, 8, 0, 0, 0, 0,
+                                               (uint8_t)(row * 16 + col), W, &o.world) == 1);
+        const int step = f >= 20u ? way : 0;
+        if (axis) o.link_step_y = step; else o.link_step_x = step;
         if (f == 10u) bound = last;
-        const int32_t limits[4] = { INT32_MIN, INT32_MAX, INT32_MIN, f >= 10u && f < release ? bound : INT32_MAX };
+        int32_t limits[4] = { INT32_MIN, INT32_MAX, INT32_MIN, INT32_MAX };
+        if (f >= 10u && f < release) limits[axis * 2 + (way > 0)] = bound;
         oracles_enhanced_camera_limit(held, limits);
         int32_t cam[2][2];
         for (unsigned k = 0; k < 2u; k++) CHECK(oracles_enhanced_camera_reduce(cameras[k], f, &o, &cam[k][0], &cam[k][1]) == 1);
-        if (!oracles_enhanced_camera_vertical_tracking(held)) (*lost)++;
-        if (f > 0u && (cam[0][1] - last > *largest || last - cam[0][1] > *largest)) *largest = cam[0][1] > last ? cam[0][1] - last : last - cam[0][1];
-        if (f == 319u) at_edge = cam[0][1] == cam[1][1] && cam[0][1] == 8 * 128 - (int32_t)BAND_H;
-        last = cam[0][1];
-        y += step;
+        if (axis ? !oracles_enhanced_camera_vertical_tracking(held) : oracles_enhanced_camera_state(held)->status != ORACLES_E11_TRACKING) (*lost)++;
+        if (f > 0u && (cam[0][axis] - last > *largest || last - cam[0][axis] > *largest)) *largest = cam[0][axis] > last ? cam[0][axis] - last : last - cam[0][axis];
+        if (!*edge_at && cam[1][axis] == edge) *edge_at = f;
+        if (f == 319u) at_edge = cam[0][axis] == cam[1][axis] && cam[0][axis] == edge;
+        last = cam[0][axis];
+        if (axis) down += step; else across += step;
     }
     CHECK(at_edge);
     oracles_enhanced_camera_stop(held);
@@ -1268,14 +1275,23 @@ static void rejoin_at_edge(unsigned release, unsigned *lost, int32_t *largest)
 
 static void rejoin_at_map_edge(void)
 {
-    /* The camera never held reaches the edge at frame 278, Link 898 down. */
-    for (unsigned release = 266u; release < 292u; release++) {
-        unsigned lost = 0;
-        int32_t largest = 0;
-        rejoin_at_edge(release, &lost, &largest);
-        CHECK(lost == 0u);
-        CHECK(largest <= 4);
-    }
+    for (int axis = 0; axis < 2; axis++)
+        for (int way = -1; way <= 1; way += 2) {
+            /* Never held, the camera reaches the edge between frames 260 and 290; let go around then. */
+            unsigned lost = 0, edge_at = 0;
+            int32_t largest = 0;
+            rejoin_at_edge(axis, way, 0u, &lost, &largest, &edge_at);
+            if (edge_at < 260u || edge_at > 290u) fprintf(stderr, "rejoin at the map's edge (axis %d, way %d): the edge at frame %u\n", axis, way, edge_at);
+            CHECK(edge_at >= 260u && edge_at <= 290u);
+            unsigned failing = 0;
+            for (unsigned release = edge_at - 12u; release < edge_at + 14u; release++) {
+                unsigned edge = 0;
+                rejoin_at_edge(axis, way, release, &lost, &largest, &edge);
+                failing += lost != 0u || largest > 4;
+            }
+            if (failing) fprintf(stderr, "rejoin at the map's edge (axis %d, way %d): %u of 26 releases lost the follow or jumped\n", axis, way, failing);
+            CHECK(failing == 0u);
+        }
 }
 
 static void rejoin_on_diagonal(void)

@@ -398,6 +398,7 @@ static void on_frame_end(void *opaque, uint32_t frame)
     if (r->hotkeys) { unsigned keys = 0; oracles_route_mask_at(&r->route, frame, &keys); oracles_hotkeys_check_frame_end(r->hotkeys, frame, keys); }
     if (r->neighbours) oracles_neighbour_check_frame_end(r->neighbours, frame);
     if (r->ghost) oracles_ghost_check_frame_end(r->ghost, frame);
+    if (r->chain) oracles_ghost_chain_frame_end(r->chain, frame);
     if (r->enhanced) oracles_enhanced_check_frame_end(r->enhanced, frame);   /* reads the frame's journal: before it is cleared */
     if (r->animation && r->enhanced && oracles_enhanced_check_reloaded_at(r->enhanced, frame)) oracles_animation_check_reset(r->animation);
     if (r->animation) oracles_animation_check_frame(r->animation, frame);
@@ -573,6 +574,10 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         r->ghost = oracles_ghost_check_start(rom, rom_size, r->profile, r->core, r->guest, o->ghost_dir, o->ghost_lead, o->ghost_threaded, o->ghost_trace);
         if (r->ghost && o->ghost_trace_load) oracles_ghost_check_trace_load(r->ghost);
         if (!r->ghost) { fprintf(stderr, "harness: the ghost instance could not start\n"); return 1; }
+    }
+    if (o->ghost_chain && !(r->chain = oracles_ghost_chain_start(rom, rom_size, r->core, r->guest, o->ghost_chain))) {
+        fprintf(stderr, "harness: --ghost-chain is FRAME:DIRECTIONS, FRAME a frame number and eight of u, r, d and l at most\n");
+        return 1;
     }
     if (o->unvisited_hidden && !o->enhanced_dir) { fprintf(stderr, "harness: --unvisited-rooms hidden or dungeons is the Enhanced view's: it needs --enhanced-check\n"); return 1; }
     if (o->enhanced_dir) {
@@ -967,6 +972,7 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
     if (!r->transition && !r->image) { free(rom); *rom_ref = NULL; }
     if (o->samples_dir && !r->check) { fprintf(stderr, "harness: --render-check needs the hooks on\n"); return 1; }
     if (o->ghost_dir && !r->ghost) { fprintf(stderr, "harness: --ghost-check needs the hooks on\n"); return 1; }
+    if (o->ghost_chain && !r->chain) { fprintf(stderr, "harness: --ghost-chain needs the hooks on\n"); return 1; }
     if (o->enhanced_dir && !r->enhanced) { fprintf(stderr, "harness: --enhanced-check needs the hooks on\n"); return 1; }
     r->corrupt_at = o->corrupt_at;
     r->colour_toggle_at = o->colour_toggle_at;

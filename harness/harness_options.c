@@ -18,6 +18,7 @@ int harness_usage(void)
                     "                       [--keys-read FILE]   (the keys the game read in every frame, in a route's order, and whether it read them in that frame: tools/debounce_route.py)\n"
                     "                       [--render-check SAMPLES_DIR] [--render-expect CLASSES]   (native renderer against the core, samples written there; exit 1 on a mismatch, an empty expected class or a ceiling)\n"
                     "                       [--ghost-check DIR] [--ghost-lead FRAMES] [--ghost-threaded] [--ghost-trace] [--ghost-trace-load]   (ghost instance against every scrolling transition; the second trace counts the whole load's reads)\n"
+                    "                       [--ghost-chain FRAME:DIRECTIONS]   (at that frame, the live state run by a ghost into the room beside it toward each direction in turn, u, r, d or l, each run from the state the one before settled in, as the Enhanced view chains its runs: ghost_chain.* in the summary)\n"
                     "                       [--enhanced-check DIR] [--enhanced-ghost-budget FRAMES] [--enhanced-threaded] [--enhanced-ghosts 1|2 (with --enhanced-threaded)] [--enhanced-paced] [--enhanced-reload-at FRAME [--enhanced-reload-in-place | --enhanced-reload-after FRAMES (120)]] [--enhanced-surfaces-out FILE FROM] [--enhanced-surfaces-against FILE FROM] [--enhanced-camera 1|2|2-v4] [--enhanced-link-phase] [--enhanced-subpixel] [--enhanced-subpixel-switch FRAME[,FRAME]...] [--enhanced-neighbours off|static (static)] [--neighbour-animation on|off (on; off as the Low quality: the neighbours' objects frozen, the rooms never visited cut straight)]   (the Enhanced surface of every frame composed and hashed)\n"
                     "                       [--beside-witness]   (with --enhanced-check: each room drawn beside the room in play, once Link has stood there, against the game's own entry into it from there, run by a ghost of the check's own)\n"
                     "                       [--zoom-out]   (with --enhanced-check: the drawn-back view's 480x270 surface, 480x360 with --aspect 4:3, as the launcher's --zoom-out; --view far)\n"
@@ -113,6 +114,7 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
         else if (!strcmp(argv[i], "--language") && i + 1 < argc) o->language = argv[++i];
         else if (!strcmp(argv[i], "--eu-rom") && i + 1 < argc) o->eu_rom_path = argv[++i];
         else if (!strcmp(argv[i], "--language-pack") && i + 1 < argc) o->language_pack = argv[++i];
+        else if (!strcmp(argv[i], "--ghost-chain") && i + 1 < argc) o->ghost_chain = argv[++i];
         else if (!strcmp(argv[i], "--ghost-lead") && i + 1 < argc) o->ghost_lead = (unsigned)strtoul(argv[++i], NULL, 10);
         else if (!strcmp(argv[i], "--ghost-threaded")) o->ghost_threaded = 1;
         else if (!strcmp(argv[i], "--ghost-trace")) o->ghost_trace = 1;

@@ -52,7 +52,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" # the game straigh
 | `--record ROUTE`, `--play ROUTE` | record the session's inputs, replay them ([`ROUTES.md`](ROUTES.md)) |
 | `--scale N`, `--fullscreen` | the window |
 | `--colour-correction on\|off`, `--vsync auto\|on\|off`, `--mute` | image, pacing, sound |
-| `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit |
+| `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit, at the view's size, twice it where the Floating panels stand at half the game's scale and four times at three quarters, each of their pixels whole |
 | `--pretend-slow` | each game in Enhanced counts as one that ran slowly: back on the home screen, the suggestion of a lighter quality, to try it |
 
 - A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.

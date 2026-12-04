@@ -1,7 +1,8 @@
 /* The thread's ghost asked for a run while its worker still runs one: the request is refused as busy, apart from a
  * failure, and the view keeps the room queued without a failure's wait, its order stopped for the frame; asked again
- * once the worker is free, the run starts.  A real failure stays one.  On a synthetic image of Oracles Combined (8 MiB,
- * zero but for its header), whose states no ghost can prime. */
+ * once the worker is free, the run starts.  A real failure stays one, the room waiting out its retry: a request the
+ * ghost refuses (a state of another size) and a run that fails.  On a synthetic image of Oracles Combined (8 MiB, zero
+ * but for its header), whose states no ghost can prime. */
 #include "core.h"
 #include "ghost.h"
 #include "ghost_internal.h"
@@ -76,10 +77,15 @@ static void view_waits_for_the_worker(const uint8_t *image, const OraclesCompatP
         CHECK(v->failed == failed && v->requested == requested && oracles_enhanced_view_busy_refusals(v) == 1u && v->ghost_busy);
         set_pending(v->ghost, 0);
         v->ghost_busy = 0;
+        v->frame = 1000;
+        CHECK(ev_start_job(v, e, v->snapshot, v->state_size - 1u, ORACLES_DIR_UP, NULL) == 0);
+        CHECK(e->failed && e->failed_at == v->frame && e->queued && !e->in_flight && v->pending == 0 && !v->ghost_busy);
+        CHECK(v->failed == failed + 1u && v->requested == requested + 1u && oracles_enhanced_view_busy_refusals(v) == 1u);
+        e->failed = 0;
         CHECK(ev_start_job(v, e, v->snapshot, v->state_size, ORACLES_DIR_UP, NULL) == 1);
-        CHECK(e->in_flight && !e->queued && v->pending == 1 && v->requested == requested + 1u);
+        CHECK(e->in_flight && !e->queued && v->pending == 1 && v->requested == requested + 2u);
         while (v->pending) ev_advance_pending_run(v);
-        CHECK(e->failed && e->failed_at == v->frame && v->failed == failed + 1u && oracles_enhanced_view_busy_refusals(v) == 1u);
+        CHECK(e->failed && e->failed_at == v->frame && v->failed == failed + 2u && oracles_enhanced_view_busy_refusals(v) == 1u);
     }
     oracles_enhanced_view_stop(v);
     oracles_guest_detach(guest);

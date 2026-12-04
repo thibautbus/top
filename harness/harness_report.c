@@ -221,6 +221,10 @@ void harness_report_checks(run *r, const harness_options *o, FILE *summary, uint
         if (summary) oracles_ghost_check_summary(r->ghost, summary);
         oracles_ghost_check_stop(r->ghost);
     }
+    if (r->chain) {
+        if (summary) oracles_ghost_chain_summary(r->chain, summary);
+        oracles_ghost_chain_stop(r->chain);
+    }
     if (r->neighbours) {
         oracles_neighbour_check_report(r->neighbours, stdout);
         if (summary) oracles_neighbour_check_summary(r->neighbours, summary);

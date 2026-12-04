@@ -15,6 +15,7 @@
 #include "object_animation_check.h"
 #include "frame_check.h"
 #include "ghost_check.h"
+#include "ghost_chain.h"
 #include "guest.h"
 #include "guest_fingerprint.h"
 #include "guest_struct_offsets.h"
@@ -43,6 +44,7 @@ typedef struct run {
     OraclesGuest *guest;      /* NULL with --hooks off */
     OraclesFrameCheck *check; /* NULL without --render-check */
     OraclesGhostCheck *ghost; /* NULL without --ghost-check */
+    OraclesGhostChain *chain; /* NULL without --ghost-chain */
     OraclesEnhancedCheck *enhanced; /* NULL without --enhanced-check */
     OraclesRoomTransition *transition; /* NULL without --continuous-transitions */
     OraclesCoverage *coverage; /* what the route covers, with a guest */

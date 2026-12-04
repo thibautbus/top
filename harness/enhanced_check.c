@@ -79,18 +79,28 @@ void oracles_enhanced_check_surfaces(OraclesEnhancedCheck *c, const char *out, u
 
 #define AGAINST_NEAR 3   /* pixels: the camera a load leaves a few pixels from the replay's, held short of rooms still black */
 
+/* A pixel of the surface the view drew standing on the screen over the world band: the text box or the area's name. */
+static int on_screen_fixed(const OraclesEnhancedCheck *c, const int32_t box[4], int boxed, int blurb, int32_t x, int32_t y)
+{
+    if (boxed && x >= box[0] && x < box[0] + box[2] && y >= box[1] && y < box[1] + box[3]) return 1;
+    return blurb && oracles_enhanced_view_blurb_pixel(c->view, x, y, NULL);
+}
+
 /* A world frame whose camera stands a few pixels from the replay's: the world band held against the replay's shifted by
- * that gap, where both show the same place of the world, the status bar above it as it is. */
+ * that gap, where both show the same place of the world; the status bar above it, the text box and the area's name over
+ * it, which stand on the screen, as they are, and the world the replay's would cover there not compared. */
 static void measure_near(OraclesEnhancedCheck *c, const uint32_t *surface, const uint32_t *other, int32_t dx, int32_t dy, uint32_t frame)
 {
     const int32_t width = (int32_t)c->width, height = (int32_t)oracles_enhanced_view_height(c->view), hud = (int32_t)c->band_top;
+    int32_t box[4];
+    const int boxed = oracles_enhanced_view_text_box_rect(c->view, box), blurb = oracles_enhanced_view_blurb_drawn(c->view);
     unsigned wrong = 0, black = 0;
     for (int32_t y = 0; y < height; y++) {
-        const int32_t oy = y < hud ? y : y + dy;
-        if (oy < (y < hud ? 0 : hud) || oy >= (y < hud ? hud : height)) continue;
         for (int32_t x = 0; x < width; x++) {
-            const int32_t ox = y < hud ? x : x + dx;
-            if (ox < 0 || ox >= width) continue;
+            const int fixed = y < hud || on_screen_fixed(c, box, boxed, blurb, x, y);
+            const int32_t ox = fixed ? x : x + dx, oy = fixed ? y : y + dy;
+            if (ox < 0 || ox >= width || oy < (fixed ? 0 : hud) || oy >= height) continue;
+            if (!fixed && on_screen_fixed(c, box, boxed, blurb, ox, oy)) continue;
             const uint32_t mine = surface[(size_t)y * (size_t)width + (size_t)x], theirs = other[(size_t)oy * (size_t)width + (size_t)ox];
             if (mine == theirs) continue;
             if (ec_under_panel(c, (unsigned)x, (unsigned)y) || ec_under_panel(c, (unsigned)ox, (unsigned)oy)) continue;   /* the status bar floating, unmoved over both */
