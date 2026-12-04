@@ -101,7 +101,7 @@ static void replay_stopped(session *s, uint32_t frame, const char *why)
 static void frame_begin(void *opaque, uint32_t frame)
 {
     session *s = opaque;
-    if (s->view) {   /* the touch controls shown with the last frame: the bar floating keeps its panels clear of them */
+    if (s->view && s->windowed) {   /* the touch controls shown with the last frame: the bar floating keeps its panels clear of them */
         int32_t covered[4][4];
         const unsigned count = oracles_sdl_backend_touch_covered(&s->backend, covered);
         oracles_enhanced_view_set_floating_avoid(s->view, (const int32_t (*)[4])covered, count);
@@ -296,6 +296,12 @@ int oracles_session_compact_language(const char *language)
     return !language || oracles_language_parse(language, &parsed) != 0 || oracles_language_compact_text(parsed);
 }
 
+int oracles_session_wide_box_language(const char *language)
+{
+    OraclesLanguage parsed;
+    return !language || oracles_language_parse(language, &parsed) != 0 || oracles_language_wide_box(parsed);
+}
+
 /* The compact text lays the texts out again where the language is composed, before the route's replay and the
  * profile's checks settle the option: decided here as they will settle it, from a replayed route's options (the
  * compact text and, which turn Enhanced on, the transitions'); English (US) is then composed too.  A compact text the
@@ -307,7 +313,7 @@ static int lay_out_texts(session *s, const OraclesSessionOptions *o, OraclesSess
     char error[256];
     if (o->play_path && oracles_route_read(o->play_path, &recorded, error, sizeof error) == 0) {
         compact = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_COMPACT) && oracles_session_compact_language(o->language);
-        wide = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE);
+        wide = oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE) && oracles_session_wide_box_language(o->language);
         enhanced |= oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_TRANSITIONS)
                   || oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_SWIM)
                   || oracles_route_has_option(&recorded.header, ORACLES_ROUTE_OPTION_CONTINUOUS_DIAGONAL)
@@ -336,7 +342,7 @@ static int load_game(session *s, const OraclesSessionOptions *o, OraclesSessionR
             s->profile ? oracles_compat_name(s->profile) : s->info.known ? "authenticated image" : "unknown, header accepted", s->info.sha1);
     oracles_session_achievements_hash(s, o);   /* the image as read, before a mod or a language changes it */
     /* A language's pack comes from the US ROM as read; the language is composed after the mods' houses. */
-    if (o->language && oracles_language_session_start(&s->language, o->language, o->eu_rom_path, o->language_pack, o->patch_path ? o->rom_path : NULL, &s->info, s->rom, s->rom_size, error, sizeof error) != 0)
+    if (o->language && oracles_language_session_start(&s->language, o->language, o->eu_rom_path, o->language_pack, o->patch_path ? o->rom_path : o->language_base, &s->info, s->rom, s->rom_size, error, sizeof error) != 0)
         return failed(result, "%s", error);
     if (oracles_language_session_note(s->language)[0]) {
         fprintf(stderr, "oracles: %s\n", oracles_language_session_note(s->language));
@@ -366,13 +372,15 @@ static int load_game(session *s, const OraclesSessionOptions *o, OraclesSessionR
     OraclesCoreOptions core_options = { o->mute || o->no_window ? 0u : SAMPLE_RATE_HZ, s->colour_applied, kind, 0 };
     s->core = oracles_core_create(s->rom, s->rom_size, &core_options);
     if (!s->core) return failed(result, "the core could not start");
+    /* The command line's --sound, else the settings' sound=: the clean sound unless console is asked, or none chosen. */
+    oracles_core_set_clean_sound(s->core, o->sound ? o->sound == 1 : s->settings->sound_console != 1);
     fprintf(stderr, "oracles: core %s\n", oracles_core_version(s->core));
     oracles_session_save_path(o, s->save.path, sizeof s->save.path);
     /* A modded game's own save starts as a copy of the vanilla one: the vanilla save never holds what a mod did (its
      * houses, its items), and a game played without the mods finds it as it was. */
     if (s->mod && !o->save_path) {
         char vanilla[sizeof s->save.path];
-        oracles_session_default_save_path(o->patch_path ? o->patch_path : o->rom_path, vanilla, sizeof vanilla);
+        oracles_session_saves_path(o->saves_folder, o->patch_path ? o->patch_path : o->rom_path, vanilla, sizeof vanilla);
         uint8_t *data = NULL;
         size_t size = 0;
         if (!o->play_path && !file_exists(s->save.path) && oracles_session_read_file(vanilla, &data, &size)) {
@@ -427,8 +435,8 @@ static int bar_in_play(session *s)
 
 /* The backend's overlay: the pause's reminder over the frame about to be presented, once the status bar has been in play
  * for two seconds of frames in a row (a flash of it before a cutscene does not start it), the device of the last input
- * in the game naming its key, under the bar of the image as the session presents it; RetroAchievements' toasts too, an
- * unlock's with its sound. */
+ * in the game naming its key, under the bar of the image as the session presents it; F7's refusals and RetroAchievements'
+ * toasts too, an unlock's with its sound.  Kept to the game's end (oracles_pause_overlay). */
 static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
 {
     session *s = opaque;
@@ -438,11 +446,14 @@ static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
     oracles_sdl_backend_pause_size(&s->backend, &frame.width, &frame.height);
     if (s->view && !oracles_enhanced_view_band_top(s->view)) {   /* the bar floating: under the panels at the top, two lines apart */
         uint32_t panels[ORACLES_ENHANCED_FLOATING_PANELS][4];
-        /* At half the game's scale, the panels drawn where the presenter puts them on the screen, in the frame's lines. */
-        const unsigned half = oracles_enhanced_view_floating_scale(s->view);
+        /* At half or three quarters of the game's scale, the panels drawn where the presenter puts them on the screen, in
+         * the frame's lines. */
+        const unsigned quarters = oracles_enhanced_view_floating_quarters(s->view);
         unsigned count = 0;
         uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS] = { 0 };
-        if (half > 1u) {
+        uint32_t layer_w, layer_h;
+        oracles_enhanced_view_floating_layer_size(s->view, &layer_w, &layer_h);
+        if (quarters < 4u) {
             oracles_enhanced_view_floating_layer(s->view, panels, &count);
             oracles_enhanced_view_floating_anchors(s->view, anchors);
         } else count = oracles_enhanced_view_floating_panels(s->view, panels);
@@ -450,7 +461,8 @@ static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
         for (unsigned i = 0; i < count; i++) {
             const int32_t rect[4] = { (int32_t)panels[i][0], (int32_t)panels[i][1], (int32_t)panels[i][2], (int32_t)panels[i][3] };
             float at[4] = { (float)rect[0], (float)rect[1], (float)rect[2], (float)rect[3] };
-            if (half > 1u) oracles_floating_surface_place(rect, anchors[i], 2u * (uint32_t)frame.width, 2u * (uint32_t)frame.height, scale, at);
+            if (quarters < 4u)
+                oracles_floating_surface_place(rect, anchors[i], layer_w, layer_h, (uint32_t)frame.width, (uint32_t)frame.height, scale, quarters, at);
             const int bottom = (int)ceilf(at[1] + at[3]);
             if (at[1] < (float)frame.height / 2.0f && bottom + 2 > frame.top_lines) frame.top_lines = bottom + 2;
         }
@@ -477,16 +489,27 @@ static void window_options(session *s, const OraclesSessionOptions *o)
         if (renderer_vsync) s->sdl.vsync = 1;
     }
     s->sdl.pause_menu = s->pause != NULL && !o->no_window;
-    /* Over the first frames in play, the pause's reminder when one is due (oracles_pause_reminder); dropped at once when
-     * none is. */
+    /* Over the game while it runs, kept to its end: the pause's reminder when one is due (oracles_pause_reminder), F7's
+     * refusals (oracles_pause_notice) and RetroAchievements' toasts. */
     s->sdl.overlay = s->sdl.pause_menu ? reminder_overlay : NULL;
     s->sdl.overlay_opaque = s;
     s->sdl.fill = prefs->scaling_fill;
     s->sdl.screen_margin = oracles_session_screen_margin(o->screen_margin, prefs);
     s->sdl.touch_vibration = prefs->touch_vibration;
+    s->flashes_setting = prefs->flashes;
+    s->sound_setting = prefs->sound_console;
+    s->sdl.flashes = o->flashes ? o->flashes == 2 : prefs->flashes;
+    if (s->sdl.flashes) fprintf(stderr, "oracles: flashes soft\n");
+#ifndef __ANDROID__
+    s->sdl.pause_unfocused = prefs->pause_unfocused;   /* Android pauses a game sent to the background on its own */
+#endif
     for (unsigned i = 0; i < ORACLES_BINDINGS; i++) s->sdl.key_names[i] = prefs->key_names[i];
     for (unsigned i = 0; i < 4; i++) s->sdl.pad_names[i] = prefs->pad_names[i];
     s->sdl.menu_pad_name = prefs->menu_pad;
+    s->sdl.turbo_key_name = prefs->turbo_key;
+    s->sdl.turbo_pad_name = prefs->turbo_pad;
+    s->sdl.turbo_toggle = prefs->turbo_toggle;
+    s->turbo_speed = prefs->turbo_speed;
     if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF) oracles_session_hotkey_keys(s, 1);
 }
 
@@ -524,6 +547,13 @@ static int check_profile(session *s, const OraclesSessionOptions *o, OraclesSess
         fprintf(stderr, "oracles: the instant text is not qualified for %s; this game plays with the classic text\n", s->profile ? oracles_compat_name(s->profile) : "this image");
         s->text_instant = 0;
     }
+    /* The Advance Shop, a setting of each game: the same, a game whose profile has none, or whose ROM's write it cannot
+     * find, playing with the shop closed; checked before a route records it. */
+    char shop_why[192];
+    const int shop = oracles_session_advance_shop(s->advance_shop, s->profile, s->rom, s->rom_size, from_home, shop_why, sizeof shop_why);
+    if (shop < 0) return failed(result, "%s", shop_why);
+    if (s->advance_shop && !shop) fprintf(stderr, "oracles: %s\n", shop_why);
+    s->advance_shop = shop;
     /* The cheats, a setting of each game: the same, a game whose profile has none playing without them. */
     if (s->cheats && !oracles_compat_cheats(s->profile)) {
         if (!from_home) return failed(result, "%s does not support --cheats", s->profile ? oracles_compat_name(s->profile) : "this image");
@@ -589,27 +619,41 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
     const int route_exchanges = o->play_path && s->play.action_count != 0;
     const int from_home = o->sdl.window != NULL;
     if (o->diagnostics || o->native_renderer || s->enhanced || s->hotkeys_mode != ORACLES_HOTKEYS_OFF || route_exchanges || s->mod || s->language
-        || s->swim_hold || s->swim_route || s->cheats || s->cheats_route || s->compact_text || s->text_box_wide || s->text_instant || s->text_speed_route) {
+        || s->swim_hold || s->swim_route || s->cheats || s->cheats_route || s->compact_text || s->text_box_wide || s->text_instant || s->text_speed_route
+        || s->advance_shop) {
         s->guest = oracles_guest_attach(s->core, s->profile);
         const int for_hotkeys_alone = !o->diagnostics && !o->native_renderer && !s->enhanced && !route_exchanges && !s->mod && !s->language && !s->swim_hold
                                    && !s->swim_route && !s->cheats && !s->cheats_route && !s->compact_text && !s->text_box_wide && !s->text_instant
-                                   && !s->text_speed_route;
+                                   && !s->text_speed_route && !s->advance_shop;
         if (!s->guest && from_home && for_hotkeys_alone) drop_hotkeys(s, result, "the hooks cannot be armed in this ROM");
         else if (!s->guest) return failed(result, "cannot arm the hooks for this game");
     }
     /* A reminder over the game waits for its status bar, read without hooks where no guest is attached. */
-    if (!s->guest && s->sdl.pause_menu && oracles_pause_reminder_pending(s->pause)) s->bar_reader = oracles_guest_reader(s->core, s->profile);
+    if (!s->guest && s->sdl.pause_menu && s->profile && (oracles_pause_reminder_pending(s->pause) || !s->enhanced)) s->bar_reader = oracles_guest_reader(s->core, s->profile);
     if (o->diagnostics) s->diag = oracles_diagnostics_start(s->guest, stderr);
     if (o->native_renderer) {
         s->check = oracles_frame_check_start(s->guest, s->core, NULL, 0);
         fprintf(stderr, "oracles: native renderer on screen; the core's frame is compared with it every vblank\n");
     }
+    /* The Advance Shop's point, before the savestate's identity names it: one the guest cannot arm (its hooks full) plays
+     * the game with the shop closed from the home screen, as one its ROM does not qualify. */
+    if (s->advance_shop && oracles_guest_set_advance_shop(s->guest, 1) != 0) {
+        if (!from_home) return failed(result, "the Advance Shop cannot arm its point in this ROM");
+        fprintf(stderr, "oracles: the Advance Shop cannot arm its point; this game plays with the shop closed\n");
+        s->advance_shop = 0;
+    }
+    if (s->advance_shop) fprintf(stderr, "oracles: Advance Shop on: the shop of the Game Boy Advance opens\n");
     /* The gameplay options that change the guest state are part of a savestate's identity, like the mods; the swim
      * is not: a state saved with it is a state of the game without it too (the policy gives a doubled step back to the
      * game when it may not go on), and the states taken with the transitions before it load as they did. */
     snprintf(s->state_mods, sizeof s->state_mods, "%s%s%s%s%s", s->continuous_transitions ? ORACLES_ROUTE_OPTION_CONTINUOUS_TRANSITIONS : "",
              s->continuous_transitions && s->mod ? "," : "", oracles_mod_session_identity(s->mod),
              s->language && (s->continuous_transitions || s->mod) ? "," : "", oracles_language_session_identity(s->language));
+    /* The Advance Shop's byte is the state's: a state taken with it on opens the shop, one taken off keeps it closed. */
+    if (s->advance_shop) {
+        const size_t used = strlen(s->state_mods);
+        snprintf(s->state_mods + used, sizeof s->state_mods - used, "%s" ORACLES_ROUTE_OPTION_ADVANCE_SHOP, used ? "," : "");
+    }
     s->state_info.mods = s->state_mods;
     char error[256];
     if (s->mod && oracles_mod_session_attach(s->mod, s->guest, error, sizeof error) != 0) return failed(result, "%s", error);
@@ -671,6 +715,10 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         oracles_enhanced_view_set_hud(s->view, s->settings->hud);
         oracles_enhanced_view_set_floating_neutral(s->view, s->settings->hud_panel);
         s->settings_hud_panel = s->settings->hud_panel;
+        oracles_enhanced_view_set_floating_look(s->view, (unsigned)s->settings->hud_layout, (unsigned)s->settings->hud_opacity,
+                                                (unsigned)s->settings->hud_size, (unsigned)s->settings->hud_corner);
+        s->settings_hud_look[0] = s->settings->hud_layout; s->settings_hud_look[1] = s->settings->hud_opacity;
+        s->settings_hud_look[2] = s->settings->hud_size; s->settings_hud_look[3] = s->settings->hud_corner;
         /* The rooms never entered: the command line's, else the settings'; presentation alone. */
         oracles_enhanced_view_set_unvisited_hidden(s->view, o->unvisited_hidden ? o->unvisited_hidden - 1 : s->settings->unvisited_hidden);
         if (oracles_enhanced_view_unvisited_hidden(s->view))
@@ -762,7 +810,7 @@ int oracles_session_view_subpixel(void *opaque, oracles_host_video_subpixel *out
     out->panels = oracles_enhanced_view_floating_layer(opaque, panels, &count);
     out->panels_count = count < ORACLES_HOST_SUBPIXEL_PANELS ? count : ORACLES_HOST_SUBPIXEL_PANELS;
     if (out->panels_count) memcpy(out->panels_rects, panels, out->panels_count * sizeof panels[0]);
-    out->panels_scale = oracles_enhanced_view_floating_scale(opaque);
+    out->panels_quarters = oracles_enhanced_view_floating_quarters(opaque);
     uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS];
     if (oracles_enhanced_view_floating_anchors(opaque, anchors) >= out->panels_count && out->panels_count) memcpy(out->panels_anchor, anchors, out->panels_count);
     return 1;
@@ -773,6 +821,41 @@ static int menus_crop(void *opaque, uint32_t rect[4])
 {
     const session *s = opaque;
     return s->menus_large && oracles_enhanced_view_framed_crop(s->view, rect);
+}
+
+/* The host's turbo_frames: two or four frames a presentation (Turbo's x2 or x4) while the turbo's key says so, its mark
+ * over the picture. */
+static unsigned turbo_frames(void *opaque, uint32_t frame)
+{
+    session *s = opaque;
+    const int on = oracles_sdl_backend_turbo(&s->backend);
+    s->turbo_mark = on && !oracles_pause_reminder_showing(s->pause);   /* the reminder under the bar: the mark gives way */
+    const unsigned frames = s->turbo_speed == 4u ? ORACLES_HOST_TURBO_FRAMES_FAST : ORACLES_HOST_TURBO_FRAMES;
+    if (s->view) oracles_enhanced_view_set_turbo_mark(s->view, s->turbo_mark ? frames : 0u);
+    oracles_turbo_log_presentation(&s->turbo, on, frame, on ? frames : 1u, stderr);
+    return on ? frames : 1u;
+}
+
+/* Without the Enhanced view, the turbo's mark while it runs: in the black margin above the picture where the presenter
+ * finds it high enough, else in the frame under the status bar. */
+static const uint32_t *turbo_marked(void *opaque)
+{
+    session *s = opaque;
+    const uint32_t *pixels = s->turbo_source ? s->turbo_source(s->turbo_source_opaque) : oracles_core_pixels(s->core);
+    s->turbo_unmarked = pixels;
+    const unsigned speed = s->turbo_speed == 4u ? 4u : 2u;
+    if (oracles_sdl_backend_turbo_margin(&s->backend, s->turbo_mark && pixels ? speed : 0u)) return pixels;
+    if (!s->turbo_mark || !pixels) return pixels;
+    /* Under the bar, but over a menu or a dialogue the game opens there. */
+    OraclesGuest *reader = s->guest ? s->guest : s->bar_reader;
+    if (reader) {
+        const OraclesGuestTables *t = oracles_guest_tables(reader);
+        if (oracles_guest_read8(reader, t->opened_menu_type) || oracles_guest_read8(reader, t->text_is_active)) return pixels;
+    }
+    memcpy(s->turbo_frame, pixels, sizeof s->turbo_frame);
+    oracles_floating_turbo_draw_dark(s->turbo_frame, ORACLES_SCREEN_WIDTH, ORACLES_SCREEN_HEIGHT, ORACLES_SCREEN_WIDTH,
+                                     (int32_t)(ORACLES_SCREEN_WIDTH - oracles_floating_turbo_width(speed)) / 2, (int32_t)ORACLES_FLOATING_TURBO_UNDER_BAR, speed);
+    return s->turbo_frame;
 }
 
 static void configure(session *s, const OraclesSessionOptions *o, oracles_host_run_config *config)
@@ -825,6 +908,16 @@ static void configure(session *s, const OraclesSessionOptions *o, oracles_host_r
         config->frame_height = oracles_enhanced_view_height(s->view);
     }
     if (s->mod) oracles_mod_session_configure(s->mod, config);   /* over whichever frame source is set */
+    if (!o->no_window) {   /* the turbo, everywhere a game runs in a window; its mark over the frame without the view */
+        config->turbo_frames = turbo_frames;
+        config->turbo_opaque = s;
+        if (!s->view && (!config->frame_width || config->frame_width == ORACLES_SCREEN_WIDTH) && (!config->frame_height || config->frame_height == ORACLES_SCREEN_HEIGHT)) {
+            s->turbo_source = config->frame_source;
+            s->turbo_source_opaque = config->frame_source_opaque;
+            config->frame_source = turbo_marked;
+            config->frame_source_opaque = s;
+        }
+    }
     fprintf(stderr, "oracles: colour correction %s (F2 to change); settings in %s; F5/F7 save and load %s\n",
             s->colour_applied ? "on" : "off", s->settings->path[0] ? s->settings->path : "(no settings directory)", s->state_path);
     if (!o->no_window)
@@ -866,17 +959,24 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
     s->continuous_line = o->continuous_line;
     s->swim_hold = o->swim_hold;
     s->text_instant = o->text_instant == 2;
+    s->advance_shop = o->advance_shop;
     s->text_speed_setting = -1;
     s->cheats = o->cheats;
     s->pause_cheats = 0;
     s->swim_setting = s->hotkeys_game = s->window_setting = s->window_line = -1;
     s->compact_text = o->compact_text == 2;
-    /* Japanese keeps the classic text: the compact one cuts the lines at spaces, which its words have not between them. */
+    /* Japanese keeps the classic text: the compact one cuts the lines at spaces, which its words have not between them;
+     * so do Chinese and Korean, whose characters are drawn a cell at a time. */
     if (s->compact_text && !oracles_session_compact_language(o->language)) {
         fprintf(stderr, "oracles: the compact text does not lay out %s; this game plays with the classic text\n", o->language);
         s->compact_text = 0;
     }
     s->text_box_wide = o->text_box_wide == 2;
+    /* Chinese and Korean keep the game's box: their glyphs are drawn into it, which the host's box would lay out again. */
+    if (s->text_box_wide && !oracles_session_wide_box_language(o->language)) {
+        fprintf(stderr, "oracles: the wide text box does not lay out %s; this game plays in the game's box\n", o->language);
+        s->text_box_wide = 0;
+    }
     /* The view's level (--view, Display's View; --zoom-out is far, --enhanced alone near); its size is the options'
      * shape, the screen's, a window taking the surface's, and far fitted to the screen (docs/REFERENCE.md). */
     s->view_level = o->view ? o->view - 1 : o->zoom_out ? ORACLES_ENHANCED_FAR : ORACLES_ENHANCED_NEAR;
@@ -918,6 +1018,8 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
         s->present_rewaited_frame = report.present_rewaited_frame;
         s->present_waits_end = report.present_waits_end;
         if (status != ORACLES_HOST_OK) ok = failed(result, "%s", error);
+        s->turbo.next_frame = report.frames_presented;   /* the window closed with it on: its off line before the reports */
+        oracles_turbo_log_stopped(&s->turbo, stderr);
         oracles_session_report_frames(s, &report);
         result->enhanced = s->enhanced;
         result->frames_played = report.frames_presented;

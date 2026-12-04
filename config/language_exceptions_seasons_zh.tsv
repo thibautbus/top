@@ -1,0 +1,15 @@
+# The texts of Seasons whose Chinese is not what the Japanese table of exceptions (config/language_exceptions_seasons_ja.tsv)
+# makes of the Chinese fan translation's texts, which keep the Japanese identifiers: those the Japanese table serves with
+# Japanese words, or whose Chinese does not hold. The first row pins the simplified Chinese ROM the table was measured on,
+# by its SHA-1; the traditional one holds the same texts. A row then: the texts (TX_GGII, four hexadecimal digits each,
+# or a range first-last, space-separated), the languages (zh-cn,zh-tw), the source of their text, and why. A source is
+# one of:
+#   zh:TX_GGII   the Chinese text of that identifier: the Chinese ROM has the text there
+#   rule:NAME    the Chinese text of the representative, adapted to the US code by a rule (language_rules.c) that
+#                adds no words: lead, one-digit, us-jump or us-call
+#   own:KEY      the port's own translation, unofficial (config/language_own_zh.tsv)
+#   english      the US English, kept
+# A text this table does not name takes what the Japanese table names, or the Chinese text of its representative.
+# texts	languages	source	why
+rom	43d19765a8af501ea7eae9e7c2997dfe86a8c55e
+0034	zh-cn,zh-tw	zh:TX_0034	the Ring Box: the 2011 text says it holds more rings, with no count, where the Japanese table adapts a count in Japanese words

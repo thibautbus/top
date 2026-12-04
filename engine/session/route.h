@@ -25,7 +25,9 @@
 #define ORACLES_ROUTE_FORMAT_LINE 15       /* written with the transitions at the line among the options: the same */
 #define ORACLES_ROUTE_FORMAT_SCENE_WALKS 16   /* written with the continuous transitions among the options: a scene's walk across an edge with the
                                               * game's own keys is the game's transition; a route before it replays that walk as the transitions took it */
-#define ORACLES_ROUTE_FORMAT_LATEST ORACLES_ROUTE_FORMAT_SCENE_WALKS
+#define ORACLES_ROUTE_FORMAT_ADVANCE_SHOP 17   /* written with the Advance Shop among the options (a reader before it would replay with the shop closed), and,
+                                              * the latest, by every session that may write a `cheat`, `set` or `sound` line (one with a pause menu) */
+#define ORACLES_ROUTE_FORMAT_LATEST ORACLES_ROUTE_FORMAT_ADVANCE_SHOP
 #define ORACLES_ROUTE_MAX_EVENTS 200000u
 
 typedef struct OraclesRouteHeader {
@@ -48,6 +50,7 @@ typedef struct OraclesRouteHeader {
 #define ORACLES_ROUTE_OPTION_TEXT_COMPACT "text-compact"   /* the text box's lines drawn in the font's own widths (--text compact) */
 #define ORACLES_ROUTE_OPTION_TEXT_BOX_WIDE "text-box-wide"   /* the host's wide text box, its texts laid out again for it, classic or compact (--text-box wide) */
 #define ORACLES_ROUTE_OPTION_TEXT_INSTANT "text-instant"   /* each line of the text box whole, as a press of A at its start shows it (--text-speed instant) */
+#define ORACLES_ROUTE_OPTION_ADVANCE_SHOP "advance-shop"   /* the shop of the Game Boy Advance opened from power on (--advance-shop) */
 #define ORACLES_ROUTE_OPTION_CHEAT "cheat-"   /* and a cheat's name ("cheat-no-damage"): a cheat on from the start; a `cheat` line changes one later */
 /* Whether the header names a gameplay option. */
 int oracles_route_has_option(const OraclesRouteHeader *header, const char *name);

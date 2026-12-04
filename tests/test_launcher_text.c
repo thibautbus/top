@@ -67,6 +67,9 @@ static void ligatures(void)
     if (a[0].glyph == b[0].glyph) { fprintf(stderr, "FAIL ft: the contextual f is not substituted\n"); layout_fail(); }
 }
 
+/* The fallback's glyphs: .notdef and the 29 characters of the launcher's Japanese, Chinese and Korean texts. */
+#define FALLBACK_GLYPHS 30
+
 static void fallback(void)
 {
     /* 日本語, which none of the three faces has, from the fallback's glyphs: each a full em wide, on the line of the face it
@@ -83,9 +86,26 @@ static void fallback(void)
     for (int i = 0; i < 3; i++) {
         int x0, y0, x1, y1;
         oracles_ui_glyph_box(serif.font, glyphs[i].glyph, 25.0f, &x0, &y0, &x1, &y1);
-        if (glyphs[i].glyph < oracles_ui_font_glyph_count(serif.font) - 4 || x1 <= x0 || y1 <= y0 || fabsf(glyphs[i].x - 25.0f * (float)i) > 0.01f) {
+        if (glyphs[i].glyph < oracles_ui_font_glyph_count(serif.font) - FALLBACK_GLYPHS || x1 <= x0 || y1 <= y0 || fabsf(glyphs[i].x - 25.0f * (float)i) > 0.01f) {
             fprintf(stderr, "FAIL 日本語, Marcellus 25: glyph %d not the fallback's\n", i);
             layout_fail();
+        }
+    }
+    /* The Chinese and Korean languages' names and their fan translators', every character the fallback's, inked. */
+    static const char *const cjk[] = { "简体中文", "繁體中文", "한국어", "啪嗒啪嗒, 小笨笨 and 怕淋", "헬레오, 마니놓기, 스타킬러" };
+    for (size_t n = 0; n < sizeof cjk / sizeof cjk[0]; n++) {
+        OraclesUiGlyph each[32];
+        const int count = oracles_ui_text_glyphs(&sans, cjk[n], each, 32, NULL);
+        const char *walk = cjk[n];
+        for (int i = 0; i < count; i++) {
+            const uint32_t c = oracles_ui_utf8_next(&walk);
+            if (c < 0x3000u) continue;
+            int x0, y0, x1, y1;
+            oracles_ui_glyph_box(sans.font, each[i].glyph, 24.0f, &x0, &y0, &x1, &y1);
+            if (each[i].glyph < oracles_ui_font_glyph_count(sans.font) - FALLBACK_GLYPHS + 1 || x1 <= x0 || y1 <= y0) {
+                fprintf(stderr, "FAIL %s: character %d not the fallback's, or empty\n", cjk[n], i);
+                layout_fail();
+            }
         }
     }
     /* Mixed with the face's own letters: the face's advances, the fallback's em. */

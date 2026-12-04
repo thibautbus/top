@@ -19,6 +19,7 @@
 #include "state.h"
 #include "mod_session.h"
 #include "language_session.h"
+#include "turbo.h"
 
 #include <stdio.h>
 
@@ -42,6 +43,7 @@ typedef struct session {
     int compact_text;                         /* the compact text: the option's, as a replayed route or the profile may change it */
     int text_box_wide;                        /* the host's wide text box: the same */
     int text_instant;                         /* the instant text: the option's, as a replayed route or the pause may change it */
+    int advance_shop;                         /* the Advance Shop: the option's, or a replayed route's */
     unsigned cheats;                          /* the cheats on (OraclesGuestCheat): the option's, as a replayed route or the profile may change them */
     /* The pause's Cheats: 1 when the pause has them (a pause, and a profile with cheats), the home screen keeping each
      * game's own, a fan game's too; the cheats the next frame begins with, once the pause changed them; the cheats a
@@ -59,6 +61,8 @@ typedef struct session {
     OraclesHotkeysMode hotkeys_next;
     int window_setting, window_line;
     int swim_route;                           /* a replayed route's `set swim-hold` lines: the hold's tests armed from the start */
+    int flashes_setting;                      /* settings.txt's flashes= as the session last took it: a change from the pause wins over --flashes */
+    int sound_setting;                        /* settings.txt's sound= as the session last took it: a change from the pause wins over --sound */
     int text_speed_setting, text_speed_next, text_speed_pending;   /* the pause's Text speed, as the swim's hold's (-1: none) */
     int text_speed_route;                     /* a replayed route's `set text-speed` lines: the instant text's points armed from the start */
     int view_level;                              /* the Enhanced view's level (OraclesEnhancedLevel), its size the options' (oracles_session_view_size) */   /* the options, as a replayed route or the profile may change them */
@@ -70,6 +74,15 @@ typedef struct session {
     oracles_host_backend backend;
     int backend_ready;
     int windowed;   /* the SDL backend's, not the null one (--no-window) */
+    /* The turbo (oracles_host_run_config's turbo_frames): whether it runs, and without the Enhanced view the frame source
+     * it draws its mark over, and the frame with the mark. */
+    OraclesTurboLog turbo;   /* whether it runs, as the log said it */
+    int turbo_mark;          /* its mark shows (not under the menu's reminder) */
+    unsigned turbo_speed;    /* settings.txt's turbo_speed=: 2 or 4, the frames it runs a presentation */
+    const uint32_t *(*turbo_source)(void *opaque);
+    void *turbo_source_opaque;
+    const uint32_t *turbo_unmarked;   /* the last frame without the view, as its source gave it */
+    uint32_t turbo_frame[ORACLES_SCREEN_PIXELS];
     int ran;                 /* the host ran: the end-of-session reports have something to say */
     uint32_t display_unpaced_frame;   /* under vsync, the frame from which the host paced; 0: the display paced */
     uint32_t present_unwaited_frame;  /* the host pacing, the first frame from which vsync was off, its waits slowing the game; 0: none */
@@ -106,6 +119,7 @@ typedef struct session {
     int waits_changed;       /* the pause changed vsync: the host learns present_waits at the resume */
     int menus_large;         /* the Enhanced view's menus shown alone at their own scale (menus=large), as the pause may change it */
     int settings_hud_panel;  /* Floating's panels as the view took them (hud_panel=), as the pause may change them */
+    int settings_hud_look[4];   /* and their look, hud_layout=, hud_opacity=, hud_size=, hud_corner=, the same */
     int screen_margin_option;   /* --screen-margin's, an OraclesScreenMargin plus one, which holds for the run; 0: the settings' */
     int text_size_option;       /* --text-size's, the size plus one, which holds for the run; 0: the settings' */
     int unvisited_option;       /* --unvisited-rooms', 1 shown, 2 hidden, 3 dungeons, which holds for the run; 0: the settings' */
@@ -141,6 +155,8 @@ int oracles_session_ensure_guest(session *s, uint32_t frame);
 /* The settings' item hotkey slots and mode of the game the session plays (settings.txt's hotkey_<game>_<n>): Oracles
  * Combined's in either half. */
 unsigned oracles_session_hotkey_slots(const session *s);
+/* The pause opens over a frame of the turbo: its mark taken off the picture behind the menu. */
+void oracles_session_turbo_unmark(session *s);
 /* After a frame and after a savestate's load: an image of two games whose game went to its other half has its guest
  * follow it (oracles_guest_follow_half), the view and the transitions with it. */
 void oracles_session_follow_half(session *s, uint32_t frame);
@@ -199,7 +215,10 @@ int oracles_session_load_state(session *s, char *message, size_t capacity);
  * loads changes the settings to them (stored) and asks for that (s->state_restart): 1 then too. */
 int oracles_session_load_state_or_restart(session *s, char *message, size_t capacity);
 /* Whether the compact text plays in the language of code `language` (NULL: English (US)): not in Japanese, whose words
- * the layout cannot cut (oracles_language_compact_text), which keeps the classic text. */
+ * the layout cannot cut, nor in Chinese and Korean, whose characters are drawn a cell at a time
+ * (oracles_language_compact_text): they keep the classic text. */
 int oracles_session_compact_language(const char *language);
+/* Whether the host's wide box lays out the language's texts: not Chinese's nor Korean's (oracles_language_wide_box). */
+int oracles_session_wide_box_language(const char *language);
 
 #endif

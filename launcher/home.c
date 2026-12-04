@@ -1,5 +1,6 @@
 #include "home.h"
 
+#include "audio_warmup.h"
 #include "backends.h"
 #include "file_dialog.h"
 #include "home_input.h"
@@ -81,7 +82,10 @@ typedef struct home_app {
     portable_job portable;
     int achievements_waiting;   /* RetroAchievements' login sent, its answer looked for */
     int secure;                 /* Android: the window kept out of screenshots and the recents while the login is open */
-    OraclesUiDisplayDrag display_drag;   /* Display in 4:3, its rows scrolled by a press held */
+    OraclesUiDisplayDrag display_drag;   /* Display in 4:3 (Picture in 16:9), its rows scrolled by a press held */
+    /* --play: the game started at once, the launcher ending with it; why it did not start or stopped, empty otherwise. */
+    int direct;
+    char direct_error[256];
 #ifdef ORACLES_RETROACHIEVEMENTS
     OraclesAchievementsDrag drag;   /* a press held over their page's list */
     double badges_until_ms;         /* their page's last badges looked for until then */
@@ -180,6 +184,23 @@ static int play(home_app *app, OraclesHomeCommand game)
     const int ended = app->host->start(app->host->opaque, game, &app->nav, app->window, app->renderer, app->draw, message, sizeof message, &slow);
     oracles_ui_draw_freeze(app->draw, 0);   /* the pause held the rasters at the game's scale; the home screen redoes its own */
     if (ended == 1) { app->running = 0; return ended; }
+    /* A game --play started: no home screen to go back to.  The launcher ends with it, what the toast would say being in
+     * the log already; started again for its savestate, it goes on in the game's window. */
+    if (app->direct) {
+        if (ended == 2) {
+            /* The window as the home screen hands it to a game, fullscreen or not (F11 there), its size left to the game. */
+            SDL_SetWindowFullscreen(app->window, app->fullscreen != 0);
+            SDL_SyncWindow(app->window);
+            read_edges(app);
+            oracles_sdl_pads_close(&app->pads);
+            oracles_sdl_pads_open(&app->pads);
+            SDL_FlushEvents(SDL_EVENT_KEY_DOWN, SDL_EVENT_GAMEPAD_REMAPPED);
+            return ended;
+        }
+        app->running = 0;
+        if (ended == 3) snprintf(app->direct_error, sizeof app->direct_error, "%s", message[0] ? message : "The game did not start.");
+        return ended;
+    }
     restore_window(app);
     read_edges(app);   /* the game may have seen them change */
     /* The session had the controllers' plugs and unplugs: every controller is opened again from scratch, so that one the
@@ -249,13 +270,13 @@ static void page_command(home_app *app, OraclesHomeCommand c)
     }
     if (host->file_chosen && ((c == ORACLES_HOME_CHOOSE_ROM && host->choose_rom) || (c == ORACLES_HOME_CHOOSE_PATCH && host->choose_patch)
                               || (c == ORACLES_HOME_CHOOSE_EU_ROM && host->choose_eu_rom)
-                              || ((c == ORACLES_HOME_CHOOSE_JP_ROM || c == ORACLES_HOME_CHOOSE_PL_ROM) && host->choose_edition))) {
+                              || (c >= ORACLES_HOME_CHOOSE_JP_ROM && c <= ORACLES_HOME_CHOOSE_KO_ROM && host->choose_edition))) {
         /* The dialog answers later (dialog_answered); until then the home screen draws but takes no input. */
         app->dialog_open = 1;
         if (c == ORACLES_HOME_CHOOSE_ROM) host->choose_rom(host->opaque, game, app->window);
         else if (c == ORACLES_HOME_CHOOSE_PATCH) host->choose_patch(host->opaque, game, app->window);
         else if (c == ORACLES_HOME_CHOOSE_EU_ROM) host->choose_eu_rom(host->opaque, game, app->window);
-        else host->choose_edition(host->opaque, game, c == ORACLES_HOME_CHOOSE_JP_ROM ? 1 : 2, app->window);
+        else host->choose_edition(host->opaque, game, (int)(c - ORACLES_HOME_CHOOSE_JP_ROM) + 1, app->window);
         return;
     }
     if ((c == ORACLES_HOME_IMPORT_SAVE || c == ORACLES_HOME_EXPORT_SAVE || c == ORACLES_HOME_EXPORT_MODS_SAVE) && host->choose_save && host->save_chosen) {
@@ -288,15 +309,17 @@ static void page_command(home_app *app, OraclesHomeCommand c)
 }
 
 /* The file dialog's answer: the ROM or the patch taken for the game it was opened for, or why not; a save to import
- * or where a copy of it goes, which the page then shows. */
+ * or where a copy of it goes, or Settings' Saves folder, which the page then shows. */
 static void dialog_answered(home_app *app, int result, int kind, int game, const char *path, int copied)
 {
     char message[256] = "";
     app->dialog_open = 0;
     if (app->quit_after_dialog) app->running = 0;
     if (kind == ORACLES_DIALOG_SAVE || kind == ORACLES_DIALOG_EXPORT || kind == ORACLES_DIALOG_EXPORT_MODS) app->host->save_chosen(app->host->opaque, game, kind, result, path, &app->nav);
+    else if (kind == ORACLES_DIALOG_SAVES_FOLDER) app->host->saves_moved(app->host->opaque, &app->nav, result, path);
     else app->host->file_chosen(app->host->opaque, game, kind, result, path, copied, message, sizeof message);
     refresh(app);
+    if (app->nav.screen == ORACLES_SCREEN_ABOUT) app->nav.about_scroll = oracles_ui_about_follow(&app->nav);   /* the row's status in sight */
     changed(app);
     if (message[0]) oracles_ui_home_toast(&app->view, message, now_ms());
 }
@@ -422,6 +445,17 @@ static void command(home_app *app, OraclesHomeCommand c)
         if (!oracles_update_check_open(message, sizeof message) && message[0]) oracles_ui_home_toast(&app->view, message, now_ms());
     }
     else if (c == ORACLES_HOME_PORTABLE) portable_start(app);
+    else if (c == ORACLES_HOME_CHOOSE_SAVES && app->host && app->host->choose_saves && app->host->saves_moved) {
+        /* The dialog answers later (dialog_answered); until then the home screen draws but takes no input. */
+        app->dialog_open = 1;
+        app->host->choose_saves(app->host->opaque, app->window);
+    }
+    else if (c == ORACLES_HOME_SAVES_DEFAULT && app->host && app->host->saves_moved) {
+        app->host->saves_moved(app->host->opaque, &app->nav, ORACLES_DIALOG_CHOSEN, "");
+        refresh(app);
+        app->nav.about_scroll = oracles_ui_about_follow(&app->nav);
+        changed(app);
+    }
     else if (c == ORACLES_HOME_OPEN_LICENCES) open_licences(app);
     else if (c == ORACLES_HOME_START_AGES || c == ORACLES_HOME_START_SEASONS || c == ORACLES_HOME_START_AGES_MODS || c == ORACLES_HOME_START_SEASONS_MODS
              || oracles_home_fan_game_started(c)) start(app, c);
@@ -445,11 +479,33 @@ static void window_to_scene(const home_app *app, float x, float y, float *scene_
     oracles_ui_draw_to_scene(app->draw, x * kx, y * ky, scene_x, scene_y);
 }
 
-/* Display in 4:3 has rows to scroll: a page taller than its room. */
+/* Display or Settings in 4:3, Display › Picture in 16:9, or Cartridge, has rows to scroll: a page taller than its room.
+ * The page's scroll, NULL when it has none to scroll (Cartridge's import confirmation open, too), and that scroll moved
+ * by `dy` scene pixels within its ends. */
 #define DISPLAY_WHEEL_STEP 34.0f
-static int display_scrolls(const home_app *app)
+static float page_scrolled(const home_app *app, float dy)
 {
-    return app->nav.screen == ORACLES_SCREEN_DISPLAY && app->nav.layout == ORACLES_UI_LAYOUT_4_3 && oracles_ui_display_scrolled(&app->nav, 1e6f) > 0.0f;
+    if (app->nav.screen == ORACLES_SCREEN_ABOUT) return oracles_ui_about_scrolled(&app->nav, dy);
+    return app->nav.screen == ORACLES_SCREEN_DISPLAY ? oracles_ui_display_scrolled(&app->nav, dy) : oracles_ui_game_scrolled(&app->nav, dy);
+}
+
+static float *page_scroll(home_app *app)
+{
+    /* Cartridge scrolls in 16:9 too: Editions' rows are taller than the panel's room. */
+    if (app->nav.screen == ORACLES_SCREEN_GAME && app->nav.save_flow.state != ORACLES_SAVE_FLOW_CONFIRM)
+        return oracles_ui_game_scrolled(&app->nav, 1e6f) > 0.0f ? &app->nav.game_scroll : NULL;
+    /* Display › Picture too: its rows may outgrow the panel's room. */
+    if (app->nav.screen == ORACLES_SCREEN_DISPLAY) return oracles_ui_display_scrolled(&app->nav, 1e6f) > 0.0f ? &app->nav.display_scroll : NULL;
+    if (app->nav.layout != ORACLES_UI_LAYOUT_4_3) return NULL;
+    if (app->nav.screen == ORACLES_SCREEN_ABOUT) return oracles_ui_about_scrolled(&app->nav, 1e6f) > 0.0f ? &app->nav.about_scroll : NULL;
+    return NULL;
+}
+
+static void page_scroll_by(home_app *app, float *scroll, float dy)
+{
+    const float before = *scroll;
+    *scroll = page_scrolled(app, dy);
+    if (*scroll != before) changed(app);
 }
 
 static void pointer(home_app *app, float x, float y, int click)
@@ -468,9 +524,16 @@ static void pointer(home_app *app, float x, float y, int click)
         command(app, c);
         return;
     }
-    /* Display's row under a faded edge: nothing hovered; a click brings it into sight. */
-    if (hit.kind == ORACLES_UI_HIT_ROW && app->nav.screen == ORACLES_SCREEN_DISPLAY && hit.option == ORACLES_UI_DISPLAY_FADED) {
-        if (click) { oracles_display_reveal(&app->nav, hit.index); changed(app); }
+    /* Display's, Cartridge's or Settings' row under a faded edge: nothing hovered; a click brings it into sight. */
+    if (hit.kind == ORACLES_UI_HIT_ROW && (app->nav.screen == ORACLES_SCREEN_DISPLAY || app->nav.screen == ORACLES_SCREEN_GAME
+                                           || app->nav.screen == ORACLES_SCREEN_ABOUT)
+        && hit.option == ORACLES_UI_DISPLAY_FADED) {
+        if (click) {
+            if (app->nav.screen == ORACLES_SCREEN_GAME) oracles_page_reveal(&app->nav, hit.index);
+            else if (app->nav.screen == ORACLES_SCREEN_ABOUT) oracles_about_reveal(&app->nav, hit.index);
+            else oracles_display_reveal(&app->nav, hit.index);
+            changed(app);
+        }
         return;
     }
     if (hit.kind == ORACLES_UI_HIT_ROW) {
@@ -555,6 +618,7 @@ static int on_launcher_keyboard(const home_app *app, const SDL_Event *e)
 static void handle(home_app *app, const SDL_Event *e)
 {
     OraclesHomeAction action;
+    float *scroll;
     OraclesHomeCommand captured;
     OraclesDialogResult result;
     OraclesDialogKind kind;
@@ -631,17 +695,15 @@ static void handle(home_app *app, const SDL_Event *e)
             oracles_sdl_pads_event(&app->pads, e);
             break;
         case SDL_EVENT_MOUSE_MOTION:
-            /* Display's rows in 4:3, taller than their room, follow a drag (a finger's too). */
-            if ((e->motion.state & SDL_BUTTON_LMASK) && display_scrolls(app)) {
+            /* Display's or Settings' rows in 4:3, or Cartridge's, taller than their room, follow a drag (a finger's too). */
+            if ((e->motion.state & SDL_BUTTON_LMASK) && (scroll = page_scroll(app)) != NULL) {
                 float x0, y0, x1, y1;
                 int window_h = 0;
                 SDL_GetWindowSize(app->window, NULL, &window_h);
                 window_to_scene(app, 0.0f, 0.0f, &x0, &y0);
                 window_to_scene(app, 0.0f, e->motion.yrel, &x1, &y1);
                 if (oracles_ui_display_drag_moved(&app->display_drag, e->motion.y, (float)window_h)) {
-                    const float before = app->nav.display_scroll;
-                    app->nav.display_scroll = oracles_ui_display_scrolled(&app->nav, y0 - y1);
-                    if (app->nav.display_scroll != before) changed(app);
+                    page_scroll_by(app, scroll, y0 - y1);
                     break;
                 }
             }
@@ -665,11 +727,9 @@ static void handle(home_app *app, const SDL_Event *e)
 #endif
             break;
         case SDL_EVENT_MOUSE_WHEEL:
-            /* Display's rows in 4:3, a notch a third of a row. */
-            if (display_scrolls(app) && e->wheel.y != 0.0f) {
-                const float before = app->nav.display_scroll;
-                app->nav.display_scroll = oracles_ui_display_scrolled(&app->nav, e->wheel.y > 0.0f ? -DISPLAY_WHEEL_STEP : DISPLAY_WHEEL_STEP);
-                if (app->nav.display_scroll != before) changed(app);
+            /* Display's or Settings' rows in 4:3, or Cartridge's, a notch a third of a row. */
+            if ((scroll = page_scroll(app)) != NULL && e->wheel.y != 0.0f) {
+                page_scroll_by(app, scroll, e->wheel.y > 0.0f ? -DISPLAY_WHEEL_STEP : DISPLAY_WHEEL_STEP);
                 break;
             }
 #ifdef ORACLES_RETROACHIEVEMENTS
@@ -711,7 +771,7 @@ static int render(home_app *app, double now)
     if (!SDL_GetRenderOutputSize(app->renderer, &w, &h)) return 0;
     /* The layout of the window's shape, chosen again at each frame: a resize across the middle of 4:3 and 16:9
      * changes it, and the pointer is then looked for in the new one. */
-    app->nav.layout = oracles_ui_layout_choose(w, h, app->nav.display.aspect);
+    oracles_page_set_layout(&app->nav, oracles_ui_layout_choose(w, h, app->nav.display.aspect));
 #ifdef ORACLES_RETROACHIEVEMENTS
     oracles_achievements_detail_follow(&app->nav);
 #endif
@@ -818,7 +878,29 @@ static int open_window(home_app *app)
     return app->draw != NULL;
 }
 
-int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
+/* --play's game as the home screen finds it: Start game there would be grayed, or the game would not start (the saves
+ * folder gone, its save another game's); the reason in `error`, said once on the standard error. */
+static int direct_ready(home_app *app, OraclesHomeCommand game, char *error, size_t capacity)
+{
+    oracles_home_init(&app->nav);
+    if (app->host->refresh) app->host->refresh(app->host->opaque, &app->nav, NULL);
+    const OraclesHomeGame *state = &app->nav.games[game == ORACLES_HOME_START_SEASONS ? ORACLES_HOME_GAME_SEASONS : ORACLES_HOME_GAME_AGES];
+    const char *name = game == ORACLES_HOME_START_SEASONS ? "Oracle of Seasons" : "Oracle of Ages";
+    if (!state->usable && state->rom == ORACLES_ROM_NONE)
+        snprintf(error, capacity, "No ROM of %s is chosen: choose it in its Cartridge, on the launcher's home screen. The game did not start.", name);
+    else if (!state->usable) {
+        snprintf(error, capacity, "The ROM of %s is refused (%s): %s. Choose another in its Cartridge, on the launcher's home screen. The game did not start.",
+                 name, state->rom_file, state->rom_reason);
+        /* The refresh said the ROM refused, and why. */
+        fprintf(stderr, "oracles: %s did not start: its ROM is refused\n", name);
+        return 0;
+    }
+    else if (!app->host->start_refused || !app->host->start_refused(app->host->opaque, game, error, capacity)) return 1;
+    fprintf(stderr, "oracles: %s\n", error);
+    return 0;
+}
+
+static int run(const OraclesHomeHost *host, int *width, int *height, OraclesHomeCommand game, char *error, size_t capacity)
 {
     if (!SDL_Init(SDL_INIT_VIDEO | SDL_INIT_GAMEPAD)) { fprintf(stderr, "oracles: %s\n", SDL_GetError()); return 1; }
     oracles_update_check_events(1);
@@ -828,8 +910,11 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
     app.host = host;
     app.width = *width;
     app.height = *height;
+    app.direct = game != ORACLES_HOME_STAY;
     int status = 0;
-    if (!open_window(&app)) {
+    /* --play: refused before any window, as the home screen grays Start game. */
+    if (app.direct && !direct_ready(&app, game, error, capacity)) status = 1;
+    else if (!open_window(&app)) {
         fprintf(stderr, "oracles: the launcher's window cannot open: %s\n", SDL_GetError());
         status = 1;
     } else {
@@ -842,6 +927,17 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
         app.dirty = 1;
         app.redraws = ANDROID_REDRAWS;
         app.running = 1;
+        if (app.direct) {
+            app.nav.quit_exits = 1;
+            /* macOS' microphone question, as the home screen asks it: the game's audio still waits for its answer the
+             * first time. */
+            oracles_audio_warmup_start();
+            start(&app, game);
+            if (app.direct_error[0]) {
+                snprintf(error, capacity, "%s", app.direct_error);
+                status = 1;
+            }
+        }
         while (app.running) {
             SDL_Event e;
             const int wait = wait_ms(&app, now_ms());
@@ -880,6 +976,7 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
             const double toast = oracles_ui_home_due_ms(&app.view), settle = oracles_ui_draw_due_ms(app.draw);
             if (app.dirty || ((app.moving || app.redraws > 0) && now - app.presented_ms >= FRAME_MS) || (toast >= 0.0 && now >= toast) || (settle >= 0.0 && now >= settle)) {
                 if (!render(&app, now)) { fprintf(stderr, "oracles: the launcher cannot draw: %s\n", SDL_GetError()); status = 1; break; }
+                oracles_audio_warmup_start();   /* macOS' microphone question over the home screen shown, once */
             } else if (app.idle_work && !app.moving) {
                 app.idle_work = oracles_ui_draw_idle(app.draw);
             }
@@ -904,4 +1001,12 @@ int oracles_home_run(const OraclesHomeHost *host, int *width, int *height)
     oracles_update_check_close();   /* no event pushed past SDL_Quit */
     SDL_Quit();
     return status;
+}
+
+int oracles_home_run(const OraclesHomeHost *host, int *width, int *height) { return run(host, width, height, ORACLES_HOME_STAY, NULL, 0); }
+
+int oracles_home_play(const OraclesHomeHost *host, OraclesHomeCommand game, int *width, int *height, char *error, size_t capacity)
+{
+    error[0] = 0;
+    return run(host, width, height, game, error, capacity);
 }

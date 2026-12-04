@@ -61,11 +61,10 @@ struct OraclesSdlFilter {
     SDL_Renderer *renderer;
     SDL_GPUDevice *device;
     const FilterCode *code;
-    /* The shaders' common constants: strength, thickness, the grid's move, the picture's place, and the screen pixels of
-     * one of its pixels with whether the masks stand on them (a part drawn at another scale). */
+    /* The shaders' common constants: strength, thickness, the grid's move, the picture's place, and four the shaders
+     * read as none (their masks then on the drawn texels). */
     float uniforms[12];
     float part_uniforms[2][12];   /* the same for the ground and Link drawn apart, their grids their own */
-    float cells[2];               /* the screen pixels of one of the picture's pixels, as placed last */
     int checked;         /* oracles_sdl_filter_check: 1 before the first present, 2 after */
     int fits;            /* the picture placed last is large enough for it (oracles_display_filter_min_scale) */
     SDL_GPUShader *shader;
@@ -588,18 +587,21 @@ SDL_Renderer *oracles_sdl_renderer_present(SDL_Renderer *renderer)
     return renderer;
 }
 
-/* ORACLES_SDL_LOG: SDL's own messages on the standard error with ours (Windows sends them to the debugger only), the
- * GPU's at every priority; with SDL_RENDER_GPU_DEBUG=1, the GPU backend's errors are written too. */
+/* SDL's own messages, SDL_Log's included, on the standard error with ours: with ORACLES_SDL_LOG, and where the standard
+ * error is the log file or a console attached to (SDL writes to the process's standard handle on Windows, which neither
+ * is, and to the debugger).  ORACLES_SDL_LOG takes the GPU's at every priority too; with SDL_RENDER_GPU_DEBUG=1, the
+ * GPU backend's errors are written as well. */
 static void SDLCALL log_line(void *opaque, int category, SDL_LogPriority priority, const char *message)
 {
     (void)opaque;
     fprintf(stderr, "oracles: SDL (category %d, priority %d): %s\n", category, (int)priority, message);
 }
 
-void oracles_sdl_log_start(void)
+void oracles_sdl_log_start(int moved)
 {
-    if (!getenv("ORACLES_SDL_LOG")) return;
-    SDL_SetLogOutputFunction(log_line, NULL);
+    const int asked = getenv("ORACLES_SDL_LOG") != NULL;
+    if (asked || moved) SDL_SetLogOutputFunction(log_line, NULL);
+    if (!asked) return;
     SDL_SetLogPriority(SDL_LOG_CATEGORY_GPU, SDL_LOG_PRIORITY_VERBOSE);
     SDL_SetLogPriority(SDL_LOG_CATEGORY_RENDER, SDL_LOG_PRIORITY_VERBOSE);
 }
@@ -724,13 +726,17 @@ void oracles_sdl_filter_forget(SDL_Renderer *renderer)
     }
 }
 
+int oracles_sdl_filter_fits_scale(const OraclesSdlFilter *filter, float scale)
+{
+    const int index = filter ? (int)(filter->code - filters) + 1 : 0;   /* settings.txt's, after Off */
+    return filter && scale + 1e-3f >= (float)oracles_display_filter_min_scale[index];
+}
+
 void oracles_sdl_filter_place(OraclesSdlFilter *filter, const SDL_FRect *image, float source_w, float source_h)
 {
     if (!filter || !image) return;
     const float kx = source_w > 0.0f ? image->w / source_w : 0.0f, ky = source_h > 0.0f ? image->h / source_h : 0.0f;
-    const int index = (int)(filter->code - filters) + 1;   /* settings.txt's, after Off */
-    filter->fits = (kx < ky ? kx : ky) + 1e-3f >= (float)oracles_display_filter_min_scale[index];
-    filter->cells[0] = kx; filter->cells[1] = ky;
+    filter->fits = oracles_sdl_filter_fits_scale(filter, kx < ky ? kx : ky);
     if (!filter->code->uniform_buffers) return;
     const float place[4] = { image->x, image->y, image->w, image->h };
     if (!memcmp(filter->uniforms + 4, place, sizeof place)) return;
@@ -740,35 +746,27 @@ void oracles_sdl_filter_place(OraclesSdlFilter *filter, const SDL_FRect *image, 
 
 int oracles_sdl_filter_active(const OraclesSdlFilter *filter) { return filter && filter->fits; }
 
-/* `uniforms` with the grid moved by x, y texels, or (`cells`) the masks on the picture's own pixels, set to `state`,
- * when they change. */
-static void set_grid(OraclesSdlFilter *filter, SDL_GPURenderState *state, float *uniforms, float x, float y, int cells)
+/* `uniforms` with the grid moved by x, y texels set to `state`, when they change. */
+static void set_grid(OraclesSdlFilter *filter, SDL_GPURenderState *state, float *uniforms, float x, float y)
 {
-    const float cell[4] = { cells ? filter->cells[0] : 0.0f, cells ? filter->cells[1] : 0.0f, cells ? 1.0f : 0.0f, 0.0f };
     if (filter->code->grid == 2) { x = SDL_floorf(x + 1e-3f); y = SDL_floorf(y + 1e-3f); }   /* a move's fraction is a screen pixel's at least */
     const float grid[2] = { x - 2.0f * SDL_floorf(x / 2.0f), y - 2.0f * SDL_floorf(y / 2.0f) };   /* CRT's columns alternate */
-    if (!memcmp(uniforms + 2, grid, sizeof grid) && !memcmp(uniforms + 4, filter->uniforms + 4, 4 * sizeof *uniforms) && !memcmp(uniforms + 8, cell, sizeof cell))
-        return;
+    if (!memcmp(uniforms + 2, grid, sizeof grid) && !memcmp(uniforms + 4, filter->uniforms + 4, 4 * sizeof *uniforms)) return;
     memcpy(uniforms + 2, grid, sizeof grid);
     memcpy(uniforms + 4, filter->uniforms + 4, 4 * sizeof *uniforms);   /* the picture's place, as placed last */
-    memcpy(uniforms + 8, cell, sizeof cell);
     SDL_SetGPURenderStateFragmentUniforms(state, 0, uniforms, 12 * sizeof *uniforms);
 }
 
-static void use_part(OraclesSdlFilter *filter, int part, float x, float y, int cells)
+void oracles_sdl_filter_part(OraclesSdlFilter *filter, int part, float x, float y)
 {
     if (!filter) return;
     SDL_GPURenderState *state = filter->state;
     if (part >= 0 && part < 2 && filter->code->grid) {
-        if (filter->parts[part]) set_grid(filter, state = filter->parts[part], filter->part_uniforms[part], x, y, cells);
-        else set_grid(filter, state, filter->uniforms, x, y, cells);
-    } else if (filter->code->grid && !filter->parts[0]) set_grid(filter, state, filter->uniforms, 0.0f, 0.0f, 0);
+        if (filter->parts[part]) set_grid(filter, state = filter->parts[part], filter->part_uniforms[part], x, y);
+        else set_grid(filter, state, filter->uniforms, x, y);
+    } else if (filter->code->grid && !filter->parts[0]) set_grid(filter, state, filter->uniforms, 0.0f, 0.0f);
     SDL_SetGPURenderState(filter->renderer, filter->fits ? state : NULL);
 }
-
-void oracles_sdl_filter_part(OraclesSdlFilter *filter, int part, float x, float y) { use_part(filter, part, x, y, 0); }
-
-void oracles_sdl_filter_part_cells(OraclesSdlFilter *filter, int part) { use_part(filter, part, 0.0f, 0.0f, 1); }
 
 int oracles_sdl_filter_layer(const OraclesSdlFilter *filter) { return oracles_sdl_filter_active(filter) ? filter->code->layer : ORACLES_SDL_LAYER_ALONE; }
 
@@ -779,6 +777,24 @@ int oracles_sdl_filter_bend(const OraclesSdlFilter *filter, int width, int heigh
     if (!filter || !filter->code->bends) return 0;   /* the filter chosen, large enough or not: a picture drawn later may be */
     /* CRT's curve moves a read by 0.0206 of the picture's side at most (crt.frag.hlsl, CURVENESS 0.3). */
     return (int)SDL_ceilf(0.021f * (float)(width > height ? width : height)) + 1;
+}
+
+int oracles_sdl_filter_unbend(const OraclesSdlFilter *filter, float x, float y, float out[2])
+{
+    out[0] = x; out[1] = y;
+    const float *image = filter ? filter->uniforms + 4 : NULL;   /* the picture's place, as placed last */
+    if (!oracles_sdl_filter_active(filter) || !filter->code->bends || image[2] <= 0.0f || image[3] <= 0.0f) return 0;
+    /* crt.frag.hlsl's main reads the picture at curve(at) for a fragment at `at` (CURVENESS 0.3): the point at which it
+     * reads (x, y), found again from (x, y) itself, each step off by under a twentieth of the one before. */
+    const float u = (x - image[0]) / image[2], v = (y - image[1]) / image[3], curveness = 0.3f;
+    float a = u, b = v;
+    for (int i = 0; i < 8; i++) {
+        const float my = 1.0f / (SDL_cosf(a - 0.5f) * curveness + (1.0f - curveness)), cy = b * my - (my - 1.0f) / 2.0f;
+        const float mx = 1.0f / (SDL_cosf(cy - 0.5f) * curveness + (1.0f - curveness)), cx = a * mx - (mx - 1.0f) / 2.0f;
+        a += u - cx; b += v - cy;
+    }
+    out[0] = image[0] + a * image[2]; out[1] = image[1] + b * image[3];
+    return 1;
 }
 
 void oracles_sdl_filter_use(OraclesSdlFilter *filter, int on)

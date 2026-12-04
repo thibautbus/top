@@ -26,3 +26,20 @@ OraclesUiLayout oracles_ui_layout_pause(int width, int height, int aspect)
     const float scale = (float)width / 1440.0f < (float)height / 1080.0f ? (float)width / 1440.0f : (float)height / 1080.0f;
     return layout == ORACLES_UI_LAYOUT_4_3 && scale < SMALLEST_4_3_SCALE ? ORACLES_UI_LAYOUT_16_9 : layout;
 }
+
+float oracles_ui_layout_pause_min_scale(int narrow, int width, int height)
+{
+    if (!narrow || width <= 0 || height <= 0) return 0.0f;
+    float scale = ORACLES_UI_NARROW_MIN_SCALE;
+    if ((float)width / ORACLES_UI_NARROW_VIEW_W < scale) scale = (float)width / ORACLES_UI_NARROW_VIEW_W;
+    if ((float)height / ORACLES_UI_NARROW_VIEW_H < scale) scale = (float)height / ORACLES_UI_NARROW_VIEW_H;
+    return scale;
+}
+
+OraclesUiLayout oracles_ui_layout_over_game(OraclesUiLayout layout, int width, int height)
+{
+    /* Under ORACLES_UI_NARROW_MIN_SCALE, 4:3's scene (1440x1080) is drawn at the floor too: it overflows the window
+     * as the 16:9 one does (w / 1440 < w / 960, h / 1080 < h / 864). */
+    const float least = oracles_ui_layout_pause_min_scale(oracles_ui_layout_narrow(layout, width), width, height);
+    return least > 0.0f && least < ORACLES_UI_NARROW_MIN_SCALE ? ORACLES_UI_LAYOUT_4_3 : layout;
+}

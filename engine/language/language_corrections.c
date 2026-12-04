@@ -6,7 +6,8 @@
  *
  * config/language_corrections_pl.tsv corrects Kaxus's Polish the same way, its rows naming Polish alone, its words in
  * the Polish letters of the Polish ROM's font; a Polish text is corrected before it is checked, so that a correction
- * may mend a line the Polish ROM writes past the box. */
+ * may mend a line the Polish ROM writes past the box.  config/language_corrections_pt_br.tsv does the same for
+ * Kl3b1nh0's Brazilian Portuguese, in the letters of the Brazilian Portuguese ROM's font. */
 #include "language_internal.h"
 
 #include <stdio.h>
@@ -15,6 +16,7 @@
 
 extern const unsigned char oracles_language_corrections[];
 extern const unsigned char oracles_language_corrections_pl[];
+extern const unsigned char oracles_language_corrections_pt_br[];
 
 #define CODE_DICTIONARY 0x02u        /* codes 2 to 15 take a parameter: 2 to 5 a fragment, which a decoded text has no more */
 #define CODE_FIRST_CHARACTER 0x10u
@@ -68,13 +70,14 @@ static int parse_texts(const char *texts, size_t length, correction_row *row)
 }
 
 /* The languages a row names: European ones alone, a Japanese pack being made without corrections (a row naming ja
- * would change nothing); Polish alone in the Polish table (`polish`). */
-static int parse_languages(const char *languages, size_t length, int polish, unsigned *mask)
+ * would change nothing); a fan translation's alone in its table (`alone`, else ORACLES_LANGUAGE_COUNT). */
+static int parse_languages(const char *languages, size_t length, OraclesLanguage alone, unsigned *mask)
 {
     *mask = 0;
-    if (polish) {
-        if (length != 2 || memcmp(languages, "pl", 2)) return -1;
-        *mask = 1u << ORACLES_LANGUAGE_POLISH;
+    if (alone < ORACLES_LANGUAGE_COUNT) {
+        const char *code = oracles_language_code(alone);
+        if (length != strlen(code) || memcmp(languages, code, length)) return -1;
+        *mask = 1u << alone;
         return 0;
     }
     if (length == 3 && !memcmp(languages, "all", 3)) {
@@ -105,8 +108,13 @@ void language_corrections_free(language_corrections *corrections)
 
 language_corrections *language_corrections_parse(const char *text, int polish, OraclesGame game, char *error, size_t capacity)
 {
+    return language_corrections_parse_in(text, polish ? ORACLES_LANGUAGE_POLISH : ORACLES_LANGUAGE_COUNT, game, error, capacity);
+}
+
+language_corrections *language_corrections_parse_in(const char *text, OraclesLanguage alone, OraclesGame game, char *error, size_t capacity)
+{
     const char *name = game == ORACLES_GAME_AGES ? "ages" : game == ORACLES_GAME_SEASONS ? "seasons" : "";
-    const OraclesLanguage encoding = polish ? ORACLES_LANGUAGE_POLISH : ORACLES_LANGUAGE_ENGLISH_EU;
+    const OraclesLanguage encoding = alone < ORACLES_LANGUAGE_COUNT ? alone : ORACLES_LANGUAGE_ENGLISH_EU;
     language_corrections *c = calloc(1, sizeof *c);
     unsigned lines = 1, number = 0;
     for (const char *t = text; *t; t++) lines += *t == '\n';
@@ -126,10 +134,11 @@ language_corrections *language_corrections_parse(const char *text, int polish, O
             size_t gl, tl, ll, fl, ol, from_length = 0, to_length = 0;
             correction_row *row = &c->rows[c->count];
             if (field(&at, end, &g, &gl) != 0 || field(&at, end, &t, &tl) != 0 || field(&at, end, &l, &ll) != 0 || field(&at, end, &from, &fl) != 0
-                || field(&at, end, &to, &ol) != 0 || parse_texts(t, tl, row) != 0 || parse_languages(l, ll, polish, &row->languages) != 0
+                || field(&at, end, &to, &ol) != 0 || parse_texts(t, tl, row) != 0 || parse_languages(l, ll, alone, &row->languages) != 0
                 || language_text_encode_in(encoding, from, fl, row->from, sizeof row->from, &from_length) != 0 || from_length < 2u
                 || language_text_encode_in(encoding, to, ol, row->to, sizeof row->to, &to_length) != 0) {
-                snprintf(error, capacity, "the %scorrections' row %u is not one", polish ? "Polish " : "", number);
+                snprintf(error, capacity, "the %s%scorrections' row %u is not one", alone < ORACLES_LANGUAGE_COUNT ? oracles_language_name(alone) : "",
+                         alone < ORACLES_LANGUAGE_COUNT ? " " : "", number);
                 language_corrections_free(c);
                 return NULL;
             }
@@ -152,6 +161,11 @@ language_corrections *language_corrections_load(OraclesGame game, char *error, s
 language_corrections *language_corrections_load_polish(OraclesGame game, char *error, size_t capacity)
 {
     return language_corrections_parse((const char *)oracles_language_corrections_pl, 1, game, error, capacity);
+}
+
+language_corrections *language_corrections_load_brazilian(OraclesGame game, char *error, size_t capacity)
+{
+    return language_corrections_parse_in((const char *)oracles_language_corrections_pt_br, ORACLES_LANGUAGE_PORTUGUESE_BR, game, error, capacity);
 }
 
 unsigned language_corrections_count(const language_corrections *corrections) { return corrections->count; }

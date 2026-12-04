@@ -18,7 +18,11 @@
  * game's English is so laid out, its texts read in its image (the compact text lays it out in its English alone).  An
  * image of two games that holds its own language (Oracles Combined) has no pack either: each half's texts, read from its
  * three bases, are laid out in that language in the half's font, its index and texts in the half's banks from the same
- * first one, the half's game's table of kept texts read, the pages noted where they lie in the whole image. */
+ * first one, the half's game's table of kept texts read, the pages noted where they lie in the whole image.
+ *
+ * The glyphs of a language's characters of two bytes (Chinese, Korean) take the language's last banks, which its texts
+ * leave, the first and their scheme named by the index (ORACLES_LANGUAGE_INDEX_WIDE_FONT, _SCHEME): the guest reads
+ * them there to draw its characters. */
 #include "language_internal.h"
 
 #include <stdio.h>
@@ -195,7 +199,11 @@ static int compose_half(const OraclesLanguagePack *pack, OraclesLanguage languag
                         size_t composed, const OraclesLanguageLayout *layout, OraclesLanguageReport *report, char *error, size_t capacity)
 {
     const OraclesCompatProfile *half = h ? oracles_compat_half(target->profile, h) : target->profile;
-    const size_t first = (size_t)target->first_bank * BANK, end = (LANGUAGE_LAST_BANK + 1u) * BANK;
+    const uint8_t *wide = oracles_language_pack_wide_font(pack);
+    const unsigned scheme = oracles_language_pack_wide(pack);
+    const size_t wide_bytes = oracles_language_wide_font_bytes(scheme);
+    const unsigned wide_bank = LANGUAGE_LAST_BANK + 1u - (unsigned)((wide_bytes + BANK - 1u) / BANK);
+    const size_t first = (size_t)target->first_bank * BANK, end = (wide ? wide_bank : LANGUAGE_LAST_BANK + 1u) * BANK;
     composition *c = calloc(1, sizeof *c);
     if (!c) { snprintf(error, capacity, "out of memory"); return -1; }
     c->base = (size_t)oracles_compat_rom_bank_base(half) * BANK;
@@ -228,6 +236,11 @@ static int compose_half(const OraclesLanguagePack *pack, OraclesLanguage languag
     index[16] = ORACLES_LANGUAGE_INDEX_VERSION;
     index[17] = (uint8_t)groups;
     memcpy(index + ORACLES_LANGUAGE_INDEX_CODE, oracles_language_code(language), strlen(oracles_language_code(language)));
+    if (wide) {
+        memcpy(c->im + (size_t)wide_bank * BANK, wide, wide_bytes);
+        index[ORACLES_LANGUAGE_INDEX_WIDE_FONT] = (uint8_t)wide_bank;
+        index[ORACLES_LANGUAGE_INDEX_WIDE_SCHEME] = (uint8_t)scheme;
+    }
     size_t at = ORACLES_LANGUAGE_INDEX_GROUPS + 4u * groups;
     for (unsigned group = ORACLES_TEXT_DICTIONARY_GROUPS; group < groups && status == 0; group++) {
         const int count = oracles_text_count(&rom, &us, group);
@@ -300,6 +313,10 @@ int oracles_language_compose(const OraclesLanguagePack *pack, OraclesLanguage la
     }
     if (layout && layout->width && !target.original) { snprintf(error, capacity, "the compact text lays out a fan game's texts in its English alone"); return -1; }
     if (language == ORACLES_LANGUAGE_JAPANESE && !JAPANESE_LAID_OUT_WIDE) layout = NULL;
+    if (oracles_language_wide(language) && layout && layout->width) {
+        snprintf(error, capacity, "the %s texts keep the game's box: neither the compact text nor the wide box lays them out", oracles_language_code(language));
+        return -1;
+    }
     return compose(pack, language, &target, image, size, layout, out, out_size, report, error, capacity);
 }
 

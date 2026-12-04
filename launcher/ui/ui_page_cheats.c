@@ -5,6 +5,7 @@
 #include "ui_achievements.h"
 #endif
 
+#include <math.h>
 #include <stdio.h>
 #include <string.h>
 
@@ -90,6 +91,18 @@ const char oracles_about_portable_explanation[] = "Settings and mods stay beside
 const char oracles_about_portable_help[] = "On: settings and mods beside the launcher, for a USB stick.";
 const char oracles_about_portable_help_note[] = "Off: in your user folder. ROMs and saves never move.";
 const char oracles_about_portable_hint[] = "Your games and their saves stay where they are: move them into the game folder to take them along.";
+const char oracles_about_unfocused_label[] = "Pause when unfocused";
+const char *const oracles_about_unfocused_choices[2] = { "Off", "On" };
+const char oracles_about_unfocused_explanation[] = "On: the game pauses in its menu when you switch to another window. Off: it keeps playing.";
+const char oracles_about_unfocused_help[] = "On: the game pauses when you switch windows.";
+const char oracles_about_unfocused_help_note[] = "Off: it keeps playing behind other windows.";
+const char oracles_about_saves_label[] = "Saves folder";
+const char oracles_about_saves_beside[] = "Beside each ROM.";
+const char oracles_about_saves_android[] = "Beside each ROM, in the launcher\xe2\x80\x99s own folder on Android.";
+const char oracles_about_saves_value_4_3[] = "Beside each ROM";
+const char oracles_about_saves_help[] = "Where saves and savestates go.";
+const char oracles_about_saves_help_note[] = "Default: beside each ROM.";
+const char oracles_about_saves_help_android[] = "On Android, always beside each ROM.";
 const char oracles_about_block_label[] = "About";
 const char oracles_about_product[] = "The Oracles Project";
 const char oracles_about_source[] = "Source and player\xe2\x80\x99s guide: github.com/";
@@ -99,7 +112,31 @@ const char oracles_about_licences_line[] = "The full list: launcher, cores, libr
 const char oracles_about_licences_help[] = "Every license: launcher, cores, libraries, fonts.";
 const char oracles_about_licences_help_note[] = "Opens the full list in your browser.";
 
-unsigned oracles_about_rows(const OraclesHomeNav *nav) { return 2u + (nav->portable_shown != 0); }
+unsigned oracles_about_rows(const OraclesHomeNav *nav)
+{
+    return 2u + (nav->portable_shown != 0) + (nav->unfocused_shown != 0) + (nav->saves_shown != 0);
+}
+
+unsigned oracles_about_saves_actions(const OraclesHomeNav *nav, const char *labels[2])
+{
+    labels[0] = labels[1] = NULL;
+    if (!nav->saves_folder[0]) { labels[0] = "Choose\xe2\x80\xa6"; return 1; }
+    labels[0] = "Change\xe2\x80\xa6";
+    labels[1] = "Default";
+    return 2;
+}
+
+const char *oracles_about_saves_status(const OraclesHomeNav *nav, OraclesTone *tone)
+{
+    *tone = (OraclesTone)nav->saves_tone;
+    if (!nav->saves_shown) return NULL;
+    if (nav->saves_status[0]) return nav->saves_status;
+    if (nav->saves_folder[0] && nav->saves_missing) {
+        *tone = ORACLES_TONE_ERROR;
+        return "This folder is not there now: no game starts until it is back, or until you change it.";
+    }
+    return NULL;
+}
 
 const char *oracles_about_portable_hint_shown(const OraclesHomeNav *nav)
 {
@@ -138,6 +175,13 @@ static OraclesHomeCommand set_update_check(OraclesHomeNav *nav, int on)
     return ORACLES_HOME_STORE;
 }
 
+static OraclesHomeCommand set_unfocused(OraclesHomeNav *nav, int on)
+{
+    if (!nav->unfocused_shown || nav->pause_unfocused == on) return ORACLES_HOME_STAY;
+    nav->pause_unfocused = on;
+    return ORACLES_HOME_STORE;
+}
+
 /* The switch turns while its data is copied, which the host does (ORACLES_HOME_PORTABLE), and says how it went. */
 static OraclesHomeCommand set_portable(OraclesHomeNav *nav, int on)
 {
@@ -149,7 +193,47 @@ static OraclesHomeCommand set_portable(OraclesHomeNav *nav, int on)
 
 static int portable_copying(const OraclesHomeNav *nav) { return nav->portable_status == ORACLES_PORTABLE_STATUS_COPYING; }
 
-OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction action)
+/* Saves folder's action `action` (0 the first, 1 the second): the dialog for a folder, or back beside each ROM. */
+static OraclesHomeCommand saves_do(OraclesHomeNav *nav, int action)
+{
+    const char *labels[2];
+    const unsigned count = oracles_about_saves_actions(nav, labels);
+    if (!nav->saves_live || action < 0 || (unsigned)action >= count) return ORACLES_HOME_STAY;
+    nav->saves_action = action;
+    return count == 2u && action == 1 ? ORACLES_HOME_SAVES_DEFAULT : ORACLES_HOME_CHOOSE_SAVES;
+}
+
+/* Left and right highlight Change… or Default; OK does the one highlighted. */
+static OraclesHomeCommand saves_act(OraclesHomeNav *nav, OraclesHomeAction action)
+{
+    const char *labels[2];
+    const unsigned count = oracles_about_saves_actions(nav, labels);
+    if (nav->saves_action >= (int)count) nav->saves_action = 0;
+    if (action == ORACLES_HOME_LEFT) nav->saves_action = 0;
+    else if (action == ORACLES_HOME_RIGHT) nav->saves_action = count == 2u ? 1 : 0;
+    else return saves_do(nav, nav->saves_action);
+    return ORACLES_HOME_STAY;
+}
+
+static OraclesHomeCommand about_act(OraclesHomeNav *nav, OraclesHomeAction action);
+
+/* In 4:3 the page scrolls to keep the highlight in sight, from where it was. */
+static OraclesHomeCommand followed(OraclesHomeNav *nav, OraclesHomeCommand command)
+{
+    if (nav->screen == ORACLES_SCREEN_ABOUT) nav->about_scroll = oracles_ui_about_follow(nav);
+    return command;
+}
+
+OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction action) { return followed(nav, about_act(nav, action)); }
+
+void oracles_about_reveal(OraclesHomeNav *nav, unsigned row)
+{
+    if (portable_copying(nav) || row >= oracles_about_rows(nav)) return;
+    nav->row = row;
+    nav->about_scroll = oracles_ui_about_follow(nav);
+}
+
+static OraclesHomeCommand about_act(OraclesHomeNav *nav, OraclesHomeAction action)
 {
     const unsigned rows = oracles_about_rows(nav);
     if (nav->row >= rows) nav->row = 0;
@@ -161,8 +245,10 @@ OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction acti
         case ORACLES_HOME_LEFT:
         case ORACLES_HOME_RIGHT:
         case ORACLES_HOME_OK:
+            if (kind == ORACLES_ABOUT_ROW_SAVES) return saves_act(nav, action);
             if (kind == ORACLES_ABOUT_ROW_PORTABLE) return set_portable(nav, !nav->portable);
             if (kind == ORACLES_ABOUT_ROW_UPDATE) return set_update_check(nav, !nav->update_check);
+            if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) return set_unfocused(nav, !nav->pause_unfocused);
             return action == ORACLES_HOME_LEFT ? ORACLES_HOME_STAY : ORACLES_HOME_OPEN_LICENCES;   /* Licences: right and OK */
         case ORACLES_HOME_BACK: {
             /* Back to the home screen, on the Settings button; the switch's status goes with the page. */
@@ -170,19 +256,27 @@ OraclesHomeCommand oracles_about_act(OraclesHomeNav *nav, OraclesHomeAction acti
             nav->screen = ORACLES_SCREEN_HOME;
             nav->focus = oracles_home_items(nav, items) + (oracles_home_update_shown(nav) ? 1u : 0u);
             nav->portable_status = ORACLES_PORTABLE_STATUS_NONE;
+            nav->saves_status[0] = 0;
+            nav->about_scroll = 0.0f;
             return ORACLES_HOME_STAY;
         }
     }
     return ORACLES_HOME_STAY;
 }
 
-OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int option)
+static OraclesHomeCommand about_click(OraclesHomeNav *nav, unsigned row, int option);
+
+OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int option) { return followed(nav, about_click(nav, row, option)); }
+
+static OraclesHomeCommand about_click(OraclesHomeNav *nav, unsigned row, int option)
 {
     if (portable_copying(nav) || row >= oracles_about_rows(nav)) return ORACLES_HOME_STAY;
     nav->row = row;
     const unsigned kind = oracles_about_row_kind(nav, row);
     if (kind == ORACLES_ABOUT_ROW_LICENCES) return option == 2 ? ORACLES_HOME_OPEN_LICENCES : ORACLES_HOME_STAY;
     if (option < 0 || option > 1) return ORACLES_HOME_STAY;
+    if (kind == ORACLES_ABOUT_ROW_SAVES) return saves_do(nav, option);
+    if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) return set_unfocused(nav, option == 1);
     return kind == ORACLES_ABOUT_ROW_PORTABLE ? set_portable(nav, option == 1) : set_update_check(nav, option == 0);
 }
 
@@ -252,6 +346,10 @@ OraclesHomeCommand oracles_about_click(OraclesHomeNav *nav, unsigned row, int op
  * explanation's value before it in 4:3, 16 and 12 from it.  The line under the rows: 20 under them, its rule, its text 16
  * under it, in from the rows' padding (4:3: 6 under them, 10 under its rule). */
 #define NOTE2_GAP 12.0f
+#define ACTIONS_GAP 20.0f         /* between a row's two actions (4:3: 24) */
+#define ACTIONS_GAP_4_3 24.0f
+#define LABEL_TALL_PAD_TOP 14.0f  /* a label that may take two lines: 14 under the row's top, in lines of 29 */
+#define LABEL_TALL_LINE 29.0f
 #define ACTION_DOT_GAP 14.0f
 #define ACTION_DOT_GAP_4_3 12.0f
 #define VALUE_MARGIN_4_3 16.0f
@@ -315,22 +413,34 @@ static void choices_16_9(const char *const *names, float right, float top, Oracl
     }
 }
 
-/* The hint and the status under row `extras_row`, from `y`, across `width` from `x`, each `gap` under what comes before;
- * returns their bottom. */
-static float row_extras(const OraclesUiListPage *page, OraclesUiCheatsLayout *out, const OraclesUiTextStyle *hint_style, const OraclesUiTextStyle *status_style,
-                        float hint_line, float status_line, float dot, float x, float width, float y, float gap)
+/* Row `r`'s hint and status under it, from `y`, across `width` from `x`, each `gap` under what comes before; returns
+ * their bottom. */
+static float row_extras(const OraclesUiListPage *page, unsigned r, OraclesUiCheatsLayout *out, const OraclesUiTextStyle *hint_style,
+                        const OraclesUiTextStyle *status_style, float hint_line, float status_line, float dot, float x, float width, float y, float gap)
 {
-    if (page->hint) {
-        wrap_lines(hint_style, page->hint, width, x, y + gap, hint_line, &out->hint);
-        y = out->hint.lines[0].y + out->hint.h;
+    if (page->hints[r]) {
+        char fitted[ORACLES_HOME_TEXT_LENGTH * 4];
+        if (page->fitted[r]) oracles_ui_fit(hint_style, page->hints[r], width, fitted, sizeof fitted);
+        wrap_lines(hint_style, page->fitted[r] ? fitted : page->hints[r], width, x, y + gap, hint_line, &out->hints[r]);
+        y = out->hints[r].lines[0].y + out->hints[r].h;
     }
-    if (page->status) {
+    if (page->statuses[r]) {
         const float text_x = x + dot + STATUS_DOT_GAP;
-        wrap_lines(status_style, page->status, width - dot - STATUS_DOT_GAP, text_x, y + gap, status_line, &out->status);
-        out->status_dot = box(x, out->status.lines[0].baseline - dot, dot, dot);
-        y = out->status.lines[0].y + out->status.h;
+        wrap_lines(status_style, page->statuses[r], width - dot - STATUS_DOT_GAP, text_x, y + gap, status_line, &out->statuses[r]);
+        out->status_dots[r] = box(x, out->statuses[r].lines[0].baseline - dot, dot, dot);
+        y = out->statuses[r].lines[0].y + out->statuses[r].h;
     }
     return y;
+}
+
+/* Row `r`'s actions in `style` (its second one's, zero when none), each with its dot `gap` after it, `between` apart: their
+ * width, and laid out from `x`, vertically centred on `middle`. */
+static float actions_width(const OraclesUiListPage *page, unsigned r, const OraclesUiTextStyle *style, float gap, float between)
+{
+    float w = oracles_ui_text_width(style, page->actions[r]) + gap + oracles_ui_text_width(style, oracles_ui_item_dot);
+    if (page->second_actions[r])
+        w += between + oracles_ui_text_width(style, page->second_actions[r]) + gap + oracles_ui_text_width(style, oracles_ui_item_dot);
+    return w;
 }
 
 /* An action ("Log in…") and its dot, from `x`, `gap` between them, vertically centred on `middle`. */
@@ -356,7 +466,8 @@ static void list_16_9(const OraclesUiListPage *page, OraclesUiCheatsLayout *out)
     const float inner_x = value_x + ROW_PAD_X, right = value_x + value_w - ROW_PAD_X;
     float y = PANEL_Y + PANEL_BORDER + PANEL_PAD_Y;
     for (unsigned r = 0; r < page->rows; r++) {
-        out->labels[r] = line_at(&oracles_ui_row_label, page->labels[r], left, y + LABEL_PAD_TOP, 0.0f);
+        out->labels[r] = page->labels_tall[r] ? line_at(&oracles_ui_row_label, page->labels[r], left, y + LABEL_TALL_PAD_TOP, LABEL_TALL_LINE)
+                                              : line_at(&oracles_ui_row_label, page->labels[r], left, y + LABEL_PAD_TOP, 0.0f);
         const float inner_y = y + ROW_PAD_Y;
         const OraclesUiTextStyle *text_style = page->explanation_styles[r] ? page->explanation_styles[r] : &oracles_ui_row_text;
         /* The explanation beside the two choices, or beside an action or a link (an empty frame of choices and two gaps
@@ -368,11 +479,13 @@ static void list_16_9(const OraclesUiListPage *page, OraclesUiCheatsLayout *out)
             text_right = o[0].box.x - TEXT_GAP;
             side_h = o[0].box.h;
         } else {
-            const float w = oracles_ui_text_width(&oracles_ui_row_button, page->actions[r]) + ACTION_DOT_GAP + oracles_ui_text_width(&oracles_ui_row_button, oracles_ui_item_dot);
+            const float w = actions_width(page, r, &oracles_ui_row_button, ACTION_DOT_GAP, ACTIONS_GAP);
             side_h = line_at(&oracles_ui_row_button, page->actions[r], 0.0f, 0.0f, 0.0f).h;
             text_right = right - w - 2.0f * TEXT_GAP;
         }
-        wrap_lines(text_style, page->explanations[r], text_right - inner_x, inner_x, 0.0f, TEXT_LINE, &out->explanations[r]);
+        char fitted[ORACLES_HOME_TEXT_LENGTH];
+        if (page->fitted[r]) oracles_ui_fit(text_style, page->explanations[r], text_right - inner_x, fitted, sizeof fitted);
+        wrap_lines(text_style, page->fitted[r] ? fitted : page->explanations[r], text_right - inner_x, inner_x, 0.0f, TEXT_LINE, &out->explanations[r]);
         const float text_h = max_f(out->explanations[r].h, TEXT_H), inner_h = max_f(text_h, side_h);
         const float top = inner_y + (inner_h - text_h) * 0.5f + (page->centred ? (text_h - out->explanations[r].h) * 0.5f : 0.0f);
         for (unsigned i = 0; i < out->explanations[r].count; i++) move_line(&out->explanations[r].lines[i], inner_x, top + (float)i * TEXT_LINE);
@@ -384,14 +497,17 @@ static void list_16_9(const OraclesUiListPage *page, OraclesUiCheatsLayout *out)
                 move_line(&o[c].name, o[c].name.x, o[c].name.y + dy);
             }
         } else {
-            const float w = oracles_ui_text_width(&oracles_ui_row_button, page->actions[r]) + ACTION_DOT_GAP + oracles_ui_text_width(&oracles_ui_row_button, oracles_ui_item_dot);
-            action_at(&oracles_ui_row_button, page->actions[r], right - w, middle, ACTION_DOT_GAP, &out->actions[r], &out->action_dots[r], &out->action_boxes[r]);
+            const float w = actions_width(page, r, &oracles_ui_row_button, ACTION_DOT_GAP, ACTIONS_GAP);
+            const float x = right - w + action_at(&oracles_ui_row_button, page->actions[r], right - w, middle, ACTION_DOT_GAP, &out->actions[r], &out->action_dots[r],
+                                                  &out->action_boxes[r]);
+            if (page->second_actions[r])
+                action_at(&oracles_ui_row_button, page->second_actions[r], x + ACTIONS_GAP, middle, ACTION_DOT_GAP, &out->second_actions[r],
+                          &out->second_action_dots[r], &out->second_action_boxes[r]);
         }
         out->rows[r] = box(value_x, y, value_w, inner_h + 2.0f * ROW_PAD_Y);
         y += max_f(LABEL_PAD_TOP + out->labels[r].h, out->rows[r].h);
-        if (r == page->extras_row)
-            y = row_extras(page, out, &oracles_ui_row_text, &oracles_ui_about_status, HINT_LINE, STATUS_LINE, STATUS_DOT, left + ROW_PAD_X,
-                           width - 2.0f * ROW_PAD_X, y, EXTRA_GAP);
+        y = row_extras(page, r, out, &oracles_ui_row_text, &oracles_ui_about_status, HINT_LINE, STATUS_LINE, STATUS_DOT, left + ROW_PAD_X,
+                       width - 2.0f * ROW_PAD_X, y, EXTRA_GAP);
         if (r + 1u < page->rows) y += ROW_GAP;
     }
     if (page->below) {
@@ -454,11 +570,14 @@ static void list_4_3(const OraclesUiListPage *page, OraclesUiCheatsLayout *out)
                 move_line(&out->values[r], x, middle - out->values[r].h * 0.5f);
                 x += out->values[r].w + VALUE_MARGIN_4_3 + VALUE_GAP_4_3;
             }
-            action_at(&oracles_ui_row_button_4_3, page->actions[r], x, middle, ACTION_DOT_GAP_4_3, &out->actions[r], &out->action_dots[r], &out->action_boxes[r]);
+            x += action_at(&oracles_ui_row_button_4_3, page->actions[r], x, middle, ACTION_DOT_GAP_4_3, &out->actions[r], &out->action_dots[r], &out->action_boxes[r]);
+            if (page->second_actions[r])
+                action_at(&oracles_ui_row_button_4_3, page->second_actions[r], x + ACTIONS_GAP_4_3, middle, ACTION_DOT_GAP_4_3, &out->second_actions[r],
+                          &out->second_action_dots[r], &out->second_action_boxes[r]);
         }
         y += out->rows[r].h + ROW_GAP_4_3;
-        if (r == page->extras_row && (page->hint || page->status))
-            y = row_extras(page, out, &oracles_ui_row_text_4_3, &oracles_ui_about_status_4_3, EXTRA_LINE_4_3, EXTRA_LINE_4_3, STATUS_DOT_4_3, left,
+        if (page->hints[r] || page->statuses[r])
+            y = row_extras(page, r, out, &oracles_ui_row_text_4_3, &oracles_ui_about_status_4_3, EXTRA_LINE_4_3, EXTRA_LINE_4_3, STATUS_DOT_4_3, left,
                            ROWS_W_4_3 - 2.0f * ROW_PAD_X_4_3, y - ROW_GAP_4_3, ROW_GAP_4_3) + ROW_GAP_4_3;
     }
     if (page->below) {
@@ -496,7 +615,6 @@ void oracles_ui_layout_cheats(OraclesUiLayout layout, const OraclesHomeNav *nav,
     page.rows = ORACLES_CHEATS_ROWS;
     page.help = oracles_cheats_texts[row];
     page.help_note = oracles_cheats_row_note(nav, row);
-    page.extras_row = ORACLES_CHEATS_ROWS - 1u;
     page.centred = 1;
     for (unsigned r = 0; r < ORACLES_CHEATS_ROWS; r++) {
         page.labels[r] = oracles_cheats_labels[r];
@@ -506,10 +624,23 @@ void oracles_ui_layout_cheats(OraclesUiLayout layout, const OraclesHomeNav *nav,
     oracles_ui_layout_list(layout, &page, out);
 }
 
+/* The top of the key hints in 4:3, the same whatever the hints. */
+static float hints_top_4_3(void)
+{
+    const OraclesHomeHint hint = { "Esc", "Back", 1, 3 };
+    OraclesUiHintLayout h;
+    oracles_ui_layout_hints(ORACLES_UI_LAYOUT_4_3, &hint, 1u, &h);
+    return h.box.y;
+}
+
 unsigned oracles_about_row_kind(const OraclesHomeNav *nav, unsigned row)
 {
-    if (row == 0u) return ORACLES_ABOUT_ROW_UPDATE;
-    return row == ORACLES_ABOUT_ROW_PORTABLE && nav->portable_shown ? ORACLES_ABOUT_ROW_PORTABLE : ORACLES_ABOUT_ROW_LICENCES;
+    unsigned kinds[ORACLES_ABOUT_ROWS], n = 0;
+    kinds[n++] = ORACLES_ABOUT_ROW_UPDATE;
+    if (nav->portable_shown) kinds[n++] = ORACLES_ABOUT_ROW_PORTABLE;
+    if (nav->unfocused_shown) kinds[n++] = ORACLES_ABOUT_ROW_UNFOCUSED;
+    if (nav->saves_shown) kinds[n++] = ORACLES_ABOUT_ROW_SAVES;
+    return row < n ? kinds[row] : ORACLES_ABOUT_ROW_LICENCES;
 }
 
 /* Settings' About block: 16:9's 20 under the rows (the panel's gap and 6), its rule, 16 under it the label padded 14 at
@@ -532,6 +663,9 @@ unsigned oracles_about_row_kind(const OraclesHomeNav *nav, unsigned row)
 #define ABOUT_LICENCES_H_4_3 90.0f
 #define ABOUT_DOT_GAP_4_3 12.0f
 #define ABOUT_LIST_GAP_4_3 24.0f
+/* 4:3: the room ends 32 above the key hints; a place is kept 40 clear of an edge more lies past, which fades. */
+#define ROOM_MARGIN_4_3 32.0f
+#define ROOM_FADE_4_3 40.0f
 
 static void about_block_16_9(OraclesUiCheatsLayout *out)
 {
@@ -588,12 +722,13 @@ void oracles_ui_layout_about(OraclesUiLayout layout, const OraclesHomeNav *nav, 
     page.title = four_three ? oracles_about_product : "Project";
     page.note = "";
     page.rows = rows;
-    page.help = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help : oracles_about_help;
+    page.help = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help : highlighted == ORACLES_ABOUT_ROW_UNFOCUSED ? oracles_about_unfocused_help
+                : highlighted == ORACLES_ABOUT_ROW_SAVES ? oracles_about_saves_help
+                : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help : oracles_about_help;
     page.help_note = highlighted == ORACLES_ABOUT_ROW_PORTABLE ? oracles_about_portable_help_note
+                     : highlighted == ORACLES_ABOUT_ROW_UNFOCUSED ? oracles_about_unfocused_help_note
+                     : highlighted == ORACLES_ABOUT_ROW_SAVES ? (nav->saves_live ? oracles_about_saves_help_note : oracles_about_saves_help_android)
                      : highlighted == ORACLES_ABOUT_ROW_LICENCES ? oracles_about_licences_help_note : oracles_about_help_note;
-    page.hint = oracles_about_portable_hint_shown(nav);
-    page.status = oracles_about_portable_status(nav, &tone);
-    page.extras_row = ORACLES_ABOUT_ROW_PORTABLE;
     page.centred = 1;
     for (unsigned r = 0; r < rows; r++) {
         const unsigned kind = oracles_about_row_kind(nav, r);
@@ -601,16 +736,77 @@ void oracles_ui_layout_about(OraclesUiLayout layout, const OraclesHomeNav *nav, 
             page.labels[r] = oracles_about_label;
             page.choices[r] = oracles_about_choices;
             snprintf(page.explanations[r], sizeof page.explanations[r], "%s", oracles_about_explanation);
+        } else if (kind == ORACLES_ABOUT_ROW_UNFOCUSED) {
+            page.labels[r] = oracles_about_unfocused_label;
+            page.labels_tall[r] = 1;
+            page.choices[r] = oracles_about_unfocused_choices;
+            snprintf(page.explanations[r], sizeof page.explanations[r], "%s", oracles_about_unfocused_explanation);
+        } else if (kind == ORACLES_ABOUT_ROW_SAVES) {
+            /* Beside each ROM: that, and Choose…; a folder: its path, on its own line under the row in 4:3, Change… and
+             * Default. */
+            const char *labels[2];
+            oracles_about_saves_actions(nav, labels);
+            const int chosen = nav->saves_folder[0] != 0;
+            page.labels[r] = oracles_about_saves_label;
+            page.kinds[r] = ORACLES_UI_LIST_ACTION;
+            page.actions[r] = labels[0];
+            page.second_actions[r] = labels[1];
+            page.fitted[r] = chosen;
+            if (chosen) oracles_ui_copy_middle(page.explanations[r], sizeof page.explanations[r], nav->saves_folder, strlen(nav->saves_folder));
+            else snprintf(page.explanations[r], sizeof page.explanations[r], "%s", nav->saves_live ? oracles_about_saves_beside : oracles_about_saves_android);
+            page.values[r] = chosen ? NULL : oracles_about_saves_value_4_3;
+            page.hints[r] = chosen && four_three ? nav->saves_folder : NULL;
+            page.statuses[r] = oracles_about_saves_status(nav, &tone);
         } else {
             page.labels[r] = oracles_about_portable_label;
             page.choices[r] = oracles_about_portable_choices;
             snprintf(page.explanations[r], sizeof page.explanations[r], "%s", oracles_about_portable_explanation);
+            page.hints[r] = oracles_about_portable_hint_shown(nav);
+            page.statuses[r] = oracles_about_portable_status(nav, &tone);
         }
     }
     oracles_ui_layout_list(layout, &page, out);
     out->about.shown = 1;
     snprintf(out->about.title_text, sizeof out->about.title_text, "%s %s", oracles_about_product, version ? version : "");
     snprintf(out->about.source_text, sizeof out->about.source_text, "%s%s", oracles_about_source, repository ? repository : "");
-    if (four_three) about_block_4_3(out);
-    else about_block_16_9(out);
+    if (!four_three) { about_block_16_9(out); return; }
+    about_block_4_3(out);
+    /* The rows, the help and the About block in a room from the rows' top to 32 above the key hints, scrolled in it when
+     * taller. */
+    out->room = box(ROWS_X_4_3, ROWS_Y_4_3, ROWS_W_4_3, hints_top_4_3() - ROOM_MARGIN_4_3 - ROWS_Y_4_3);
+    const float full = out->about.row.y + out->about.row.h - ROWS_Y_4_3;
+    out->scroll_max = full > out->room.h + 1.0f ? full - out->room.h : 0.0f;
+    out->scroll = out->scroll_max > 0.0f ? (nav->about_scroll < 0.0f ? 0.0f : nav->about_scroll > out->scroll_max ? out->scroll_max : nav->about_scroll) : 0.0f;
+}
+
+/* Settings' highlighted place: its row, or the About block for Licences. */
+static OraclesUiBox about_place(const OraclesHomeNav *nav, const OraclesUiCheatsLayout *l)
+{
+    const unsigned places = oracles_about_rows(nav), row = nav->row < places ? nav->row : 0u;
+    return row + 1u == places ? l->about.row : l->rows[row];
+}
+
+float oracles_ui_about_follow(const OraclesHomeNav *nav)
+{
+    /* The keys may act before anything is drawn (a capture's inputs): the fonts the layout measures with, loaded here. */
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, nav, "", "", &l);
+    if (l.scroll_max <= 0.0f) return 0.0f;
+    const float room = l.room.h, full = l.scroll_max + room;
+    float o = l.scroll;
+    const OraclesUiBox place = about_place(nav, &l);
+    const float top = place.y - l.room.y, bottom = top + place.h;
+    const float clear_below = bottom < full - 1.0f ? ROOM_FADE_4_3 : 0.0f, clear_above = top > 1.0f ? ROOM_FADE_4_3 : 0.0f;
+    if (bottom - o > room - clear_below) o = bottom - room + clear_below;
+    if (top - o < clear_above) o = top - clear_above;
+    return roundf(fminf(max_f(o, 0.0f), l.scroll_max));
+}
+
+float oracles_ui_about_scrolled(const OraclesHomeNav *nav, float dy)
+{
+    if (nav->layout != ORACLES_UI_LAYOUT_4_3 || !oracles_ui_fonts_load()) return 0.0f;
+    static OraclesUiCheatsLayout l;
+    oracles_ui_layout_about(ORACLES_UI_LAYOUT_4_3, nav, "", "", &l);
+    return roundf(fminf(fmaxf(nav->about_scroll + dy, 0.0f), l.scroll_max));
 }

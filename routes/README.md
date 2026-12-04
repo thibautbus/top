@@ -27,7 +27,7 @@ The routes recorded before SameBoy's joypad bouncing was cut (`ages/advanced`, `
 | `ages/dungeon-sideview.route` | a dungeon of the present and its side-view section | faithful, faithful-cc, enhanced, enhanced-threaded |
 | `ages/underwater.route` | under water | faithful, faithful-cc, enhanced, enhanced-threaded, enhanced-zoom, enhanced-zoom-threaded |
 | `ages/intro.route` | Ages' introduction and cutscenes in the drawn-back view | faithful, enhanced-zoom, enhanced-zoom-threaded |
-| `ages/hotkeys-use.route` | item hotkeys in `use` mode, a session equal to its replay | faithful, enhanced, enhanced-threaded, enhanced-zoom |
+| `ages/hotkeys-use.route` | item hotkeys in `use` mode, a session equal to its replay; with `--turbo-at`, the turbo's two frames a presentation, the same game and run hash | faithful, enhanced, enhanced-threaded, enhanced-zoom |
 | `ages/hotkeys-throw.route` | `ages/advanced.route`'s keys to Lynna City, then nothing, written by hand for the item hotkeys' scripted keys: a bomb lifted and thrown by its key, picked up and thrown by the bracelet's, thrown by the feather's; in `equip`, three items equipped with the equip sound | faithful |
 | `ages/hotkeys-throw-recorded.route` | `ages/hotkeys-throw.route`'s session in `use` mode recorded: its throws as `throw` lines | faithful |
 | `ages/hotkeys-equip-sound.route` | that `equip` session recorded, its `sound` lines handed to the game on replay (format 14) | faithful |

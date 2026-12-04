@@ -13,7 +13,8 @@ refuses:
 - a file larger than 4 MiB, except the vendored SameBoy sources;
 - a top-level entry outside the repository's roots, among the files not left
   out by --exclude FILE (prefixes, one per line; none without the option);
-- a vendored tree (SameBoy's Core, Lua's src, mGBA's core, rcheevos' include and src) whose hash is not the one pinned in config/.
+- a vendored tree (SameBoy's Core, Lua's src, mGBA's core, rcheevos' include and src) whose hash is not the one pinned in config/;
+- SameBoy's Core, its patch taken back out (git apply -R), not the upstream tree config/sameboy.json pins.
 
 usage: audit_tracked_files.py [--root DIR] [--exclude FILE] [--json]     exit status 1 on any violation
 """
@@ -24,8 +25,10 @@ import functools
 import hashlib
 import json
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path, PurePosixPath
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
@@ -99,9 +102,9 @@ def core_tree_hash(core: Path) -> str:
 
 
 # The vendored trees and the files that pin them: each tree is the unmodified
-# upstream one (third_party/sameboy/VERSION.md, third_party/lua/VERSION.md), or the upstream files the engine builds
-# (third_party/rcheevos/VERSION.md), or, for mGBA's, the upstream one with its one patch applied
-# (third_party/mgba/VERSION.md).
+# upstream one (third_party/lua/VERSION.md), or the upstream files the engine builds
+# (third_party/rcheevos/VERSION.md), or, for SameBoy's and mGBA's, the upstream one with its one patch applied
+# (third_party/sameboy/VERSION.md, third_party/mgba/VERSION.md).
 PINNED_TREES = [("config/sameboy.json", "third_party/sameboy/Core", "core_tree_sha256"),
                 ("config/lua.json", "third_party/lua/src", "src_tree_sha256"),
                 ("config/mgba.json", "third_party/mgba/core", "core_tree_sha256"),
@@ -128,6 +131,36 @@ def pinned_core_violations(root: Path) -> list[dict[str, str]]:
     return report
 
 
+# The vendored trees that carry a patch: the tree, the patch beside it and the key of the upstream tree's hash.
+PATCHED_TREES = [("config/sameboy.json", "third_party/sameboy", "Core", "upstream_core_tree_sha256")]
+
+
+def patched_tree_violations(root: Path) -> list[dict[str, str]]:
+    """A patched tree must be its upstream one with its patch applied: the patch taken back out of a copy gives the
+    upstream tree's pinned hash."""
+    report = []
+    for config_name, base_name, tree_name, key in PATCHED_TREES:
+        try:
+            pinned = json.loads((root / config_name).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue   # pinned_core_violations reports it
+        patch = root / pinned.get("patch", "")
+        if not pinned.get("patch") or not patch.is_file():
+            report.append({"path": config_name, "reason": "vendored-patch-missing"})
+            continue
+        with tempfile.TemporaryDirectory() as work:
+            copy = Path(work) / tree_name
+            shutil.copytree(root / base_name / tree_name, copy)
+            reverted = subprocess.run(["git", "apply", "-R", str(patch.resolve())], cwd=work, capture_output=True, text=True)
+            if reverted.returncode != 0:
+                report.append({"path": str(patch.relative_to(root).as_posix()), "reason": "vendored-patch-does-not-revert"})
+                continue
+            actual = core_tree_hash(copy)
+        if actual != pinned.get(key):
+            report.append({"path": f"{base_name}/{tree_name}", "reason": f"vendored-tree-is-not-upstream-plus-patch (upstream {actual})"})
+    return report
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--root", type=Path, default=Path(__file__).resolve().parents[1])
@@ -140,6 +173,7 @@ def main() -> int:
         for reason in violations_for(root, relative, args.exclude):
             report.append({"path": relative, "reason": reason})
     report += pinned_core_violations(root)
+    report += patched_tree_violations(root)
     status = "pass" if not report else "fail"
     if args.json:
         print(json.dumps({"status": status, "violations": report}, indent=2))

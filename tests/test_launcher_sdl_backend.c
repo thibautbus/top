@@ -11,7 +11,7 @@
  * file dialog through zenity (a fake one on the PATH) answers on the queue: the
  * path chosen, a cancel, and a zenity that cannot open, which is no dialog, not
  * a cancel; it opens in the ROM's folder.  Android's background leaves the sound's device paused and empty, SDL
- * starting it again as the application comes back. */
+ * starting it again as the application comes back.  The soft flashes blend a cut to white over the picture shown. */
 #include "backends.h"
 #include "file_dialog.h"
 #include "floating.h"
@@ -280,6 +280,65 @@ static void vibration(SDL_Window *window, SDL_Renderer *renderer)
     }
     backend.stop(backend.opaque);
     oracles_sdl_backend_release(&backend);
+}
+
+/* The events the backend gives the host until none is left: the pauses asked, and the other events. */
+static void pauses_drained(oracles_host_backend *backend, int *pauses, int *others)
+{
+    *pauses = *others = 0;
+    oracles_host_event event;
+    int has_event = 1;
+    while (has_event && backend->poll_event(backend->opaque, &event, &has_event)) {
+        if (!has_event) break;
+        if (event.type == ORACLES_HOST_EVENT_PAUSE) (*pauses)++;
+        else (*others)++;
+    }
+}
+
+/* Pause when unfocused: the game window losing the focus (hidden, which SDL's dummy video takes it from) opens the pause
+ * menu, asked by no device, once; its gain asks nothing; a loss whose gain is polled with it (the window focused again
+ * by then) asks nothing, nor one while the pause holds the game.  Off, or without a pause menu (--rom), nothing, not
+ * even the end Escape is there. */
+static void focus_pause(SDL_Window *window, SDL_Renderer *renderer)
+{
+    CHECK(oracles_sdl_focus_pauses(1, 1, 0, 0));
+    CHECK(!oracles_sdl_focus_pauses(0, 1, 0, 0) && !oracles_sdl_focus_pauses(1, 0, 0, 0));
+    CHECK(!oracles_sdl_focus_pauses(1, 1, 1, 0) && !oracles_sdl_focus_pauses(1, 1, 0, 1));
+    for (int setup = 0; setup < 3; setup++) {
+        oracles_sdl_options options = { 0 };
+        options.scale = 4;
+        options.window = window;
+        options.renderer = renderer;
+        options.pause_menu = setup != 2;
+        options.pause_unfocused = setup != 1;
+        oracles_host_backend backend;
+        if (!oracles_sdl_backend_init(&backend, &options)) { CHECK(0); return; }
+        if (!backend.start(backend.opaque, 160, 144, 48000, 0)) { CHECK(0); oracles_sdl_backend_release(&backend); return; }
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        CHECK(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS);
+        int pauses, others;
+        SDL_HideWindow(window);
+        CHECK(!(SDL_GetWindowFlags(window) & SDL_WINDOW_INPUT_FOCUS));
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == (setup == 0) && others == 0);
+        if (setup == 0) CHECK(oracles_sdl_backend_menu_source(&backend) == ORACLES_SDL_MENU_FROM_NONE);
+        SDL_ShowWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        SDL_HideWindow(window);
+        SDL_ShowWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        oracles_sdl_backend_hold(&backend, 1);
+        SDL_HideWindow(window);
+        pauses_drained(&backend, &pauses, &others);
+        CHECK(pauses == 0 && others == 0);
+        SDL_ShowWindow(window);
+        oracles_sdl_backend_hold(&backend, 0);
+        SDL_FlushEvents(SDL_EVENT_FIRST, SDL_EVENT_LAST);
+        backend.stop(backend.opaque);
+        oracles_sdl_backend_release(&backend);
+    }
 }
 
 /* Scaling: Sharp, and Fill in a window, present the whole scales sampled to the nearest pixel; Fill in fullscreen the
@@ -701,6 +760,163 @@ static void pause_image(SDL_Window *window, SDL_Renderer *renderer)
         oracles_sdl_backend_release(&backend);
         if (fullscreen) { SDL_SetWindowFullscreen(window, false); SDL_SyncWindow(window); }
     }
+    SDL_SetWindowSize(window, 1280, 720);
+    SDL_SyncWindow(window);
+}
+
+/* Soft flashes (flashes=soft): a frame like the one before is shown pixel for pixel as with Original, the band moved
+ * by the sub-pixel camera, Link's layer and the box enlarged included; a cut from dark to white is blended over the
+ * picture shown, brighter a frame at a time, white after about a third of a second; the pause shows the picture blended while it is not the frame,
+ * and the frame again once the pause redrew it; the game's screen shown alone blends over the world shown; a window of
+ * another size, or the soft flashes turned off, shows the next frame as it is.  The window's presentation is left as without them. */
+static void soft_flashes(SDL_Window *window, SDL_Renderer *renderer)
+{
+    static uint32_t pixels[480 * 270], dark[480 * 270], white[480 * 270], layer[64 * 64], patch[64 * 64];
+    for (unsigned y = 0; y < 270; y++)
+        for (unsigned x = 0; x < 480; x++) pixels[y * 480 + x] = y < 16 ? 0xffff0000u : 0xff000000u | (x * 7u % 256u) << 8 | (y * 13u % 256u);
+    for (unsigned i = 0; i < 480 * 270; i++) { dark[i] = 0xff202020u; white[i] = 0xffffffffu; }
+    for (unsigned y = 0; y < 2; y++) for (unsigned x = 0; x < 2; x++) { layer[y * 64 + x] = 0xff00ff00u; patch[y * 64 + x] = 0xff000000u; }
+    const oracles_host_video_subpixel sub = { 128, 192, 16, 254, layer, 20, 40, 2, 2, 64, 64, -32, patch, 1, { { 100, 200, 40, 20 } }, NULL, 0, { { 0, 0, 0, 0 } }, 0, { 0 } };
+    const oracles_host_video_frame image = { pixels, 480, 270, 480 * sizeof(uint32_t), 0, 0, 0, 0, &sub, 160, 200, 160, 48, 1, 0, ORACLES_TEXT_BOX_ENLARGE_LARGE };
+    oracles_host_video_frame flat = { dark, 480, 270, 480 * sizeof(uint32_t), 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0 };
+    SDL_SetWindowSize(window, 1920, 1080);
+    SDL_SyncWindow(window);
+    SDL_Surface *original[2] = { NULL, NULL };
+    for (int soft = 0; soft < 2; soft++) {
+        oracles_sdl_options options = { 0 };
+        options.scale = 4;
+        options.window = window;
+        options.renderer = renderer;
+        options.pause_menu = 1;
+        options.flashes = soft;
+        oracles_host_backend backend;
+        if (!oracles_sdl_backend_init(&backend, &options)) { CHECK(0); return; }
+        if (!backend.start(backend.opaque, 480, 270, 48000, 0)) { CHECK(0); oracles_sdl_backend_release(&backend); return; }
+        /* The same picture twice, as in play. */
+        for (int i = 0; i < 2; i++) CHECK(backend.present_frame(backend.opaque, &image));
+        SDL_Surface *played = picture(renderer);
+        flat.subpixel = NULL;
+        flat.pixels = pixels;
+        CHECK(backend.present_frame(backend.opaque, &flat));
+        SDL_Surface *played_flat = picture(renderer);
+        if (!soft) { original[0] = played; original[1] = played_flat; }
+        else {
+            CHECK(differing(original[0], played) == 0);
+            CHECK(differing(original[1], played_flat) == 0);
+            SDL_DestroySurface(played);
+            SDL_DestroySurface(played_flat);
+        }
+        int logical_w = 0, logical_h = 0;
+        SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+        CHECK(SDL_GetRenderLogicalPresentation(renderer, &logical_w, &logical_h, &mode) && logical_w == 480 && mode == SDL_LOGICAL_PRESENTATION_INTEGER_SCALE);
+        CHECK(SDL_GetRenderTarget(renderer) == NULL);
+        /* Dark, then white: 0x20 a channel taken up by 0.04 of the gamma 2.2 space, to 0x2a, with the soft flashes. */
+        flat.pixels = dark;
+        for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+        flat.pixels = white;
+        CHECK(backend.present_frame(backend.opaque, &flat));
+        const Uint32 cut = pixel_at(renderer, 960, 540);
+        if (!soft) CHECK(cut == 0xffffffffu);
+        else CHECK((cut & 0xffu) >= 0x28u && (cut & 0xffu) <= 0x2cu && cut >> 24 == 0xffu);
+        if (soft) {
+            /* The pause's image: the gray shown, at the frame's place. */
+            SDL_Surface *shown = picture(renderer);
+            SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+            const SDL_FRect at = { 0.0f, 0.0f, 1920.0f, 1080.0f };
+            SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
+            SDL_RenderClear(renderer);
+            CHECK(oracles_sdl_backend_pause_image(&backend, &at));
+            SDL_Surface *paused = picture(renderer);
+            CHECK(differing(shown, paused) == 0);
+            SDL_DestroySurface(shown);
+            SDL_DestroySurface(paused);
+            /* Redrawn by the pause: the frame. */
+            oracles_sdl_backend_pause_pixels(&backend, white);
+            SDL_RenderClear(renderer);
+            CHECK(oracles_sdl_backend_pause_image(&backend, &at));
+            CHECK(pixel_at(renderer, 960, 540) == 0xffffffffu);
+            SDL_SetRenderLogicalPresentation(renderer, logical_w, logical_h, mode);
+            /* Up to white in (1 - 0.146) / 0.04 frames, about 21. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            flat.pixels = white;
+            Uint32 last = 0;
+            int frames = 0;
+            for (; frames < 40 && last != 0xffffffffu; frames++) {
+                CHECK(backend.present_frame(backend.opaque, &flat));
+                const Uint32 now = pixel_at(renderer, 960, 540);
+                CHECK((now & 0xffu) >= (last & 0xffu));
+                last = now;
+            }
+            CHECK(last == 0xffffffffu && frames >= 19 && frames <= 23);
+            /* Another window size: the next frame as it is. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            SDL_SetWindowSize(window, 960, 540);
+            SDL_SyncWindow(window);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK(pixel_at(renderer, 480, 270) == 0xffffffffu);
+            /* The game's screen shown alone (the menus large): blended over the world shown, a cross-fade. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            flat.pixels = white;
+            flat.crop_x = 160; flat.crop_y = 63; flat.crop_w = 160; flat.crop_h = 144;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK((pixel_at(renderer, 480, 270) & 0xffu) < 0x40u);
+            flat.crop_x = flat.crop_y = flat.crop_w = flat.crop_h = 0;
+            /* In 640 x 480, the world at 1x, then the game's screen alone at 3x, as bright: the window, its black
+             * borders narrower, brightens at the slope. */
+            SDL_SetWindowSize(window, 640, 480);
+            SDL_SyncWindow(window);
+            static uint32_t light[480 * 270];
+            for (unsigned i = 0; i < 480 * 270; i++) light[i] = 0xffb0b0b0u;
+            flat.pixels = light;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            float shown_before = -1.0f, most = 0.0f, first = 0.0f;
+            flat.crop_x = 160; flat.crop_y = 63; flat.crop_w = 160; flat.crop_h = 144;
+            for (int i = 0; i < 30; i++) {
+                if (i) CHECK(backend.present_frame(backend.opaque, &flat));
+                int kept_w = 0, kept_h = 0;
+                SDL_RendererLogicalPresentation kept = SDL_LOGICAL_PRESENTATION_DISABLED;
+                SDL_GetRenderLogicalPresentation(renderer, &kept_w, &kept_h, &kept);
+                SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
+                SDL_Surface *whole = picture(renderer);
+                SDL_SetRenderLogicalPresentation(renderer, kept_w, kept_h, kept);
+                const float now = whole ? powf(oracles_flashes_luminance(whole->pixels, (uint32_t)whole->w, (uint32_t)whole->h, (size_t)whole->pitch), 1.0f / 2.2f) : 0.0f;
+                SDL_DestroySurface(whole);
+                if (shown_before >= 0.0f && fabsf(now - shown_before) > most) most = fabsf(now - shown_before);
+                if (!i) first = now;
+                shown_before = now;
+            }
+            CHECK(shown_before - first > 2.0f * ORACLES_FLASHES_SLOPE);
+            CHECK(most <= ORACLES_FLASHES_SLOPE + 0.01f);
+            flat.crop_x = flat.crop_y = flat.crop_w = flat.crop_h = 0;
+            /* The limiter reads the frame where the drawing puts it: through the logical presentation, and in the
+             * screen margin's band, which the touch controls' drawing places. */
+            CHECK(memcmp(&((sdl_backend *)backend.opaque)->soft_read, &((sdl_backend *)backend.opaque)->soft_picture, sizeof(SDL_FRect)) == 0);
+            oracles_sdl_backend_set_screen_margin(&backend, ORACLES_SCREEN_MARGIN_SMALL);
+            for (int i = 0; i < 2; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            const sdl_backend *soft_state = backend.opaque;
+            CHECK(soft_state->touch.direct && soft_state->soft_read.h < 432.0f);
+            CHECK(memcmp(&soft_state->soft_read, &soft_state->soft_picture, sizeof(SDL_FRect)) == 0);
+            oracles_sdl_backend_set_screen_margin(&backend, ORACLES_SCREEN_MARGIN_OFF);
+            /* Turned off from the pause: at once. */
+            flat.pixels = dark;
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            options.flashes = 0;
+            oracles_sdl_backend_rebind(&backend, &options);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK(pixel_at(renderer, 480, 270) == 0xffffffffu);
+            SDL_SetWindowSize(window, 1920, 1080);
+            SDL_SyncWindow(window);
+        }
+        backend.stop(backend.opaque);
+        oracles_sdl_backend_release(&backend);
+    }
+    SDL_DestroySurface(original[0]);
+    SDL_DestroySurface(original[1]);
     SDL_SetWindowSize(window, 1280, 720);
     SDL_SyncWindow(window);
 }
@@ -1187,11 +1403,37 @@ static void queue_tone(oracles_host_backend *backend, unsigned frames)
     for (unsigned i = 0; i < frames; i++) CHECK(backend->queue_audio(backend->opaque, &chunk));
 }
 
+/* A 330 Hz wave at 48 kHz, 5.5 periods in a frame's 800 frames: a chunk dropped turns it upside down. */
+static int16_t cosine_at(unsigned long frame)
+{
+    return (int16_t)(6000.0 * SDL_cos(2.0 * SDL_PI_D * 330.0 * (double)(frame % 4800u) / 48000.0));
+}
+
+/* Its largest step from one frame to the next. */
+static int cosine_step(void)
+{
+    int step = 0;
+    for (unsigned long i = 1; i <= 4800u; i++)
+        if (abs(cosine_at(i) - cosine_at(i - 1)) > step) step = abs(cosine_at(i) - cosine_at(i - 1));
+    return step;
+}
+
+/* The wave's next frame's frames queued, as the host queues them. */
+static void queue_cosine(oracles_host_backend *backend, unsigned long *at)
+{
+    static int16_t wave[800 * 2];
+    for (unsigned i = 0; i < 800; i++) wave[i * 2] = wave[i * 2 + 1] = cosine_at(*at + i);
+    const oracles_host_audio_chunk chunk = { wave, 1600, 48000 };
+    CHECK(backend->queue_audio(backend->opaque, &chunk));
+    *at += 800;
+}
+
 /* Android's background with the sound playing (SDL's dummy device pulls it in time): SDL stops the device as it is and
  * starts it again as the application comes back, so the backend leaves it paused, its stream empty, by the end of the
  * suspension's watch, the save stored there; the host's cut at the suspension finds it so, and the next frames start it
  * again from their prebuffer, without a gap counted.  The host's cut at the pause lets the device play a short fade.
- * After an underrun the sound starts again faded in. */
+ * After an underrun the sound starts again faded in, and after a chunk dropped past a second queued it fades in from the
+ * frame before; the pause's fade out holds with that second queued, and the sound after the pause fades in from silence. */
 static void background_audio(SDL_Window *window, SDL_Renderer *renderer)
 {
     SDL_SetHint(SDL_HINT_AUDIO_DRIVER, "dummy");
@@ -1251,6 +1493,64 @@ static void background_audio(SDL_Window *window, SDL_Renderer *renderer)
             const double t = i < 480 ? i / 480.0 : 1.0;
             CHECK(abs(v - (int)(((i / 50) % 2 ? 6000 : -6000) * t * t * t)) <= 1);
         }
+        /* A stalled device (its stream held): past a second queued the chunk is dropped, and the next one queued fades in
+         * from the last frame the device has to play, over the jump the drop leaves in the wave. */
+        unsigned long wave_at = 0;
+        for (unsigned i = 0; i < 10 && !oracles_sdl_backend_audio_plays(&backend); i++) queue_cosine(&backend, &wave_at);
+        SDL_LockAudioStream(stream);
+        for (unsigned i = 0; i < 100 && drops == 0; i++) {
+            queue_cosine(&backend, &wave_at);
+            oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        }
+        SDL_UnlockAudioStream(stream);
+        CHECK(drops == 1);
+        const uint64_t drained = SDL_GetTicksNS();
+        while (backend.audio_queued_frames(backend.opaque) > 48000 && SDL_GetTicksNS() - drained < SDL_MS_TO_NS(10000)) SDL_Delay(1);
+        /* Held again from the join on, so that the pause below finds the second the device has to play. */
+        SDL_LockAudioStream(stream);
+        CHECK(backend.audio_queued_frames(backend.opaque) <= 48000);
+        const unsigned long joined_at = wave_at;
+        queue_cosine(&backend, &wave_at);
+        oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        CHECK(drops == 1);
+        const int last = recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 801) % ORACLES_AUDIO_RECENT_FRAMES) * 2];
+        int previous = last, step = 0;
+        for (unsigned i = 0; i < 800; i++) {
+            const int16_t v = recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800 + i) % ORACLES_AUDIO_RECENT_FRAMES) * 2];
+            const double t = i < 480 ? i / 480.0 : 1.0;
+            const double gain = t * t * t;
+            CHECK(abs(v - (int)(cosine_at(joined_at + i) * gain + last * (1 - gain))) <= 1);
+            if (abs(v - previous) > step) step = abs(v - previous);
+            previous = v;
+        }
+        printf("a dropped chunk: the wave's own step at most %d, the join's %d without the fade; with it %d at the join, "
+               "at most %d\n", cosine_step(), abs(cosine_at(joined_at) - last),
+               abs(recent->samples[((recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800) % ORACLES_AUDIO_RECENT_FRAMES) * 2] - last), step);
+        CHECK(step <= cosine_step() + 100);
+        /* The pause with nearly a second queued: what the device is about to play still fades out. */
+        const uint32_t stalled = backend.audio_queued_frames(backend.opaque);
+        backend.cut_audio(backend.opaque);
+        const uint32_t stalled_fade = backend.audio_queued_frames(backend.opaque);
+        SDL_UnlockAudioStream(stream);
+        CHECK(stalled > 40000 && stalled_fade > 0 && stalled_fade <= 480);
+        /* The pause right after a drop: the device starts again from silence, so the frames after it fade in from
+         * silence, not from the frame queued before the drop. */
+        queue_cosine(&backend, &wave_at);
+        for (unsigned i = 0; i < 10 && !oracles_sdl_backend_audio_plays(&backend); i++) queue_cosine(&backend, &wave_at);
+        SDL_LockAudioStream(stream);
+        for (unsigned i = 0; i < 100 && drops == 1; i++) {
+            queue_cosine(&backend, &wave_at);
+            oracles_sdl_backend_audio_report(&backend, &underruns, &drops, &peak, &average);
+        }
+        int16_t before_pause[2];
+        oracles_audio_recent_last(recent, before_pause);
+        backend.cut_audio(backend.opaque);
+        SDL_UnlockAudioStream(stream);
+        CHECK(drops == 2 && before_pause[0] != 0);
+        queue_tone(&backend, 1);
+        const size_t resumed = (recent->end + ORACLES_AUDIO_RECENT_FRAMES - 800) % ORACLES_AUDIO_RECENT_FRAMES;
+        printf("a pause after a drop: the first frame after it %d (the frame before the drop %d)\n", recent->samples[resumed * 2], before_pause[0]);
+        CHECK(recent->samples[resumed * 2] == 0 && recent->samples[resumed * 2 + 1] == 0);
         backend.watch_suspend(backend.opaque, NULL, NULL);
     } else CHECK(0);
     backend.stop(backend.opaque);
@@ -1453,6 +1753,8 @@ static void smooth_fringe(SDL_Window *window, SDL_Renderer *renderer)
  * shows it, at the window's size, with Fill's sampling (a picture presented in fullscreen does not read back here).
  * `paused`: then shown by the pause, too small for the filter, its picture written again there with a grey ground (the
  * patch with it), and at the window's size again.  NULL when the GPU renderer or the window cannot be made here. */
+static int filtered_soft;   /* filtered_frame's frame presented twice, with the soft flashes */
+
 static SDL_Surface *filtered_frame(const char *name, int layered, int colours, int at_x, int at_y, int width, int size, const int32_t *band, int fill,
                                    int paused)
 {
@@ -1478,13 +1780,14 @@ static SDL_Surface *filtered_frame(const char *name, int layered, int colours, i
     options.window = window;
     options.renderer = renderer;
     options.fill = fill;
+    options.flashes = filtered_soft;
     oracles_host_backend backend;
     if (renderer && oracles_sdl_backend_init(&backend, &options)) {
         if (backend.start(backend.opaque, (uint32_t)width, 144, 48000, 0)) {
             const oracles_host_video_subpixel sub = { band ? band[0] : 0, band ? band[1] : 0, 16, 128, layered ? layer : NULL, at_x, at_y, (uint32_t)size + 2,
                                                       (uint32_t)size + 2, 16, 64, 64, patch, 0, { { 0, 0, 0, 0 } }, NULL, 0, { { 0, 0, 0, 0 } }, 0, { 0 } };
             const oracles_host_video_frame image = { pixels, (uint32_t)width, 144, (size_t)width * sizeof(uint32_t), 0, 0, 0, 0, &sub, 0, 0, 0, 0, 0, 0, 0u };
-            CHECK(backend.present_frame(backend.opaque, &image));
+            for (int i = 0; i <= filtered_soft; i++) CHECK(backend.present_frame(backend.opaque, &image));
             if (paused || fill) {
                 SDL_SetRenderLogicalPresentation(renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);
                 SDL_SetRenderDrawColor(renderer, 0, 0, 0, 255);
@@ -1726,6 +2029,60 @@ static void mean_of(const SDL_Surface *s, int x0, int y0, int w, int h, double m
     for (unsigned c = 0; c < 3u; c++) mean[c] /= (double)(w * h);
 }
 
+/* The soft flashes on the GPU renderer, through a shader filter or none: a frame like the one before is shown as
+ * without them, the band moved and Link apart included, and the pause's image of it too; a cut to white is blended. */
+static void soft_flashes_gpu(void)
+{
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { printf("soft flashes: no offscreen video, skipped\n"); return; }
+    static const char *const names[4] = { "off", "scanlines", "crt", "xbr" };
+    static const int32_t moved[2] = { 128, 64 };
+    for (int i = 0; i < 8; i++) {
+        SDL_Surface *shown[2];
+        for (int soft = 0; soft < 2; soft++) {
+            filtered_soft = soft;
+            shown[soft] = filtered_frame(names[i / 2], 1, 3, 60, 70, 160, 4, moved, 0, i % 2);
+        }
+        filtered_soft = 0;
+        if (!shown[0] && !shown[1]) { printf("soft flashes: no GPU renderer here (%s), skipped\n", SDL_GetError()); break; }
+        CHECK(shown[0] && shown[1] && differing(shown[0], shown[1]) == 0);
+        SDL_DestroySurface(shown[0]);
+        SDL_DestroySurface(shown[1]);
+    }
+    /* A cut from dark to white, blended there too, through Scanlines. */
+    SDL_Window *window = SDL_CreateWindow("soft", 640, 576, 0);
+    SDL_Renderer *renderer = window ? oracles_sdl_gpu_renderer(window, 0) : NULL;
+    oracles_sdl_filter_start("scanlines");
+    oracles_sdl_options options = { 0 };
+    options.scale = 4;
+    options.window = window;
+    options.renderer = renderer;
+    options.flashes = 1;
+    oracles_host_backend backend;
+    if (renderer && oracles_sdl_backend_init(&backend, &options)) {
+        if (backend.start(backend.opaque, 160, 144, 48000, 0)) {
+            static uint32_t dark[160 * 144], white[160 * 144];
+            for (unsigned i = 0; i < 160 * 144; i++) { dark[i] = 0xff202020u; white[i] = 0xffffffffu; }
+            oracles_host_video_frame flat = { dark, 160, 144, 160 * sizeof(uint32_t), 0, 0, 0, 0, NULL, 0, 0, 0, 0, 0, 0, 0u };
+            for (int i = 0; i < 40; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            const Uint32 before = pixel_at(renderer, 320, 289);
+            flat.pixels = white;
+            CHECK(backend.present_frame(backend.opaque, &flat));
+            const Uint32 cut = pixel_at(renderer, 320, 289);
+            CHECK((cut & 0xffu) > (before & 0xffu) && (cut & 0xffu) < (before & 0xffu) + 0x10u);
+            for (int i = 0; i < 30; i++) CHECK(backend.present_frame(backend.opaque, &flat));
+            CHECK((pixel_at(renderer, 320, 289) & 0xffu) > 0xc0u);
+            backend.stop(backend.opaque);
+        } else CHECK(0);
+        oracles_sdl_backend_release(&backend);
+    }
+    oracles_sdl_filter_start("off");
+    if (renderer) SDL_DestroyRenderer(renderer);
+    if (window) SDL_DestroyWindow(window);
+    oracles_sdl_gpu_device_release();
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
+}
+
 /* The floating panels, apart in their layer under the sub-pixel camera, through each filter as the frame with the panels
  * laid over it goes: their colour over the ground the same (not darkened by a second premultiplication), none of them
  * lost, no edge darker than the ground and them (filtered against black); in CRT's corners, where its curve moves them,
@@ -1776,10 +2133,11 @@ static void filter_panels(void)
  * the renderer told of `name`), the band still (`smooth` 0) or moved by a fraction, an offscreen window `w` x `h` (the
  * frame's whole scale: the start sizes it so) or `fullscreen` (the offscreen display's 1024 x 768) and a frame
  * `frame_w` x 144; `fill`: Scaling's Fill; `margin`: the screen margin, whose drawing presents the frame itself (the
- * touch controls' path); `pause`: then shown by the pause at the picture's place (1), or at the frame's size (2). */
+ * touch controls' path); `pause`: then shown by the pause at the picture's place (1), or at the frame's size (2);
+ * `quarters` 3: Medium's panels at three quarters of the game's scale, their layer four thirds of the frame (0: half). */
 typedef struct half_case {
     const char *name, *swap_from;
-    int smooth, w, h, frame_w, fullscreen, fill, margin, pause;
+    int smooth, w, h, frame_w, fullscreen, fill, margin, pause, quarters;
 } half_case;
 
 /* What half_frame presents: the panels over the frame, or their layer as a frame of its own with the panels apart on
@@ -1789,7 +2147,8 @@ typedef struct half_case {
 enum { HALF_SHOWN, HALF_FAR, HALF_SOLID, HALF_BARE, HALF_SOLID_DARK, HALF_BAKED, HALF_THIRD };
 
 /* The near view's panels at half the game's scale: a frame of the case's, a ground of black, its panels in a layer twice
- * its size, one at the top-left and one kept to the bottom-right, each 24 x 16 at 80 % with a block of red 6 x 6 opaque
+ * its size, one at the top-left, at even places, and one kept to the bottom-right, at odd ones (7 from the layer's
+ * edges, which CRT's alternating columns tell apart), each 24 x 16 at 80 % with a block of red 6 x 6 opaque
  * from (9, 5), the first cream, the second a pale blue, and a third of that blue without a block two pixels right of
  * the first.  Presented through the GPU renderer as the case says; `box`: where the picture stands on the screen, as
  * the touch controls' layout places it.  HALF_FAR: their layer as a frame of its own, the same ground, presented as the
@@ -1800,13 +2159,15 @@ enum { HALF_SHOWN, HALF_FAR, HALF_SOLID, HALF_BARE, HALF_SOLID_DARK, HALF_BAKED,
  * grey drawn in the frame itself, black, at half the panels' place and size, none apart.  NULL where the GPU renderer cannot be made. */
 static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
 {
-    static uint32_t pixels[512 * 288], panels[512 * 288];
+    static uint32_t pixels[640 * 288], panels[640 * 288];
     const int reference = variant == HALF_FAR, grey = variant == HALF_SOLID || variant == HALF_BARE || variant == HALF_SOLID_DARK || variant == HALF_BAKED;
-    const int lw = 2 * hc->frame_w, fw = reference ? lw : hc->frame_w, fh = reference ? 288 : 144;
+    const unsigned quarters = hc->quarters ? (unsigned)hc->quarters : 2u;
+    const int lw = (int)oracles_floating_layer_side((uint32_t)hc->frame_w, quarters), lh = (int)oracles_floating_layer_side(144u, quarters);
+    const int fw = reference ? lw : hc->frame_w, fh = reference ? lh : 144;
     const uint32_t ground = grey && variant != HALF_SOLID_DARK && variant != HALF_BAKED ? 0xff8a7a6au : 0xff000000u, creams[2] = { 0xfffaf4dcu, 0xffdce4fau }, red = 0xffd02020u;
     for (int i = 0; i < fw * fh; i++) pixels[i] = ground;
     memset(panels, 0, sizeof panels);
-    const int places[3][2] = { { 6, 6 }, { lw - 6 - 24, 288 - 6 - 16 }, { 6 + 24 + 2, 6 } };
+    const int places[3][2] = { { 6, 6 }, { lw - 7 - 24, lh - 7 - 16 }, { 6 + 24 + 2, 6 } };
     for (int p = 0; p < 3; p++)
         for (int y = 0; y < 16; y++)
             for (int x = 0; x < 24; x++) {
@@ -1819,7 +2180,7 @@ static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
                 if (variant == HALF_BAKED && !(x & 1) && !(y & 1)) pixels[(places[p][1] + y) / 2 * fw + (places[p][0] + x) / 2] = 0xff8a7a6au;
             }
     if (variant == HALF_THIRD) {   /* the third panel alone, the others' pixels gone with them */
-        for (int y = 0; y < 288; y++)
+        for (int y = 0; y < lh; y++)
             for (int x = 0; x < lw; x++)
                 if (x < places[2][0] || x >= places[2][0] + 24 || y < places[2][1] || y >= places[2][1] + 16) panels[y * lw + x] = 0;
     }
@@ -1848,7 +2209,7 @@ static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
             memset(&sub, 0, sizeof sub);
             const int moved = hc->smooth && (variant == HALF_SHOWN || variant == HALF_THIRD);
             sub.x = moved ? 64 : 0; sub.y = moved ? 32 : 0; sub.band_height = (uint32_t)fh;
-            sub.panels = panels; sub.panels_count = variant == HALF_BARE || variant == HALF_BAKED ? 0 : 3; sub.panels_scale = reference ? 0 : 2;
+            sub.panels = panels; sub.panels_count = variant == HALF_BARE || variant == HALF_BAKED ? 0 : 3; sub.panels_quarters = reference ? 0 : quarters;
             for (int p = 0; p < 3; p++) {
                 sub.panels_rects[p][0] = (uint32_t)places[p][0]; sub.panels_rects[p][1] = (uint32_t)places[p][1];
                 sub.panels_rects[p][2] = 24; sub.panels_rects[p][3] = 16;
@@ -1944,26 +2305,85 @@ static long part_differing(const SDL_Surface *a, const SDL_Surface *b, int x0, i
     return count;
 }
 
+/* The largest difference of a channel between the pixels (x, y) and (u, v) of `s`. */
+static int apart_by(const SDL_Surface *s, int x, int y, int u, int v)
+{
+    const uint32_t p = surface_at(s, x, y), q = surface_at(s, u, v);
+    int most = 0;
+    for (unsigned shift = 0; shift < 24u; shift += 8u) most = SDL_max(most, SDL_abs((int)(p >> shift & 0xffu) - (int)(q >> shift & 0xffu)));
+    return most;
+}
+
+/* A panel of `solid` (opaque, of the ground's grey) against `bare` (the ground alone) about `rect` (x, y, w, h on the
+ * screen), as far as `reach` around it: where it shows a mask other than the ground's (`at`: x0, y0, x1, y1, x1 -1 for
+ * none), and inside that, `unit` in from its edges, the pixels unlike the one `dx` right of them or `dy` below them by
+ * more than 2 levels in a channel (`off`) among those compared (`pairs`). */
+static void own_mask(const SDL_Surface *solid, const SDL_Surface *bare, const int rect[4], int reach, int unit, int dx, int dy, int at[4], long *pairs, long *off)
+{
+    at[0] = at[1] = INT_MAX; at[2] = at[3] = -1;
+    *pairs = *off = 0;
+    for (int y = SDL_max(rect[1] - reach, 0); y < SDL_min(rect[1] + rect[3] + reach, solid->h); y++)
+        for (int x = SDL_max(rect[0] - reach, 0); x < SDL_min(rect[0] + rect[2] + reach, solid->w); x++)
+            if (part_differing(solid, bare, x, y, 1, 1, 2)) {
+                at[0] = SDL_min(at[0], x); at[1] = SDL_min(at[1], y); at[2] = SDL_max(at[2], x + 1); at[3] = SDL_max(at[3], y + 1);
+            }
+    for (int y = at[1] + unit; at[2] >= 0 && y < at[3] - unit; y++)
+        for (int x = at[0] + unit; x < at[2] - unit; x++)
+            for (int k = 0; k < 2; k++) {
+                const int u = x + (k ? 0 : dx), v = y + (k ? dy : 0);
+                if (u >= at[2] - unit || v >= at[3] - unit) continue;
+                (*pairs)++;
+                *off += apart_by(solid, x, y, u, v) > 2;
+            }
+}
+
+/* The step down from 2 to `most` pixels at which the part `at` of `s` (x0, y0, x1, y1), `unit` in from its edges, repeats
+ * best: the least mean of the largest difference of a channel between each pixel and the one that step below it, the
+ * shorter step on a tie. */
+static int best_step_down(const SDL_Surface *s, const int at[4], int unit, int most)
+{
+    int best = 0;
+    double least = 0.0;
+    for (int step = 2; step <= most; step++) {
+        long sum = 0, pairs = 0;
+        for (int y = at[1] + unit; y + step < at[3] - unit; y++)
+            for (int x = at[0] + unit; x < at[2] - unit; x++) { sum += apart_by(s, x, y, x, y + step); pairs++; }
+        const double mean = pairs ? (double)sum / (double)pairs : 1e9;
+        if (!best || mean < least) { best = step; least = mean; }
+    }
+    return best;
+}
+
 /* The near view's panels at half the game's scale over the picture through each filter, with the band still and moved,
  * at seven, eight, four and three times (a unit of 4, 4, 2, 2), and after a change of filter, and in the pause's image at
  * the picture's place.  Off, or a shader the picture is too small for: crisp, each pixel a square of the unit, their red
  * block whole and the game's own red, kept to their corners, only there.  Through a filter (Smooth's sampling, or a
  * shader the picture is large enough for): their red where their blocks stand, as far as CRT's curve moves it, none
- * outside their panels.  Under Scanlines, CRT and LCD, at any unit, the screen's masks running on from the picture into
- * them: panels opaque of the ground's own grey show as the ground alone does; the third panel, two pixels from the
+ * outside their panels.  Under Scanlines, CRT and LCD, at any unit, every mask on their own pixels: panels opaque of
+ * the ground's own grey show a mask other than the ground's over their whole size, Scanlines' and LCD's the same from
+ * each of their pixels to the next, CRT's repeating down at their unit before any other step; CRT's curve drawn from
+ * the picture's whole place, its first line and column lit and none before them; the third panel, two pixels from the
  * first, as it shows alone, the first reading none of it; and under CRT, at a scale twice the unit, each bent over as
- * much of the screen as the frame's own pixels of its grey at half its place and size.  Under Smooth, xBR, HQ2x and
- * OmniScale, where their layer drawn as a frame of its own at the unit takes the picture's very place (a scale twice
- * the unit, an even unit large enough for the shader: no screen pixel's centre on a texel's middle, where a shader's
- * rounding goes either way), their panels as the far view's apart show them through the same filter at that frame's
- * grid, pixel for pixel, over black: each texel its own, drawn once, kept to their own colour against a neighbour two
- * pixels away, which the far view draws with them.  Then off, through CRT and through xBR, still and moved: on a screen
+ * much of the screen as the frame's own pixels of its grey at half its place and size.  Under every filter, where their
+ * layer drawn as a frame of its own at the unit takes the picture's very place (a scale twice the unit, an even unit
+ * large enough for the shader: no screen pixel's centre on a texel's middle, where a shader's rounding goes either
+ * way), their panels as the far view's apart show them through the same filter at that frame's grid, pixel for pixel,
+ * over black: each texel its own, drawn once, kept to their own colour against a neighbour two pixels away, which the
+ * far view draws with them.  Then off, through CRT and through xBR, still and moved: on a screen
  * the picture does not fill (1024 x 768 in fullscreen: 256 x 144 at four times from 0, 96, a unit of 2; 192 x 144 at
  * five times from 32, 24, a unit of 3), at twice (a unit of 1, too small for CRT), with Fill (192 x 144 at 16/3 on
  * 1024 x 768, a unit of 3), and through the screen margin's own drawing (the touch controls' path: in 1792 x 1008, the
  * band 24 lines clear at the top and the bottom, six times from 128, 72, a unit of 3).  In the pause's image at the
  * frame's size, half a pixel of the screen a pixel, too small for any filter, each block where its panel stands, at its
- * corner, and nowhere else. */
+ * corner, and nowhere else.  Medium's panels at three quarters of the game's scale, in a layer four thirds of the frame,
+ * off, through CRT and through xBR, still and moved, at four and eight times: a unit of 3 and of 6; and where the unit
+ * rounds, the picture then larger in the panels' pixels than their layer, the right and bottom ones kept to their corner:
+ * with Fill on 1024 x 768, 400 x 144 at 2.56 times (a unit of 2, too small for CRT) and 300 x 144 at 3.41 (3, off and
+ * through xBR), and at three times (2).  Under Scanlines, CRT and LCD, Small's and Medium's masks on their own pixels
+ * where SDL centres the picture at a half pixel and its viewport draws it from the whole pixel before: with Fill on
+ * 1024 x 768, 300 x 144 at 3.41 times from 0, 138.5 (a unit of 2, and 3) and 160 x 144 at 5.33 from 85.5, 0 (3, and 4),
+ * also through the pause's image and the screen margin's own drawing; and Small's at three times, 300 x 144 from 62, 168,
+ * and 301 x 144 from 60.5, 168 (Scaling's whole steps, which SDL centres at a half pixel too). */
 static void half_panels(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
@@ -1974,19 +2394,40 @@ static void half_panels(void)
     static const int others[5][6] = { { 1024, 768, 256, 1, 0, 0 }, { 1024, 768, 192, 1, 0, 0 }, { 512, 288, 256, 0, 0, 0 }, { 1024, 768, 192, 1, 1, 0 },
                                       { 1792, 1008, 256, 0, 0, 1 } };
     static const char *const others_names[3] = { "off", "crt", "xbr" };
-    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2];
+    static const int rounded[3][4] = { { 1024, 768, 400, 1 }, { 768, 432, 256, 0 }, { 1024, 768, 300, 1 } };
+    static const int fractional[4][7] = { { 1024, 768, 300, 1, 1, 3, 1 }, { 1024, 768, 160, 1, 1, 3, 0 }, { 1024, 768, 300, 1, 0, 0, 1 },
+                                          { 1024, 768, 301, 1, 0, 0, 0 } };
+    static const char *const masks[3] = { "scanlines", "crt", "lcd" };
+    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2 + 2 * 3 * 2 + 3 * 3 * 2 + 4 * 2 * 3 * 2 + 4 + 4 * 2];
     int count = 0;
     for (int i = 0; i < 4 * 8 * 2; i++)
-        cases[count++] = (half_case){ names[(i / 2) % 8], NULL, i % 2, windows[i / 16][0], windows[i / 16][1], 256, 0, 0, 0, 0 };
-    cases[count++] = (half_case){ "xbr", "scanlines", 1, 2048, 1152, 256, 0, 0, 0, 0 };
-    for (int pause = 1; pause <= 2; pause++) cases[count++] = (half_case){ "xbr", NULL, 1, 2048, 1152, 256, 0, 0, 0, pause };
-    cases[count++] = (half_case){ "crt", NULL, 1, 2048, 1152, 256, 0, 0, 0, 1 };
-    for (int f = 0; f < 3; f++) cases[count++] = (half_case){ f == 0 ? "crt" : f == 1 ? "lcd" : "xbr", NULL, 0, 2048, 1152, 256, 0, 0, 0, 3 };
+        cases[count++] = (half_case){ names[(i / 2) % 8], NULL, i % 2, windows[i / 16][0], windows[i / 16][1], 256, 0, 0, 0, 0, 0 };
+    cases[count++] = (half_case){ "xbr", "scanlines", 1, 2048, 1152, 256, 0, 0, 0, 0, 0 };
+    for (int pause = 1; pause <= 2; pause++) cases[count++] = (half_case){ "xbr", NULL, 1, 2048, 1152, 256, 0, 0, 0, pause, 0 };
+    cases[count++] = (half_case){ "crt", NULL, 1, 2048, 1152, 256, 0, 0, 0, 1, 0 };
+    for (int f = 0; f < 3; f++) cases[count++] = (half_case){ f == 0 ? "crt" : f == 1 ? "lcd" : "xbr", NULL, 0, 2048, 1152, 256, 0, 0, 0, 3, 0 };
     for (int i = 0; i < 5 * 3 * 2; i++) {
         const int *o = others[i / 6];
-        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], o[5], 0 };
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], o[5], 0, 0 };
     }
-    unsigned compared = 0, seamless = 0;
+    for (int i = 0; i < 2 * 3 * 2; i++)   /* Medium at four and eight times: a unit of 3, and of 6 */
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, windows[2 + i / 6][0], windows[2 + i / 6][1], 256, 0, 0, 0, 0, 3 };
+    for (int i = 0; i < 3 * 3 * 2; i++) {   /* Medium where its unit rounds: with Fill at 2.56x and 3.41x, and at 3x */
+        if (i / 6 == 2 && (i / 2) % 3 == 1) continue;
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, rounded[i / 6][0], rounded[i / 6][1], rounded[i / 6][2], rounded[i / 6][3], rounded[i / 6][3], 0, 0, 3 };
+    }
+    for (int i = 0; i < 4 * 2 * 3 * 2; i++) {
+        const int *o = fractional[i / 12];
+        const int quarters = (i / 6) % 2 ? o[5] : 0;
+        if (((i / 6) % 2 && !quarters) || (!o[6] && (i / 2) % 3 == 0)) continue;   /* Scanlines' rows only where the picture stands at a half row */
+        cases[count++] = (half_case){ masks[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], 0, 0, quarters };
+    }
+    for (int i = 0; i < 4; i++)   /* the same through the pause's image and the screen margin's own drawing */
+        cases[count++] = (half_case){ masks[1 + i % 2], NULL, 0, 1024, 768, 300, 1, 1, i / 2, !(i / 2), i % 2 ? 3 : 0 };
+    static const char *const medium_names[4] = { "scanlines", "crt", "lcd", "xbr" };
+    for (int i = 0; i < 4 * 2; i++)   /* Medium where its layer at its unit takes the picture's place: 240 x 144 at eight times, a unit of 6 */
+        cases[count++] = (half_case){ medium_names[i / 2], NULL, i % 2, 1920, 1152, 240, 0, 0, 0, 0, 3 };
+    unsigned compared = 0, own = 0;
     for (int i = 0; i < count; i++) {
         const half_case *hc = &cases[i];
         SDL_FRect box = { 0.0f, 0.0f, 0.0f, 0.0f };
@@ -2024,18 +2465,52 @@ static void half_panels(void)
         int f = 0;
         while (f < 7 && strcmp(names[f], hc->name)) f++;
         const float scale = box.w / (float)hc->frame_w;
-        const int unit = (int)SDL_floorf(scale / 2.0f + 0.5f), x0 = (int)SDL_floorf(box.x), y0 = (int)SDL_floorf(box.y);
+        const int unit = (int)oracles_floating_screen_unit(scale, hc->quarters ? (unsigned)hc->quarters : 2u), x0 = (int)SDL_floorf(box.x), y0 = (int)SDL_floorf(box.y);
         const int pw = (int)box.w, ph = (int)box.h, min_scale = oracles_display_filter_min_scale[settings_index[f]];
-        const int shader = f >= 2, filtered = f == 1 || (shader && scale + 1e-3f >= (float)min_scale);
-        const int blocks[2][2] = { { x0 + (6 + 9) * unit, y0 + (6 + 5) * unit }, { x0 + pw - (24 + 6 - 9) * unit, y0 + ph - (16 + 6 - 5) * unit } };
-        const int rects[3][4] = { { x0 + 6 * unit, y0 + 6 * unit, 24 * unit, 16 * unit }, { x0 + pw - (24 + 6) * unit, y0 + ph - (16 + 6) * unit, 24 * unit, 16 * unit },
+        const int shader = f >= 2, pictured = shader && scale + 1e-3f >= (float)min_scale;
+        const int filtered = f == 1 || (pictured && (float)unit + 1e-3f >= (float)min_scale);   /* the panels' unit large enough for it too */
+        const int blocks[2][2] = { { x0 + (6 + 9) * unit, y0 + (6 + 5) * unit }, { x0 + pw - (24 + 7 - 9) * unit, y0 + ph - (16 + 7 - 5) * unit } };
+        const int rects[3][4] = { { x0 + 6 * unit, y0 + 6 * unit, 24 * unit, 16 * unit }, { x0 + pw - (24 + 7) * unit, y0 + ph - (16 + 7) * unit, 24 * unit, 16 * unit },
                                   { x0 + 32 * unit, y0 + 6 * unit, 24 * unit, 16 * unit } };
+        if (f == 3 && pictured) {   /* CRT's curve on the picture's whole place, as drawn: its first line and column lit, none before */
+            SDL_FRect bare_at = { 0.0f, 0.0f, 0.0f, 0.0f };
+            SDL_Surface *bare = half_frame(hc, HALF_BARE, &bare_at);
+            const int cx = x0 + pw / 2, cy = y0 + ph / 2;
+            const int lit = bare && (surface_at(bare, cx, y0) & 0xffffffu) && (surface_at(bare, x0, cy) & 0xffffffu);
+            const int before = bare && ((y0 > 0 && (surface_at(bare, cx, y0 - 1) & 0xffffffu)) || (x0 > 0 && (surface_at(bare, x0 - 1, cy) & 0xffffffu)));
+            if (!lit || before) fprintf(stderr, "half panels crt (%d): the curve's edge off the picture's place, %d,%d\n", i, x0, y0);
+            CHECK(lit && !before);
+            SDL_DestroySurface(bare);
+        }
         if (!filtered) {
-            const int top_left = red_square(shown, blocks[0][0], blocks[0][1], unit), bottom_right = red_square(shown, blocks[1][0], blocks[1][1], unit);
-            if (!top_left || !bottom_right || red != 2L * 36 * unit * unit)
-                fprintf(stderr, "half panels %s (%d, %dx%d, at %.1f,%.1f %.1fx%.1f): %d %d, red %ld\n", hc->name, i, hc->w, hc->h, (double)box.x, (double)box.y, (double)box.w,
-                        (double)box.h, top_left, bottom_right, red);
-            CHECK(top_left && bottom_right && red == 2L * 36 * unit * unit);
+            /* Crisp: each block a whole square of the game's red where its panel stands, moved flat as far as CRT's curve
+             * moves the picture there; under CRT, every pixel of the panels (opaque, over black) inside the picture as
+             * the curve draws it (lit where the ground alone is). */
+            const int curve = f == 3 && pictured ? (int)SDL_ceilf(0.021f * (float)SDL_max(pw, ph)) + 1 : 0;
+            int whole_blocks = 1;
+            for (int b = 0; b < 2; b++) {
+                int at[2] = { INT_MAX, INT_MAX };
+                for (int y = blocks[b][1] - curve; y < blocks[b][1] + 6 * unit + curve; y++)
+                    for (int x = blocks[b][0] - curve; x < blocks[b][0] + 6 * unit + curve; x++)
+                        if (red_in(shown, x, y, x + 1, y + 1)) { at[0] = SDL_min(at[0], x); at[1] = SDL_min(at[1], y); }
+                whole_blocks &= at[0] != INT_MAX && red_square(shown, at[0], at[1], unit);
+            }
+            if (!whole_blocks || red != 2L * 36 * unit * unit)
+                fprintf(stderr, "half panels %s (%d, %dx%d, at %.1f,%.1f %.1fx%.1f): blocks %d, red %ld\n", hc->name, i, hc->w, hc->h, (double)box.x, (double)box.y, (double)box.w,
+                        (double)box.h, whole_blocks, red);
+            CHECK(whole_blocks && red == 2L * 36 * unit * unit);
+            if (curve) {
+                SDL_FRect at = { 0.0f, 0.0f, 0.0f, 0.0f }, bare_at = at;
+                SDL_Surface *dark = half_frame(hc, HALF_SOLID_DARK, &at), *bare = half_frame(hc, HALF_BARE, &bare_at);
+                long lit = 0, out = 0;
+                for (int y = 0; dark && bare && y < dark->h; y++)
+                    for (int x = 0; x < dark->w; x++)
+                        if (surface_at(dark, x, y) & 0xffffffu) { lit++; out += !(surface_at(bare, x, y) & 0xffffffu); }
+                if (!lit || out) fprintf(stderr, "half panels crt (%d): %ld of the crisp panels' %ld pixels outside the curved picture\n", i, out, lit);
+                CHECK(dark && bare && lit >= 3L * 24 * 16 * unit * unit && !out);
+                SDL_DestroySurface(dark);
+                SDL_DestroySurface(bare);
+            }
             SDL_DestroySurface(shown);
             continue;
         }
@@ -2050,15 +2525,24 @@ static void half_panels(void)
         if (outside) fprintf(stderr, "half panels %s (%d): red %ld outside the panels\n", hc->name, i, outside);
         CHECK(!outside);
         if (f == 2 || f == 3 || f == 4) CHECK(!red_square(shown, blocks[0][0], blocks[0][1], unit) && !red_square(shown, blocks[1][0], blocks[1][1], unit));
-        if (f == 2 || f == 3 || f == 4) {   /* the screen's masks running on from the picture into them, whatever the unit */
+        if (f == 2 || f == 3 || f == 4) {   /* every mask on their own pixels, whatever the picture's scale */
             SDL_FRect at = { 0.0f, 0.0f, 0.0f, 0.0f }, bare_at = at;
             SDL_Surface *solid = half_frame(hc, HALF_SOLID, &at), *bare = half_frame(hc, HALF_BARE, &bare_at);
-            long seams = 0;
-            for (int b = 0; solid && bare && b < 3; b++)
-                seams += part_differing(solid, bare, rects[b][0] - reach, rects[b][1] - reach, rects[b][2] + 2 * reach, rects[b][3] + 2 * reach, 2);
-            if (!solid || !bare || seams) fprintf(stderr, "half panels %s (%d): %ld pixels of the panels off the picture's own mask\n", hc->name, i, seams);
-            CHECK(solid && bare && !seams);
-            seamless++;
+            CHECK(solid && bare);
+            for (int b = 0; solid && bare && b < 3; b++) {
+                /* Each panel's mask unlike the ground's, the panel's own size; Scanlines' and LCD's repeating from each of
+                 * its pixels to the next, CRT's at its own pixels down, as far as its curve lets it. */
+                int shown_at[4];
+                long pairs, off;
+                own_mask(solid, bare, rects[b], reach, unit, unit, unit, shown_at, &pairs, &off);
+                const int whole = shown_at[2] - shown_at[0] >= rects[b][2] - 4 * unit && shown_at[3] - shown_at[1] >= rects[b][3] - 4 * unit;
+                const int step = whole && f == 3 ? best_step_down(solid, shown_at, unit, 2 * unit + 1) : unit;
+                if (!whole || !pairs || (f != 3 && off) || step != unit)
+                    fprintf(stderr, "half panels %s (%d): panel %d's mask over %d,%d-%d,%d, %ld of %ld pixels off its unit of %d, repeating every %d\n", hc->name, i, b,
+                            shown_at[0], shown_at[1], shown_at[2], shown_at[3], off, pairs, unit, step);
+                CHECK(whole && pairs > 0 && (f == 3 || !off) && step == unit);
+            }
+            own++;
             SDL_DestroySurface(solid);
             SDL_DestroySurface(bare);
             /* The third panel as it shows alone, where it stands as CRT bends it, the first, two pixels away, reading none
@@ -2072,9 +2556,10 @@ static void half_panels(void)
             CHECK(third && !doubled);
             SDL_DestroySurface(third);
             if (f == 3 && !hc->fill && 2 * unit == (int)scale && (float)(int)scale == scale) {
-                /* Under CRT, each panel bent over as much of the screen as the frame's own pixels of its grey at half its place. */
+                /* Under CRT, each panel at even places bent over as much of the screen as the frame's own pixels of its grey at
+                 * half its place (the frame's pixels hold no odd one). */
                 SDL_Surface *dark = half_frame(hc, HALF_SOLID_DARK, &at), *baked = half_frame(hc, HALF_BAKED, &bare_at);
-                for (int b = 0; dark && baked && b < 3; b++) {
+                for (int b = 0; dark && baked && b < 3; b += b ? 1 : 2) {
                     int lit[2][4];
                     for (int v = 0; v < 2; v++) {
                         const SDL_Surface *s = v ? baked : dark;
@@ -2096,7 +2581,10 @@ static void half_panels(void)
                 SDL_DestroySurface(dark);
                 SDL_DestroySurface(baked);
             }
-        } else if (!hc->fill && 2 * unit == (int)scale && (float)(int)scale == scale && unit % 2 == 0 && unit >= min_scale) {
+        }
+        const unsigned quarters = hc->quarters ? (unsigned)hc->quarters : 2u;
+        const int lw = (int)oracles_floating_layer_side((uint32_t)hc->frame_w, quarters), lh = (int)oracles_floating_layer_side(144u, quarters);
+        if (f != 0 && !hc->fill && lw * unit == pw && lh * unit == ph && (float)(int)scale == scale && unit % 2 == 0 && unit >= min_scale) {
             SDL_FRect at = { 0.0f, 0.0f, 0.0f, 0.0f };
             SDL_Surface *apart = half_frame(hc, HALF_FAR, &at);
             if (!apart || at.x != box.x || at.y != box.y || at.w != box.w || at.h != box.h)
@@ -2105,15 +2593,16 @@ static void half_panels(void)
             const int around = f == 1 ? 0 : reach;   /* Smooth's edges drawn to the panel, the far view's between two it draws as one */
             for (int b = 0; apart && b < 3; b++) {
                 const long panel = part_differing(shown, apart, rects[b][0] - around, rects[b][1] - around, rects[b][2] + 2 * around, rects[b][3] + 2 * around, 2);
-                if (panel) fprintf(stderr, "half panels %s (%d): panel %d against the far view's: %ld pixels differ\n", hc->name, i, b, panel);
-                CHECK(!panel);
+                const long slack = f == 3 ? 4 : 0;   /* CRT's curve reading a few edge pixels on a texel's very border, either way */
+                if (panel > slack) fprintf(stderr, "half panels %s (%d): panel %d against the far view's: %ld pixels differ\n", hc->name, i, b, panel);
+                CHECK(panel >= 0 && panel <= slack);
             }
             compared++;
             SDL_DestroySurface(apart);
         }
         SDL_DestroySurface(shown);
     }
-    if (count && compared) printf("half panels: %u cases held against the far view's panels, %u against the picture's own mask\n", compared, seamless);
+    if (count && compared) printf("half panels: %u cases held against the far view's panels, %u with masks on their own pixels\n", compared, own);
     oracles_sdl_gpu_device_release();
     SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
@@ -2128,7 +2617,7 @@ static SDL_Surface *link_after_panels(const char *name, int panels_first, int x)
     for (int i = 0; i < 16 * 16; i++) { layer[i] = (i % 16) < 8 && i / 16 < 8 ? 0xffe0b020u : 0u; patch[i] = 0xff4060a0u; }
     memset(panels, 0, sizeof panels);
     for (int y = 6; y < 22; y++) for (int px = 6; px < 30; px++) panels[y * 512 + px] = 0xffffffffu;
-    SDL_Window *window = SDL_CreateWindow("cells", 1024, 576, 0);
+    SDL_Window *window = SDL_CreateWindow("grid", 1024, 576, 0);
     SDL_Renderer *renderer = window ? oracles_sdl_gpu_renderer(window, 0) : NULL;
     SDL_Surface *shown = NULL;
     oracles_sdl_filter_start(name);
@@ -2143,7 +2632,7 @@ static SDL_Surface *link_after_panels(const char *name, int panels_first, int x)
             memset(&sub, 0, sizeof sub);
             sub.band_height = 144;
             if (panels_first) {
-                sub.panels = panels; sub.panels_count = 1; sub.panels_scale = 2;
+                sub.panels = panels; sub.panels_count = 1; sub.panels_quarters = 2;
                 sub.panels_rects[0][0] = 6; sub.panels_rects[0][1] = 6; sub.panels_rects[0][2] = 24; sub.panels_rects[0][3] = 16;
                 const oracles_host_video_frame first = { pixels, 256, 144, 256 * sizeof(uint32_t), 0, 0, 0, 0, &sub, 0, 0, 0, 0, 0, 0, 0u };
                 CHECK(backend.present_frame(backend.opaque, &first));
@@ -2166,18 +2655,18 @@ static SDL_Surface *link_after_panels(const char *name, int panels_first, int x)
     return shown;
 }
 
-/* The near view's panels set the shader's masks on the picture's pixels for themselves only: Link drawn apart through the
- * same state at the next frame, at a fraction of a pixel, keeps his own grid, as in a frame without panels before. */
-static void cells_reset(void)
+/* The near view's panels set the shader's grid for themselves only: Link drawn apart through the same state at the next
+ * frame, at a fraction of a pixel, keeps his own grid, as in a frame without panels before. */
+static void grid_reset(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
-    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { printf("cells reset: no offscreen video, skipped\n"); return; }
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) { printf("grid reset: no offscreen video, skipped\n"); return; }
     static const char *const names[3] = { "crt", "lcd", "scanlines" };
     for (int i = 0; i < 3 * 4; i++) {
         SDL_Surface *after = link_after_panels(names[i / 4], 1, 100 + i % 4), *alone = link_after_panels(names[i / 4], 0, 100 + i % 4);
-        if (!after && !i) { printf("cells reset: no GPU renderer here (%s), skipped\n", SDL_GetError()); break; }
+        if (!after && !i) { printf("grid reset: no GPU renderer here (%s), skipped\n", SDL_GetError()); break; }
         const long off = differing_by(after, alone, 2);
-        if (off) fprintf(stderr, "cells reset %s at %d: %ld pixels off\n", names[i / 4], 100 + i % 4, off);
+        if (off) fprintf(stderr, "grid reset %s at %d: %ld pixels off\n", names[i / 4], 100 + i % 4, off);
         CHECK(after && alone && !off);
         SDL_DestroySurface(after);
         SDL_DestroySurface(alone);
@@ -2292,6 +2781,7 @@ int main(int argc, char **argv)
     enlarged_menus(window, renderer);
     subpixel_band(window, renderer);
     pause_image(window, renderer);
+    soft_flashes(window, renderer);
     pause_subpixel_again(window, renderer);
     smooth_layer(window, renderer);
     smooth_fringe(window, renderer);
@@ -2300,6 +2790,7 @@ int main(int argc, char **argv)
     scaling(window, renderer);
     margins(window, renderer);
     enlarged_box(window, renderer);
+    focus_pause(window, renderer);
     face_buttons(window, renderer, 0, 0, NULL, &south, &east);
     CHECK(south == ORACLES_KEY_A && east == ORACLES_KEY_B);
     /* In play, with two gamepads plugged in, the buttons of the second are the game's too, as the first's: SDL gives a
@@ -2319,11 +2810,13 @@ int main(int argc, char **argv)
     SDL_Quit();
     filter_layer();
     SDL_Quit();
+    soft_flashes_gpu();
+    SDL_Quit();
     filter_panels();
     SDL_Quit();
     half_panels();
     SDL_Quit();
-    cells_reset();
+    grid_reset();
     SDL_Quit();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("oracles-launcher-sdl-backend: ok\n");

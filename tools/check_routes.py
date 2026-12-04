@@ -27,7 +27,9 @@ options: extra harness flags, `-` for none (a route recorded with
 turns it on by itself); a --mods directory is relative to the repository; a
 row with --language and no --eu-rom gets the ROM directory as its --eu-rom,
 where the harness finds the European ROM (the Japanese one for --language ja, the Polish one or Kaxus's patch for
---language pl) by its SHA-1.  expect: `;`-separated `key=value` or `key<=value`
+--language pl, the Brazilian Portuguese one or Kl3b1nh0's patch for --language pt-br, the Chinese one or the Chinese
+translation's patch beside the Japanese ROM for --language zh-cn and zh-tw, the Korean one or Herrero and team's patch for
+--language ko) by its SHA-1.  expect: `;`-separated `key=value` or `key<=value`
 over the harness summary (--summary), on top of the rules every row must
 satisfy (below); a rule prefixed with a core (`mgba:key<=value`) holds on that
 core only, a row of both holding each core's measure.  run_hash: the Enhanced run hash the row last produced, `-`
@@ -55,7 +57,7 @@ Besides the rows, the live-state fingerprints (--out) of the faithful row of
 a route and of each of its enhanced rows, the ghost synchronous and threaded,
 at both sizes, are compared: the presentation writes nothing into the live instance
 (ARCHITECTURE.md), on every route and in the mode that is played; so are those of
-its faithful rows with a check that only reads (READING_CHECKS).
+its faithful rows with a check that only reads (READING_CHECKS) and --ghost-chain.
 
 The ROMs are found by the SHA-1 of the route's header in $ORACLES_ROM_DIR,
 a fan game's as the image a BPS patch there makes of a ROM there, replayed
@@ -118,23 +120,36 @@ ALWAYS = {
                  # spread the loops over (a jump at the landing is a landing off that frame)
                  "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                  # the people of a large room drawn from its entry, as Link walks into it, where the live game has them, whole
-                 # across the edge of the ghost's window as the PPU draws them shifted onto the LCD, and those beyond the window
-                 # on the frames after the scroll
+                 # across the edge of the ghost's window as the PPU draws them shifted onto the LCD, those beyond that window
+                 # drawn through the scroll as the game draws them at its end, and those beyond the window on the frames after
+                 # the scroll
                  "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
+                 "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0",
+                 # the people of a small room drawn from its entry past the game's window in the pose the game holds them in
+                 # through the scroll into it
+                 "enhanced.small_entry_pose_wrong=0", "enhanced.small_entry_pose_unjudged=0",
+                 # and the people of a large room a scroll leaves, beyond the game's window to the scroll's end where the
+                 # game last drew them
+                 "enhanced.large_exit_missing=0",
                  # the rooms a dungeon's room opens onto, those of its own floor, a fall's or a staircase's fade included
                  "enhanced.dungeon_neighbours_off_floor=0",
                  # the curtain of a warp over the band in the colour the game's window shows in the columns it has not drawn,
                  # closed before its first column; while the window is still the game's white, the load's blank framed where the
                  # load frames it, never composed as the world nor the white across the band
-                 "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
+                 "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0",
+                 # the game's image one colour (a blank, the LCD off, a flash): the whole surface that colour
+                 "enhanced.void_partial_frames=0"] + POSES + UNVISITED,
     "enhanced-threaded": ["result=ok", "enhanced.camera_jumps=0", "enhanced.window_misplaced=0", "enhanced.terrains_different=0",
                           "enhanced.live_diff_max=0", "enhanced.plain_shown_frames=0", "enhanced.text_box_frames_at_origin=0",
                           "enhanced.blurb_frames_in_window=0",
                           "enhanced.transitions_other_room=0",   # never a room drawn that way other than the one entered
                           "enhanced.scroll_animation_landed_off=0", "enhanced.scroll_animation_gaps=0", "enhanced.scroll_animation_gap_max=0", "enhanced.scroll_animation_tiles_off=0",
                           "enhanced.large_entry_people_off=0", "enhanced.large_entry_edge_object_wrong=0", "enhanced.large_entry_edge_background_wrong=0", "enhanced.large_scroll_people_missing=0",
+                          "enhanced.large_entry_beyond_missing=0", "enhanced.faded_entry_drawn=0", "enhanced.large_entry_beyond_extra=0", "enhanced.small_entry_pose_wrong=0",
+                          "enhanced.small_entry_pose_unjudged=0", "enhanced.large_exit_missing=0",
                           "enhanced.dungeon_neighbours_off_floor=0",
-                          "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0"] + POSES + UNVISITED,
+                          "enhanced.curtain_frames_wrong=0", "enhanced.curtain_white_frames=0", "enhanced.curtain_white_band_frames=0", "enhanced.curtain_white_misplaced=0",
+                          "enhanced.void_partial_frames=0"] + POSES + UNVISITED,
 }
 # The band must fill at least once: the black is counted from its first full frame, and a route whose band never fills
 # would count none and pass any ceiling.
@@ -170,10 +185,29 @@ def wall_rules(values: dict, expect: list, core: str) -> list:
     return ["transitions.wall_arrivals=0"]
 
 
+# On every Enhanced row (its counter in the summary): no person past the game's window that a large room's entry drew
+# through the scroll, in the pose the game created it in during it, which the game draws elsewhere or in another pose at
+# the scroll's end (enhanced.large_entry_beyond_moved: a person that moved or turned during the scroll, or drawn in its
+# capture's pose, which changes at once); a row that gives the key
+# its own rule (`enhanced.large_entry_beyond_moved<=2`, or `sameboy:...` for one core) holds that instead on the cores it
+# names, the reason in a comment above it.
+def moved_rules(values: dict, expect: list, core: str) -> list:
+    own = [rule.split(":", 1)[1] for rule in expect if rule.split(":", 1)[0] == core] + [rule for rule in expect if rule.split(":", 1)[0] not in CORES]
+    if "enhanced.large_entry_beyond_moved" not in values or any(rule.startswith("enhanced.large_entry_beyond_moved") for rule in own):
+        return []
+    return ["enhanced.large_entry_beyond_moved=0"]
+
+
 # On every row with a text size (its counters in the summary): the box drawn again at the other sizes and back, as the
 # pause draws it, gives back the frame as composed.
 def redraw_rules(values: dict) -> list:
     return ["text_box.redraw_wrong=0"] if "text_box.redraw_frames" in values else []
+
+
+# On every row in Korean (its counters in the summary): the inventory's first pass counts each syllable it then draws
+# for one cell, its second byte whatever it is, so that the name is centred on its cells.
+def korean_rules(values: dict) -> list:
+    return [f"language.korean_counted={values['language.korean_inventory_first']}"] if "language.korean_inventory_first" in values else []
 
 
 MODE_FLAGS = {
@@ -227,7 +261,9 @@ def european_rom(game: str, table: str = "") -> str:
     """The SHA-1 of the European ROM a game's languages come from: the one its table of exceptions pins
     (config/language_exceptions_<game>.tsv, its `rom` row), which the extraction requires of the ROM it is given; with
     `table` "_ja", the Japanese ROM its Japanese comes from (config/language_exceptions_<game>_ja.tsv); with "_pl", the
-    Polish ROM its Polish comes from, which Kaxus's patch in the directory makes of the US ROM."""
+    Polish ROM its Polish comes from, which Kaxus's patch in the directory makes of the US ROM; with "_pt_br", the
+    Brazilian Portuguese ROM, which Kl3b1nh0's IPS patch in the directory makes of it; with "_ko", the Korean ROM, which
+    Herrero and team's IPS patch in the directory makes of it."""
     with open(REPO / "config" / f"language_exceptions_{game}{table}.tsv", encoding="utf-8") as f:
         for line in f:
             if line.startswith("rom\t"):
@@ -237,19 +273,26 @@ def european_rom(game: str, table: str = "") -> str:
 
 # The European ROMs the rows in a language read their translations from, by the routes' folder: a fan game's routes
 # read the translations of its Oracle's European ROM.  A row in Japanese (--language ja, Ages and Seasons alone) reads
-# its game's Japanese ROM, a row in Polish (--language pl) its Polish ROM, found as the image a patch of the directory
-# makes.
+# its game's Japanese ROM, a row in Polish (--language pl) its Polish ROM, and a row in Brazilian Portuguese (--language
+# pt-br) its Brazilian Portuguese ROM, each found as the image a patch of the directory makes; a row in Chinese
+# (--language zh-cn, zh-tw) the Chinese ROM the Chinese translation's patch makes of the Japanese ROM, which its Japanese
+# table aligns, so that no table pins it: its SHA-1 here, as engine/language/language_rom.c pins it; a row in Korean
+# (--language ko) the Korean ROM, found as the image Herrero and team's patch of the directory makes.
 EU_ROMS = {"ages": european_rom("ages"), "seasons": european_rom("seasons")}
 EU_ROMS.update({"moonrise-regalia": EU_ROMS["ages"], "gifts-of-kinomi": EU_ROMS["ages"], "temple-of-seasons": EU_ROMS["seasons"]})
 JP_ROMS = {"ages": european_rom("ages", "_ja"), "seasons": european_rom("seasons", "_ja")}
 PL_ROMS = {"ages": european_rom("ages", "_pl"), "seasons": european_rom("seasons", "_pl")}
+PT_BR_ROMS = {"ages": european_rom("ages", "_pt_br"), "seasons": european_rom("seasons", "_pt_br")}
+ZH_CN_ROMS = {"ages": "9ad2cb57f01395ff853f00fba4b8848e32449576", "seasons": "43d19765a8af501ea7eae9e7c2997dfe86a8c55e"}
+ZH_TW_ROMS = {"ages": "e00a0ec7f79f966b2c0b5c71d3c82f88a274eed2", "seasons": "cb52d028203b99240b29c709a9f323531653670e"}
+KO_ROMS = {"ages": european_rom("ages", "_ko"), "seasons": european_rom("seasons", "_ko")}
 
 
 def language_rom(row: dict) -> str:
     """The SHA-1 of the ROM a row in a language reads its texts from, "" when its folder has none."""
     options, folder = row["options"], Path(row["route"]).parent.name
     code = next((o for i, o in enumerate(options) if i and options[i - 1] == "--language"), "")
-    return {"ja": JP_ROMS, "pl": PL_ROMS}.get(code, EU_ROMS).get(folder, "")
+    return {"ja": JP_ROMS, "pl": PL_ROMS, "pt-br": PT_BR_ROMS, "zh-cn": ZH_CN_ROMS, "zh-tw": ZH_TW_ROMS, "ko": KO_ROMS}.get(code, EU_ROMS).get(folder, "")
 
 
 def joined_base(roms: dict, patch: bytes, source_crc) -> tuple:
@@ -268,17 +311,44 @@ def joined_base(roms: dict, patch: bytes, source_crc) -> tuple:
     return None
 
 
+def ips_apply(base: bytes, patch: bytes) -> bytes:
+    """The image an IPS patch makes of `base` (records, runs, the size after EOF); ValueError for one that is not."""
+    if patch[:5] != b"PATCH":
+        raise ValueError("not an IPS patch")
+    out, at = bytearray(base), 5
+    while patch[at:at + 3] != b"EOF":
+        if at + 5 > len(patch):
+            raise ValueError("cut short")
+        offset, length = int.from_bytes(patch[at:at + 3], "big"), int.from_bytes(patch[at + 3:at + 5], "big")
+        at += 5
+        if length:
+            data = patch[at:at + length]
+            at += length
+        else:
+            data = patch[at + 2:at + 3] * int.from_bytes(patch[at:at + 2], "big")
+            at += 3
+        if offset + len(data) > len(out):
+            out.extend(bytes(offset + len(data) - len(out)))
+        out[offset:offset + len(data)] = data
+    if len(patch) - at == 6:
+        del out[int.from_bytes(patch[at + 3:at + 6], "big"):]
+    return bytes(out)
+
+
 def find_roms(rom_dir: Path) -> dict:
-    """SHA-1 -> the harness's ROM arguments, for every ROM in the directory (not recursive) and every image
-    a BPS patch there makes of one of them."""
+    """SHA-1 -> the harness's ROM arguments, for every ROM in the directory (not recursive), every image
+    a BPS patch there makes of one of them, and every Brazilian Portuguese (PT_BR_ROMS) or Korean ROM (KO_ROMS) an IPS
+    patch there makes of one of them (the source of a row's language, which the harness finds itself)."""
     roms, crcs = {}, {}
-    for p in sorted(rom_dir.iterdir()):
+    # Rebuilt from the name: MSYS2's Python joins iterdir()'s paths with a backslash, the arguments it builds with "/".
+    entries = sorted(rom_dir / p.name for p in rom_dir.iterdir())
+    for p in entries:
         if p.suffix.lower() not in (".gbc", ".gb") or not p.is_file():
             continue
         data = p.read_bytes()
         roms[hashlib.sha1(data).hexdigest()] = ["--rom", str(p)]
         crcs.setdefault(zlib.crc32(data), p)
-    for p in sorted(rom_dir.iterdir()):
+    for p in entries:
         if p.suffix.lower() != ".bps" or not p.is_file():
             continue
         patch = p.read_bytes()
@@ -305,6 +375,20 @@ def find_roms(rom_dir: Path) -> dict:
             print(f"check_routes: {p.name}: does not apply to {base.name} ({error or 'cut short'}): its image is not offered")
             continue
         roms.setdefault(report["patched_sha1"], ["--rom", str(base), "--patch", str(p)])
+    sources = set(PT_BR_ROMS.values()) | set(KO_ROMS.values())
+    for p in entries:
+        if p.suffix.lower() != ".ips" or not p.is_file():
+            continue
+        patch = p.read_bytes()
+        for base in list(crcs.values()):
+            try:
+                image = ips_apply(base.read_bytes(), patch)
+            except ValueError:
+                break
+            sha1 = hashlib.sha1(image).hexdigest()
+            if sha1 in sources:
+                roms.setdefault(sha1, ["--rom", str(base)])
+                break
     return roms
 
 
@@ -551,7 +635,7 @@ def run_row(row: dict, harness: Path, core: str, routes: Path, roms: dict, rom_d
     if not values:
         violations.append(f"no summary written (harness exit {returncode}{retried}; see {w / 'harness.log'})")
     sized = sized_rules(row["mode"], row["options"], row["expect"], core)
-    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + redraw_rules(values) + row["expect"]:
+    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + moved_rules(values, row["expect"], core) + redraw_rules(values) + korean_rules(values) + row["expect"]:
         on, colon, rest = rule.partition(":")
         if colon and on in CORES:
             if on != core:
@@ -586,18 +670,20 @@ READING_CHECKS = ("--object-animation-check", "--beside-witness")
 
 def view_free(options: list) -> list:
     """The options less the view's level and shape (--view, --aspect), the screen far is fitted to (--screen), the
-    status bar's width or its panels floating (--hud, --hud-panel, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
+    status bar's width or its panels floating (--hud, --hud-panel, --hud-layout, --hud-opacity, --hud-size, --hud-corner, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
     the rooms never visited kept dark (--unvisited-rooms), the hotbar's icons forgotten (--hotbar-forget-at) and the
-    large menus (--menus-large), which do not change the game, and the checks that only read: a row of a size, of the
-    bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of the icons forgotten, or
-    of such a check, is compared with the faithful row of its route, or without a faithful row (the compact text, the
-    wide box) with its row without them."""
+    large menus (--menus-large), the turbo (--turbo-at) and the soft flashes (--flashes), which do not change the game, and
+    the checks that only read (READING_CHECKS, and a chain of ghost runs, --ghost-chain):
+    a row of a size, of the bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of
+    the icons forgotten, of the turbo, of the flashes, or of such a check, is compared with the faithful row of its route, or without a
+    faithful row (the compact text, the wide box) with its row without them."""
     out, skip = [], False
     for option in options:
         if skip:
             skip = False
-        elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
-                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at"):
+        elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-layout", "--hud-opacity", "--hud-size", "--hud-corner",
+                        "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
+                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at", "--turbo-at", "--ghost-chain", "--flashes"):
             skip = True
         elif option == "--menus-large" or option in READING_CHECKS:
             pass
@@ -681,11 +767,12 @@ def main() -> int:
     # A row in a language replays with the game's European ROM, which a ROM directory may not hold (the CI's never does).
     for r in rows:
         if "--language" in r["options"] and not language_rom(r):
-            sys.exit(f"{r['manifest']}:{r['line']}: a row in a language, but no European, Japanese or Polish ROM is known for the routes of "
-                     f"{Path(r['route']).parent.name} (EU_ROMS, JP_ROMS, PL_ROMS)")
+            sys.exit(f"{r['manifest']}:{r['line']}: a row in a language, but no European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM is known "
+                     f"for the routes of {Path(r['route']).parent.name} (EU_ROMS, JP_ROMS, PL_ROMS, PT_BR_ROMS, ZH_CN_ROMS, ZH_TW_ROMS, KO_ROMS)")
     missing = [r for r in rows if "--language" in r["options"] and language_rom(r) not in roms]
     if missing:
-        print(f"check_routes: {len(missing)} row(s) in a language skipped: no European, Japanese or Polish ROM of their game in {rom_dir}")
+        print(f"check_routes: {len(missing)} row(s) in a language skipped: no European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM of their "
+              f"game in {rom_dir}")
         rows = [r for r in rows if r not in missing]
         if not rows:
             return 77
@@ -725,7 +812,7 @@ def main() -> int:
         figures = " ".join(f"{k.split('.', 1)[1]}={v[k]}" for k in (
             "render.verdict", "ghost.equal", "ghost.different", "ghost.reads_outside_key", "enhanced.camera_jumps", "enhanced.camera_jumps_y", "enhanced.link_jumps",
             "enhanced.transitions", "enhanced.transitions_black", "enhanced.ghost_failed", "enhanced.uncovered_frames", "transitions.taken",
-            "cores.rooms_same", "cores.parted") if k in v)
+            "enhanced.large_exit_moved", "cores.rooms_same", "cores.parted") if k in v)
         if res["violations"]:
             failed += 1
             # A run hash that moved is told apart from a rule that broke: one hides the other otherwise.

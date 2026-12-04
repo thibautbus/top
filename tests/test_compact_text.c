@@ -3,10 +3,12 @@
  * savestate taken within a line included.  At
  * each routine's address of the game's tables, in its bank,
  *   drawLineOfText:           hl = the word at $c0f2 ; ld de,w7LineTextBuffer ; ld bc,w7TextGfxBuffer ; loop: ld a,(hli) ; or a ;
- *                             ret z ; cp 1 ; jr nz,+ ; push hl ; ld hl,w7TextboxOptionPositions ; call textControlCodeC_2 ;
+ *                             ret z ; cp 2 ; jr nz,+ ; call printName ; jr loop ; + cp 1 ; jr nz,+ ; push hl ;
+ *                             ld hl,w7TextboxOptionPositions ; call textControlCodeC_2 ;
  *                             pop hl ; ld a,' ' ; + call setLineTextBuffers ; call drawCell ; jr loop
  *   setLineTextBuffers:       ld (de),a ; push de ; then at e + $10, $20, $30 and $40 the attribute $80, the delay 4, the
  *                             sound $a0 and no sound effect ; pop de ; ld a,(de) ; inc e ; ret
+ *   printName ($7100):        ld a,$10 ; call setLineTextBuffers ; call drawCell ; ret (a name's character, from another call)
  *   drawCell ($7000):         the character's 16 rows from a copy of the font at $1000, its ink in the low plane, at bc,
  *                             after 65,536 cycles of nothing when $c0f4 says so: a line then spans frames
  *   textControlCodeC_2:       ld a,e ; add a ; or $60 ; ld b,a ; inc b ; ld (hl),b ; ret
@@ -15,9 +17,16 @@
  *                             inc a ; ld (de),a ; ret
  * called from a loop as $c0f0 says, WRAM bank 7 mapped, the line's characters written by the test at $c100 (1 a
  * choice's cursor place), or at w7SecretText1 for a secret's; on the user's ROMs too, when $ORACLES_ROM_DIR names them:
- * the points and the font. */
+ * the points and the font.  The Chinese text's transaction too (guest.h, oracles_guest_arm_chinese), on the same ROM,
+ * its line's bytes in the bank w7ActiveBank names, a savestate taken within a line included.  And the Korean text's
+ * (oracles_guest_arm_korean) on a synthetic ROM of its own: a retrieveTextCharacter that copies a glyph of a font in bank
+ * 0 into both planes at bc (after $c0f4 x 65,536 cycles of nothing), called after setLineTextBuffers by a
+ * drawLineOfText and an inventory first pass, by a scroll's `ld bc,w7TextGfxBuffer+$1e0`, and alone; a count's `inc e /
+ * bit 4,e`; each at the tables' places, run as $c0f0 says on the text at $c0f2, bc $c0f8 bytes into w7TextGfxBuffer.  The
+ * Chinese text's inventory, its first pass and its scroll, on that ROM too. */
 #include "core.h"
 #include "guest.h"
+#include "oracles_text.h"
 #include "state.h"
 
 #include <dirent.h>
@@ -38,6 +47,8 @@ static int failures;
 #define BUTTON_LEFT 0xb8u     /* the A button's halves, one glyph across two cells */
 #define BUTTON_RIGHT 0xb9u
 #define PLACE 0x01u           /* in the test's line: a choice's cursor place */
+#define NAME 0x02u            /* and a name's character, $10, printed from another call of setLineTextBuffers */
+#define NAME_CALL 0x7100u
 
 /* A font of five glyphs at `at`: 'i' one column of ink (3), 'A' six (1 to 6), $7f all eight, and a button's halves, the
  * left one's ink in columns 3 to 7, the right one's in 0 to 4. */
@@ -261,6 +272,9 @@ static uint8_t *synthetic_rom(const OraclesGuestTables *t, OraclesGame game, siz
     at = emit16(at, 0x01, t->text_gfx_buffer.addr);
     uint8_t *const top = at;
     *at++ = 0x2a; *at++ = 0xb7; *at++ = 0xc8;                                      /* loop: ld a,(hli) ; or a ; ret z */
+    *at++ = 0xfe; *at++ = NAME; *at++ = 0x20; *at++ = 0x05;                        /* cp NAME ; jr nz,+5 */
+    at = emit16(at, 0xcd, NAME_CALL);                                              /* call the name's print */
+    *at = 0x18; at[1] = (uint8_t)(top - (at + 2)); at += 2;                       /* jr loop */
     *at++ = 0xfe; *at++ = PLACE; *at++ = 0x20; *at++ = 0x0a;                       /* cp PLACE ; jr nz,+ */
     *at++ = 0xe5; at = emit16(at, 0x21, t->textbox_option_positions.addr);        /* push hl ; ld hl,w7TextboxOptionPositions */
     at = emit16(at, 0xcd, t->text_control_code_option.addr);
@@ -283,6 +297,9 @@ static uint8_t *synthetic_rom(const OraclesGuestTables *t, OraclesGame game, siz
                              0x2a, 0x02, 0x03, 0x3e, 0xff, 0x02, 0x03, 0x1d, 0x20, 0xf6,   /* a row: its ink low, $ff high */
                              0xd1, 0xe1, 0xc9 };
     put(rom, oracles_rom_offset(t->draw_line_of_text.bank, DRAW_CELL), draw, sizeof draw);
+    uint8_t name[10] = { 0x3e, 0x10 };                                             /* ld a,$10 ; call setLineTextBuffers ; call drawCell ; ret */
+    emit16(emit16(name + 2, 0xcd, t->set_line_text_buffers.addr), 0xcd, DRAW_CELL)[0] = 0xc9;
+    put(rom, oracles_rom_offset(t->draw_line_of_text.bank, NAME_CALL), name, sizeof name);
     const uint8_t place[] = { 0x7b, 0x87, 0xf6, 0x60, 0x47, 0x04, 0x70, 0xc9 };
     put(rom, oracles_rom_offset(t->text_control_code_option.bank, t->text_control_code_option.addr), place, sizeof place);
     at = rom + oracles_rom_offset(t->display_next_text_character.bank, t->display_next_text_character.addr);
@@ -512,6 +529,487 @@ static void test_load_within_line(OraclesCoreKind kind, OraclesGame game)
     oracles_core_destroy(core);
 }
 
+/* ---- the Chinese text, on the same synthetic ROM ------------------------------------------------------------------ */
+
+#define CHINESE_LINE 0x7800u   /* the line's bytes, in the bank of drawLineOfText, which w7ActiveBank names */
+#define CHINESE_INK 0x005u     /* the one glyph with ink: all its 11 x 11 pixels */
+#define CHINESE_BLANK 0x006u   /* a glyph without */
+
+static uint8_t chinese_font[ORACLES_GUEST_CHINESE_GLYPHS * ORACLES_GUEST_CHINESE_GLYPH_BYTES];
+
+static void chinese_font_init(void)
+{
+    memset(chinese_font, 0xff, sizeof chinese_font);
+    memset(chinese_font + CHINESE_INK * ORACLES_GUEST_CHINESE_GLYPH_BYTES, 0x00, ORACLES_GUEST_CHINESE_GLYPH_BYTES);
+}
+
+/* The Chinese line `bytes` in the synthetic ROM, its buffers' sound, delay and attribute in the WRAM as the game sets
+ * them before a line. */
+static uint8_t *chinese_rom(const OraclesGuestTables *t, OraclesGame game, size_t size, const uint8_t *bytes, size_t length)
+{
+    uint8_t *rom = synthetic_rom(t, game, size);
+    if (!rom) return NULL;
+    memcpy(rom + oracles_rom_offset(t->draw_line_of_text.bank, CHINESE_LINE), bytes, length);
+    /* the inventory text's calls and showText's start, which the transaction finds as it arms (never run here) */
+    const unsigned lines = t->set_line_text_buffers.addr, retrieve = t->retrieve_text_character.addr;
+    emit16(emit16(rom + oracles_rom_offset(t->inventory_text_first_pass.bank, t->inventory_text_first_pass.addr), 0xcd, lines), 0xcd, retrieve);
+    emit16(emit16(rom + oracles_rom_offset(t->inventory_text_draw_character.bank, t->inventory_text_draw_character.addr), 0x01,
+                  t->text_gfx_buffer.addr + 0x1e0u), 0xcd, retrieve);
+    static const uint8_t show[] = { 0x2e, 0x00, 0x1e, 0x00 };   /* showText's ld l,$00 ; ld e,$00 */
+    put(rom, oracles_rom_offset(t->show_text.bank, t->show_text.addr), show, sizeof show);
+    chinese_font_init();
+    return rom;
+}
+
+static void chinese_line(OraclesGuest *guest, const OraclesGuestTables *t, int slow)
+{
+    uint8_t *wram0 = oracles_guest_wram_writable(guest, 0), *wram7 = oracles_guest_wram_writable(guest, 7);
+    memset(wram7 + 0x400u, 0, 0x60u);
+    memset(wram7 + (t->text_gfx_buffer.addr - 0xd000u), 0xff, ORACLES_GUEST_LINE_GFX_BYTES);
+    wram7[t->active_text_bank.addr - 0xd000u] = (uint8_t)t->draw_line_of_text.bank;
+    wram7[t->text_attribute.addr - 0xd000u] = 0x80;
+    wram7[t->character_display_length.addr - 0xd000u] = 4;
+    wram7[t->text_sound.addr - 0xd000u] = 0xa0;
+    wram0[0xf2] = (uint8_t)CHINESE_LINE;
+    wram0[0xf3] = (uint8_t)(CHINESE_LINE >> 8);
+    wram0[0xf4] = (uint8_t)slow;
+    wram0[0xf0] = 1;
+}
+
+/* A line of two characters paired, a one-byte character, a character alone, a name's $10 and a character: three
+ * columns, one, two, one, two; the host's columns written as setLineTextBuffers writes one, the second character's
+ * column voiced, the glyphs drawn from their pixel (0, 12, 32 and 56) on rows 5 to 15, both planes; the name's $10,
+ * from another call of setLineTextBuffers, left to the game (not read as a prefix), and counted. */
+static void test_chinese(OraclesCoreKind kind, OraclesGame game)
+{
+    const OraclesGuestTables *t = game == ORACLES_GAME_AGES ? &oracles_guest_tables_ages : &oracles_guest_tables_seasons;
+    const size_t size = 1024u * 1024u;
+    static const uint8_t line[] = { 0x10, (uint8_t)CHINESE_INK, 0x10, (uint8_t)CHINESE_INK, 'A', 0x10, (uint8_t)CHINESE_INK, NAME, 0x10, (uint8_t)CHINESE_INK, 0x00 };
+    uint8_t *rom = chinese_rom(t, game, size, line, sizeof line);
+    if (!rom) { failures++; return; }
+    const OraclesCoreOptions options = { 0, 0, kind, 0 };
+    OraclesCore *core = oracles_core_create(rom, size, &options);
+    free(rom);
+    const OraclesRomInfo info = { .game = game, .revision = game == ORACLES_GAME_AGES ? ORACLES_ROM_REVISION_AGES_US : ORACLES_ROM_REVISION_SEASONS_US,
+                                  .known = 1 };
+    OraclesGuest *guest = core ? oracles_guest_attach(core, oracles_compat_find(&info)) : NULL;
+    CHECK(guest && oracles_guest_arm_chinese(guest, NULL) == -1 && oracles_guest_arm_chinese(guest, chinese_font) == 0);
+    if (!guest) { if (core) oracles_core_destroy(core); return; }
+    for (unsigned f = 0; f < 200u; f++) oracles_core_run_frame(core);
+    chinese_line(guest, t, 0);
+    oracles_core_run_frame(core);
+    const uint8_t *text = oracles_guest_wram_writable(guest, 7) + (t->line_text_buffer.addr - 0xd000u);
+    const uint8_t *gfx = oracles_guest_wram_writable(guest, 7) + (t->text_gfx_buffer.addr - 0xd000u);
+    /* The name's $10, from its own call: the game's, the byte after it no glyph's; the character after it alone. */
+    CHECK(text[0] == 0x10 && text[1] == ' ' && text[2] == 0x10 && text[3] == 'A' && text[4] == 0x10 && text[5] == ' ' && text[6] == 0x10
+          && text[7] == 0x10 && text[8] == ' ' && text[9] == 0);
+    CHECK(text[0x10] == 0x80 && text[0x20] == 4 && text[0x30] == 0xa0 && text[0x14] == 0x80 && text[0x24] == 4);
+    /* Row 5 of column 0: all ink; column 1: pixels 8-10 and 12-15, not 11; column 2: 16-22; column 4: 32-39; row 4 blank. */
+    CHECK(gfx[0 * 32u + 10u] == 0x00 && gfx[0 * 32u + 11u] == 0x00 && gfx[0 * 32u + 8u] == 0xff);
+    CHECK(gfx[1 * 32u + 10u] == 0x10 && gfx[1 * 32u + 11u] == 0x10 && gfx[2 * 32u + 10u] == 0x01 && gfx[4 * 32u + 30u] == 0x00 && gfx[5 * 32u + 30u] == 0x1f);
+    OraclesGuestChineseCounts counts;
+    oracles_guest_chinese_counts(guest, &counts);
+    CHECK(counts.lines == 1 && counts.characters == 4 && counts.pairs == 1 && counts.alone == 3 && counts.clipped == 0 && counts.other_calls == 1);
+    CHECK(gfx[6 * 32u + 10u] == 0xff && gfx[7 * 32u + 10u] == 0x00 && gfx[8 * 32u + 10u] == 0x1f);
+
+    /* A savestate within the line, a vblank between two of its characters: loaded, the line drawn as without the load;
+     * loaded without its glyphs, the line loses those before the load. */
+    uint8_t whole[ORACLES_GUEST_LINE_GFX_BYTES], loaded[ORACLES_GUEST_LINE_GFX_BYTES];
+    memcpy(whole, gfx, sizeof whole);
+    chinese_line(guest, t, 1);
+    uint8_t state_line[ORACLES_GUEST_COMPACT_STATE_SIZE];
+    size_t line_size = 0;
+    for (unsigned f = 0; f < 3u && !line_size; f++) {
+        oracles_core_run_frame(core);
+        line_size = oracles_guest_compact_save_state(guest, state_line, sizeof state_line);
+    }
+    CHECK(line_size > 9u && state_line[0] == 0x81u);
+    const OraclesStateInfo state_info = { "ages", "0123456789abcdef0123456789abcdef01234567", "", NULL, 0, NULL, 0, NULL, 0, state_line, line_size, NULL, 0, NULL, 0 };
+    char error[256];
+    uint8_t *state = NULL, *host = NULL;
+    size_t state_size = 0, host_size = 0;
+    CHECK(oracles_state_serialize(core, &state_info, &state, &state_size, error, sizeof error) == 0);
+    for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+    CHECK(!memcmp(gfx, whole, sizeof whole) && oracles_guest_compact_save_state(guest, state_line, sizeof state_line) == 0);
+    for (unsigned variant = 0; variant < 2u && state; variant++) {
+        CHECK(oracles_state_deserialize(core, &state_info, state, state_size, &host, &host_size, error, sizeof error) == 0);
+        oracles_guest_reset_execution_state(guest);
+        const uint8_t *saved = NULL;
+        size_t saved_size = 0;
+        CHECK(oracles_state_compact_text_state(state, state_size, &saved, &saved_size) == 0 && saved_size == line_size);
+        if (!variant) CHECK(oracles_guest_compact_load_state(guest, saved, saved_size) == 0);
+        for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+        memcpy(loaded, gfx, sizeof loaded);
+        CHECK(variant ? memcmp(loaded, whole, sizeof whole) != 0 : memcmp(loaded, whole, sizeof whole) == 0);
+    }
+    oracles_guest_chinese_counts(guest, &counts);
+    CHECK(counts.resumed == 1);
+    CHECK(oracles_guest_compact_load_state(guest, state_line, 3) == -1);
+    /* Another text's state is refused: the Korean text's glyph, the compact text's line (neither armed here). */
+    static const uint8_t korean_state[10] = { 0x82, 0x00, 0xd2, 0x00, 0x00, 0x00, 0x00, 0x40, 0xf0, 0xc1 };
+    static const uint8_t compact_state[7] = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    CHECK(oracles_guest_compact_load_state(guest, korean_state, sizeof korean_state) == -1
+          && oracles_guest_compact_load_state(guest, compact_state, sizeof compact_state) == -1);
+    free(state);
+    oracles_guest_detach(guest);
+    oracles_core_destroy(core);
+}
+
+/* ---- the Korean text, on a synthetic ROM of its own ------------------------------------------------------------- */
+
+#define KO_FONT 0x0800u     /* the font retrieveTextCharacter copies, in bank 0 */
+#define KO_TEXT 0x7800u     /* the text's bytes, in the bank of drawLineOfText, which w7ActiveBank names */
+#define KO_INK 460u         /* 더, 81 ec: its 16 rows all ink */
+#define KO_HALF 0u          /* 가, 80 10: its rows half ink */
+#define KO_HIGH 357u        /* 81 85, a second byte a lead's: its rows all ink */
+
+static uint8_t korean_font[2400u * ORACLES_TEXT_WIDE_GLYPH_BYTES];
+
+static uint8_t *korean_rom(const OraclesGuestTables *t, OraclesGame game, size_t size, const uint8_t *text, size_t length)
+{
+    uint8_t *rom = calloc(size, 1);
+    if (!rom) return NULL;
+    memcpy(rom + 0x134, game == ORACLES_GAME_AGES ? "ZELDA NAYRU" : "ZELDA DIN", game == ORACLES_GAME_AGES ? 11 : 9);
+    rom[0x143] = 0xc0; rom[0x147] = 0x1b; rom[0x148] = 0x05; rom[0x149] = 0x02;
+    rom[0x100] = 0x00; rom[0x101] = 0xc3; rom[0x102] = 0x50; rom[0x103] = 0x01;   /* nop ; jp $0150 */
+    const unsigned bank = t->draw_line_of_text.bank, retrieve = t->retrieve_text_character.addr, lines = t->set_line_text_buffers.addr;
+    const unsigned count = t->inventory_text_count.addr - 5u, scroll = t->inventory_text_draw_character.addr - 1u;
+    uint8_t *at = rom + 0x150;
+    at = emit16(at, 0x31, 0xc200);                                                 /* ld sp,$c200 */
+    *at++ = 0x3e; *at++ = 0x07; *at++ = 0xe0; *at++ = 0x70;                        /* ld a,7 ; ldh (<SVBK),a */
+    *at++ = 0x3e; *at++ = (uint8_t)bank; at = emit16(at, 0xea, 0x2000);            /* ld a,bank ; ld ($2000),a */
+    const unsigned loop = (unsigned)(at - rom);
+    at = emit16(at, 0xfa, 0xc0f0); *at++ = 0xb7; *at++ = 0x28; *at++ = 0xfa;       /* loop: ld a,($c0f0) ; or a ; jr z,loop */
+    at = emit16(at, 0xea, 0xc0f1); *at++ = 0xaf; at = emit16(at, 0xea, 0xc0f0);    /* ld ($c0f1),a ; xor a ; ld ($c0f0),a */
+    at = emit16(at, 0xfa, 0xc0f2); *at++ = 0x6f; at = emit16(at, 0xfa, 0xc0f3); *at++ = 0x67;   /* hl = the word at $c0f2 */
+    at = emit16(at, 0x11, t->line_text_buffer.addr); at = emit16(at, 0x01, t->text_gfx_buffer.addr);
+    at = emit16(at, 0xfa, 0xc0f8); *at++ = 0x81; *at++ = 0x4f;                    /* ld a,($c0f8) ; add c ; ld c,a */
+    const unsigned calls[6] = { t->draw_line_of_text.addr, count, t->inventory_text_first_pass.addr, scroll, retrieve, t->show_text.addr + 4u };
+    uint8_t *done[6];
+    for (unsigned k = 0; k < 6u; k++) {                                            /* $c0f0 = k + 1: call it */
+        at = emit16(at, 0xfa, 0xc0f1); *at++ = 0xfe; *at++ = (uint8_t)(k + 1u);     /* ld a,($c0f1) ; cp k+1 */
+        *at++ = 0x20; *at++ = k == 4u ? 0x08 : 0x06;                               /* jr nz,next */
+        if (k == 4u) { *at++ = 0x3e; *at++ = 0x81; }                               /* a lead, from another call */
+        at = emit16(at, 0xcd, calls[k]);
+        done[k] = at; at = emit16(at, 0xc3, 0);                                    /* jp done */
+    }
+    const unsigned finish = (unsigned)(at - rom);
+    for (unsigned k = 0; k < 6u; k++) emit16(done[k], 0xc3, finish);
+    *at++ = 0x7b; at = emit16(at, 0xea, 0xc0f5);                                   /* done: ld a,e ; ld ($c0f5),a */
+    *at++ = 0x7d; at = emit16(at, 0xea, 0xc0f6); *at++ = 0x7c; at = emit16(at, 0xea, 0xc0f7);   /* hl at $c0f6 */
+    emit16(at, 0xc3, loop);
+    /* drawLineOfText and the first pass: loop: ld a,(hli) ; or a ; ret z ; call setLineTextBuffers ; call retrieveTextCharacter ; jr loop */
+    const unsigned passes[2] = { t->draw_line_of_text.addr, t->inventory_text_first_pass.addr };
+    for (unsigned k = 0; k < 2u; k++) {
+        at = rom + oracles_rom_offset(bank, passes[k]);
+        *at++ = 0x2a; *at++ = 0xb7; *at++ = 0xc8;
+        at = emit16(emit16(at, 0xcd, lines), 0xcd, retrieve);
+        *at++ = 0x18; *at++ = 0xf5;
+    }
+    const uint8_t keep[] = { 0x12, 0xd5, 0x7b, 0xc6, 0x10, 0x5f, 0x3e, 0x80, 0x12, 0xd1, 0x1a, 0x1c, 0xc9 };   /* the character and its attribute ; inc e */
+    put(rom, oracles_rom_offset(bank, lines), keep, sizeof keep);
+    /* the count: ld e,0 ; loop: ld a,(hli) ; or a ; ret z ; inc e ; bit 4,e ; jr z,loop ; ret */
+    const uint8_t counting[] = { 0x1e, 0x00, 0x2a, 0xb7, 0xc8, 0x1c, 0xcb, 0x63, 0x28, 0xf8, 0xc9 };
+    put(rom, oracles_rom_offset(bank, count), counting, sizeof counting);
+    /* the scroll: ld a,(hli) ; ld bc,w7TextGfxBuffer+$1e0 ; call retrieveTextCharacter ; ret */
+    at = rom + oracles_rom_offset(bank, scroll);
+    *at++ = 0x2a;
+    at = emit16(emit16(at, 0x01, t->text_gfx_buffer.addr + 0x1e0u), 0xcd, retrieve);
+    *at = 0xc9;
+    /* retrieveTextCharacter: the stall, then a's 16 rows of the font into both planes at bc, bc moved on by a cell */
+    const uint8_t copy[] = { 0xf5, 0xfa, 0xf4, 0xc0, 0xb7, 0x28, 0x0d,
+                             0xc5, 0x47, 0xcb, 0x30, 0x0e, 0x00, 0x0d, 0x20, 0xfd, 0x05, 0x20, 0xfa, 0xc1,   /* $c0f4 x 16 x 256 dec c */
+                             0xf1, 0xe5, 0xd5, 0x6f, 0x26, 0x00, 0x29, 0x29, 0x29, 0x29,
+                             0x11, (uint8_t)KO_FONT, (uint8_t)(KO_FONT >> 8), 0x19, 0x1e, 0x10,
+                             0x2a, 0x02, 0x03, 0x02, 0x03, 0x1d, 0x20, 0xf8,
+                             0xd1, 0xe1, 0xc9 };
+    put(rom, retrieve, copy, sizeof copy);
+    /* showText: ld l,$00 ; ld e,$00 ; where showTextOnInventoryMenu joins it, ret */
+    const uint8_t show[] = { 0x2e, 0x00, 0x1e, 0x00, 0xc9 };
+    put(rom, oracles_rom_offset(t->show_text.bank, t->show_text.addr), show, sizeof show);
+    memset(rom + KO_FONT, 0xff, 16u * 0x100u);
+    for (unsigned row = 0; row < 16u; row++) rom[KO_FONT + 16u * 'A' + row] = 0x81;
+    memcpy(rom + oracles_rom_offset(bank, KO_TEXT), text, length);
+    memset(korean_font, 0xff, sizeof korean_font);
+    memset(korean_font + KO_INK * ORACLES_TEXT_WIDE_GLYPH_BYTES, 0x00, ORACLES_TEXT_WIDE_GLYPH_BYTES);
+    memset(korean_font + KO_HALF * ORACLES_TEXT_WIDE_GLYPH_BYTES, 0x0f, ORACLES_TEXT_WIDE_GLYPH_BYTES);
+    memset(korean_font + KO_HIGH * ORACLES_TEXT_WIDE_GLYPH_BYTES, 0x00, ORACLES_TEXT_WIDE_GLYPH_BYTES);
+    return rom;
+}
+
+static unsigned run_first_cell;   /* bc's start, in bytes past w7TextGfxBuffer */
+static int run_keep_gfx;          /* the line's graphics as they are */
+static unsigned run_active_bank;  /* w7ActiveBank, when not drawLineOfText's */
+
+/* Runs routine `mode` (1 drawLineOfText, 2 the count, 3 the first pass, 4 the scroll, 5 retrieveTextCharacter alone, 6
+ * where showText and showTextOnInventoryMenu meet) on the text at KO_TEXT + `from`, its line's graphics blank. */
+static void korean_run(OraclesCore *core, OraclesGuest *guest, const OraclesGuestTables *t, unsigned mode, unsigned from, uint8_t colour, int slow)
+{
+    uint8_t *wram0 = oracles_guest_wram_writable(guest, 0), *wram7 = oracles_guest_wram_writable(guest, 7);
+    memset(wram7 + 0x400u, 0, 0x60u);
+    if (!run_keep_gfx) memset(wram7 + (t->text_gfx_buffer.addr - 0xd000u), 0xff, ORACLES_GUEST_LINE_GFX_BYTES);
+    wram7[t->active_text_bank.addr - 0xd000u] = (uint8_t)(run_active_bank ? run_active_bank : t->draw_line_of_text.bank);
+    wram0[t->text_gfx_color_index.addr - 0xc000u] = colour;
+    wram0[0xf2] = (uint8_t)(KO_TEXT + from);
+    wram0[0xf3] = (uint8_t)((KO_TEXT + from) >> 8);
+    wram0[0xf4] = (uint8_t)slow;
+    wram0[0xf8] = (uint8_t)run_first_cell;
+    wram0[0xf0] = (uint8_t)mode;
+    if (!slow) oracles_core_run_frame(core);
+}
+
+/* A cell's 16 rows in plane `plane`: all `value`. */
+static int cell_is(const uint8_t *gfx, unsigned cell, unsigned plane, uint8_t value)
+{
+    for (unsigned y = 0; y < 16u; y++) if (gfx[32u * cell + 2u * y + plane] != value) return 0;
+    return 1;
+}
+
+/* A line of 더, A and 가: the syllables in cells 0 and 2 over the spaces the game was given, the lead kept in the line's
+ * buffer, hl past the second bytes; in colour 1 the first plane left blank; the count's pairs a cell each, a second byte
+ * that is a lead's ($85) read as the pair's (three cells for 81 85, 가, A); the first pass drawn alike; a lead before a
+ * control code's byte no pair, left to the game; the scroll's syllable in the last cell, hl past it; a lead from another
+ * call left to the game; a savestate between retrieveTextCharacter's entry and its return giving the glyph back. */
+static void test_korean(OraclesCoreKind kind, OraclesGame game)
+{
+    const OraclesGuestTables *t = game == ORACLES_GAME_AGES ? &oracles_guest_tables_ages : &oracles_guest_tables_seasons;
+    const size_t size = 1024u * 1024u;
+    static const uint8_t text[] = { 0x81, 0xec, 'A', 0x80, 0x10, 0x00, 0x81, 0x85, 0x80, 0x10, 'A', 0x00, 0x80, 0x0c, 0x00 };
+    uint8_t *rom = korean_rom(t, game, size, text, sizeof text);
+    if (!rom) { failures++; return; }
+    const OraclesCoreOptions options = { 0, 0, kind, 0 };
+    OraclesCore *core = oracles_core_create(rom, size, &options);
+    free(rom);
+    const OraclesRomInfo info = { .game = game, .revision = game == ORACLES_GAME_AGES ? ORACLES_ROM_REVISION_AGES_US : ORACLES_ROM_REVISION_SEASONS_US,
+                                  .known = 1 };
+    OraclesGuest *guest = core ? oracles_guest_attach(core, oracles_compat_find(&info)) : NULL;
+    CHECK(guest && oracles_guest_arm_korean(guest, NULL) == -1 && oracles_guest_arm_korean(guest, korean_font) == 0);
+    if (!guest) { if (core) oracles_core_destroy(core); return; }
+    for (unsigned f = 0; f < 200u; f++) oracles_core_run_frame(core);
+    const uint8_t *wram0 = oracles_guest_wram_writable(guest, 0);
+    const uint8_t *text_buffer = oracles_guest_wram_writable(guest, 7) + (t->line_text_buffer.addr - 0xd000u);
+    const uint8_t *gfx = oracles_guest_wram_writable(guest, 7) + (t->text_gfx_buffer.addr - 0xd000u);
+    korean_run(core, guest, t, 1, 0, 0, 0);
+    CHECK(cell_is(gfx, 0, 0, 0x00) && cell_is(gfx, 0, 1, 0x00) && cell_is(gfx, 1, 0, 0x81) && cell_is(gfx, 2, 0, 0x0f) && cell_is(gfx, 2, 1, 0x0f)
+          && cell_is(gfx, 3, 0, 0xff));
+    CHECK(text_buffer[0] == 0x81 && text_buffer[1] == 'A' && text_buffer[2] == 0x80 && text_buffer[3] == 0 && (wram0[0xf6] | wram0[0xf7] << 8) == KO_TEXT + 6u);
+    korean_run(core, guest, t, 1, 0, 1, 0);
+    CHECK(cell_is(gfx, 0, 0, 0xff) && cell_is(gfx, 0, 1, 0x00) && cell_is(gfx, 2, 0, 0xff) && cell_is(gfx, 2, 1, 0x0f));
+    korean_run(core, guest, t, 2, 6, 0, 0);
+    CHECK(wram0[0xf5] == 3);
+    korean_run(core, guest, t, 3, 6, 2, 0);
+    CHECK(cell_is(gfx, 0, 0, 0x00) && cell_is(gfx, 0, 1, 0xff) && cell_is(gfx, 1, 0, 0x0f) && cell_is(gfx, 2, 1, 0x81));
+    korean_run(core, guest, t, 4, 3, 0, 0);
+    CHECK(cell_is(gfx, 15, 0, 0x0f) && cell_is(gfx, 15, 1, 0x0f) && (wram0[0xf6] | wram0[0xf7] << 8) == KO_TEXT + 5u);
+    korean_run(core, guest, t, 5, 0, 0, 0);
+    korean_run(core, guest, t, 1, 12, 0, 0);
+    CHECK(cell_is(gfx, 0, 0, 0xff) && text_buffer[0] == 0x80 && text_buffer[1] == 0x0c);
+    OraclesGuestKoreanCounts counts;
+    oracles_guest_korean_counts(guest, &counts);
+    CHECK(counts.characters == 4 && counts.counted == 2 && counts.inventory_first == 2 && counts.inventory_scrolled == 1 && counts.drawn == 7
+          && counts.other_calls == 1 && counts.outside == 1 && counts.resumed == 0);
+
+    /* A savestate between the routine's entry and its return: loaded, the line drawn as without the load; loaded without
+     * the glyph, its cell keeps the game's space. */
+    uint8_t whole[ORACLES_GUEST_LINE_GFX_BYTES];
+    korean_run(core, guest, t, 1, 0, 0, 0);
+    memcpy(whole, gfx, sizeof whole);
+    korean_run(core, guest, t, 1, 0, 0, 1);
+    uint8_t state_line[ORACLES_GUEST_COMPACT_STATE_SIZE];
+    size_t line_size = 0;
+    for (unsigned f = 0; f < 4u && !line_size; f++) {
+        oracles_core_run_frame(core);
+        line_size = oracles_guest_compact_save_state(guest, state_line, sizeof state_line);
+    }
+    CHECK(line_size == 10u && state_line[0] == 0x82u);
+    const OraclesStateInfo state_info = { "ages", "0123456789abcdef0123456789abcdef01234567", "", NULL, 0, NULL, 0, NULL, 0, state_line, line_size, NULL, 0, NULL, 0 };
+    char error[256];
+    uint8_t *state = NULL, *host = NULL;
+    size_t state_size = 0, host_size = 0;
+    CHECK(oracles_state_serialize(core, &state_info, &state, &state_size, error, sizeof error) == 0);
+    for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+    CHECK(!memcmp(gfx, whole, sizeof whole) && oracles_guest_compact_save_state(guest, state_line, sizeof state_line) == 0);
+    for (unsigned variant = 0; variant < 2u && state; variant++) {
+        CHECK(oracles_state_deserialize(core, &state_info, state, state_size, &host, &host_size, error, sizeof error) == 0);
+        oracles_guest_reset_execution_state(guest);
+        const uint8_t *saved = NULL;
+        size_t saved_size = 0;
+        CHECK(oracles_state_compact_text_state(state, state_size, &saved, &saved_size) == 0 && saved_size == line_size);
+        if (!variant) CHECK(oracles_guest_compact_load_state(guest, saved, saved_size) == 0);
+        for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+        CHECK(variant ? memcmp(gfx, whole, sizeof whole) != 0 : memcmp(gfx, whole, sizeof whole) == 0);
+    }
+    oracles_guest_korean_counts(guest, &counts);
+    CHECK(counts.resumed == 1);
+    CHECK(oracles_guest_compact_load_state(guest, state_line, 3) == -1);
+    /* Another text's state is refused: the Chinese text's line, the compact text's (neither armed here); and a glyph
+     * past the font. */
+    static const uint8_t chinese_state[9] = { 0x81, 0x00, 0x00, 0x00, 0x00, 0x40, 0xf0, 0xc1, 0x00 };
+    static const uint8_t compact_state[7] = { 0x01, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00 };
+    static const uint8_t past_font[10] = { 0x82, 0x00, 0xd2, 0x60, 0x09, 0x00, 0x00, 0x40, 0xf0, 0xc1 };
+    CHECK(oracles_guest_compact_load_state(guest, chinese_state, sizeof chinese_state) == -1
+          && oracles_guest_compact_load_state(guest, compact_state, sizeof compact_state) == -1
+          && oracles_guest_compact_load_state(guest, past_font, sizeof past_font) == -1);
+    free(state);
+    oracles_guest_detach(guest);
+    oracles_core_destroy(core);
+}
+
+/* The Chinese text's inventory, on the Korean text's synthetic ROM: a pair, A and a character alone drawn by the first
+ * pass from the cell bc gives (2: the name centred), the pair over cells 2 to 4 (the second ANDed into cell 3's last 4
+ * pixels), A in 5, the third in 6 and 7; the scroll draws a character of two bytes in two steps (a space, hl back on
+ * the prefix, then the first glyph over the last two cells, written, hl past it) or one (the second, 12 pixels on, ANDed
+ * into the cell before and written over the last), in the planes the colour writes; another character ends the pair, and
+ * a first pass starts the scroll anew; its step and a glyph not yet drawn go with a savestate. */
+static void test_chinese_inventory(OraclesCoreKind kind, OraclesGame game)
+{
+    const OraclesGuestTables *t = game == ORACLES_GAME_AGES ? &oracles_guest_tables_ages : &oracles_guest_tables_seasons;
+    const size_t size = 1024u * 1024u;
+    static const uint8_t text[] = { 0x10, (uint8_t)CHINESE_INK, 0x10, (uint8_t)CHINESE_INK, 'A', 0x10, (uint8_t)CHINESE_INK, 0x00,
+                                    0x10, (uint8_t)CHINESE_BLANK, 0x00 };
+    uint8_t *rom = korean_rom(t, game, size, text, sizeof text);
+    if (!rom) { failures++; return; }
+    const unsigned bank = t->draw_line_of_text.bank;
+    rom[0x3fffu] = 0x10;                                                          /* a prefix at bank 0's end */
+    rom[bank * 0x4000u + 0x3ffeu] = 0x10; rom[bank * 0x4000u + 0x3fffu] = (uint8_t)CHINESE_INK;   /* a character at its bank's end */
+    chinese_font_init();
+    const OraclesCoreOptions options = { 0, 0, kind, 0 };
+    OraclesCore *core = oracles_core_create(rom, size, &options);
+    free(rom);
+    const OraclesRomInfo info = { .game = game, .revision = game == ORACLES_GAME_AGES ? ORACLES_ROM_REVISION_AGES_US : ORACLES_ROM_REVISION_SEASONS_US,
+                                  .known = 1 };
+    OraclesGuest *guest = core ? oracles_guest_attach(core, oracles_compat_find(&info)) : NULL;
+    CHECK(guest && oracles_guest_arm_chinese(guest, chinese_font) == 0);
+    if (!guest) { if (core) oracles_core_destroy(core); return; }
+    for (unsigned f = 0; f < 200u; f++) oracles_core_run_frame(core);
+    const uint8_t *wram0 = oracles_guest_wram_writable(guest, 0);
+    const uint8_t *gfx = oracles_guest_wram_writable(guest, 7) + (t->text_gfx_buffer.addr - 0xd000u);
+#define ROW(cell, row, plane) gfx[32u * (cell) + 2u * (row) + (plane)]
+#define HL() (unsigned)(wram0[0xf6] | wram0[0xf7] << 8)
+    run_first_cell = 2u * 32u;
+    korean_run(core, guest, t, 3, 0, 0, 0);
+    run_first_cell = 0;
+    CHECK(ROW(2, 4, 0) == 0xff && ROW(2, 5, 0) == 0x00 && ROW(2, 15, 1) == 0x00 && ROW(3, 5, 0) == 0x10 && ROW(3, 15, 1) == 0x10
+          && ROW(4, 5, 0) == 0x01 && ROW(5, 0, 0) == 0x81 && ROW(6, 5, 1) == 0x00 && ROW(7, 5, 0) == 0x1f && cell_is(gfx, 8, 0, 0xff)
+          && cell_is(gfx, 1, 0, 0xff));
+    OraclesGuestChineseCounts counts;
+    oracles_guest_chinese_counts(guest, &counts);
+    CHECK(counts.inventory_first == 3 && counts.characters == 0 && counts.pairs == 0 && counts.alone == 0 && counts.lines == 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    CHECK(cell_is(gfx, 15, 0, 0xff) && cell_is(gfx, 14, 0, 0xff) && HL() == KO_TEXT);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    CHECK(ROW(14, 4, 0) == 0xff && ROW(14, 5, 0) == 0x00 && ROW(14, 15, 1) == 0x00 && ROW(15, 5, 0) == 0x1f && ROW(15, 15, 1) == 0x1f
+          && ROW(15, 4, 0) == 0xff && HL() == KO_TEXT + 2u);
+    korean_run(core, guest, t, 4, 2, 1, 0);
+    CHECK(ROW(14, 5, 0) == 0xff && ROW(14, 5, 1) == 0xf0 && ROW(15, 5, 0) == 0xff && ROW(15, 5, 1) == 0x01 && ROW(15, 4, 1) == 0xff && HL() == KO_TEXT + 4u);
+    korean_run(core, guest, t, 4, 4, 2, 0);
+    CHECK(cell_is(gfx, 15, 0, 0x81) && HL() == KO_TEXT + 5u);
+    korean_run(core, guest, t, 4, 5, 2, 0);
+    CHECK(cell_is(gfx, 15, 0, 0xff) && HL() == KO_TEXT + 5u);
+    korean_run(core, guest, t, 3, 0, 0, 0);   /* a first pass: the scroll starts anew */
+    korean_run(core, guest, t, 4, 5, 2, 0);
+    CHECK(cell_is(gfx, 14, 0, 0xff) && HL() == KO_TEXT + 5u);
+    korean_run(core, guest, t, 6, 0, 0, 0);   /* a text opens: the same */
+    korean_run(core, guest, t, 4, 5, 2, 0);
+    CHECK(cell_is(gfx, 14, 0, 0xff) && HL() == KO_TEXT + 5u);
+    oracles_guest_chinese_counts(guest, &counts);
+    CHECK(counts.inventory_scrolled == 2 && counts.inventory_first == 6 && counts.resumed == 0);
+    /* Over cells that hold ink: the first glyph written over rows 5 to 15 of the cell before the last (a blank glyph
+     * blanks them, rows 0 to 4 kept), the second ANDed into its last 4 pixels. */
+    uint8_t *cells = oracles_guest_wram_writable(guest, 7) + (t->text_gfx_buffer.addr - 0xd000u);
+    korean_run(core, guest, t, 6, 0, 0, 0);
+    korean_run(core, guest, t, 4, 8, 0, 0);
+    run_keep_gfx = 1;
+    memset(cells + 14u * 32u, 0x00, 32u);
+    korean_run(core, guest, t, 4, 8, 0, 0);
+    CHECK(ROW(14, 4, 0) == 0x00 && ROW(14, 5, 0) == 0xff && ROW(14, 15, 1) == 0xff && HL() == KO_TEXT + 10u);
+    run_keep_gfx = 0;
+    korean_run(core, guest, t, 6, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    run_keep_gfx = 1;
+    memset(cells + 14u * 32u, 0x5a, 32u);
+    korean_run(core, guest, t, 4, 2, 0, 0);
+    CHECK(ROW(14, 4, 0) == 0x5a && ROW(14, 5, 0) == 0x50 && ROW(14, 15, 1) == 0x50 && ROW(15, 5, 0) == 0x01 && HL() == KO_TEXT + 4u);
+    run_keep_gfx = 0;
+    /* Across a bank: hl back on a prefix at the bank before's end ($7fff), w7ActiveBank with it; a glyph's byte at a
+     * bank's end, hl past it at $4000 of the next. */
+    korean_run(core, guest, t, 6, 0, 0, 0);
+    run_active_bank = bank + 1u;
+    korean_run(core, guest, t, 4, (0x3fffu - KO_TEXT) & 0xffffu, 0, 0);
+    CHECK(HL() == 0x7fffu && oracles_guest_wram_writable(guest, 7)[t->active_text_bank.addr - 0xd000u] == bank);
+    run_active_bank = 0;
+    korean_run(core, guest, t, 6, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0x7feu, 0, 0);
+    CHECK(HL() == 0x7ffeu);
+    korean_run(core, guest, t, 4, 0x7feu, 0, 0);
+    CHECK(HL() == 0x4000u && oracles_guest_wram_writable(guest, 7)[t->active_text_bank.addr - 0xd000u] == bank + 1u && ROW(14, 5, 0) == 0x00);
+    korean_run(core, guest, t, 6, 0, 0, 0);
+    korean_run(core, guest, t, 4, 5, 2, 0);
+
+    /* Between two steps: the step goes with a savestate; loaded, the next one draws the first glyph; reset without it,
+     * the next one starts the character again. */
+    uint8_t field[ORACLES_GUEST_COMPACT_STATE_SIZE];
+    const size_t between = oracles_guest_compact_save_state(guest, field, sizeof field);
+    CHECK(between == 11u && field[0] == 0x81u && field[1] == 2u);
+    for (unsigned variant = 0; variant < 2u; variant++) {
+        oracles_guest_reset_execution_state(guest);
+        if (!variant) CHECK(oracles_guest_compact_load_state(guest, field, between) == 0);
+        korean_run(core, guest, t, 4, 5, 0, 0);
+        CHECK(variant ? cell_is(gfx, 14, 0, 0xff) && HL() == KO_TEXT + 5u : ROW(14, 5, 0) == 0x00 && HL() == KO_TEXT + 7u);
+    }
+    /* Within the scroll's call of retrieveTextCharacter: the glyph to draw goes with the savestate. */
+    korean_run(core, guest, t, 3, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    uint8_t whole[ORACLES_GUEST_LINE_GFX_BYTES];
+    memcpy(whole, gfx, sizeof whole);
+    korean_run(core, guest, t, 3, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 0);
+    korean_run(core, guest, t, 4, 0, 0, 2);   /* a stall of two frames */
+    size_t within = 0;
+    for (unsigned f = 0; f < 4u && !(within && field[1] >> 3); f++) {
+        oracles_core_run_frame(core);
+        within = oracles_guest_compact_save_state(guest, field, sizeof field);
+    }
+    CHECK(within == 11u && field[1] == (1u << 3 | 2u << 1) && (field[9] | field[10] << 8) == CHINESE_INK);
+    const OraclesStateInfo state_info = { "ages", "0123456789abcdef0123456789abcdef01234567", "", NULL, 0, NULL, 0, NULL, 0, field, within, NULL, 0, NULL, 0 };
+    char error[256];
+    uint8_t *state = NULL, *host = NULL;
+    size_t state_size = 0, host_size = 0;
+    CHECK(oracles_state_serialize(core, &state_info, &state, &state_size, error, sizeof error) == 0);
+    for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+    CHECK(!memcmp(gfx, whole, sizeof whole));
+    for (unsigned variant = 0; variant < 2u && state; variant++) {
+        CHECK(oracles_state_deserialize(core, &state_info, state, state_size, &host, &host_size, error, sizeof error) == 0);
+        oracles_guest_reset_execution_state(guest);
+        const uint8_t *saved = NULL;
+        size_t saved_size = 0;
+        CHECK(oracles_state_compact_text_state(state, state_size, &saved, &saved_size) == 0 && saved_size == within);
+        if (!variant) CHECK(oracles_guest_compact_load_state(guest, saved, saved_size) == 0);
+        for (unsigned f = 0; f < 20u; f++) oracles_core_run_frame(core);
+        CHECK(variant ? memcmp(gfx, whole, sizeof whole) != 0 : memcmp(gfx, whole, sizeof whole) == 0);
+    }
+    oracles_guest_chinese_counts(guest, &counts);
+    CHECK(counts.resumed == 1);
+    /* Refused: a step or a glyph past theirs, a glyph past the font, a bit unknown, another text's state. */
+    uint8_t bad[11] = { 0x81, 3u << 1, 0, 0, 0, 0, 0, 0, 0, 0, 0 };
+    CHECK(oracles_guest_compact_load_state(guest, bad, sizeof bad) == -1);
+    bad[1] = 3u << 3;
+    CHECK(oracles_guest_compact_load_state(guest, bad, sizeof bad) == -1);
+    bad[1] = 1u << 3; bad[10] = 0x08;
+    CHECK(oracles_guest_compact_load_state(guest, bad, sizeof bad) == -1);
+    bad[1] = 0x20; bad[10] = 0;
+    CHECK(oracles_guest_compact_load_state(guest, bad, sizeof bad) == -1);
+    static const uint8_t korean_state[10] = { 0x82, 0x00, 0xd2, 0x00, 0x00, 0x00, 0x00, 0x40, 0xf0, 0xc1 };
+    CHECK(oracles_guest_compact_load_state(guest, korean_state, sizeof korean_state) == -1);
+#undef ROW
+#undef HL
+    free(state);
+    oracles_guest_detach(guest);
+    oracles_core_destroy(core);
+}
+
 /* A fan game's profile qualifies the compact text, but its routines are not where it binds them in this image (Ages'
  * synthetic one): refused, no point hooked. */
 static void test_refused(void)
@@ -579,6 +1077,12 @@ int main(void)
         test_transaction(kinds[k], ORACLES_GAME_SEASONS);
         test_load_within_line(kinds[k], ORACLES_GAME_AGES);
         test_load_within_line(kinds[k], ORACLES_GAME_SEASONS);
+        test_chinese(kinds[k], ORACLES_GAME_AGES);
+        test_chinese(kinds[k], ORACLES_GAME_SEASONS);
+        test_korean(kinds[k], ORACLES_GAME_AGES);
+        test_korean(kinds[k], ORACLES_GAME_SEASONS);
+        test_chinese_inventory(kinds[k], ORACLES_GAME_AGES);
+        test_chinese_inventory(kinds[k], ORACLES_GAME_SEASONS);
     }
     test_refused();
     const char *dir = getenv("ORACLES_ROM_DIR");

@@ -3,15 +3,33 @@
 #include "session.h"
 
 #include "compositor.h"
+#include "guest.h"
+#include "profile.h"
 #include "room_predict.h"
 #include "room_transition.h"
 #include "safe_area.h"
+#include "path_separator.h"
 #include "text_box.h"
 #include "ui_layout.h"
 
 #include <stdio.h>
 #include <string.h>
 #include <sys/stat.h>
+
+int oracles_session_advance_shop(int asked, const OraclesCompatProfile *profile, const uint8_t *rom, size_t size, int from_home, char *why,
+                                 size_t capacity)
+{
+    if (capacity) why[0] = 0;
+    if (!asked) return 0;
+    const char *name = profile ? oracles_compat_name(profile) : "this image";
+    if (!oracles_compat_advance_shop(profile))
+        snprintf(why, capacity, from_home ? "the Advance Shop is not qualified for %s; this game plays with the shop closed" : "%s does not support --advance-shop", name);
+    else if (!oracles_guest_find_gameboy_type_write(oracles_compat_guest_tables(profile), rom, size))
+        snprintf(why, capacity, from_home ? "the Advance Shop cannot find begin's write of hGameboyType in %s; this game plays with the shop closed"
+                                          : "the Advance Shop cannot find begin's write of hGameboyType in %s", name);
+    else return 1;
+    return from_home ? 0 : -1;
+}
 
 void oracles_session_defaults(OraclesSessionOptions *options)
 {
@@ -122,6 +140,10 @@ unsigned oracles_session_settings_changed(const oracles_settings *settings, int 
     if (settings->scaling_fill != applied->fill) { applied->fill = settings->scaling_fill; changed |= ORACLES_SESSION_CHANGED_FILL; }
     if (applied->hud >= 0 && settings->hud != applied->hud) { applied->hud = settings->hud; changed |= ORACLES_SESSION_CHANGED_HUD; }
     if (applied->hud_panel >= 0 && settings->hud_panel != applied->hud_panel) { applied->hud_panel = settings->hud_panel; changed |= ORACLES_SESSION_CHANGED_HUD; }
+    if (applied->hud_layout >= 0 && settings->hud_layout != applied->hud_layout) { applied->hud_layout = settings->hud_layout; changed |= ORACLES_SESSION_CHANGED_HUD; }
+    if (applied->hud_opacity >= 0 && settings->hud_opacity != applied->hud_opacity) { applied->hud_opacity = settings->hud_opacity; changed |= ORACLES_SESSION_CHANGED_HUD; }
+    if (applied->hud_size >= 0 && settings->hud_size != applied->hud_size) { applied->hud_size = settings->hud_size; changed |= ORACLES_SESSION_CHANGED_HUD; }
+    if (applied->hud_corner >= 0 && settings->hud_corner != applied->hud_corner) { applied->hud_corner = settings->hud_corner; changed |= ORACLES_SESSION_CHANGED_HUD; }
     const int text_size = text_size_option > 0 ? text_size_option - 1 : settings->text_size;
     if (applied->text_size >= 0 && text_size != applied->text_size) { applied->text_size = text_size; changed |= ORACLES_SESSION_CHANGED_TEXT_SIZE; }
     const int margin = oracles_session_screen_margin(margin_option, settings);
@@ -176,22 +198,23 @@ unsigned oracles_session_windows_refused(const unsigned scales[3], int surface_w
     return refused;
 }
 
-void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity)
+void oracles_session_saves_path(const char *folder, const char *file, char *out, size_t capacity)
 {
-    snprintf(out, capacity, "%s", rom_path);
-    char *dot = strrchr(out, '.');
-    const char *slash = strrchr(out, '/');
-    const char *backslash = strrchr(out, '\\');
-    if (backslash && (!slash || backslash > slash)) slash = backslash;
-    if (dot && (!slash || dot > slash)) *dot = 0;
-    const size_t length = strlen(out);
-    snprintf(out + length, capacity - length, ".sav");
+    const char *name = oracles_path_name(file), *dot = strrchr(name, '.');
+    const size_t stem = dot ? (size_t)(dot - file) : strlen(file);
+    if (!folder || !folder[0]) { snprintf(out, capacity, "%.*s.sav", (int)stem, file); return; }
+    const size_t length = strlen(folder);
+    const int separated = folder[length - 1] == '/' || folder[length - 1] == '\\';
+    const char separator[2] = { separated ? '\0' : oracles_path_separator(folder), '\0' };
+    snprintf(out, capacity, "%s%s%.*s.sav", folder, separator, (int)(stem - (size_t)(name - file)), name);
 }
+
+void oracles_session_default_save_path(const char *rom_path, char *out, size_t capacity) { oracles_session_saves_path(NULL, rom_path, out, capacity); }
 
 void oracles_session_save_path(const OraclesSessionOptions *o, char *out, size_t capacity)
 {
     if (o->save_path) { snprintf(out, capacity, "%s", o->save_path); return; }
-    oracles_session_default_save_path(o->patch_path ? o->patch_path : o->rom_path, out, capacity);
+    oracles_session_saves_path(o->saves_folder, o->patch_path ? o->patch_path : o->rom_path, out, capacity);
     const size_t length = strlen(out);
     if (o->mods_count && length >= 4u) snprintf(out + length - 4u, capacity - (length - 4u), ".mods.sav");   /* for ".sav" */
 }
@@ -206,7 +229,7 @@ unsigned oracles_session_home_mods(OraclesSessionOptions *o, const oracles_setti
     for (size_t i = 0; i < count; i++) {
         struct stat info;
         char *dir = dirs[o->mods_count];
-        if (snprintf(dir, ORACLES_SETTINGS_PATH_LENGTH, "%s/%s", folder, names[i]) >= ORACLES_SETTINGS_PATH_LENGTH) continue;
+        if (snprintf(dir, ORACLES_SETTINGS_PATH_LENGTH, "%s%c%s", folder, oracles_path_separator(folder), names[i]) >= ORACLES_SETTINGS_PATH_LENGTH) continue;
         if (stat(dir, &info) != 0 || !S_ISDIR(info.st_mode)) { fprintf(stderr, "oracles: mod %s is no longer in %s: it plays without it\n", names[i], folder); continue; }
         o->mods_dirs[o->mods_count++] = dir;
     }

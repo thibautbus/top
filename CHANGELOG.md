@@ -2,6 +2,48 @@
 
 What changed in each version of The Oracles Project, the newest first. The release page of each version on GitHub carries the same text, under the installation notes.
 
+## 1.6.0 (unreleased)
+
+Much of this release comes from players' requests and pull requests. Thank you for every report and log.
+
+### New
+
+- **Oracles Combined 1.6.** Put the 1.6 patch where the 1.5 one was, under the same name: your save carries over. The 1.5 patch still plays.
+- **Brazilian Portuguese.** Kl3b1nh0's fan translation (E4T), from a ROM, the `.ips` patch or E4T's zip.
+- **Chinese and Korean.** Simplified and traditional Chinese, the fan translation by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean, Herrero and team's. Languages come from **Cartridge › Editions**, which now names each by its language.
+- **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**.
+- **Display › Panels.** Color, layout, opacity, size and corner of the Floating panels.
+- **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop in Ages, Seasons and Oracles Combined. Off by default; your ROM and saves stay compatible (thanks gabe565).
+- **Saves folder.** **Settings › Saves folder** keeps all saves and savestates in one folder; older copies go to `Backups`.
+- **Pause when unfocused.** On desktop, the game pauses when its window loses focus.
+- **Softer flashes.** **Display › Picture › Flashes › Soft** turns white flashes into quick fades.
+- **Log file.** Windows and macOS write `the-oracles-project.log` beside `settings.txt`: please send it with a report.
+- **Shortcuts.** `--play ages` or `--play seasons` starts that game straight away, for desktop shortcuts and frontends such as Playnite.
+
+### Improved
+
+- **Cleaner sound.** No more small pops between notes with Accurate (SameBoy); **Display › Advanced › Sound › Console** keeps the console's own.
+- In Enhanced, **blank screens fill the whole view**, and the **Floating panels** stay readable under the filters.
+- **Why a game will not start:** a "!" points to the refused file and names the version expected.
+- **The mouse cursor hides** in play; **Settings, Cartridge and Display › Picture scroll** when they outgrow the screen.
+
+### Fixed
+
+- People of a large room now show as Link walks in, and no longer vanish as he walks out (Enhanced).
+- Rooms beside a dungeon room no longer turn black at once as Link leaves it, in the wider views (Enhanced).
+- A busy room no longer drops the picture to the framed view for a frame while the camera moves (Enhanced, thanks gabe565).
+- Clicks in the sound after a stall.
+- macOS: the microphone question no longer freezes the start (the game never records).
+- Windows: a failed write can no longer lose `settings.txt`.
+- A direction held during the boot logo no longer stops on the "only on Game Boy Color" screen.
+- In a small window, the pause's title no longer covers its menu, and F7's refusal fits.
+
+### Notes
+
+- **Defaults:** Pause when unfocused On, Sound Clean, turbo on Tab and R3 (Hold, twice as fast); Advance Shop Off, Flashes Original, saves beside each ROM.
+- If Tab or R3 already does something for you, it keeps doing it: give the turbo another key. Android's touch controls have no turbo button.
+- Installed over 1.5.0, your saves and settings stay. Savestates made with 1.5.0 load, except Oracles Combined 1.5's.
+
 ## 1.5.0 (2026-11-15)
 
 ### New

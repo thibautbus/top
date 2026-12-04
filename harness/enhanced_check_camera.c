@@ -818,6 +818,7 @@ void ec_replay_scroll_registers(OraclesEnhancedCheck *c, int *scx, int *scy)
 void ec_check_window_place(OraclesEnhancedCheck *c, const OraclesEnhancedObservation *ob, OraclesEnhancedMode mode, int rippled, int scx, int scy, uint32_t frame)
 {
     const int room_load = ob->in_transition && !ob->in_scroll;
+    if (ob->window_held) c->late_windows_held++;
     if (mode == ORACLES_ENHANCED_WORLD && !room_load && !rippled && scx >= 0 && scy >= 0 && c->have_last_offset) {
         const unsigned ex = (unsigned)(scx - ob->drawn_camera_x - c->last_offset_x) & 0xffu;
         const unsigned ey = (unsigned)(scy - ob->drawn_camera_y - c->last_offset_y + 16) & 0xffu;

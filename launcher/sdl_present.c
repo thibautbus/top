@@ -145,11 +145,12 @@ static int make_panels(sdl_backend *backend, int w, int h, int exact)
     return 1;
 }
 
-/* The panels at half the game's scale, in their layer w x h: each kept to a corner of its own, so each alone in the
+/* The panels at half or three quarters of the game's scale, in their layer w x h: each kept to a corner of its own, so each alone in the
  * texture, side by side, with as much around it as the filter reads where it draws it (Smooth's half texel, the
  * shaders' reach and CRT's curve), transparent but for its own texels: none of a neighbour's read, which the screen puts
- * elsewhere.  None around them without a filter: drawn at a whole number of screen pixels a pixel, nothing read around
- * them. */
+ * elsewhere.  Each at the same parity as in the layer, which CRT's alternating columns follow, as they follow the layer's
+ * texels for panels at the game's scale.  None around them without a filter: drawn at a whole number of screen pixels a
+ * pixel, nothing read around them. */
 static int upload_half_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp, int w, int h)
 {
     /* A shader filter's ring whether the picture is large enough for it or not, as the pause may draw it larger. */
@@ -166,7 +167,7 @@ static int upload_half_panels(sdl_backend *backend, const oracles_host_video_sub
         const int x = (int)r[0] - ring, y = (int)r[1] - ring;
         parts[n][0] = x; parts[n][1] = y; parts[n][2] = (int)r[2] + 2 * ring; parts[n][3] = (int)r[3] + 2 * ring;
         keep[n][0] = (int)r[0]; keep[n][1] = (int)r[1]; keep[n][2] = (int)(r[0] + r[2]); keep[n][3] = (int)(r[1] + r[3]);
-        at[n][0] = across; at[n][1] = 0;
+        at[n][0] = across + ((x - across) & 1); at[n][1] = y & 1;
         across = at[n][0] + parts[n][2];
         down = SDL_max(down, at[n][1] + parts[n][3]);
         int *d = backend->panels_draw[n];
@@ -194,10 +195,12 @@ int sb_upload_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp
 {
     backend->panels_shown = 0;
     backend->panels_groups = 0;
-    backend->panels_half = sp->panels_scale == 2u;
+    backend->panels_half = sp->panels_quarters == 2u || sp->panels_quarters == 3u;
+    backend->panels_quarters = backend->panels_half ? sp->panels_quarters : 4u;
     if (!sp->panels || !sp->panels_count) return 0;
-    const int half = backend->panels_half ? 2 : 1, w = half * backend->frame_width, h = half * backend->frame_height;
-    if (half > 1) return upload_half_panels(backend, sp, w, h);
+    const int w = (int)oracles_floating_layer_side((uint32_t)backend->frame_width, backend->panels_quarters);
+    const int h = (int)oracles_floating_layer_side((uint32_t)backend->frame_height, backend->panels_quarters);
+    if (backend->panels_half) return upload_half_panels(backend, sp, w, h);
     if (!make_panels(backend, w, h, 1)) return 0;
     const int bend = oracles_sdl_filter_bend(backend->filter, w, h), ring = PANELS_RING + 2 * bend, whole[4] = { 0, 0, w, h };
     backend->panels_straight = oracles_sdl_filter_chosen_layer(backend->filter) == ORACLES_SDL_LAYER_OVER_GROUND;   /* blended straight where no shader draws them */
@@ -253,8 +256,8 @@ int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp
     if (to) scale = to->w / w;
     else if (SDL_GetRenderLogicalPresentationRect(r, &area) && area.w > 0.0f) scale = area.w / w;
     const float sx = to ? to->w / w : 1.0f, sy = to ? to->h / h : 1.0f;
-    /* The panels at half the game's scale alone, no move: the frame as it is (they follow the picture). */
-    const int still = sp->panels_scale == 2u && !sp->x && !sp->y && !layered;
+    /* The panels at half or three quarters of the game's scale alone, no move: the frame as it is (they follow the picture). */
+    const int still = (sp->panels_quarters == 2u || sp->panels_quarters == 3u) && !sp->x && !sp->y && !layered;
     if (scale < 2.0f || still) return SDL_RenderTexture(r, backend->texture, NULL, to) && draw_panels(backend, to, to ? to->w / w : 1.0f, to ? to->h / h : 1.0f);
     const float fx = screen_fraction(sp->x, scale), fy = screen_fraction(sp->y, scale);
     SDL_FRect src = { 0.0f, top, w, bh }, dst = { -fx, top - fy, w, bh };
@@ -324,6 +327,21 @@ int sb_draw_subpixel(sdl_backend *backend, const oracles_host_video_subpixel *sp
     return draw_panels(backend, to, sx, sy);
 }
 
+/* A panel drawn crisp at `dst` over a picture CRT bends: moved flat, by whole screen pixels, as far as the curve moves
+ * the picture under its corner that moves most, so that it stays inside the curved picture, its pixels whole. */
+static void into_curve(const OraclesSdlFilter *filter, SDL_FRect *dst)
+{
+    float move[2] = { 0.0f, 0.0f };
+    for (int k = 0; k < 4; k++) {
+        const float corner[2] = { dst->x + (k & 1 ? dst->w : 0.0f), dst->y + (k & 2 ? dst->h : 0.0f) };
+        float shown[2];
+        if (!oracles_sdl_filter_unbend(filter, corner[0], corner[1], shown)) return;
+        for (int i = 0; i < 2; i++) if (SDL_fabsf(shown[i] - corner[i]) > SDL_fabsf(move[i])) move[i] = shown[i] - corner[i];
+    }
+    dst->x += move[0] > 0.0f ? SDL_ceilf(move[0]) : SDL_floorf(move[0]);
+    dst->y += move[1] > 0.0f ? SDL_ceilf(move[1]) : SDL_floorf(move[1]);
+}
+
 int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
 {
     if (!backend->shown_subpixel || backend->shown_cropped || !backend->panels_half || !backend->panels_shown || !backend->panels || to->w <= 0.0f || to->h <= 0.0f)
@@ -334,25 +352,29 @@ int sb_draw_half_panels(sdl_backend *backend, const SDL_FRect *to, int direct)
         SDL_GetRenderLogicalPresentation(backend->renderer, &logical_w, &logical_h, &mode);
         SDL_SetRenderLogicalPresentation(backend->renderer, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);   /* the screen's pixels */
     }
-    /* Through the filter as Link's layer goes, as far around each as CRT's curve takes it, Scanlines', CRT's and LCD's
-     * masks on the picture's own pixels, the others on the panels' texels; without one, straight texels blended
-     * straight. */
-    const int apart = oracles_sdl_filter_layer(backend->filter) != ORACLES_SDL_LAYER_ALONE;
+    const float unit = oracles_floating_screen_unit(to->w / (float)backend->frame_width, backend->panels_quarters);
+    /* Through the filter as Link's layer goes and as the panels at the game's scale go, every mask on the panels' own
+     * texels, as far around each as CRT's curve takes it (the picture's curve), where their unit is large enough for
+     * the filter, as the picture's scale must be for it; else crisp, the picture keeping it, and moved flat inside CRT's
+     * curve.  Without one, straight texels blended straight. */
+    const int apart = oracles_sdl_filter_layer(backend->filter) != ORACLES_SDL_LAYER_ALONE && oracles_sdl_filter_fits_scale(backend->filter, unit);
     SDL_SetTextureScaleMode(backend->panels, oracles_sdl_filter_smooth() ? SDL_SCALEMODE_LINEAR : SDL_SCALEMODE_NEAREST);
     SDL_SetTextureBlendMode(backend->panels, backend->panels_straight && !apart ? SDL_BLENDMODE_BLEND : SDL_BLENDMODE_BLEND_PREMULTIPLIED);
-    if (apart) oracles_sdl_filter_part_cells(backend->filter, 1);   /* the screen's masks run on from the picture into them */
-    const float x0 = SDL_floorf(to->x), y0 = SDL_floorf(to->y);   /* the picture's whole place, as the band's */
-    const uint32_t layer_w = 2u * (uint32_t)backend->frame_width, layer_h = 2u * (uint32_t)backend->frame_height;
+    if (apart) oracles_sdl_filter_part(backend->filter, 1, 0.0f, 0.0f);
+    const SDL_FRect whole = sb_whole_place(to);   /* the picture's whole place, as the band's */
+    const float x0 = whole.x, y0 = whole.y;
+    const uint32_t layer_w = oracles_floating_layer_side((uint32_t)backend->frame_width, backend->panels_quarters);
+    const uint32_t layer_h = oracles_floating_layer_side((uint32_t)backend->frame_height, backend->panels_quarters);
     const float bend = apart ? (float)backend->panels_bend : 0.0f;
     int drawn = 1;
     for (unsigned g = 0; g < backend->panels_groups && drawn; g++) {
         const int *d = backend->panels_draw[g];
         const int32_t rect[4] = { d[0], d[1], d[2], d[3] };
         float place[4];
-        oracles_floating_screen_place(rect, backend->panels_anchor[g], layer_w, layer_h, to->w, to->h, place);
-        const float unit = place[2] / (float)d[2];
+        oracles_floating_screen_place(rect, backend->panels_anchor[g], layer_w, layer_h, to->w, to->h, unit, place);
         const SDL_FRect src = { (float)backend->panels_at[g][0] - bend, (float)backend->panels_at[g][1] - bend, (float)d[2] + 2.0f * bend, (float)d[3] + 2.0f * bend };
-        const SDL_FRect dst = { x0 + place[0] - bend * unit, y0 + place[1] - bend * unit, place[2] + 2.0f * bend * unit, place[3] + 2.0f * bend * unit };
+        SDL_FRect dst = { x0 + place[0] - bend * unit, y0 + place[1] - bend * unit, place[2] + 2.0f * bend * unit, place[3] + 2.0f * bend * unit };
+        if (!apart) into_curve(backend->filter, &dst);
         drawn = SDL_RenderTexture(backend->renderer, backend->panels, &src, &dst);
     }
     if (apart) {
@@ -459,7 +481,7 @@ void sb_take_subpixel(sdl_backend *backend, const oracles_host_video_frame *fram
 int sb_draw_subpixel_cut(sdl_backend *backend, const SDL_FRect *to)
 {
     /* At its whole pixels and cut to it, as the logical presentation's viewport places and cuts the frame. */
-    const SDL_FRect at = { SDL_floorf(to->x), SDL_floorf(to->y), to->w, to->h };
+    const SDL_FRect at = sb_whole_place(to);
     SDL_Rect cut = { (int)at.x, (int)at.y, (int)at.w, (int)at.h };
     const bool clipped = SDL_RenderClipEnabled(backend->renderer);
     SDL_Rect before = { 0, 0, 0, 0 };
@@ -479,9 +501,12 @@ static int draw_frame_direct(void *opaque, SDL_Renderer *renderer, const SDL_FRe
     (void)renderer;
     sdl_backend *backend = opaque;
     const oracles_host_video_frame *frame = backend->presenting;
-    oracles_sdl_filter_place(backend->filter, to, part ? part->w : (float)backend->frame_width, part ? part->h : (float)backend->frame_height);
+    const int moved = frame && frame->subpixel && !part;
+    const SDL_FRect whole = sb_whole_place(to);
+    oracles_sdl_filter_place(backend->filter, moved ? &whole : to, part ? part->w : (float)backend->frame_width, part ? part->h : (float)backend->frame_height);
     oracles_sdl_filter_use(backend->filter, 1);   /* the shader set again for this picture's size */
-    if (!frame || !frame->subpixel || part) return 0;
+    backend->soft_picture = *to;
+    if (!moved) return 0;
     sb_take_subpixel(backend, frame);
     if (!sb_draw_subpixel_cut(backend, to)) { backend->shown_subpixel = 0; return 0; }
     return 1;
@@ -586,6 +611,78 @@ static void draw_box_direct(void *opaque, SDL_Renderer *renderer, const SDL_FRec
     draw_box(backend, to, 1);
 }
 
+/* The game's picture, `part` of the frame shown alone (NULL: the whole frame), with what goes over it: the touch controls'
+ * own drawing, or through the logical presentation the band moved by the sub-pixel camera or the texture, then the
+ * panels at half the game's scale and the box enlarged.  1 when it is drawn. */
+static int draw_picture(sdl_backend *backend, const oracles_host_video_frame *frame, const SDL_FRect *part, int logical_w, int logical_h)
+{
+    oracles_sdl_filter_use(backend->filter, 1);   /* the game's picture through the filter, nothing over it */
+    const int direct = oracles_touch_sdl_frame(&backend->touch, backend->renderer, backend->texture, part);   /* the touch controls' own drawing */
+    oracles_sdl_filter_use(backend->filter, 0);
+    backend->picture_direct = direct;
+    if (direct) return 1;
+    if (!SDL_RenderClear(backend->renderer)) return 0;
+    SDL_FRect picture;
+    if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) {
+        const SDL_FRect whole = sb_whole_place(&picture);
+        oracles_sdl_filter_place(backend->filter, &whole, (float)logical_w, (float)logical_h);
+        backend->soft_picture = picture;
+    }
+    oracles_sdl_filter_use(backend->filter, 1);
+    int drawn;
+    if (frame->subpixel && !part) {
+        sb_take_subpixel(backend, frame);
+        drawn = sb_draw_subpixel(backend, &backend->shown, backend->shown_layered, NULL);
+    }
+    else drawn = SDL_RenderTexture(backend->renderer, backend->texture, part, NULL);
+    oracles_sdl_filter_use(backend->filter, 0);
+    if (!drawn) return 0;
+    SDL_FRect to;   /* the panels at half the game's scale and the box above the band, Link and the fixed rectangles, at the frame's whole place */
+    if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &to)) {
+        sb_draw_half_panels(backend, &to, 0);
+        draw_box(backend, &to, 0);
+    }
+    return 1;
+}
+
+/* Where the picture has a margin above it that holds it (oracles_turbo_margin_place), the turbo's mark in it, in the
+ * screen's pixels: its ground at 10 % of white within its corners, its triangles light, each of its pixels a square of
+ * its scale. */
+static void draw_margin_mark(sdl_backend *backend)
+{
+    SDL_Renderer *r = backend->renderer;
+    SDL_FRect picture;
+    int at[3];
+    const unsigned speed = backend->margin_mark, w = oracles_floating_turbo_width(speed);
+    if (!SDL_GetRenderLogicalPresentationRect(r, &picture) || !oracles_turbo_margin_place(picture.x, picture.y, picture.w, w, at)) return;
+    static SDL_FRect ground[ORACLES_FLOATING_TURBO_W_MAX * ORACLES_FLOATING_TURBO_H], ink[ORACLES_FLOATING_TURBO_W_MAX * ORACLES_FLOATING_TURBO_H];
+    int grounds = 0, inks = 0;
+    const float s = (float)at[2];
+    for (unsigned y = 0; y < ORACLES_FLOATING_TURBO_H; y++)
+        for (unsigned x = 0; x < w; x++) {
+            if (!oracles_floating_panel_pixel(w, ORACLES_FLOATING_TURBO_H, ORACLES_FLOATING_RADIUS, x, y)) continue;
+            const SDL_FRect px = { (float)at[0] + (float)x * s, (float)at[1] + (float)y * s, s, s };
+            if (oracles_floating_turbo_ink(speed, x, y)) ink[inks++] = px;
+            else ground[grounds++] = px;
+        }
+    int logical_w = 0, logical_h = 0;
+    SDL_RendererLogicalPresentation mode = SDL_LOGICAL_PRESENTATION_DISABLED;
+    SDL_GetRenderLogicalPresentation(r, &logical_w, &logical_h, &mode);
+    SDL_SetRenderLogicalPresentation(r, 0, 0, SDL_LOGICAL_PRESENTATION_DISABLED);   /* the screen's pixels */
+    SDL_BlendMode blend = SDL_BLENDMODE_NONE;
+    Uint8 cr = 0, cg = 0, cb = 0, ca = 255;
+    SDL_GetRenderDrawBlendMode(r, &blend);
+    SDL_GetRenderDrawColor(r, &cr, &cg, &cb, &ca);
+    SDL_SetRenderDrawBlendMode(r, SDL_BLENDMODE_BLEND);
+    SDL_SetRenderDrawColor(r, 255, 255, 255, 26);
+    SDL_RenderFillRects(r, ground, grounds);
+    SDL_SetRenderDrawColor(r, (Uint8)(ORACLES_FLOATING_TURBO_LIGHT >> 16), (Uint8)(ORACLES_FLOATING_TURBO_LIGHT >> 8), (Uint8)ORACLES_FLOATING_TURBO_LIGHT, 255);
+    SDL_RenderFillRects(r, ink, inks);
+    SDL_SetRenderDrawBlendMode(r, blend);
+    SDL_SetRenderDrawColor(r, cr, cg, cb, ca);
+    SDL_SetRenderLogicalPresentation(r, logical_w, logical_h, mode);
+}
+
 int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
 {
     sdl_backend *backend = opaque;
@@ -618,29 +715,12 @@ int sb_sdl_present_frame(void *opaque, const oracles_host_video_frame *frame)
     backend->shown_part = part;
     backend->shown_cropped = cropped;
     oracles_sdl_filter_check(backend->filter, 0);
-    oracles_sdl_filter_use(backend->filter, 1);   /* the game's picture through the filter, nothing over it */
-    const int direct = oracles_touch_sdl_frame(&backend->touch, backend->renderer, backend->texture, cropped ? &part : NULL);   /* the touch controls' own drawing */
-    oracles_sdl_filter_use(backend->filter, 0);
-    if (!direct) {
-        if (!SDL_RenderClear(backend->renderer)) return 0;
-        SDL_FRect picture;
-        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &picture)) oracles_sdl_filter_place(backend->filter, &picture, (float)logical_w, (float)logical_h);
-        oracles_sdl_filter_use(backend->filter, 1);
-        int drawn;
-        if (frame->subpixel && !cropped) {
-            sb_take_subpixel(backend, frame);
-            drawn = sb_draw_subpixel(backend, &backend->shown, backend->shown_layered, NULL);
-        }
-        else drawn = SDL_RenderTexture(backend->renderer, backend->texture, cropped ? &part : NULL, NULL);
-        oracles_sdl_filter_use(backend->filter, 0);
-        if (!drawn) return 0;
-        SDL_FRect to;   /* the panels at half the game's scale and the box above the band, Link and the fixed rectangles, at the frame's whole place */
-        if (SDL_GetRenderLogicalPresentationRect(backend->renderer, &to)) {
-            sb_draw_half_panels(backend, &to, 0);
-            draw_box(backend, &to, 0);
-        }
-    }
+    const int soft = sb_soft_begin(backend, frame, cropped ? &part : NULL);   /* composed apart, to be blended over the picture shown */
+    const int drawn = draw_picture(backend, frame, cropped ? &part : NULL, logical_w, logical_h);
+    if (soft && !sb_soft_end(backend, drawn)) return 0;
+    if (!drawn) return 0;
     backend->presenting = NULL;
+    if (backend->margin_mark && !backend->picture_direct) draw_margin_mark(backend);
     if (backend->overlay && !backend->overlay(backend->overlay_opaque, backend->renderer)) backend->overlay = NULL;
     const uint64_t present_started_ns = sb_sdl_monotonic_ns(backend);
     const unsigned recoveries = oracles_sdl_renderer_recoveries();
