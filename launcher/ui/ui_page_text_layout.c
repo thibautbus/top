@@ -166,15 +166,24 @@ static OraclesUiBox panel_piece(double x, double y, double w, double h, double k
     return box(ox + round_d(x * k), oy + round_d(y * k), round_d(w * k), round_d(h * k));
 }
 
+/* A pixel of the panels in the game's, as the screen shows it. */
+static double panels_pixel(const OraclesDisplayTextPreview *p)
+{
+    if (p->panels_pixel > 0.0f) return (double)p->panels_pixel;
+    return p->quarters && p->quarters < 4u ? (double)p->quarters / 4.0 : 1.0;
+}
+
 /* Floating's panels over the band (vw x vh game pixels at `k`), as the game draws them: the hearts' at the top left with
  * fifteen hearts on two rows, the rupees' at the top right with their green and their ink, and B's and A's at the bottom
  * left four apart, or the pad's six tiles, each tile 33x20 with its key's badge in a gutter at its left and its item's
  * ink right of it; in ABXY's places or BAYX's, the keyboard's block (LB RB, X Y, B A), or moved as they are to the bottom
- * right; at half scale laid out on twice the band; the corners' steps in whole pixels of the game. */
+ * right; at half or three quarters of the scale, as the screen rounds them to its whole pixels (panels_pixel), laid out
+ * on a band as much larger; the corners' steps in whole pixels of the game. */
 static void floating_panels(const OraclesDisplayTextPreview *p, double vw, double vh, double k, float ox, float oy, OraclesUiDisplayLayout *out)
 {
     enum { X, Y, LB, RB, B, A };
-    const double W = vw * (p->half ? 2.0 : 1.0), H = vh * (p->half ? 2.0 : 1.0), y0 = H - 6.0 - 20.0;
+    const double across = 1.0 / panels_pixel(p);
+    const double W = vw * across, H = vh * across, y0 = H - 6.0 - 20.0;
     unsigned n = 0;
     out->preview_panels[n++] = panel_piece(6.0, 6.0, 67.0, 20.0, k, ox, oy);
     for (int i = 0; i < 15; i++) out->preview_hearts[i] = panel_piece(9.0 + (i % 8) * 8.0, 8.0 + (i / 8) * 8.0, 7.0, 7.0, k, ox, oy);
@@ -225,7 +234,7 @@ static void preview_frame(const OraclesDisplayTextPreview *p, float x, float y, 
     out->preview_frame = box(x, y, round_d(vw * scale), round_d(vh * scale));
     const float in_x = x + PREVIEW_BORDER, in_y = y + PREVIEW_BORDER;
     out->preview_hud = box(in_x, in_y, out->preview_frame.w - 2.0f * PREVIEW_BORDER, p->floating ? 0.0f : round_d(HUD_H * scale));
-    if (p->floating) floating_panels(p, vw, vh, p->half ? scale / 2.0 : scale, in_x, in_y, out);
+    if (p->floating) floating_panels(p, vw, vh, scale * panels_pixel(p), in_x, in_y, out);
     if (p->panels_page) {   /* the panels alone: no box */
         memset(&out->preview_box, 0, sizeof out->preview_box);
         memset(&out->preview_arrow, 0, sizeof out->preview_arrow);

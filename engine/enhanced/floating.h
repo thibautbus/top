@@ -90,21 +90,43 @@ static inline unsigned oracles_floating_corner(const int32_t rect[4], uint32_t w
     const int32_t across = 2 * rect[0] + rect[2] - (int32_t)width, down = 2 * rect[1] + rect[3] - (int32_t)height;
     return (across > 0 ? ORACLES_FLOATING_RIGHT : 0u) | (across == 0 ? ORACLES_FLOATING_CENTRE : 0u) | (down > 0 ? ORACLES_FLOATING_BOTTOM : 0u);
 }
-/* The near view's panels at half the game's scale, laid out on a surface twice the view's (`layer_w` x `layer_h`), on a
- * picture of the view `picture_w` x `picture_h` screen pixels: the screen pixels a pixel of theirs takes across, the
- * picture's scale halved, to the nearest from twice on, a half up (a whole number: each pixel the same square; 4 at
- * seven times, 2 at three times), unrounded under it. */
-static inline float oracles_floating_screen_unit(float picture_w, uint32_t layer_w)
+/* The panels' size, hud_size=: the game's scale (normal, the default), half of it (small) or three quarters (medium). */
+#define ORACLES_FLOATING_NORMAL 0u
+#define ORACLES_FLOATING_SMALL 1u
+#define ORACLES_FLOATING_MEDIUM 2u
+/* The screen's pixels a pixel of the panels takes across, the view shown `scale` times: `quarters` of a quarter of it, to
+ * the nearest from one on, a half up (a whole number: each pixel the same square; at half the game's scale 4 at seven
+ * times, 2 at three times; at three quarters 3 at four times, 6 at eight), unrounded under it. */
+static inline float oracles_floating_screen_unit(float scale, unsigned quarters)
 {
-    const float scale = layer_w ? picture_w * 2.0f / (float)layer_w : 0.0f;
-    return scale >= 2.0f ? floorf(scale / 2.0f + 0.5f) : scale / 2.0f;
+    const float unit = scale * (float)quarters / 4.0f;
+    return unit >= 1.0f ? floorf(unit + 0.5f) : unit;
 }
-/* A panel (x, y, w, h of that layout, its corner `anchor`) on that picture: its place from the picture's corner, x, y,
- * w, h in screen pixels, as far from the picture's edges at that unit as from the layout's; whole pixels from twice on. */
-static inline void oracles_floating_screen_place(const int32_t rect[4], unsigned anchor, uint32_t layer_w, uint32_t layer_h, float picture_w, float picture_h,
-                                                 float out[4])
+/* A pixel of the panels in quarters of the game's: 2, half, in the near view or with Small where the screen shows the view
+ * `screen_scale` times, twice or more; 3 with Medium from two and a half times, where three quarters of it is a whole
+ * number of the screen's pixels smaller than the game's, but 2 where that number is Small's (at three times: both 2);
+ * else 4, the game's own.  The panels are then laid out on a surface 4 / quarters times the view's
+ * (oracles_floating_layer_side), a pixel of theirs one of it. */
+static inline unsigned oracles_floating_quarters(int near_view, unsigned size, float screen_scale)
 {
-    const float unit = oracles_floating_screen_unit(picture_w, layer_w);
+    if ((near_view || size == ORACLES_FLOATING_SMALL) && screen_scale >= 2.0f) return 2u;
+    if (size != ORACLES_FLOATING_MEDIUM || screen_scale < 2.5f) return 4u;
+    return oracles_floating_screen_unit(screen_scale, 3u) == oracles_floating_screen_unit(screen_scale, 2u) ? 2u : 3u;
+}
+/* A side of that surface for a side `side` of the view's: twice it at half the game's scale, four thirds of it at three
+ * quarters, rounded up to an even number, so that a panel in its middle across keeps to it (oracles_floating_corner). */
+static inline uint32_t oracles_floating_layer_side(uint32_t side, unsigned quarters)
+{
+    if (!quarters || quarters >= 4u) return side;
+    return ((side * 4u + quarters - 1u) / quarters + 1u) & ~1u;
+}
+/* A panel (x, y, w, h of a layout `layer_w` x `layer_h`, its corner `anchor`) on a picture of the view `picture_w` x
+ * `picture_h` screen pixels, `unit` of them a pixel of the panel (oracles_floating_screen_unit): its place from the
+ * picture's corner, x, y, w, h in screen pixels, as far from the picture's edges at that unit as from the layout's; whole
+ * pixels from one on. */
+static inline void oracles_floating_screen_place(const int32_t rect[4], unsigned anchor, uint32_t layer_w, uint32_t layer_h, float picture_w, float picture_h,
+                                                 float unit, float out[4])
+{
     const int whole = unit >= 1.0f;
     float x = (float)rect[0] * unit, y = (float)rect[1] * unit;
     if (anchor & ORACLES_FLOATING_RIGHT) x = picture_w - (float)((int32_t)layer_w - rect[0]) * unit;
@@ -115,10 +137,12 @@ static inline void oracles_floating_screen_place(const int32_t rect[4], unsigned
     out[2] = (float)rect[2] * unit;
     out[3] = (float)rect[3] * unit;
 }
-/* The same panel on the view's own surface (`layer_w` / 2 x `layer_h` / 2) shown at `scale`: x, y, w, h in its pixels. */
-static inline void oracles_floating_surface_place(const int32_t rect[4], unsigned anchor, uint32_t layer_w, uint32_t layer_h, float scale, float out[4])
+/* The same panel, of panels `quarters` of the game's pixel laid out on `layer_w` x `layer_h`, on the view's own surface
+ * `view_w` x `view_h` shown at `scale`: x, y, w, h in its pixels. */
+static inline void oracles_floating_surface_place(const int32_t rect[4], unsigned anchor, uint32_t layer_w, uint32_t layer_h, uint32_t view_w, uint32_t view_h,
+                                                  float scale, unsigned quarters, float out[4])
 {
-    oracles_floating_screen_place(rect, anchor, layer_w, layer_h, (float)(layer_w / 2u) * scale, (float)(layer_h / 2u) * scale, out);
+    oracles_floating_screen_place(rect, anchor, layer_w, layer_h, (float)view_w * scale, (float)view_h * scale, oracles_floating_screen_unit(scale, quarters), out);
     for (unsigned i = 0; i < 4u; i++) out[i] /= scale;
 }
 /* B and A drawn alone: one shape whatever Link's hearts, each letter outside its box, B first in BAYX and A first in ABXY,
@@ -166,9 +190,6 @@ static inline unsigned oracles_floating_alpha(unsigned percent)
     if (percent != 60u && percent != 100u) percent = 80u;
     return (percent * 256u + 50u) / 100u;
 }
-/* The panels at half the game's scale, laid out on a surface twice the view's: in the near view, or any view with
- * hud_size=small, where the screen shows the view `screen_scale` times, twice or more. */
-static inline int oracles_floating_half(int near_view, int small, float screen_scale) { return (near_view || small) && screen_scale >= 2.0f; }
 /* A pixel (x, y) of a panel w x h with corners of `radius`: 0 outside its rounded corners, 1 on its edge, 2 inside. */
 unsigned oracles_floating_panel_pixel(unsigned w, unsigned h, unsigned radius, unsigned x, unsigned y);
 

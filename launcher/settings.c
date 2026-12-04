@@ -1,6 +1,7 @@
 #include "settings.h"
 
 #include "core.h"
+#include "floating.h"
 
 #include "hotkey_lines.h"
 #include "guest_tables.h"
@@ -497,7 +498,8 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         return 1;
     }
     if (!strcmp(name, "hud_size")) {
-        if (!strcmp(word, "normal") || !strcmp(word, "small")) s->hud_size = !strcmp(word, "small");
+        if (!strcmp(word, "normal") || !strcmp(word, "medium") || !strcmp(word, "small"))
+            s->hud_size = !strcmp(word, "small") ? ORACLES_FLOATING_SMALL : !strcmp(word, "medium") ? ORACLES_FLOATING_MEDIUM : ORACLES_FLOATING_NORMAL;
         return 1;
     }
     if (!strcmp(name, "hud_corner")) {
@@ -848,7 +850,8 @@ int oracles_settings_store(const oracles_settings *s)
     if (s->hud_panel) put(&w, "hud_panel=neutral\n");
     if (s->hud_layout) put(&w, "hud_layout=abxy\n");
     if (s->hud_opacity == 60 || s->hud_opacity == 100) put(&w, "hud_opacity=%d\n", s->hud_opacity);
-    if (s->hud_size) put(&w, "hud_size=small\n");
+    if (s->hud_size == ORACLES_FLOATING_SMALL || s->hud_size == ORACLES_FLOATING_MEDIUM)
+        put(&w, "hud_size=%s\n", s->hud_size == ORACLES_FLOATING_SMALL ? "small" : "medium");
     if (s->hud_corner) put(&w, "hud_corner=right\n");
     put(&w, "# The view's shape: auto (the screen's, nearer 4:3 or 16:9), 16:9 or 4:3, whatever the screen.\n");
     put(&w, "aspect=%s\n", oracles_settings_aspect_names[s->aspect >= 0 && s->aspect < 3 ? s->aspect : 0]);

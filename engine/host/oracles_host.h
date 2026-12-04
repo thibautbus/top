@@ -72,10 +72,12 @@ typedef struct oracles_host_video_subpixel {
     const uint32_t *panels;
     uint32_t panels_count;
     uint32_t panels_rects[ORACLES_HOST_SUBPIXEL_PANELS][4];
-    /* `panels_scale` 2: the near view's panels at half the game's scale, `panels` and its rects twice the frame's size
-     * and pitch, each panel drawn after the picture through its filter, at a whole number of the screen's pixels a pixel, kept
-     * to the corner `panels_anchor` names (oracles_floating_screen_place); the move may then be none.  0 or 1: as above. */
-    uint32_t panels_scale;
+    /* `panels_quarters` 2: the panels at half the game's scale (the near view, Small), `panels` and its rects twice the
+     * frame's size and pitch; 3: at three quarters of it (Medium), four thirds of the frame's size rounded up
+     * (oracles_floating_layer_side); each panel drawn after the picture through its filter, at a whole number of the
+     * screen's pixels a pixel (oracles_floating_screen_unit), kept to the corner `panels_anchor` names
+     * (oracles_floating_screen_place); the move may then be none.  0 or 4: as above. */
+    uint32_t panels_quarters;
     uint8_t panels_anchor[ORACLES_HOST_SUBPIXEL_PANELS];
 } oracles_host_video_subpixel;
 

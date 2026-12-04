@@ -688,16 +688,17 @@ struct OraclesEnhancedView {
     unsigned floating_avoid_count;
     int floating_neutral;
     /* Their look (oracles_enhanced_view_set_floating_look): the pad drawn ABXY, the opacity in percent (0: the default 80),
-     * at half the game's scale in every view, B and A and the pad at the bottom-right. */
-    int floating_abxy, floating_small, floating_right;
+     * B and A and the pad at the bottom-right; their size, ORACLES_FLOATING_NORMAL, _SMALL or _MEDIUM. */
+    int floating_abxy, floating_right;
+    unsigned floating_size;
     unsigned floating_opacity;
     uint32_t *floating_layer;        /* with the sub-pixel camera: the panels apart, premultiplied, the size of the surface */
-    uint32_t floating_layer_w, floating_layer_h;   /* or twice it, the near view's panels at half the game's scale */
+    uint32_t floating_layer_w, floating_layer_h;   /* or twice it at half the game's scale, four thirds of it at three quarters */
     int floating_layered;            /* this frame's panels are in it, each within its rect of floating_drawn (x, y, w, h) */
     uint32_t floating_drawn[ORACLES_ENHANCED_FLOATING_PANELS][4];
     uint8_t floating_drawn_anchor[ORACLES_ENHANCED_FLOATING_PANELS];
     unsigned floating_drawn_count;
-    unsigned floating_scale;         /* the layer's pixels a pixel of the surface across: 2 at half the game's scale, else 1 */
+    unsigned floating_quarters;      /* a pixel of the panels in quarters of the game's (oracles_floating_quarters): 2, 3, or 4 */
     float floating_screen_scale;     /* the scale the screen shows the view at (0: unknown, as twice); under twice, the near view's panels B and A alone, in the surface */
     unsigned hud_recomposed;         /* frames composed again for a change of the status bar from the pause */
     unsigned floating_frames, floating_whole_frames, floating_pad_frames, floating_faded_frames;

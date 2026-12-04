@@ -3423,7 +3423,8 @@ static void display_floating(void)
 }
 
 /* Display › Panels' rows (turn 50): each one's choices with the keys and the pointer, stored as settings.txt has them;
- * live from the pause, dimmed and inert in Faithful, "Enhanced only."; Size's notes in Near and under 2x; Layout's with the
+ * live from the pause, dimmed and inert in Faithful, "Enhanced only."; Size's three choices and its notes in Near, under
+ * 2.5x, under 2x and where Medium draws as Small; Layout's with the
  * keyboard; Corner greyed by touch on Android and live again after a controller's button; the preview following them. */
 static void display_panels_rows(void)
 {
@@ -3454,18 +3455,59 @@ static void display_panels_rows(void)
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 100);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_opacity == 60);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_OPACITY, 1) == ORACLES_HOME_STORE && nav.display.hud_opacity == 80);
-    /* Size: Far at 4x on this screen, Small applies; in Near it has nothing to do; under 2x the panels keep their size. */
+    /* Size: Normal, Medium, Small, stepped and wrapped, stored as settings.txt has them (Medium 2, Small 1).  Far's 4x
+     * window reduced to 3x on this screen: Medium as Small, its note; fullscreen at 4x: Medium at three quarters, Small at
+     * half; in Near neither has anything to do; under 2.5x Medium keeps the panels' size, under 2x Small too. */
     CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_PANEL_SIZE);
+    unsigned size_count = 0;
+    const char *const *sizes = oracles_display_panels_row_choices(ORACLES_DISPLAY_PANEL_SIZE, &size_count);
+    CHECK(size_count == 3u && !strcmp(sizes[0], "Normal") && !strcmp(sizes[1], "Medium") && !strcmp(sizes[2], "Small"));
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 2);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_SIZE) == 1 && oracles_display_filter_scale(&nav) == 3.0f && oracles_display_panels_quarters(&nav) == 2u);
+    CHECK(!strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3\xc3\x97, Medium matches Small."));
+    nav.display.window = 3;
+    CHECK(oracles_display_filter_scale(&nav) == 4.0f && oracles_display_panels_quarters(&nav) == 3u);
+    CHECK(!oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    char sized[64];
+    oracles_display_panels_summary(&nav, sized, sizeof sized);
+    CHECK(!strcmp(sized, "Bar color \xc2\xb7 BAYX \xc2\xb7 Medium"));
     CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 1);
-    CHECK(oracles_display_panels_half(&nav) && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    CHECK(oracles_display_panels_choice(&nav, ORACLES_DISPLAY_PANEL_SIZE) == 2 && oracles_display_panels_quarters(&nav) == 2u);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.hud_size == 0);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.display.hud_size == 1);
+    CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_PANEL_SIZE, 1) == ORACLES_HOME_STORE && nav.display.hud_size == 2);
+    for (int four_three = 0; four_three < 2; four_three++) CHECK(strstr(oracles_display_panels_explanation(ORACLES_DISPLAY_PANEL_SIZE, four_three), "Medium: three-quarter size."));
     nav.display.view = 0;
-    CHECK(oracles_display_panels_half(&nav) && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Near already draws them small."));
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Near already draws them small."));
     nav.display.view = 2;
+    nav.display.picture_scale = 2.25f;   /* Small's scale, not yet Medium's */
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2.5\xc3\x97, the panels keep their size."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.hud_size = 2;
+    nav.display.picture_scale = 2.5f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    /* At 3x, and with Fill up to 3.33x, three quarters rounds to Small's 2 screen pixels: Medium draws as Small, and says so */
+    nav.display.picture_scale = 3.0f;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3\xc3\x97, Medium matches Small."));
+    nav.display.picture_scale = 3.2f;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "At 3.2\xc3\x97, Medium matches Small."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 2u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.hud_size = 2;
+    nav.display.picture_scale = 8.0f / 3.0f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.picture_scale = 3.5f;
+    CHECK(oracles_display_panels_quarters(&nav) == 3u && !oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE)[0]);
+    nav.display.picture_scale = 0.0f;
     nav.display.screen_w = nav.display.room_w = 640;
     nav.display.screen_h = 480;
     nav.display.room_h = 480;
     nav.display.window = 3;
-    CHECK(!oracles_display_panels_half(&nav) && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2\xc3\x97, the panels keep their size."));
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2.5\xc3\x97, the panels keep their size."));
+    nav.display.hud_size = 1;
+    CHECK(oracles_display_panels_quarters(&nav) == 4u && !strcmp(oracles_display_panels_note(&nav, ORACLES_DISPLAY_PANEL_SIZE), "Under 2\xc3\x97, the panels keep their size."));
     nav.display.screen_w = nav.display.room_w = 1920;
     nav.display.screen_h = 1080;
     nav.display.room_h = 1016;

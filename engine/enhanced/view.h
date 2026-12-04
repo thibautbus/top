@@ -318,13 +318,17 @@ const uint32_t *oracles_enhanced_view_floating_layer(const OraclesEnhancedView *
 /* The picture as the presenter shows it, the surface the view's size with that layer laid over it, into `out` (the
  * surface's size; `surface` itself, or a copy of it). */
 void oracles_enhanced_view_fold_floating(const OraclesEnhancedView *view, const uint32_t *surface, uint32_t *out);
-/* In the near view, where the screen shows it twice or more, the panels are all there at half the game's scale: laid
- * out on a surface twice the view's size, in a layer of that size and pitch (whatever the camera), which the presenter
- * draws over the picture through the picture's filter (its pixels read at their unit, Scanlines', CRT's and LCD's masks
- * following the picture's own pixels), at a whole number of the screen's pixels a pixel, each panel kept to its corner
- * (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the layer are then in its pixels.  The
- * layer's pixels a pixel of the surface across: 2 then, else 1. */
-unsigned oracles_enhanced_view_floating_scale(const OraclesEnhancedView *view);
+/* In the near view, where the screen shows it twice or more, the panels are all there at half the game's scale, and so
+ * with Small in any view; with Medium, from two and a half times, at three quarters of it, or at half where that rounds
+ * to Small's whole pixels (oracles_floating_quarters): laid out on a surface twice the view's size, or four thirds of it
+ * (rounded up to an even number), in a layer of that size and pitch (whatever the
+ * camera), which the presenter draws over the picture through the picture's filter (its pixels read at their unit,
+ * Scanlines', CRT's and LCD's masks following the picture's own pixels), at a whole number of the screen's pixels a
+ * pixel, each panel kept to its corner (oracles_enhanced_view_floating_anchors).  The panels' rects, sources and the
+ * layer are then in its pixels.  A pixel of the panels in quarters of the game's: 2 or 3 then, else 4. */
+unsigned oracles_enhanced_view_floating_quarters(const OraclesEnhancedView *view);
+/* The layer's size: twice the surface's or four thirds of it (oracles_floating_layer_side); the surface's without one. */
+void oracles_enhanced_view_floating_layer_size(const OraclesEnhancedView *view, uint32_t *width, uint32_t *height);
 /* The corner each panel of the layer keeps to, ORACLES_ENHANCED_FLOATING_RIGHT, _BOTTOM and _CENTRE (the middle across),
  * the left and the top otherwise; their count (0 without a layer). */
 #define ORACLES_ENHANCED_FLOATING_RIGHT 1u
@@ -332,11 +336,12 @@ unsigned oracles_enhanced_view_floating_scale(const OraclesEnhancedView *view);
 #define ORACLES_ENHANCED_FLOATING_CENTRE 4u
 unsigned oracles_enhanced_view_floating_anchors(const OraclesEnhancedView *view, uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS]);
 /* The scale the screen shows the view at (0, the default: unknown, taken as twice), for the next composition: the near
- * view's panels at half the game's scale from twice on, a text box hiding those it meets on that screen and the
+ * view's panels at half the game's scale from twice on (Medium's at three quarters from two and a half), a text box hiding those it meets on that screen and the
  * touch controls' pause kept clear there; under twice B and A alone, in the surface. */
 void oracles_enhanced_view_set_floating_screen(OraclesEnhancedView *view, float scale);
-/* The picture with the panels laid over it at `scale` (1 or 2) times the surface's size, into `out` of that size (not
- * `surface`): the surface's pixels repeated, the layer's taken one for one, or four for one by their mean. */
+/* The picture with the panels laid over it at `scale` (1, 2 or 4) times the surface's size, into `out` of that size (not
+ * `surface`): the surface's pixels repeated, the layer's each kept to its corner, taken one for one or one for several,
+ * four for one by their mean at half the game's scale shown once, the nearest at three quarters shown once. */
 void oracles_enhanced_view_fold_floating_at(const OraclesEnhancedView *view, const uint32_t *surface, uint32_t *out, unsigned scale);
 /* The panels' colour: the bar's own, their edge darker (0, the default), or a light grey (1), the game's dark digits and
  * outlines read on both. */
@@ -345,7 +350,8 @@ void oracles_enhanced_view_set_floating_neutral(OraclesEnhancedView *view, int n
  * and A alone drawn A first, each letter outside as in BAYX, whatever the hearts, oracles_floating_button_parts; Biggoron's
  * sword's frame whole, its letters swapped; the keyboard's block of the hotkeys keeps its keys' places); the panels' `opacity` in
  * percent, 60, 80 (the default) or 100; `size` 1 Small, the panels at half the game's scale in every view as the near view
- * has them, where the screen shows it twice or more; `corner` 1, B, A and the pad at the bottom-right, the group as it
+ * has them, where the screen shows it twice or more, or 2 Medium, at three quarters of it from two and a half times
+ * (ORACLES_FLOATING_SMALL, _MEDIUM; oracles_floating_quarters); `corner` 1, B, A and the pad at the bottom-right, the group as it
  * is, but under the hearts while the touch controls show. */
 void oracles_enhanced_view_set_floating_look(OraclesEnhancedView *view, unsigned layout, unsigned opacity, unsigned size, unsigned corner);
 /* The rectangles of the surface the touch controls take (x, y, width, height), up to four, which the panels keep clear

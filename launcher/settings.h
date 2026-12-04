@@ -158,8 +158,10 @@ typedef struct oracles_settings {
     int hud_layout;               /* hud_layout=bayx|abxy: the pad's buttons as drawn, B below and A right (bayx, 0, the default), or A
                                    * below and B right (abxy, 1) */
     int hud_opacity;              /* hud_opacity=60|80|100: the panels' opacity in percent, 80 the default */
-    int hud_size;                 /* hud_size=normal|small: the panels at the game's scale (normal, 0, the default), or at half of it
-                                   * where the screen shows the view twice or more, as the near view has them (small, 1) */
+    int hud_size;                 /* hud_size=normal|medium|small: the panels at the game's scale (normal, 0, the default), at half of
+                                   * it where the screen shows the view twice or more, as the near view has them (small, 1), or at
+                                   * three quarters of it from two and a half times, as small where that rounds to its pixels (medium,
+                                   * 2: added after small, which keeps its value) */
     int hud_corner;               /* hud_corner=left|right: B, A and the item hotkeys at the bottom left (left, 0, the default) or the
                                    * bottom right (right, 1), but under the hearts while the touch controls show */
     int ghosts;                   /* ghosts=auto|1|2: the ghosts that prepare the rooms around, each on its own thread; 0 (auto, the

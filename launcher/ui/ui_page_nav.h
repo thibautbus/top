@@ -280,7 +280,7 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PANEL_COLOR,   /* Display › Panels' Color: Bar color or Neutral */
     ORACLES_DISPLAY_PANEL_LAYOUT,  /* its Layout: ABXY or BAYX */
     ORACLES_DISPLAY_PANEL_OPACITY, /* its Opacity: 60%, 80% or 100% */
-    ORACLES_DISPLAY_PANEL_SIZE,    /* its Size: Normal or Small */
+    ORACLES_DISPLAY_PANEL_SIZE,    /* its Size: Normal, Medium or Small */
     ORACLES_DISPLAY_PANEL_CORNER,  /* its Corner, the last: Bottom left or Bottom right */
     ORACLES_DISPLAY_ROWS
 } OraclesDisplayRow;
@@ -394,11 +394,13 @@ extern const char *const oracles_display_panels_choices[2];
  * Layout, "ABXY" or "BAYX" (hud_layout= abxy, bayx, BAYX the default: B below, A right, Y left, X on top; ABXY: A below, B
  * right, X left, Y on top; the keyboard's block follows the keys either way, as the row says whatever the last input,
  * "Keyboard block unchanged."); Opacity, "60%", "80%" or "100%" (hud_opacity=, 80 the default); Size, "Normal" or
- * "Small" (hud_size=), Small the half scale Near draws them at, which does nothing in Near nor where the picture shows
- * under 2x; Corner, "Bottom left" or "Bottom right" (hud_corner= left, right), where B, A
- * and the hotkeys sit, dimmed and inert on Android while the touch controls take the right side (the last input a
- * touch).  Live where HUD is (in Enhanced, at once from the pause), dimmed and inert elsewhere, "Enhanced only.".  Up and
- * down go round the rows, left and right change the highlighted one; Back returns to Display, on Panels. */
+ * "Medium" or "Small" (hud_size=), Small the half scale Near draws them at, which does nothing in Near nor where
+ * the picture shows under 2x, Medium three quarters of the game's scale, which does nothing in Near nor where the picture
+ * shows under 2.5x, and draws as Small where its whole pixels are Small's (at 3x); Corner, "Bottom left" or "Bottom
+ * right" (hud_corner= left, right), where B, A and the hotkeys sit, dimmed and inert on Android while the touch
+ * controls take the right side (the last input a touch).  Live where HUD is (in Enhanced, at once from the pause), dimmed
+ * and inert elsewhere, "Enhanced only.".  Up and down go round the rows, left and right change the highlighted one; Back
+ * returns to Display, on Panels. */
 #define ORACLES_DISPLAY_PANEL_ROWS 5u
 const char *const *oracles_display_panels_row_choices(unsigned row, unsigned *count);
 /* The choice a Panels row shows: the setting's, Bottom left while the touch controls take the right side. */
@@ -408,17 +410,24 @@ int oracles_display_panels_opacity(int choice);
 int oracles_display_panels_opacity_choice(int percent);
 /* The touch controls take the right side: Android, its last input a touch. */
 int oracles_display_panels_touch(const OraclesHomeNav *nav);
-/* Small draws the panels at half scale here: not in Near, and where the picture shows at 2x or more. */
-int oracles_display_panels_half(const OraclesHomeNav *nav);
+/* Hud_size='s value of Size's choice (Normal, Medium, Small: 0, 2, 1), and the choice of a value. */
+int oracles_display_panels_size(int choice);
+int oracles_display_panels_size_choice(int size);
+/* The panels' pixel here in quarters of the game's (oracles_floating_quarters): 2, half, in Near and with Small where the
+ * picture shows at 2x or more, and with Medium where its whole pixels are Small's (at 3x); 3 with Medium elsewhere where
+ * it shows at 2.5x or more; else 4. */
+unsigned oracles_display_panels_quarters(const OraclesHomeNav *nav);
 int oracles_display_panels_row_live(const OraclesHomeNav *nav, unsigned row);
 /* A row's explanation, 16:9's beside its choices or 4:3's shorter help; the link's 4:3 help ("Color, layout, opacity, size
  * and corner."). */
 const char *oracles_display_panels_explanation(unsigned row, int four_three);
 /* A row's note, under its explanation (16:9) or on the help's note line (4:3), empty for none: "Enhanced only." where the
- * HUD does not apply, Corner's "Touch controls take the right side.", Size's "Near already draws them small." or "Under 2x,
- * the panels keep their size.". */
+ * HUD does not apply, Corner's "Touch controls take the right side.", Size's "Near already draws them small.", or with
+ * Small "Under 2x, the panels keep their size." and with Medium "Under 2.5x, the panels keep their size.", or where
+ * Medium draws as Small, "At 3x, Medium matches Small." (the picture's scale, two decimals at most). */
 const char *oracles_display_panels_note(const OraclesHomeNav *nav, unsigned row);
 /* Beside the link: the color and the layout, then what differs from the defaults, "Bar color · BAYX · 60% · Small · Right"
+ * ("· Medium" for Medium)
  * (Right not while the touch controls take the right side). */
 void oracles_display_panels_summary(const OraclesHomeNav *nav, char *out, size_t capacity);
 /* HUD's explanation, 16:9's or 4:3's shorter help, which follows Floating chosen. */

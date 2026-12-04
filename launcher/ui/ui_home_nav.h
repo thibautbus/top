@@ -305,7 +305,7 @@ typedef struct OraclesHomeDisplay {
     int hud_panel;              /* Floating's panels: 0 the bar's color, 1 neutral, the settings' hud_panel=; as the HUD */
     int hud_layout;             /* their buttons as drawn: 0 BAYX (the default), 1 ABXY, the settings' hud_layout=; as the HUD */
     int hud_opacity;            /* their opacity in percent: 60, 80 (the default) or 100, the settings' hud_opacity=; as the HUD */
-    int hud_size;               /* their size: 0 Normal (the default), 1 Small, the settings' hud_size=; as the HUD */
+    int hud_size;               /* their size: 0 Normal (the default), 1 Small, 2 Medium, the settings' hud_size=; as the HUD */
     int hud_corner;             /* B, A and the hotkeys: 0 bottom left (the default), 1 bottom right, the settings' hud_corner=; as the HUD */
     int text;                   /* the text: 0 Classic (the default), 1 Compact, the settings' text=; in Enhanced only; not from a
                                  * game, which keeps the texts it laid out at its start */

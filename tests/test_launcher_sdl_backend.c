@@ -1835,10 +1835,11 @@ static void filter_panels(void)
  * the renderer told of `name`), the band still (`smooth` 0) or moved by a fraction, an offscreen window `w` x `h` (the
  * frame's whole scale: the start sizes it so) or `fullscreen` (the offscreen display's 1024 x 768) and a frame
  * `frame_w` x 144; `fill`: Scaling's Fill; `margin`: the screen margin, whose drawing presents the frame itself (the
- * touch controls' path); `pause`: then shown by the pause at the picture's place (1), or at the frame's size (2). */
+ * touch controls' path); `pause`: then shown by the pause at the picture's place (1), or at the frame's size (2);
+ * `quarters` 3: Medium's panels at three quarters of the game's scale, their layer four thirds of the frame (0: half). */
 typedef struct half_case {
     const char *name, *swap_from;
-    int smooth, w, h, frame_w, fullscreen, fill, margin, pause;
+    int smooth, w, h, frame_w, fullscreen, fill, margin, pause, quarters;
 } half_case;
 
 /* What half_frame presents: the panels over the frame, or their layer as a frame of its own with the panels apart on
@@ -1861,11 +1862,13 @@ static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
 {
     static uint32_t pixels[512 * 288], panels[512 * 288];
     const int reference = variant == HALF_FAR, grey = variant == HALF_SOLID || variant == HALF_BARE || variant == HALF_SOLID_DARK || variant == HALF_BAKED;
-    const int lw = 2 * hc->frame_w, fw = reference ? lw : hc->frame_w, fh = reference ? 288 : 144;
+    const unsigned quarters = hc->quarters ? (unsigned)hc->quarters : 2u;
+    const int lw = (int)oracles_floating_layer_side((uint32_t)hc->frame_w, quarters), lh = (int)oracles_floating_layer_side(144u, quarters);
+    const int fw = reference ? lw : hc->frame_w, fh = reference ? lh : 144;
     const uint32_t ground = grey && variant != HALF_SOLID_DARK && variant != HALF_BAKED ? 0xff8a7a6au : 0xff000000u, creams[2] = { 0xfffaf4dcu, 0xffdce4fau }, red = 0xffd02020u;
     for (int i = 0; i < fw * fh; i++) pixels[i] = ground;
     memset(panels, 0, sizeof panels);
-    const int places[3][2] = { { 6, 6 }, { lw - 6 - 24, 288 - 6 - 16 }, { 6 + 24 + 2, 6 } };
+    const int places[3][2] = { { 6, 6 }, { lw - 6 - 24, lh - 6 - 16 }, { 6 + 24 + 2, 6 } };
     for (int p = 0; p < 3; p++)
         for (int y = 0; y < 16; y++)
             for (int x = 0; x < 24; x++) {
@@ -1878,7 +1881,7 @@ static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
                 if (variant == HALF_BAKED && !(x & 1) && !(y & 1)) pixels[(places[p][1] + y) / 2 * fw + (places[p][0] + x) / 2] = 0xff8a7a6au;
             }
     if (variant == HALF_THIRD) {   /* the third panel alone, the others' pixels gone with them */
-        for (int y = 0; y < 288; y++)
+        for (int y = 0; y < lh; y++)
             for (int x = 0; x < lw; x++)
                 if (x < places[2][0] || x >= places[2][0] + 24 || y < places[2][1] || y >= places[2][1] + 16) panels[y * lw + x] = 0;
     }
@@ -1907,7 +1910,7 @@ static SDL_Surface *half_frame(const half_case *hc, int variant, SDL_FRect *box)
             memset(&sub, 0, sizeof sub);
             const int moved = hc->smooth && (variant == HALF_SHOWN || variant == HALF_THIRD);
             sub.x = moved ? 64 : 0; sub.y = moved ? 32 : 0; sub.band_height = (uint32_t)fh;
-            sub.panels = panels; sub.panels_count = variant == HALF_BARE || variant == HALF_BAKED ? 0 : 3; sub.panels_scale = reference ? 0 : 2;
+            sub.panels = panels; sub.panels_count = variant == HALF_BARE || variant == HALF_BAKED ? 0 : 3; sub.panels_quarters = reference ? 0 : quarters;
             for (int p = 0; p < 3; p++) {
                 sub.panels_rects[p][0] = (uint32_t)places[p][0]; sub.panels_rects[p][1] = (uint32_t)places[p][1];
                 sub.panels_rects[p][2] = 24; sub.panels_rects[p][3] = 16;
@@ -2022,7 +2025,11 @@ static long part_differing(const SDL_Surface *a, const SDL_Surface *b, int x0, i
  * 1024 x 768, a unit of 3), and through the screen margin's own drawing (the touch controls' path: in 1792 x 1008, the
  * band 24 lines clear at the top and the bottom, six times from 128, 72, a unit of 3).  In the pause's image at the
  * frame's size, half a pixel of the screen a pixel, too small for any filter, each block where its panel stands, at its
- * corner, and nowhere else. */
+ * corner, and nowhere else.  Medium's panels at three quarters of the game's scale, in a layer four thirds of the frame,
+ * off, through CRT and through xBR, still and moved, at four and eight times: a unit of 3 and of 6; and where the unit
+ * rounds, the picture then larger in the panels' pixels than their layer, the right and bottom ones kept to their corner:
+ * with Fill on 1024 x 768, 400 x 144 at 2.56 times (a unit of 2, too small for CRT) and 300 x 144 at 3.41 (3, off and
+ * through xBR), and at three times (2). */
 static void half_panels(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "offscreen");
@@ -2033,17 +2040,24 @@ static void half_panels(void)
     static const int others[5][6] = { { 1024, 768, 256, 1, 0, 0 }, { 1024, 768, 192, 1, 0, 0 }, { 512, 288, 256, 0, 0, 0 }, { 1024, 768, 192, 1, 1, 0 },
                                       { 1792, 1008, 256, 0, 0, 1 } };
     static const char *const others_names[3] = { "off", "crt", "xbr" };
-    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2];
+    static const int rounded[3][4] = { { 1024, 768, 400, 1 }, { 768, 432, 256, 0 }, { 1024, 768, 300, 1 } };
+    half_case cases[4 * 8 * 2 + 4 + 3 + 5 * 3 * 2 + 2 * 3 * 2 + 3 * 3 * 2];
     int count = 0;
     for (int i = 0; i < 4 * 8 * 2; i++)
-        cases[count++] = (half_case){ names[(i / 2) % 8], NULL, i % 2, windows[i / 16][0], windows[i / 16][1], 256, 0, 0, 0, 0 };
-    cases[count++] = (half_case){ "xbr", "scanlines", 1, 2048, 1152, 256, 0, 0, 0, 0 };
-    for (int pause = 1; pause <= 2; pause++) cases[count++] = (half_case){ "xbr", NULL, 1, 2048, 1152, 256, 0, 0, 0, pause };
-    cases[count++] = (half_case){ "crt", NULL, 1, 2048, 1152, 256, 0, 0, 0, 1 };
-    for (int f = 0; f < 3; f++) cases[count++] = (half_case){ f == 0 ? "crt" : f == 1 ? "lcd" : "xbr", NULL, 0, 2048, 1152, 256, 0, 0, 0, 3 };
+        cases[count++] = (half_case){ names[(i / 2) % 8], NULL, i % 2, windows[i / 16][0], windows[i / 16][1], 256, 0, 0, 0, 0, 0 };
+    cases[count++] = (half_case){ "xbr", "scanlines", 1, 2048, 1152, 256, 0, 0, 0, 0, 0 };
+    for (int pause = 1; pause <= 2; pause++) cases[count++] = (half_case){ "xbr", NULL, 1, 2048, 1152, 256, 0, 0, 0, pause, 0 };
+    cases[count++] = (half_case){ "crt", NULL, 1, 2048, 1152, 256, 0, 0, 0, 1, 0 };
+    for (int f = 0; f < 3; f++) cases[count++] = (half_case){ f == 0 ? "crt" : f == 1 ? "lcd" : "xbr", NULL, 0, 2048, 1152, 256, 0, 0, 0, 3, 0 };
     for (int i = 0; i < 5 * 3 * 2; i++) {
         const int *o = others[i / 6];
-        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], o[5], 0 };
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, o[0], o[1], o[2], o[3], o[4], o[5], 0, 0 };
+    }
+    for (int i = 0; i < 2 * 3 * 2; i++)   /* Medium at four and eight times: a unit of 3, and of 6 */
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, windows[2 + i / 6][0], windows[2 + i / 6][1], 256, 0, 0, 0, 0, 3 };
+    for (int i = 0; i < 3 * 3 * 2; i++) {   /* Medium where its unit rounds: with Fill at 2.56x and 3.41x, and at 3x */
+        if (i / 6 == 2 && (i / 2) % 3 == 1) continue;
+        cases[count++] = (half_case){ others_names[(i / 2) % 3], NULL, i % 2, rounded[i / 6][0], rounded[i / 6][1], rounded[i / 6][2], rounded[i / 6][3], rounded[i / 6][3], 0, 0, 3 };
     }
     unsigned compared = 0, seamless = 0;
     for (int i = 0; i < count; i++) {
@@ -2083,7 +2097,7 @@ static void half_panels(void)
         int f = 0;
         while (f < 7 && strcmp(names[f], hc->name)) f++;
         const float scale = box.w / (float)hc->frame_w;
-        const int unit = (int)SDL_floorf(scale / 2.0f + 0.5f), x0 = (int)SDL_floorf(box.x), y0 = (int)SDL_floorf(box.y);
+        const int unit = (int)oracles_floating_screen_unit(scale, hc->quarters ? (unsigned)hc->quarters : 2u), x0 = (int)SDL_floorf(box.x), y0 = (int)SDL_floorf(box.y);
         const int pw = (int)box.w, ph = (int)box.h, min_scale = oracles_display_filter_min_scale[settings_index[f]];
         const int shader = f >= 2, filtered = f == 1 || (shader && scale + 1e-3f >= (float)min_scale);
         const int blocks[2][2] = { { x0 + (6 + 9) * unit, y0 + (6 + 5) * unit }, { x0 + pw - (24 + 6 - 9) * unit, y0 + ph - (16 + 6 - 5) * unit } };
@@ -2202,7 +2216,7 @@ static SDL_Surface *link_after_panels(const char *name, int panels_first, int x)
             memset(&sub, 0, sizeof sub);
             sub.band_height = 144;
             if (panels_first) {
-                sub.panels = panels; sub.panels_count = 1; sub.panels_scale = 2;
+                sub.panels = panels; sub.panels_count = 1; sub.panels_quarters = 2;
                 sub.panels_rects[0][0] = 6; sub.panels_rects[0][1] = 6; sub.panels_rects[0][2] = 24; sub.panels_rects[0][3] = 16;
                 const oracles_host_video_frame first = { pixels, 256, 144, 256 * sizeof(uint32_t), 0, 0, 0, 0, &sub, 0, 0, 0, 0, 0, 0, 0u };
                 CHECK(backend.present_frame(backend.opaque, &first));

@@ -663,7 +663,7 @@ static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int val
         if (row == ORACLES_DISPLAY_PANEL_COLOR) nav->display.hud_panel = value;
         else if (row == ORACLES_DISPLAY_PANEL_LAYOUT) nav->display.hud_layout = !value;   /* ABXY first, BAYX (0) the default */
         else if (row == ORACLES_DISPLAY_PANEL_OPACITY) nav->display.hud_opacity = oracles_display_panels_opacity(value);
-        else if (row == ORACLES_DISPLAY_PANEL_SIZE) nav->display.hud_size = value;
+        else if (row == ORACLES_DISPLAY_PANEL_SIZE) nav->display.hud_size = oracles_display_panels_size(value);
         else nav->display.hud_corner = value;
         return ORACLES_HOME_STORE;
     }

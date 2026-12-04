@@ -76,9 +76,9 @@ void oracles_session_report_frames(const session *s, const oracles_host_run_repo
 }
 
 /* What the session's parts have to say at its end, and their release. */
-/* The last picture as the presenter showed it, `width` x `height` `scale` times (1 or 2): the mod's screen of the view's
- * surface or of the core's, with the floating panels the presenter lays apart laid over it (into `folded`, freed by the
- * caller); at once, the near view's panels at half the game's scale four of their pixels for one by their mean. */
+/* The last picture as the presenter showed it, `width` x `height` `scale` times (1, 2 or 4): the mod's screen of the
+ * view's surface or of the core's, with the floating panels the presenter lays apart laid over it (into `folded`, freed
+ * by the caller; oracles_enhanced_view_fold_floating_at). */
 static const uint32_t *shown_picture(session *s, uint32_t width, uint32_t height, unsigned scale, uint32_t **folded)
 {
     *folded = NULL;
@@ -97,8 +97,9 @@ void oracles_session_finish(session *s, const OraclesSessionOptions *o)
         uint32_t *folded = NULL;
         const uint32_t width = s->view ? oracles_enhanced_view_width(s->view) : ORACLES_SCREEN_WIDTH;
         const uint32_t height = s->view ? oracles_enhanced_view_height(s->view) : ORACLES_SCREEN_HEIGHT;
-        /* The screenshot twice as large where the panels stand at half the game's scale, each of their pixels whole. */
-        const unsigned scale = s->view ? oracles_enhanced_view_floating_scale(s->view) : 1u;
+        /* The screenshot twice as large where the panels stand at half the game's scale, four times at three quarters,
+         * each of their pixels whole. */
+        const unsigned quarters = s->view ? oracles_enhanced_view_floating_quarters(s->view) : 4u, scale = quarters == 2u ? 2u : quarters == 3u ? 4u : 1u;
         if (o->screenshot) {
             const uint32_t *pixels = shown_picture(s, width, height, scale, &folded);
             const uint32_t w = pixels == folded ? width * scale : width, h = pixels == folded ? height * scale : height;

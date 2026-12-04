@@ -52,11 +52,12 @@ typedef struct sdl_backend {
     unsigned panels_groups;
     int panels_draw[ORACLES_HOST_SUBPIXEL_PANELS][4];
     int panels_straight;
-    /* The near view's panels at half the game's scale (oracles_host_video_subpixel's panels_scale 2): a group a panel,
-     * `panels_draw` its place in their layer twice the frame's size, kept to its corner, drawn after the picture
-     * (sb_draw_half_panels); in the texture each alone with as much around it as the filter reads, from `panels_at`,
-     * as far as `panels_bend` drawn around it. */
+    /* The panels at half or three quarters of the game's scale (oracles_host_video_subpixel's panels_quarters 2 or 3): a
+     * group a panel, `panels_draw` its place in their layer twice the frame's size or four thirds of it, kept to its
+     * corner, drawn after the picture (sb_draw_half_panels); in the texture each alone with as much around it as the
+     * filter reads, from `panels_at`, as far as `panels_bend` drawn around it. */
     int panels_half;
+    unsigned panels_quarters;
     uint8_t panels_anchor[ORACLES_HOST_SUBPIXEL_PANELS];
     int panels_at[ORACLES_HOST_SUBPIXEL_PANELS][2];
     int panels_bend;
@@ -194,8 +195,8 @@ int sb_upload_panels(sdl_backend *backend, const oracles_host_video_subpixel *sp
 /* The layer, the patch and the panels of `frame`'s sub-pixel move uploaded, the move kept for the pause (`shown`). */
 void sb_take_subpixel(sdl_backend *backend, const oracles_host_video_frame *frame);
 int sb_draw_shown_box(sdl_backend *backend, const SDL_FRect *to);
-/* The panels at half the game's scale last uploaded, over the picture drawn at `to` (the frame's place, in the window's
- * pixels), at the unit oracles_floating_screen_place gives, through the filter the picture was drawn through (their
+/* The panels at half or three quarters of the game's scale last uploaded, over the picture drawn at `to` (the frame's
+ * place, in the window's pixels), at the unit oracles_floating_screen_unit gives, through the filter the picture was drawn through (their
  * texels read at that unit, Scanlines', CRT's and LCD's masks running on from the picture's pixels, xBR, HQ2x and
  * OmniScale on their own texels, CRT's curve over the picture's place), the filter set aside after them; `direct` when the window's
  * pixels are drawn to already, else the logical presentation is set aside for them.  1 when none are to draw. */

@@ -170,7 +170,9 @@ static void japanese_and_floating(void)
 }
 
 /* Turn 49: the preview's panels as the game draws them, Bar color and Neutral in 16:9 and at 640x480 on Android (49a, 49a
- * 640x480, 49a neutral), and Near's at half scale (49b, 49b 640x480): the frame, its label and the panels. */
+ * 640x480, 49a neutral), and Near's at half scale (49b, 49b 640x480): the frame, its label and the panels.  Then Medium's
+ * at three quarters of Normal's and Small's at half, in the far view at 4x; at 3x both at Small's 2 screen pixels a
+ * pixel, two thirds of Normal's, and at 2.5x Medium's 2 four fifths. */
 static void floating_preview(void)
 {
     OraclesHomeNav nav;
@@ -190,12 +192,48 @@ static void floating_preview(void)
         if (cases[i].near) nav.display.view = 0;
         text_page(&nav, ORACLES_DISPLAY_LETTERS);
         lay_out(&nav, &t, &l);
-        CHECK(t.preview.floating && t.preview.half == cases[i].near && t.preview.neutral == cases[i].neutral && !t.preview.pad);
+        CHECK(t.preview.floating && (t.preview.quarters == 2u) == cases[i].near && t.preview.neutral == cases[i].neutral && !t.preview.pad);
         layout_box(cases[i].frame, "preview", &l.preview);
         layout_box(cases[i].frame, "preview frame", &l.preview_frame);
         layout_near(cases[i].frame, "preview label", "y", l.preview_label.y);
         preview_panel_probes(cases[i].frame, &l, 2u);
     }
+    ages(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080);
+    nav.display.hud = ORACLES_DISPLAY_HUD_FLOATING;
+    text_page(&nav, ORACLES_DISPLAY_LETTERS);
+    lay_out(&nav, &t, &l);
+    nav.display.picture_scale = 4.0f;
+    lay_out(&nav, &t, &l);
+    const OraclesUiDisplayLayout normal = l;
+    CHECK(t.preview.quarters == 4u && normal.preview_panel_count == 4u);   /* the hearts, the rupees, B and A */
+    static const int sizes[2] = { 2, 1 };
+    static const float shares[2] = { 0.75f, 0.5f };
+    for (int s = 0; s < 2; s++) {
+        nav.display.hud_size = sizes[s];
+        lay_out(&nav, &t, &l);
+        CHECK(t.preview.quarters == (s ? 2u : 3u) && l.preview_panel_count == normal.preview_panel_count);
+        for (unsigned p = 0; p < l.preview_panel_count; p++)
+            CHECK(fabsf(l.preview_panels[p].w - shares[s] * normal.preview_panels[p].w) <= 1.0f && fabsf(l.preview_panels[p].h - shares[s] * normal.preview_panels[p].h) <= 1.0f);
+    }
+    nav.display.picture_scale = 3.0f;
+    OraclesUiDisplayLayout at3[2];
+    for (int s = 0; s < 2; s++) {
+        nav.display.hud_size = sizes[s];
+        lay_out(&nav, &t, &l);
+        at3[s] = l;
+        CHECK(t.preview.quarters == 2u && fabsf(t.preview.panels_pixel - 2.0f / 3.0f) < 1e-6f);
+        for (unsigned p = 0; p < l.preview_panel_count; p++)
+            CHECK(fabsf(l.preview_panels[p].w - 2.0f / 3.0f * normal.preview_panels[p].w) <= 1.0f && fabsf(l.preview_panels[p].h - 2.0f / 3.0f * normal.preview_panels[p].h) <= 1.0f);
+    }
+    for (unsigned p = 0; p < at3[0].preview_panel_count; p++)
+        CHECK(!memcmp(&at3[0].preview_panels[p], &at3[1].preview_panels[p], sizeof at3[0].preview_panels[p]));
+    nav.display.picture_scale = 2.5f;
+    nav.display.hud_size = 2;
+    lay_out(&nav, &t, &l);
+    CHECK(t.preview.quarters == 3u && fabsf(t.preview.panels_pixel - 0.8f) < 1e-6f);
+    for (unsigned p = 0; p < l.preview_panel_count; p++) CHECK(fabsf(l.preview_panels[p].w - 0.8f * normal.preview_panels[p].w) <= 1.0f);
+    nav.display.picture_scale = 0.0f;
+    nav.display.hud_size = 0;
 }
 
 /* Display › Panels' probes: each row, its label and its choices, Layout's drawings, and the preview. */
@@ -203,7 +241,7 @@ static void panels_probes(const char *frame, const OraclesUiDisplayLayout *l, in
 {
     static const char *const row_ids[ORACLES_DISPLAY_PANEL_ROWS] = { "pcolor", "layout", "popac", "psize", "corner" };
     static const char *const option_ids[ORACLES_DISPLAY_PANEL_ROWS][3] = { { "bar", "neutral", NULL }, { "abxy", "bayx", NULL }, { "60", "80", "100" },
-                                                                        { "normal", "small", NULL }, { "left", "right", NULL } };
+                                                                        { "normal", "medium", "small" }, { "left", "right", NULL } };
     char what[48];
     for (unsigned i = 0; i < ORACLES_DISPLAY_PANEL_ROWS; i++) {
         const unsigned row = ORACLES_DISPLAY_PANEL_COLOR + i;

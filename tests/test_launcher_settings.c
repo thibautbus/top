@@ -517,6 +517,8 @@ static void pause_changes(void)
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_opacity == 60);
     s.hud_size = 1;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_size == 1);
+    s.hud_size = 2;   /* Medium, from Small */
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_size == 2);
     s.hud_corner = 1;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_HUD && applied.hud_corner == 1);
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
@@ -1676,6 +1678,24 @@ int main(int argc, char **argv)
     oracles_settings_store(&read_back);
     CHECK(file_has_line(path, "hud_layout=abxy\n") && file_has_line(path, "hud_opacity=60\n") && file_has_line(path, "hud_size=small\n")
           && file_has_line(path, "hud_corner=right\n"));
+    /* Medium, added after Small: its own word, written and read back; Small's file keeps meaning Small (1). */
+    write_text(path, "hud=floating\nhud_size=medium\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_size == 2);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_size=medium\n") && !file_has_line(path, "hud_size=small\n"));
+    write_text(path, "hud_size=small\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.hud_size == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "hud_size=small\n") && !file_has_line(path, "hud_size=medium\n"));
+    write_text(path, "hud_size=normal\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    oracles_settings_store(&read_back);
+    CHECK(read_back.hud_size == 0 && !file_has_line(path, "hud_size=normal\n"));
     write_text(path, "hud_opacity=100\n");
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);

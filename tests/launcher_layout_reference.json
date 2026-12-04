@@ -64273,9 +64273,15 @@
     "h": 41
    },
    "psize normal": {
-    "x": 1592.172,
+    "x": 1453.734,
     "y": 407.5,
     "w": 118.359,
+    "h": 41
+   },
+   "psize medium": {
+    "x": 1580.094,
+    "y": 407.5,
+    "w": 130.438,
     "h": 41
    },
    "psize small": {
@@ -64374,7 +64380,7 @@
     "lines": 1
    },
    "psize normal text": {
-    "x": 1609.172,
+    "x": 1470.734,
     "w": 84.359,
     "glyph_top": 412.5,
     "glyph_h": 31,
@@ -64382,6 +64388,17 @@
     "h": 31,
     "baseline": 436.5,
     "width": 84.359,
+    "lines": 1
+   },
+   "psize medium text": {
+    "x": 1597.094,
+    "w": 96.438,
+    "glyph_top": 412.5,
+    "glyph_h": 31,
+    "top": 412.5,
+    "h": 31,
+    "baseline": 436.5,
+    "width": 96.438,
     "lines": 1
    },
    "psize small text": {
@@ -64488,14 +64505,14 @@
    },
    "psize explanation": {
     "x": 929,
-    "w": 459.672,
+    "w": 479.672,
     "glyph_top": 401,
     "glyph_h": 24,
     "top": 399,
     "h": 29,
     "baseline": 420,
-    "width": 459.672,
-    "lines": 1
+    "width": 479.672,
+    "lines": 2
    },
    "corner explanation": {
     "x": 929,
@@ -64797,8 +64814,14 @@
     "w": 169.469,
     "h": 90
    },
-   "psize small": {
+   "psize medium": {
     "x": 589.469,
+    "y": 717,
+    "w": 186.859,
+    "h": 90
+   },
+   "psize small": {
+    "x": 788.328,
     "y": 717,
     "w": 132.188,
     "h": 90
@@ -64903,8 +64926,19 @@
     "width": 121.469,
     "lines": 1
    },
-   "psize small text": {
+   "psize medium text": {
     "x": 613.469,
+    "w": 138.859,
+    "glyph_top": 739.297,
+    "glyph_h": 45,
+    "top": 741.297,
+    "h": 41.391,
+    "baseline": 774.297,
+    "width": 138.859,
+    "lines": 1
+   },
+   "psize small text": {
+    "x": 812.328,
     "w": 84.188,
     "glyph_top": 739.297,
     "glyph_h": 45,
@@ -65426,9 +65460,15 @@
     "h": 41
    },
    "psize normal": {
-    "x": 1592.172,
+    "x": 1453.734,
     "y": 407.5,
     "w": 118.359,
+    "h": 41
+   },
+   "psize medium": {
+    "x": 1580.094,
+    "y": 407.5,
+    "w": 130.438,
     "h": 41
    },
    "psize small": {
@@ -65527,7 +65567,7 @@
     "lines": 1
    },
    "psize normal text": {
-    "x": 1609.172,
+    "x": 1470.734,
     "w": 84.359,
     "glyph_top": 412.5,
     "glyph_h": 31,
@@ -65535,6 +65575,17 @@
     "h": 31,
     "baseline": 436.5,
     "width": 84.359,
+    "lines": 1
+   },
+   "psize medium text": {
+    "x": 1597.094,
+    "w": 96.438,
+    "glyph_top": 412.5,
+    "glyph_h": 31,
+    "top": 412.5,
+    "h": 31,
+    "baseline": 436.5,
+    "width": 96.438,
     "lines": 1
    },
    "psize small text": {
@@ -65641,14 +65692,14 @@
    },
    "psize explanation": {
     "x": 929,
-    "w": 459.672,
+    "w": 479.672,
     "glyph_top": 401,
     "glyph_h": 24,
     "top": 399,
     "h": 29,
     "baseline": 420,
-    "width": 459.672,
-    "lines": 1
+    "width": 479.672,
+    "lines": 2
    },
    "corner explanation": {
     "x": 929,
@@ -65961,8 +66012,14 @@
     "w": 169.469,
     "h": 90
    },
-   "psize small": {
+   "psize medium": {
     "x": 589.469,
+    "y": 717,
+    "w": 186.859,
+    "h": 90
+   },
+   "psize small": {
+    "x": 788.328,
     "y": 717,
     "w": 132.188,
     "h": 90
@@ -66067,8 +66124,19 @@
     "width": 121.469,
     "lines": 1
    },
-   "psize small text": {
+   "psize medium text": {
     "x": 613.469,
+    "w": 138.859,
+    "glyph_top": 739.297,
+    "glyph_h": 45,
+    "top": 741.297,
+    "h": 41.391,
+    "baseline": 774.297,
+    "width": 138.859,
+    "lines": 1
+   },
+   "psize small text": {
+    "x": 812.328,
     "w": 84.188,
     "glyph_top": 739.297,
     "glyph_h": 45,

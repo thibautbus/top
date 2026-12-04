@@ -177,7 +177,7 @@ static void measure_band(OraclesEnhancedCheck *c, const uint32_t *surface, int32
     c->band_compared++;
     if (camera_y == other[1] - (int32_t)(other[3] - head[3]) / 2) c->band_eight++;
     uint32_t panels[ORACLES_ENHANCED_FLOATING_PANELS][4];
-    const unsigned panel_count = oracles_enhanced_view_floating_scale(c->view) == 1u ? oracles_enhanced_view_floating_panels(c->view, panels) : 0u;   /* else none in the surface */
+    const unsigned panel_count = oracles_enhanced_view_floating_quarters(c->view) == 4u ? oracles_enhanced_view_floating_panels(c->view, panels) : 0u;   /* else none in the surface */
     unsigned wrong = 0, dark = 0, rows = 0;
     for (unsigned y = c->band_top; y < height; y++) {
         const int32_t oy = other[3] + (camera_y + (int32_t)(y - c->band_top)) - other[1];
@@ -213,7 +213,7 @@ static int floating_meets(const float at[4], const int32_t r[4])
     return at[0] < (float)(r[0] + r[2]) && (float)r[0] < at[0] + at[2] && at[1] < (float)(r[1] + r[3]) && (float)r[1] < at[1] + at[3];
 }
 
-/* The surface's pixels a pixel (lx, ly) of a panel `rect` of the layer at half the game's scale meets, the panel at
+/* The surface's pixels a pixel (lx, ly) of a panel `rect` of the layer at half or three quarters of the game's scale meets, the panel at
  * `place` on the surface: from (x0, y0) to (x1, y1), exclusive. */
 static void texel_span(const float place[4], const uint32_t rect[4], uint32_t lx, uint32_t ly, int32_t span[4])
 {
@@ -232,17 +232,17 @@ static int span_on_blurb(const OraclesEnhancedCheck *c, const int32_t span[4])
 }
 
 /* The area blurb drawn apart under the panels: each of its pixels in a panel's place shown as drawn, over the panel, in
- * the surface as the presenter shows it (`surface`), and at half the game's scale with no pixel of the panels' layer
- * over it. */
-static void measure_floating_blurb(OraclesEnhancedCheck *c, const uint32_t *surface, const uint32_t rects[][4], const float place[][4], unsigned count, unsigned k,
+ * the surface as the presenter shows it (`surface`), and at half or three quarters of the game's scale (`apart`) with no
+ * pixel of the panels' layer over it. */
+static void measure_floating_blurb(OraclesEnhancedCheck *c, const uint32_t *surface, const uint32_t rects[][4], const float place[][4], unsigned count, int apart,
                                    uint32_t frame)
 {
     if (!oracles_enhanced_view_blurb_drawn(c->view)) return;
     const unsigned width = c->width, height = oracles_enhanced_view_height(c->view);
-    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
+    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4], layer_w, layer_h;
     unsigned drawn = 0;
-    const uint32_t *layer = k > 1u ? oracles_enhanced_view_floating_layer(c->view, at, &drawn) : NULL;
-    const size_t layer_w = (size_t)k * width;
+    const uint32_t *layer = apart ? oracles_enhanced_view_floating_layer(c->view, at, &drawn) : NULL;
+    oracles_enhanced_view_floating_layer_size(c->view, &layer_w, &layer_h);
     int under = 0, hidden = 0;
     for (unsigned i = 0; i < count; i++) {
         const int32_t x0 = (int32_t)floorf(place[i][0]), y0 = (int32_t)floorf(place[i][1]);
@@ -278,16 +278,19 @@ static void measure_floating(OraclesEnhancedCheck *c, const uint32_t *surface, O
     int32_t sources[ORACLES_ENHANCED_FLOATING_PANELS][6];
     const unsigned count = oracles_enhanced_view_floating_panels(c->view, rects);
     oracles_enhanced_view_floating_sources(c->view, sources);
-    /* At half the game's scale, each panel where the presenter draws it on the screen the view is laid out for, in the
-     * surface's pixels: kept to its corner, at the screen's unit (oracles_floating_surface_place). */
-    const unsigned k = oracles_enhanced_view_floating_scale(c->view);
-    const uint32_t layer_w = k * c->width, layer_h = k * oracles_enhanced_view_height(c->view);
+    /* At half or three quarters of the game's scale, each panel where the presenter draws it on the screen the view is laid
+     * out for, in the surface's pixels: kept to its corner, at the screen's unit (oracles_floating_surface_place). */
+    const unsigned quarters = oracles_enhanced_view_floating_quarters(c->view);
+    const int apart = quarters < 4u;
+    uint32_t layer_w, layer_h;
+    oracles_enhanced_view_floating_layer_size(c->view, &layer_w, &layer_h);
     const float screen = c->surface_scale ? (float)c->surface_scale : 2.0f;
     float place[ORACLES_ENHANCED_FLOATING_PANELS][4];
     for (unsigned i = 0; i < count; i++) {
         const int32_t rect[4] = { (int32_t)rects[i][0], (int32_t)rects[i][1], (int32_t)rects[i][2], (int32_t)rects[i][3] };
-        if (k == 1u) for (unsigned j = 0; j < 4u; j++) place[i][j] = (float)rect[j];
-        else oracles_floating_surface_place(rect, oracles_floating_corner(rect, layer_w, layer_h), layer_w, layer_h, screen, place[i]);
+        if (!apart) for (unsigned j = 0; j < 4u; j++) place[i][j] = (float)rect[j];
+        else oracles_floating_surface_place(rect, oracles_floating_corner(rect, layer_w, layer_h), layer_w, layer_h, c->width, oracles_enhanced_view_height(c->view),
+                                            screen, quarters, place[i]);
     }
     int met = 0;
     for (unsigned i = 0; i < count; i++)
@@ -306,7 +309,7 @@ static void measure_floating(OraclesEnhancedCheck *c, const uint32_t *surface, O
                 }
         }
     }
-    measure_floating_blurb(c, surface, (const uint32_t(*)[4])rects, (const float(*)[4])place, count, k, frame);
+    measure_floating_blurb(c, surface, (const uint32_t(*)[4])rects, (const float(*)[4])place, count, apart, frame);
     const uint32_t *core = oracles_core_pixels(c->core);
     if (!core || !count) return;
     uint32_t seen[16];
@@ -321,12 +324,12 @@ static void measure_floating(OraclesEnhancedCheck *c, const uint32_t *surface, O
     for (unsigned k = 1; k < kinds; k++) if (times[k] > times[best]) best = k;
     const uint32_t background = seen[best];
     unsigned width = c->width, height = oracles_enhanced_view_height(c->view);
-    if (k > 1) {   /* the bar's pixels in the panels' layer, whole: opaque, the core's own */
+    if (apart) {   /* the bar's pixels in the panels' layer, whole: opaque, the core's own */
         uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
         unsigned drawn = 0;
         surface = oracles_enhanced_view_floating_layer(c->view, at, &drawn);
-        width *= (unsigned)k;
-        height *= (unsigned)k;
+        width = layer_w;
+        height = layer_h;
         if (!surface) return;
     }
     unsigned wrong = 0;
@@ -339,7 +342,7 @@ static void measure_floating(OraclesEnhancedCheck *c, const uint32_t *surface, O
                 if (pixel == background || sx < 0 || sy < 0 || sx >= (int32_t)width || sy >= (int32_t)height) continue;
                 /* The area blurb over the panel: its pixel, measured apart (measure_floating_blurb). */
                 int32_t span[4] = { sx, sy, sx + 1, sy + 1 };
-                if (k > 1) texel_span(place[i], rects[i], (uint32_t)sx, (uint32_t)sy, span);
+                if (apart) texel_span(place[i], rects[i], (uint32_t)sx, (uint32_t)sy, span);
                 if (span_on_blurb(c, span)) continue;
                 c->floating_content_compared++;
                 wrong += surface[(size_t)sy * width + (size_t)sx] != pixel;
@@ -378,17 +381,19 @@ void oracles_enhanced_check_surface_at(OraclesEnhancedCheck *c, uint32_t frame, 
 
 struct OraclesEnhancedView *oracles_enhanced_check_view(OraclesEnhancedCheck *c) { return (struct OraclesEnhancedView *)c->view; }
 
-/* The panels at half the game's scale, apart from the surface, which the presenter lays over the picture: their places,
- * their corners and their pixels hashed after the surface's (`hash`), as the player sees them at any scale. */
+/* The panels at half or three quarters of the game's scale, apart from the surface, which the presenter lays over the
+ * picture: their places, their corners and their pixels hashed after the surface's (`hash`), as the player sees them at
+ * any scale. */
 static uint64_t half_panels_hash(const OraclesEnhancedCheck *c, uint64_t hash)
 {
-    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
+    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4], layer_w, layer_h;
     uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS];
     unsigned count = 0;
     const uint32_t *layer = oracles_enhanced_view_floating_layer(c->view, at, &count);
-    if (!layer || oracles_enhanced_view_floating_scale(c->view) < 2u) return hash;
+    if (!layer || oracles_enhanced_view_floating_quarters(c->view) == 4u) return hash;
     oracles_enhanced_view_floating_anchors(c->view, anchors);
-    const size_t pitch = 2u * (size_t)c->width;
+    oracles_enhanced_view_floating_layer_size(c->view, &layer_w, &layer_h);
+    const size_t pitch = layer_w;
     hash = oracles_guest_hash((const uint8_t *)at, count * sizeof at[0], hash);
     hash = oracles_guest_hash(anchors, count, hash);
     for (unsigned i = 0; i < count; i++)
@@ -397,14 +402,15 @@ static uint64_t half_panels_hash(const OraclesEnhancedCheck *c, uint64_t hash)
 }
 
 /* The surface as the presenter shows it: the floating panels it lays over the band with the sub-pixel camera folded in
- * (`*panels` 2), or the panels at half the game's scale apart, on a layer of their own (1); else the surface itself (0). */
+ * (`*panels` 2), or the panels at half or three quarters of the game's scale apart, on a layer of their own (1); else the
+ * surface itself (0). */
 static const uint32_t *presented_surface(OraclesEnhancedCheck *c, const uint32_t *surface, int *panels)
 {
     uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
     unsigned count = 0;
     *panels = 0;
     if (!surface) return surface;
-    if (oracles_enhanced_view_floating_layer(c->view, at, &count) && oracles_enhanced_view_floating_scale(c->view) > 1u) { *panels = 1; return surface; }
+    if (oracles_enhanced_view_floating_layer(c->view, at, &count) && oracles_enhanced_view_floating_quarters(c->view) < 4u) { *panels = 1; return surface; }
     if (!count) return surface;
     const size_t pixels = (size_t)oracles_enhanced_view_width(c->view) * oracles_enhanced_view_height(c->view);
     if (c->folded_pixels != pixels) { free(c->folded); c->folded = malloc(pixels * sizeof *c->folded); c->folded_pixels = c->folded ? pixels : 0; }
@@ -429,22 +435,23 @@ uint64_t oracles_enhanced_check_held_frame(OraclesEnhancedCheck *c, const uint32
     return presented_hash(c, surface);
 }
 
-/* The pixel of the panels at half the game's scale over (x, y) of a picture of the surface `w` x `h` (screen pixels), at
- * its unit (oracles_floating_screen_place), premultiplied; 0 where none stands. */
+/* The pixel of the panels at half or three quarters of the game's scale over (x, y) of a picture of the surface `w` x `h`
+ * (screen pixels), at its unit (oracles_floating_screen_place), premultiplied; 0 where none stands. */
 static uint32_t half_panel_pixel(const OraclesEnhancedCheck *c, int32_t x, int32_t y, unsigned w, unsigned h)
 {
-    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
+    uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4], layer_w, layer_h;
     uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS];
     unsigned count = 0;
     const uint32_t *layer = oracles_enhanced_view_floating_layer(c->view, at, &count);
-    if (!layer || oracles_enhanced_view_floating_scale(c->view) < 2u) return 0;
+    const unsigned quarters = oracles_enhanced_view_floating_quarters(c->view);
+    if (!layer || quarters == 4u) return 0;
     oracles_enhanced_view_floating_anchors(c->view, anchors);
-    const uint32_t layer_w = 2u * c->width, layer_h = 2u * oracles_enhanced_view_height(c->view);
+    oracles_enhanced_view_floating_layer_size(c->view, &layer_w, &layer_h);
+    const float unit = oracles_floating_screen_unit((float)w / (float)c->width, quarters);
     for (unsigned i = 0; i < count; i++) {
         const int32_t rect[4] = { (int32_t)at[i][0], (int32_t)at[i][1], (int32_t)at[i][2], (int32_t)at[i][3] };
         float place[4];
-        oracles_floating_screen_place(rect, anchors[i], layer_w, layer_h, (float)w, (float)h, place);
-        const float unit = oracles_floating_screen_unit((float)w, layer_w);
+        oracles_floating_screen_place(rect, anchors[i], layer_w, layer_h, (float)w, (float)h, unit, place);
         if ((float)x < place[0] || (float)y < place[1] || (float)x >= place[0] + place[2] || (float)y >= place[1] + place[3]) continue;
         const uint32_t lx = at[i][0] + (uint32_t)(((float)x - place[0]) / unit), ly = at[i][1] + (uint32_t)(((float)y - place[1]) / unit);
         return layer[(size_t)ly * layer_w + lx];
@@ -456,8 +463,9 @@ static uint32_t half_panel_pixel(const OraclesEnhancedCheck *c, int32_t x, int32
  * whole surface at that scale, or with the large menus over the framed core the part shown alone
  * (oracles_enhanced_view_framed_crop), widened for the box where its own whole scale holds it (oracles_text_box_reserve),
  * at that scale, centred, black around; the text box the presenter enlarges drawn over it larger, at its size or the
- * next down where the part shown holds it (oracles_text_box_enlarge).  The panels at half the game's scale at the
- * presenter's unit over the picture, under the box; at once, four of their pixels for one by their mean. */
+ * next down where the part shown holds it (oracles_text_box_enlarge).  The panels at half or three quarters of the
+ * game's scale at the presenter's unit over the picture, under the box; at once, folded in
+ * (oracles_enhanced_view_fold_floating_at). */
 static void write_surface(const OraclesEnhancedCheck *c, const uint32_t *surface, const char *path)
 {
     FILE *f = fopen(path, "wb");
@@ -477,10 +485,10 @@ static void write_surface(const OraclesEnhancedCheck *c, const uint32_t *surface
     const int box = published && rect[0] >= part[0] && rect[1] >= part[1] && rect[0] + rect[2] <= part[0] + part[2] && rect[1] + rect[3] <= part[1] + part[3]
                     && oracles_text_box_enlarge((double)ox, (double)oy, (double)(part[2] * scale), (double)(part[3] * scale), (double)scale, rect[0] - part[0],
                                                 rect[1] - part[1], rect[2], rect[3], size, bottom, out, &factor);
-    /* At once, the picture with the panels folded at half: four of their pixels for one, by their mean. */
+    /* At once, the picture with the panels folded in. */
     uint32_t at[ORACLES_ENHANCED_FLOATING_PANELS][4];
     unsigned drawn = 0;
-    const int halved = oracles_enhanced_view_floating_layer(c->view, at, &drawn) && oracles_enhanced_view_floating_scale(c->view) > 1u && !c->large_menus;
+    const int halved = oracles_enhanced_view_floating_layer(c->view, at, &drawn) && oracles_enhanced_view_floating_quarters(c->view) < 4u && !c->large_menus;
     uint32_t *folded = halved && k == 1u ? malloc((size_t)c->width * height * sizeof *folded) : NULL;
     if (folded) oracles_enhanced_view_fold_floating_at(c->view, surface, folded, 1u);
     fprintf(f, "P6\n%u %u\n255\n", w, h);
@@ -524,7 +532,7 @@ void oracles_enhanced_check_set_text_size(OraclesEnhancedCheck *c, unsigned size
 void oracles_enhanced_check_set_surface_scale(OraclesEnhancedCheck *c, unsigned scale)
 {
     c->surface_scale = scale;
-    oracles_enhanced_view_set_floating_screen(c->view, (float)scale);   /* the panels at half the game's scale laid out for that screen */
+    oracles_enhanced_view_set_floating_screen(c->view, (float)scale);   /* the panels at half or three quarters of the game's scale laid out for that screen */
 }
 void oracles_enhanced_check_set_large_menus(OraclesEnhancedCheck *c, int large)
 {
@@ -676,7 +684,7 @@ void oracles_enhanced_check_frame_end(OraclesEnhancedCheck *c, uint32_t frame)
         c->floating_layer_frames += (unsigned)(panels == 2);
     }
     c->band_top = oracles_enhanced_view_band_top(c->view);   /* the status bar floating or not, as the composition took it */
-    c->panel_count = oracles_enhanced_view_floating_scale(c->view) == 1u ? oracles_enhanced_view_floating_panels(c->view, c->panels) : 0u;   /* else none in the surface */
+    c->panel_count = oracles_enhanced_view_floating_quarters(c->view) == 4u ? oracles_enhanced_view_floating_panels(c->view, c->panels) : 0u;   /* else none in the surface */
     c->band_height = oracles_enhanced_view_height(c->view) - c->band_top;
     if (c->text_size) ec_check_scaled_text_box(c, mode, surface);
     if (c->text_size) ec_check_text_size_redraw(c, mode);

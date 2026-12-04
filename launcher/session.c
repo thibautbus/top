@@ -438,11 +438,14 @@ static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
     oracles_sdl_backend_pause_size(&s->backend, &frame.width, &frame.height);
     if (s->view && !oracles_enhanced_view_band_top(s->view)) {   /* the bar floating: under the panels at the top, two lines apart */
         uint32_t panels[ORACLES_ENHANCED_FLOATING_PANELS][4];
-        /* At half the game's scale, the panels drawn where the presenter puts them on the screen, in the frame's lines. */
-        const unsigned half = oracles_enhanced_view_floating_scale(s->view);
+        /* At half or three quarters of the game's scale, the panels drawn where the presenter puts them on the screen, in
+         * the frame's lines. */
+        const unsigned quarters = oracles_enhanced_view_floating_quarters(s->view);
         unsigned count = 0;
         uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS] = { 0 };
-        if (half > 1u) {
+        uint32_t layer_w, layer_h;
+        oracles_enhanced_view_floating_layer_size(s->view, &layer_w, &layer_h);
+        if (quarters < 4u) {
             oracles_enhanced_view_floating_layer(s->view, panels, &count);
             oracles_enhanced_view_floating_anchors(s->view, anchors);
         } else count = oracles_enhanced_view_floating_panels(s->view, panels);
@@ -450,7 +453,8 @@ static int reminder_overlay(void *opaque, SDL_Renderer *renderer)
         for (unsigned i = 0; i < count; i++) {
             const int32_t rect[4] = { (int32_t)panels[i][0], (int32_t)panels[i][1], (int32_t)panels[i][2], (int32_t)panels[i][3] };
             float at[4] = { (float)rect[0], (float)rect[1], (float)rect[2], (float)rect[3] };
-            if (half > 1u) oracles_floating_surface_place(rect, anchors[i], 2u * (uint32_t)frame.width, 2u * (uint32_t)frame.height, scale, at);
+            if (quarters < 4u)
+                oracles_floating_surface_place(rect, anchors[i], layer_w, layer_h, (uint32_t)frame.width, (uint32_t)frame.height, scale, quarters, at);
             const int bottom = (int)ceilf(at[1] + at[3]);
             if (at[1] < (float)frame.height / 2.0f && bottom + 2 > frame.top_lines) frame.top_lines = bottom + 2;
         }
@@ -769,7 +773,7 @@ int oracles_session_view_subpixel(void *opaque, oracles_host_video_subpixel *out
     out->panels = oracles_enhanced_view_floating_layer(opaque, panels, &count);
     out->panels_count = count < ORACLES_HOST_SUBPIXEL_PANELS ? count : ORACLES_HOST_SUBPIXEL_PANELS;
     if (out->panels_count) memcpy(out->panels_rects, panels, out->panels_count * sizeof panels[0]);
-    out->panels_scale = oracles_enhanced_view_floating_scale(opaque);
+    out->panels_quarters = oracles_enhanced_view_floating_quarters(opaque);
     uint8_t anchors[ORACLES_ENHANCED_FLOATING_PANELS];
     if (oracles_enhanced_view_floating_anchors(opaque, anchors) >= out->panels_count && out->panels_count) memcpy(out->panels_anchor, anchors, out->panels_count);
     return 1;
