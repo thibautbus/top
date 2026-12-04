@@ -64,14 +64,16 @@ static void keys_probes(const char *frame, const OraclesUiControlsLayout *l, int
     }
 }
 
-/* 16:9's In game row: its top and height (one line or two), Menu's cell and meaning. */
+/* 16:9's In game: its top and height, from its label or its line's first piece down to Turbo's explanation; Menu's cell
+ * and meaning. */
 static void in_game_row(const char *frame, const OraclesUiControlsLayout *l)
 {
-    float bottom = l->menu_pad.y + l->menu_pad.h;
-    for (int i = 0; i < 6; i++)
+    const float top = l->shortcuts_label.y < l->menu_pad.y ? l->shortcuts_label.y : l->menu_pad.y;
+    float bottom = l->turbo_text.y + l->turbo_text.h;
+    for (int i = 5; i < 6; i++)
         if (l->shortcut_keys[i].w > 0.0f && l->shortcut_keys[i].y + l->shortcut_keys[i].h > bottom) bottom = l->shortcut_keys[i].y + l->shortcut_keys[i].h;
-    layout_near(frame, "In game row", "y", l->menu_pad.y);
-    layout_near(frame, "In game row", "h", bottom - l->menu_pad.y);
+    layout_near(frame, "In game row", "y", top);
+    layout_near(frame, "In game row", "h", bottom - top);
     layout_box(frame, "menu pad", &l->menu_pad);
     layout_line(frame, "menu pad text", &l->menu_pad_text);
     layout_line(frame, "menu label", &l->shortcut_labels[5]);
@@ -189,6 +191,8 @@ static void layout_4_3(void)
     hints_at("21p", &nav, ORACLES_UI_LAYOUT_4_3, 3);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->column == 0 && c->row == ORACLES_CONTROLS_ROW_MENU);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(c->column == ORACLES_CONTROLS_TURBO_PAD && c->row == ORACLES_CONTROLS_ROW_TURBO);   /* no key after a controller */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->row == ORACLES_CONTROLS_ROW_SWIM);
     c->row = ORACLES_CONTROLS_ROW_TAB;

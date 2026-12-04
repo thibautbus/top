@@ -15,6 +15,7 @@
 #include "object_animation_check.h"
 #include "frame_check.h"
 #include "ghost_check.h"
+#include "ghost_chain.h"
 #include "guest.h"
 #include "guest_fingerprint.h"
 #include "guest_struct_offsets.h"
@@ -26,6 +27,7 @@
 #include "sha1.h"
 #include "text_box.h"
 #include "text_speed_check.h"
+#include "flash_check.h"
 #include "view.h"
 
 #include <inttypes.h>
@@ -43,6 +45,7 @@ typedef struct run {
     OraclesGuest *guest;      /* NULL with --hooks off */
     OraclesFrameCheck *check; /* NULL without --render-check */
     OraclesGhostCheck *ghost; /* NULL without --ghost-check */
+    OraclesGhostChain *chain; /* NULL without --ghost-chain */
     OraclesEnhancedCheck *enhanced; /* NULL without --enhanced-check */
     OraclesRoomTransition *transition; /* NULL without --continuous-transitions */
     OraclesCoverage *coverage; /* what the route covers, with a guest */
@@ -52,6 +55,9 @@ typedef struct run {
     OraclesObjectAnimationCheck *object_animation; /* NULL without --object-animation-check */
     OraclesHotkeysCheck *hotkeys; /* with --hotkeys-check, or when the route carries inventory exchanges */
     OraclesHotkeysLive *hotkeys_live; /* with --hotkeys-live: scripted keys over the route's inputs */
+    unsigned frames_shot;         /* --frame-at, as many times as wanted */
+    uint32_t frame_at[HARNESS_MAX_FRAMES];
+    const char *frame_path[HARNESS_MAX_FRAMES];
     unsigned dumps;               /* --dump-at, as many times as wanted */
     uint32_t dump_at[HARNESS_MAX_DUMPS];
     const char *dump_path[HARNESS_MAX_DUMPS];
@@ -121,6 +127,9 @@ typedef struct run {
     int scene_walks_taken;    /* a route of a format before scene walks were left to the game: the transitions take them */
     int text_speed_changed;   /* the route's `set text-speed` lines change the instant text, its points armed from the start */
     OraclesTextSpeedCheck text_speed;   /* with the instant text armed: its lines and pages */
+    /* --advance-shop: the frames Link's room is the shop's door's, and of them those the door's tile is open or closed. */
+    unsigned shop_door_frames, shop_door_open, shop_door_closed;
+    OraclesFlashCheck *flash;           /* --flashes */
     /* An image of two games: the whole image, which a switch of halves reads again, and the first frame the game left
      * its half (oracles_guest_half_left), 0 for none.  Between two halves the checks that read the game through the
      * guest's tables wait; the fingerprints and the pokes go on. */

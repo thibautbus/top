@@ -151,7 +151,7 @@ static void two_games_refused(void)
     free(image);
     CHECK(core != NULL);
     if (!core) return;
-    const OraclesRomInfo combined = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_5_EN, .known = 1 };
+    const OraclesRomInfo combined = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_COMBINED_1_6_EN, .known = 1 };
     const OraclesRomInfo ages = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_AGES_US, .known = 1 };
     const OraclesCompatProfile *first = oracles_compat_find(&combined);
     const OraclesCompatProfile *halves[3] = { first, oracles_compat_half(first, 1), oracles_compat_find(&ages) };

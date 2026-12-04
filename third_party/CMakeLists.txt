@@ -1,4 +1,4 @@
-# ---- SameBoy core, vendored and unmodified (third_party/sameboy/VERSION.md) --
+# ---- SameBoy core, vendored with one patch (third_party/sameboy/VERSION.md) --
 set(SAMEBOY_DIR ${CMAKE_CURRENT_SOURCE_DIR}/sameboy/Core)
 # Same file list as upstream's `make lib` with DISABLE_DEBUGGER, DISABLE_CHEATS,
 # DISABLE_REWIND and DISABLE_TIMEKEEPING: debugger.c, sm83_disassembler.c,

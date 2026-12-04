@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #define HARNESS_MAX_DUMPS 64u
+#define HARNESS_MAX_FRAMES 512u   /* --frame-at */
 #define HARNESS_MAX_POKES 64u
 
 /* A byte of WRAM written at the end of a frame (--poke-at): a test's way into a scene no route reaches. */
@@ -17,6 +18,7 @@ typedef struct harness_poke { uint32_t frame; uint8_t bank; uint16_t addr; uint8
 typedef struct harness_options {
     const char *rom_path, *patch_path, *joined_path, *route_path, *out_path, *compare_a, *compare_b, *samples_dir;
     const char *ghost_dir, *enhanced_dir, *summary_path, *objects_dir, *render_expect, *hotkeys_dir;
+    const char *ghost_chain;   /* --ghost-chain FRAME:DIRECTIONS: the live state at that frame run by a ghost room after room */
     const char *positions_path;               /* --positions: group, room and Link's position after every frame */
     const char *frame_times_path;             /* --frame-times: each frame's phases, timed */
     const char *sram_out_path;                /* --sram-out: the cartridge RAM at the end of the replay */
@@ -27,8 +29,14 @@ typedef struct harness_options {
     uint32_t dump_at[HARNESS_MAX_DUMPS];
     const char *dump_path[HARNESS_MAX_DUMPS];
     unsigned dumps;
+    uint32_t frame_at[HARNESS_MAX_FRAMES];      /* --frame-at: the core's frame at the end of that frame, a PPM */
+    const char *frame_path[HARNESS_MAX_FRAMES];
+    unsigned frames_shot;
     harness_poke pokes[HARNESS_MAX_POKES];
     unsigned poke_count;
+    uint32_t turbo_at[8][3];                  /* --turbo-at: the turbo's spans, first frame, frames and speed (2 or 4 frames a presentation there) */
+    unsigned turbo_spans;
+    int turbo_mark;                           /* --turbo-mark: with --enhanced-check, the turbo's mark drawn in its spans, to look at */
     uint32_t surface_at[16];                  /* --surface-at, with the Enhanced check */
     const char *surface_path[16];
     unsigned surfaces;
@@ -46,6 +54,7 @@ typedef struct harness_options {
     uint32_t hud_switch[8];                  /* --hud-switch: the frames the status bar goes floating, or back, as from the pause */
     unsigned hud_switches;
     int floating_neutral;                    /* --hud-panel neutral: the floating panels light grey, not in the bar's colour */
+    unsigned floating_layout, floating_opacity, floating_size, floating_corner;   /* --hud-layout, --hud-opacity, --hud-size, --hud-corner: 0 the defaults */
     int32_t floating_avoid[4][4];            /* --floating-avoid: the touch controls' rectangles on the surface, the panels kept clear of them */
     unsigned floating_avoid_count;
     uint32_t enhanced_reload_at, hotbar_forget_at, frames, corrupt_at, sample_rate_hz, colour_toggle_at;
@@ -57,10 +66,12 @@ typedef struct harness_options {
     int objects_capture, enhanced_objects, enhanced_threaded, enhanced_paced, enhanced_zoom_out, continuous_transitions, continuous_swim, continuous_diagonal, continuous_steps, continuous_line;
     int swim_hold;                         /* --swim-hold: the swim's strokes from a held button */
     int text_instant;                      /* --text-speed instant: each line of the text box whole */
+    int advance_shop;                      /* --advance-shop: the shop of the Game Boy Advance opened from power on */
     unsigned cheats;                       /* --cheats: a mask of OraclesGuestCheat */
     int compact_text;                      /* --text compact: the text box's lines in the font's own widths */
     int text_box_check;                    /* --text-box-check: the text box drawn by the host, against the core's image */
     int reminder_check;                    /* --reminder-check: the frames the launcher's reminder over a game counts as in play */
+    int flashes;                           /* --flashes: 1 original, 2 soft, the luminance shown counted (flash_check.h); 0 none */
     int text_box_wide;                     /* --text-box wide: the host's wide box, 192 pixels of text, classic or compact */
     int text_size;                         /* --text-size: 0 normal, 1 large (three halves, the presenter's), 2 xlarge (twice, in the band) */
     int menus_large;                       /* --menus-large: the framed core shown alone, its box the presenter's at every Text size */
@@ -73,6 +84,7 @@ typedef struct harness_options {
     int hooks, colour_correction, ghost_threaded, ghost_trace, ghost_trace_load, compare_session;
     int core_kind;                            /* --core: an OraclesCoreKind; without it, the route's (SameBoy, or mGBA for a route that says so) */
     int core_given;
+    int console_sound;                        /* --sound console: SameBoy's sound with the console's pops; clean without it (the state the same) */
     OraclesHotkeysLiveOptions hotkeys_live;   /* the live policy of the item hotkeys with scripted keys */
 } harness_options;
 

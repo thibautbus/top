@@ -107,7 +107,7 @@ static void mods_16_9(const OraclesHomeNav *nav, OraclesUiModsLayout *out)
     oracles_mods_count(nav, out->count_text, sizeof out->count_text);
     out->count = pl_line_at(&oracles_ui_row_text, out->count_text, inner_x, y + MODS_COUNT_PAD_TOP, 0.0f);
     y = out->count.y + out->count.h + MODS_ROW_GAP;
-    pl_wrap_lines(&oracles_ui_row_note, oracles_mods_note, inner_w, inner_x, y, MODS_NOTE_LINE, &out->note);
+    pl_wrap_lines(&oracles_ui_row_note, oracles_mods_note_text(nav), inner_w, inner_x, y, MODS_NOTE_LINE, &out->note);
     y += out->note.h;
     out->list = pl_box(value_x, list_y, value_w, y - list_y);
     y += GAME_ROW_GAP;
@@ -264,7 +264,7 @@ static void mods_4_3(const OraclesHomeNav *nav, OraclesUiModsLayout *out)
     oracles_mods_count(nav, out->count_text, sizeof out->count_text);
     out->count = pl_line_at(&oracles_ui_row_text_4_3, out->count_text, VALUE_X_4_3, y + MODS_COUNT_PAD_4_3, 0.0f);
     y = out->count.y + out->count.h + MODS_ROW_GAP_4_3;
-    pl_wrap_lines(&oracles_ui_page_note_4_3, oracles_mods_note, list_w, VALUE_X_4_3, y, MODS_NOTE_LINE_4_3, &out->note);
+    pl_wrap_lines(&oracles_ui_page_note_4_3, oracles_mods_note_text(nav), list_w, VALUE_X_4_3, y, MODS_NOTE_LINE_4_3, &out->note);
     y += out->note.h;
     out->list = pl_box(VALUE_X_4_3, list_y, list_w, y - list_y);
     y += ROW_GAP_4_3;

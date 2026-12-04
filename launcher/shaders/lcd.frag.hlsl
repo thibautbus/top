@@ -1,8 +1,8 @@
 // The LCD filter of SameBoy (Shaders/LCD.fsh and the gamma of Shaders/MasterShader.fsh, SameBoy 1.0.3), in HLSL for
 // SDL's GPU renderer: each of the picture's pixels as red, green and blue sub-pixels, its top and bottom darkened.
 // The positions are the drawn texture's own, so the grid follows each part the sub-pixel camera moves, moved by the
-// constants' `grid` (in texels) for a part drawn apart, or drawn on the picture's own pixels (`cell`) for a part drawn
-// at another scale.  Over a texture with transparent pixels, which carry the colour
+// constants' `grid` (in texels) for a part drawn apart, or on the picture's own pixels with `cell`; `cell` is no longer set (always 0): its branch goes at the next build of the shaders (tools/build_shaders.sh).
+// Over a texture with transparent pixels, which carry the colour
 // of the picture around them, the colour is kept to the centre pixel's coverage.
 //
 // Copyright (c) 2015-2026 Lior Halphon
@@ -29,7 +29,7 @@ cbuffer Context : register(b0, space3) {
     float2 unused;
     float2 grid;
     float4 image;   // the picture's place in the window's pixels (the filters' common constants)
-    float4 cell;    // xy: the screen pixels of one of the picture's pixels, z: the grid drawn on them
+    float4 cell;    // no longer set, always 0 (xy: the screen pixels of one of the picture's pixels, z: the grid drawn on them)
 };
 
 Texture2D u_texture : register(t0, space2);

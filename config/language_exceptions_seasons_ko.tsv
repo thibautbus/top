@@ -1,0 +1,17 @@
+# The texts of Seasons whose Korean is not the Korean text of the same identifier (engine/language/language.h), from
+# Herrero and team's fan translation 1.00. Every other US text takes the Korean text of its identifier, when its commands are the
+# US text's as the Japanese ones are compared (language_same_commands: the \sym, which only draw a glyph, and the text's
+# speed aside) and its lines hold the box's sixteen cells, a syllable a cell. The first row pins the Korean ROM the
+# table was measured on (the image Herrero and team's patch makes of the US ROM), by its SHA-1. A row then: the texts (TX_GGII,
+# four hexadecimal digits each, or a range first-last, space-separated), the language (ko), the source of their text,
+# and why. A source is one of:
+#   ko:TX_GGII   the Korean text of that identifier: the Korean ROM has the text there
+#   rule:NAME    the Korean text of the same identifier, adapted to the US code by a rule (language_rules.c)
+#   english      the US English, kept
+# texts	languages	source	why
+rom	61fa26c42ed067b87d22926e4c561faa3e0046e9
+0034	ko	rule:number-as-more	the Ring Box: the Korean text shows a count of rings (\num1) the US code does not set
+0b4d 0b4e 0b50	ko	rule:lead	a sound played (\sfx) before the box is placed (\pos), where the US engine places it only as a text's first command
+0067 1729 172c 2003	ko	rule:lead	the US text places its box (\pos) or plays its sound (\sfx) first, the Korean one does neither
+4105	ko	rule:lead	the Korean text places its box twice (\pos), where the US engine acts on the first alone
+3f03	ko	ko:TX_3f04	the Korean text of the identifier is another text, as the Japanese ROM has it: the US text's is one identifier later

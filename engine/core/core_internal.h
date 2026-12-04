@@ -23,7 +23,10 @@
 typedef struct OraclesCoreOps {
     void (*destroy)(OraclesCore *core);
     int (*set_joypad_bouncing)(OraclesCore *core, int enabled);
+    int (*set_clean_sound)(OraclesCore *core, int enabled);
     void (*set_keys)(OraclesCore *core, unsigned key_mask);
+    /* 1 while the boot ROM runs, mapped over the cartridge; 0 once it has handed over. */
+    int (*booting)(OraclesCore *core);
     void (*set_colour_correction)(OraclesCore *core, int enabled);
     uint32_t (*convert_rgb555)(const OraclesCore *core, uint16_t colour);
     void (*set_sample_rate)(OraclesCore *core, unsigned sample_rate_hz);
@@ -50,6 +53,10 @@ struct OraclesCore {
     void *backend;                     /* the emulator's own instance: SameBoy's GB_gameboy_t, or mGBA's state */
     void *extension;                   /* free for such a diagnostic: SameBoy's callbacks find the core as their user data */
     int colour_correction;
+    int colour_game;                   /* the cartridge's header asks for a Game Boy Color ($0143 bit 7) */
+    unsigned keys;                     /* the keys the host holds */
+    int keys_hidden;                   /* held, kept from the boot ROM (oracles_core_set_keys) */
+    int boot_done;                     /* the boot ROM has handed over: known once, until a state is loaded */
     OraclesCoreHooks hooks;
     void *hooks_opaque;
     uint32_t pixels[ORACLES_SCREEN_PIXELS];

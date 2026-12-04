@@ -68,8 +68,9 @@ unsigned oracles_sdl_filters_refused_codes(void);
  * lost surfaces counted go with it, asked again by a window made after. */
 void oracles_sdl_gpu_device_release(void);
 
-/* ORACLES_SDL_LOG: SDL's own log on the standard error. */
-void oracles_sdl_log_start(void);
+/* ORACLES_SDL_LOG, or `moved` (main.c moved the standard error to the log file or a console): SDL's own log on the
+ * standard error. */
+void oracles_sdl_log_start(int moved);
 
 /* The renderer's name, with the GPU device's driver and present mode for the GPU renderer: "gpu/vulkan, present
  * mailbox". */
@@ -91,6 +92,9 @@ int oracles_sdl_filter_smooth(void);
  * filter's scale (oracles_display_filter_min_scale, the smaller of the two) the picture is drawn without it.  The next
  * draws take it. */
 void oracles_sdl_filter_place(OraclesSdlFilter *filter, const SDL_FRect *image, float source_w, float source_h);
+/* Whether a picture or a part drawn `scale` screen pixels a pixel is large enough for the filter
+ * (oracles_display_filter_min_scale); 0 without one. */
+int oracles_sdl_filter_fits_scale(const OraclesSdlFilter *filter, float scale);
 /* The shader draws the picture placed last: a filter, and the picture large enough for it. */
 int oracles_sdl_filter_active(const OraclesSdlFilter *filter);
 
@@ -107,19 +111,20 @@ int oracles_sdl_filter_chosen_layer(const OraclesSdlFilter *filter);
  * others; whether the picture placed last is large enough for it or not, as the pause may draw it larger. */
 int oracles_sdl_filter_bend(const OraclesSdlFilter *filter, int width, int height);
 
-/* The draws that follow go through the filter's state for a part drawn apart (`part` 0 the ground under Link, 1 Link),
- * whose texels lie x, y texels from the picture's under them, where the picture placed last is large enough for it;
- * `part` -1 for the picture's own state again.  Scanlines' rows line up with the picture's; CRT's and LCD's cells, each
- * worked out from the colour of the texel it holds, stay the part's own, only their alternation following the
- * picture's (the whole texels of the move).  Each part has a state of its own, its constants changed without making
- * SDL draw first what the frame holds. */
-void oracles_sdl_filter_part(OraclesSdlFilter *filter, int part, float x, float y);
+/* Where, in the window's pixels, the filter's curve (CRT's) shows the point (x, y) of the picture placed last, as it
+ * would stand without the curve: 1 and `out` there, or 0 and `out` (x, y) where no curve is drawn (another filter, or
+ * the picture too small for it). */
+int oracles_sdl_filter_unbend(const OraclesSdlFilter *filter, float x, float y, float out[2]);
 
-/* The draws that follow go through the filter's state for a part drawn apart (`part` 0 or 1, as above) at another scale
- * than the picture's: Scanlines' rows, CRT's mask and LCD's grid on the picture's own pixels where the fragment stands
- * (the picture placed last, its scale), so that they run on from the picture into the part, its texels only read; the
- * others (xBR, HQ2x, OmniScale) on the part's own texels.  `part` -1 (oracles_sdl_filter_part) for the picture's state. */
-void oracles_sdl_filter_part_cells(OraclesSdlFilter *filter, int part);
+/* The draws that follow go through the filter's state for a part drawn apart (`part` 0 the ground under Link, 1 Link
+ * or the floating panels), whose texels lie x, y texels from the picture's under them, where the picture placed last is
+ * large enough for it; `part` -1 for the picture's own state again.  Scanlines' rows line up with the picture's; CRT's
+ * and LCD's cells, each worked out from the colour of the texel it holds, stay the part's own, only their alternation
+ * following the picture's (the whole texels of the move).  A part drawn at another scale than the picture's (the panels
+ * at half or three quarters of the game's) has every mask on its own texels, at its own scale, which must be large
+ * enough for the filter too (oracles_sdl_filter_fits_scale); CRT's curve stays the picture's.  Each part has a state of its own, its constants changed without making SDL draw first what the frame
+ * holds. */
+void oracles_sdl_filter_part(OraclesSdlFilter *filter, int part, float x, float y);
 
 /* SDL's error around the first present through the filter: cleared before it (`presented` 0), written after it. */
 void oracles_sdl_filter_check(OraclesSdlFilter *filter, int presented);

@@ -1,5 +1,6 @@
 /* Where the login, its keyboard, the toasts and the list of achievements put their pieces (ui_achievements.h). */
 #include "ui_achievements.h"
+#include "ui_page_layout.h"
 
 #include <math.h>
 #include <stdio.h>
@@ -219,7 +220,7 @@ static const toast_metrics toast_4_3 = { 20.0f, 16.0f, 102.0f, 14.0f, 26.0f, 16.
 #define TOAST_BORDER 1.0f
 
 void oracles_ui_layout_achievement_toast(OraclesUiLayout layout, const OraclesAchievementsToast *toast, int badge, float left, float bar_bottom, int reminder,
-                                         OraclesUiAchievementToastLayout *out)
+                                         float right, OraclesUiAchievementToastLayout *out)
 {
     memset(out, 0, sizeof *out);
     const int four_three = layout == ORACLES_UI_LAYOUT_4_3;
@@ -231,8 +232,17 @@ void oracles_ui_layout_achievement_toast(OraclesUiLayout layout, const OraclesAc
         out->badge = box(inner_x, 0.0f, m->badge, m->badge);
         text_x += m->badge + m->gap;
     }
-    out->over = line_at(&toast_styles[four_three][1], toast->over, text_x, 0.0f, 0.0f);
-    out->text = line_at(&toast_styles[four_three][0], toast->text, text_x, 0.0f, 0.0f);
+    /* Within the window: the column as wide as the room left of `right`, its margin and the padding kept. */
+    const float room = right > 0.0f ? right - m->left - TOAST_BORDER - m->pad_right - text_x : 0.0f;
+    if (right > 0.0f && room > 0.0f) {
+        oracles_ui_fit(&toast_styles[four_three][1], toast->over, room, out->over_text, sizeof out->over_text);
+        oracles_ui_fit(&toast_styles[four_three][0], toast->text, room, out->text_text, sizeof out->text_text);
+    } else {
+        snprintf(out->over_text, sizeof out->over_text, "%s", toast->over);
+        snprintf(out->text_text, sizeof out->text_text, "%s", toast->text);
+    }
+    out->over = line_at(&toast_styles[four_three][1], out->over_text, text_x, 0.0f, 0.0f);
+    out->text = line_at(&toast_styles[four_three][0], out->text_text, text_x, 0.0f, 0.0f);
     const float column_h = out->over.h + m->line_gap + out->text.h, inner_h = max_f(column_h, badge ? m->badge : 0.0f);
     const float column_y = inner_y + (inner_h - column_h) * 0.5f;
     out->over.baseline += column_y - out->over.y;
@@ -463,8 +473,9 @@ static void page_scrolled(OraclesUiCheatsLayout *l, float dy)
         move_up(&l->values[r], dy);
         l->action_boxes[r].y -= dy;
     }
-    for (unsigned i = 0; i < l->status.count; i++) move_up(&l->status.lines[i], dy);
-    l->status_dot.y -= dy;
+    const unsigned a = ORACLES_ACHIEVEMENTS_ROW_ACCOUNT;
+    for (unsigned i = 0; i < l->statuses[a].count; i++) move_up(&l->statuses[a].lines[i], dy);
+    l->status_dots[a].y -= dy;
 }
 
 /* 16:9: the list 20 under the rows (the panel's gap and 6), its rule, the summary 16 under it, padded 20, the first

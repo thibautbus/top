@@ -12,16 +12,19 @@
  * Display (21g, 21h); Cheats in the menus, 22g, 22k, 22q and 22r, and a fan game's menu without it as the mockup draws it, 23g; the newer
  * Settings button beside the version, the newer version's notice after them in 16:9 and above them in 4:3, the help bar
  * right of them in 4:3, 39r, 39r 640x480 and 39r moonrise 640x480, the button highlighted, 39t and 39t 640x480; a fan game's credit under its state in 16:9 (1d, 1m, 1p), on its line in 4:3 (credit home 640x480 kinomi
- * and temple); the menu of eight entries, 39a to 39d: a text is
+ * and temple); the menu of eight entries, 39a to 39d; the alert icon beside Cartridge and beside the fan games, 50k, 50l
+ * and 50 fan list, in 16:9 and at 640x480: a text is
  * compared by its left edge, its width, the top and height of its line box,
  * and its baseline; an element by its box.  And the choice of the layout by the
  * window's shape. */
 #include "home_fixture.h"
 #include "layout_reference.h"
+#include "ui_achievements.h"
 #include "ui_controls_nav.h"
 #include "ui_home_layout.h"
 #include "ui_home_nav.h"
 #include "ui_layout.h"
+#include "ui_page_nav.h"
 
 #include <stdio.h>
 #include <string.h>
@@ -34,14 +37,15 @@ static unsigned menu_with(const OraclesHomeNav *nav, OraclesUiItemLayout *out, O
 {
     OraclesHomeItem items[ORACLES_HOME_MAX_ITEMS];
     const char *notes[ORACLES_HOME_MAX_ITEMS], *labels[ORACLES_HOME_MAX_ITEMS];
-    int reasons[ORACLES_HOME_MAX_ITEMS];
+    int reasons[ORACLES_HOME_MAX_ITEMS], alerts[ORACLES_HOME_MAX_ITEMS];
     const unsigned count = oracles_home_items(nav, items), focus = oracles_home_focus(nav);
     for (unsigned i = 0; i < count; i++) {
         reasons[i] = !items[i].note && i == focus && items[i].disabled;
         notes[i] = items[i].note ? items[i].note : reasons[i] ? items[i].reason : NULL;
         labels[i] = items[i].label;
+        alerts[i] = items[i].alert != ORACLES_HOME_ALERT_NONE;
     }
-    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(nav->layout, notes, reasons, labels, count, out);
+    if (nav->screen == ORACLES_SCREEN_HOME) oracles_ui_layout_home_menu(nav->layout, notes, reasons, labels, alerts, count, out);
     else oracles_ui_layout_menu(nav->layout, notes, reasons, labels, count, oracles_controls_hotkeys_line(nav) ? line : NULL, out);
     return count;
 }
@@ -320,6 +324,10 @@ static void toast(void)
     oracles_ui_layout_toast(ORACLES_UI_LAYOUT_4_3, "Refused: not an Oracle of Ages or Seasons ROM", &t);
     layout_box("toast 4:3", "toast", &t.box);
     layout_line("toast 4:3", "toast text", &t.text);
+    /* A patch dropped on the home screen that makes nothing, at 640x480: one line, at the toasts' size (55c). */
+    oracles_ui_layout_toast(ORACLES_UI_LAYOUT_4_3, "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page", &t);
+    layout_box("55c", "toast", &t.box);
+    layout_line("55c", "toast text", &t.text);
     /* The longest refusals of a savestate the pause shows, on one line inside the scene in both layouts. */
     static const char *const refusals[] = {
         "Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
@@ -331,6 +339,16 @@ static void toast(void)
         for (int layout = 0; layout < 2; layout++) {
             oracles_ui_layout_toast(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, refusals[i], &t);
             if (t.box.x < 0.0f) { fprintf(stderr, "FAIL toast: \"%s\" wider than the %s scene\n", refusals[i], layout ? "4:3" : "16:9"); layout_fail(); }
+        }
+    /* The longest toasts of a patch dropped on the home screen, on one line inside the scene in both layouts too. */
+    static const char *const patches[] = {
+        "This patch makes none of the supported games or translations from the ROMs chosen: drop a fan game's on its page",
+        "Refused: not Kl3b1nh0's patch 1.0 (E4T) nor Herrero and team's of Oracle of Ages or Oracle of Seasons.",
+    };
+    for (unsigned i = 0; i < sizeof patches / sizeof patches[0]; i++)
+        for (int layout = 0; layout < 2; layout++) {
+            oracles_ui_layout_toast(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, patches[i], &t);
+            if (t.box.x < 0.0f) { fprintf(stderr, "FAIL toast: \"%s\" wider than the %s scene\n", patches[i], layout ? "4:3" : "16:9"); layout_fail(); }
         }
 }
 
@@ -388,35 +406,216 @@ static void patch_refused(void)
 /* A notice over a game: the longest the session shows, what a game started again for its savestate changed, the
  * refusals F7 shows and a game started again that refuses its savestate after all, on three lines at most inside the
  * scene in both layouts. */
+static const char *const notice_texts[] = {
+    "Display set to Continuous transitions Off, Accurate (SameBoy), Screen margin Small and Standard text box to load this savestate",
+    "Display set to Enhanced, Fast (mGBA), Compact text and Medium to load this savestate",
+    "Display changed in 8 rows to load this savestate",
+    "The game started again with Display's settings to load this savestate",
+    "The savestate was refused after all, Display is back as it was. Refused: taken in Enhanced with the Compact text in the Wide box: "
+    "choose Enhanced, Compact and Wide in Display from the home screen",
+    "The savestate was refused after all, Display is back as it was. Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose "
+    "Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
+    "Refused here: Load state in the menu starts the game again with the Display settings it needs",
+    "Refused: taken in Enhanced with the Compact text in the Wide box: choose Enhanced, Compact and Wide in Display from the home screen",
+    "Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
+    "Refused: taken with transitions off: choose Off in Display \xe2\x80\xba Advanced \xe2\x80\xba Continuous transitions from the home screen",
+    "Refused: the savestate was made with another set of mods and gameplay options",
+    "Refused: the mod's conversation is running",
+};
+
 static void notices(void)
 {
-    static const char *const texts[] = {
-        "Display set to Continuous transitions Off, Accurate (SameBoy), Screen margin Small and Standard text box to load this savestate",
-        "Display set to Enhanced, Fast (mGBA), Compact text and Medium to load this savestate",
-        "Display changed in 8 rows to load this savestate",
-        "The game started again with Display's settings to load this savestate",
-        "The savestate was refused after all, Display is back as it was. Refused: taken in Enhanced with the Compact text in the Wide box: "
-        "choose Enhanced, Compact and Wide in Display from the home screen",
-        "The savestate was refused after all, Display is back as it was. Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose "
-        "Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
-        "Refused here: Load state in the menu starts the game again with the Display settings it needs",
-        "Refused: taken in Enhanced with the Compact text in the Wide box: choose Enhanced, Compact and Wide in Display from the home screen",
-        "Refused: taken in Far at 426\xc3\x97" "320, fitted to its screen: choose Fitted in Display \xe2\x80\xba Picture \xe2\x80\xba Far size from the home screen",
-        "Refused: taken with transitions off: choose Off in Display \xe2\x80\xba Advanced \xe2\x80\xba Continuous transitions from the home screen",
-        "Refused: the savestate was made with another set of mods and gameplay options",
-        "Refused: the mod's conversation is running",
-    };
-    for (unsigned i = 0; i < sizeof texts / sizeof texts[0]; i++)
+    for (unsigned i = 0; i < sizeof notice_texts / sizeof notice_texts[0]; i++)
         for (int layout = 0; layout < 2; layout++) {
             const float scene_w = layout ? 1440.0f : 1920.0f;
             OraclesUiNoticeLayout n;
-            oracles_ui_layout_notice(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, texts[i], layout ? 48.0f : 64.0f, &n);
-            if (n.wrapped_lines > ORACLES_UI_NOTICE_LINES || n.box.x < 0.0f || n.box.x + n.box.w > scene_w) {
-                fprintf(stderr, "FAIL notice: \"%s\" on %u lines, from %.0f to %.0f in the %s scene\n", texts[i], n.wrapped_lines, n.box.x, n.box.x + n.box.w,
+            oracles_ui_layout_notice(layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9, notice_texts[i], layout ? 48.0f : 64.0f, 0.0f, &n);
+            if (n.wrapped_lines > 3 || n.box.x < 0.0f || n.box.x + n.box.w > scene_w) {
+                fprintf(stderr, "FAIL notice: \"%s\" on %u lines, from %.0f to %.0f in the %s scene\n", notice_texts[i], n.wrapped_lines, n.box.x, n.box.x + n.box.w,
                         layout ? "4:3" : "16:9");
                 layout_fail();
             }
         }
+}
+
+/* A box of the pause's scene in a window `width` wide whose band starts at line `top`, `height` high, drawn at `scale`,
+ * placed as oracles_ui_draw_anchor places it: against the band's sides at (ax, ay) where the scene overflows it, centred
+ * where it fits. */
+static OraclesUiBox placed(OraclesUiBox b, OraclesUiLayout layout, int width, int top, int height, float scale, int overflow, float ax, float ay)
+{
+    const float x0 = ((float)width - oracles_ui_scene_width(layout) * scale) * (overflow ? ax : 0.5f);
+    const float y0 = (float)top + ((float)height - ORACLES_UI_SCENE_HEIGHT * scale) * (overflow ? ay : 0.5f);
+    const OraclesUiBox out = { x0 + b.x * scale, y0 + b.y * scale, b.w * scale, b.h * scale };
+    return out;
+}
+
+static int inside_band(const OraclesUiBox *b, int width, int top, int height)
+{
+    return b->x >= -0.5f && b->y >= (float)top - 0.5f && b->x + b->w <= (float)width + 0.5f && b->y + b->h <= (float)(top + height) + 0.5f;
+}
+
+static int meet(const OraclesUiBox *a, const OraclesUiBox *b)
+{
+    return a->x < b->x + b->w && b->x < a->x + a->w && a->y < b->y + b->h && b->y < a->y + a->h;
+}
+
+static OraclesUiBox line_box(const OraclesUiLine *l)
+{
+    const OraclesUiBox b = { l->x, l->y, l->w, l->h };
+    return b;
+}
+
+static float fit_of(OraclesUiLayout layout, int width, int height)
+{
+    const float across = (float)width / oracles_ui_scene_width(layout), down = (float)height / ORACLES_UI_SCENE_HEIGHT;
+    return across < down ? across : down;
+}
+
+static void report_outside(const char *where, const char *what, const OraclesUiBox *b)
+{
+    fprintf(stderr, "FAIL %s: %s from (%.0f, %.0f) to (%.0f, %.0f) leaves the window\n", where, what, (double)b->x, (double)b->y, (double)(b->x + b->w),
+            (double)(b->y + b->h));
+    layout_fail();
+}
+
+/* The pause over every window a game opens in, Faithful's and each Enhanced view's at 2x, 3x and 4x, under each aspect=
+ * and each screen margin (24 and 48 lines off the top and the bottom): its title, its menu (Load state's time beside its
+ * label, Achievements too in a build with them) and its help bar inside the band and apart, the reduced menu at a third
+ * of the scene's size at least without a margin; the reminder, every notice (on four lines at most) and
+ * RetroAchievements' toasts (a long title's unlock with its badge and every other kind, under the reminder or not)
+ * inside the window, at the pause's scale (one raster for both). */
+static void pause_windows(void)
+{
+    static const int surfaces[][2] = { { 160, 144 }, { 256, 144 }, { 213, 160 }, { 384, 216 }, { 320, 240 }, { 480, 270 }, { 480, 360 },
+                                       { 426, 320 }, { 412, 360 } };
+    static const int margins[] = { 0, 24, 48 };
+    OraclesAchievementsToasts toasts;
+    memset(&toasts, 0, sizeof toasts);
+    oracles_achievements_toast_unlock(&toasts, "An achievement with the longest title a set may give it", 100, "12345");
+    oracles_achievements_toast_start(&toasts, "Oracle of Seasons", 55, 55, ORACLES_ACHIEVEMENTS_RUNNING);
+    oracles_achievements_toast_start(&toasts, "Oracle of Seasons", 3, 55, ORACLES_ACHIEVEMENTS_BY_CHEAT);
+    oracles_achievements_toast_offline(&toasts);
+    oracles_achievements_toast_unreachable(&toasts);
+    oracles_achievements_toast_cheat(&toasts);
+    oracles_achievements_toast_mod(&toasts);
+    const unsigned toast_count = 7;
+#ifdef ORACLES_RETROACHIEVEMENTS
+    const int entries = 2;
+#else
+    const int entries = 1;
+#endif
+    for (unsigned s = 0; s < sizeof surfaces / sizeof surfaces[0]; s++)
+        for (int k = 2; k <= 4; k++)
+            for (int aspect = 0; aspect <= 2; aspect++)
+            for (unsigned g = 0; g < sizeof margins / sizeof margins[0]; g++)
+            for (int achievements = 0; achievements < entries; achievements++) {
+                const int w = k * surfaces[s][0], h = k * surfaces[s][1], top = margins[g], band = h - 2 * margins[g];
+                if (4 * margins[g] > h) continue;   /* oracles_touch_band keeps no margin there */
+                OraclesHomeNav nav;
+                oracles_home_init(&nav);
+                nav.layout = oracles_ui_layout_pause(w, h, aspect);
+                const int narrow = oracles_ui_layout_narrow(nav.layout, w);
+#ifdef ORACLES_RETROACHIEVEMENTS
+                nav.achievements.active = achievements;   /* the menu's Achievements */
+#endif
+                oracles_home_pause(&nav, ORACLES_HOME_GAME_AGES, ORACLES_PROFILE_FAITHFUL, narrow);
+                oracles_home_input(&nav, ORACLES_INPUT_KEYBOARD);
+                snprintf(nav.load_note, sizeof nav.load_note, "from 21:15");
+                const float fit = fit_of(nav.layout, w, band), least = oracles_ui_layout_pause_min_scale(narrow, w, band);
+                const float scale = fit < least ? least : fit;
+                const int overflow = scale > fit;
+                char where[80];
+                snprintf(where, sizeof where, "pause %dx%d aspect %d margin %d%s", w, h, aspect, margins[g], achievements ? " with Achievements" : "");
+                if (narrow && !margins[g] && scale < 1.0f / 3.0f) { fprintf(stderr, "FAIL %s: drawn at %.3f\n", where, (double)scale); layout_fail(); }
+
+                OraclesUiItemLayout items[ORACLES_HOME_MAX_ITEMS];
+                const unsigned count = menu(&nav, items);
+                char state[ORACLES_HOME_STATE_LENGTH];
+                oracles_home_state(&nav, ORACLES_HOME_HERO_AGES, state);
+                OraclesUiTitleLayout hero;
+                oracles_ui_layout_hero_credited(nav.layout, 1, "Oracle of", "Ages", state, NULL, &hero);
+                if (count && hero.box.y + hero.box.h > items[0].box.y) oracles_ui_layout_hero_left(nav.layout, &hero);
+                OraclesHomeHint hints[ORACLES_HOME_MAX_HINTS];
+                const unsigned hint_count = oracles_home_hints(&nav, hints);
+                OraclesUiHintLayout hint_layout[ORACLES_HOME_MAX_HINTS];
+                oracles_ui_layout_screen_hints(nav.layout, &nav, hints, hint_count, hint_layout);
+
+                OraclesUiBox parts[2 + 2 * ORACLES_HOME_MAX_ITEMS + ORACLES_HOME_MAX_HINTS];
+                const char *names[2 + 2 * ORACLES_HOME_MAX_ITEMS + ORACLES_HOME_MAX_HINTS];
+                unsigned n = 0;
+                names[n] = "the title"; parts[n++] = placed(hero.box, nav.layout, w, top, band, scale, overflow, 1.0f, 0.0f);
+                for (unsigned i = 0; i < count; i++) {
+                    names[n] = "a menu entry"; parts[n++] = placed(items[i].box, nav.layout, w, top, band, scale, overflow, 1.0f, 1.0f);
+                    if (items[i].note.w > 0.0f) { names[n] = "a menu note"; parts[n++] = placed(line_box(&items[i].note), nav.layout, w, top, band, scale, overflow, 1.0f, 1.0f); }
+                }
+                for (unsigned i = 0; i < hint_count; i++) { names[n] = "a hint"; parts[n++] = placed(hint_layout[i].box, nav.layout, w, top, band, scale, overflow, 0.5f, 1.0f); }
+                for (unsigned i = 0; i < n; i++) {
+                    if (!inside_band(&parts[i], w, top, band)) report_outside(where, names[i], &parts[i]);
+                    for (unsigned j = i + 1; j < n; j++)
+                        if (strcmp(names[i], names[j]) && !(!strcmp(names[i], "a menu entry") && !strcmp(names[j], "a menu note")) && meet(&parts[i], &parts[j])) {
+                            fprintf(stderr, "FAIL %s: %s meets %s\n", where, names[i], names[j]);
+                            layout_fail();
+                        }
+                }
+
+                /* Over the game: its image at its whole scale centred in the band, the lines under its status bar. */
+                const OraclesUiLayout over = oracles_ui_layout_over_game(nav.layout, w, band);
+                const float over_fit = fit_of(over, w, band), over_scale = over_fit < least ? least : over_fit;
+                const int over_overflow = over_scale > over_fit;
+                if (over_scale != scale) { fprintf(stderr, "FAIL %s: the lines over the game at %.3f, the pause at %.3f\n", where, (double)over_scale, (double)scale); layout_fail(); }
+                const int across = w / surfaces[s][0], down = band / surfaces[s][1], whole = across < down ? across : down;
+                const float image_x = (float)(w - whole * surfaces[s][0]) * 0.5f, bar = (float)top + (float)(band - whole * surfaces[s][1]) * 0.5f + 16.0f * (float)whole;
+                const float centred_y0 = (float)top + ((float)band - ORACLES_UI_SCENE_HEIGHT * over_scale) * (over_overflow ? 0.0f : 0.5f);
+                const float bar_bottom = (bar - centred_y0) / over_scale;
+                OraclesUiToastLayout reminder;
+                oracles_ui_layout_pad_toast(over, "The pause button opens the menu", bar_bottom, &reminder);
+                const OraclesUiBox reminder_box = placed(reminder.box, over, w, top, band, over_scale, over_overflow, 0.5f, 0.0f);
+                if (!inside_band(&reminder_box, w, 0, h)) report_outside(where, "the reminder", &reminder_box);
+                for (unsigned i = 0; i < sizeof notice_texts / sizeof notice_texts[0]; i++) {
+                    OraclesUiNoticeLayout l;
+                    oracles_ui_layout_notice(over, notice_texts[i], bar_bottom, (float)w / over_scale, &l);
+                    const OraclesUiBox box = placed(l.box, over, w, top, band, over_scale, over_overflow, 0.5f, 0.0f);
+                    if (l.wrapped_lines > ORACLES_UI_NOTICE_LINES || !inside_band(&box, w, 0, h)) {
+                        fprintf(stderr, "FAIL %s: notice \"%.40s...\" on %u lines\n", where, notice_texts[i], l.wrapped_lines);
+                        report_outside(where, "a notice", &box);
+                    }
+                }
+                /* The toasts at the image's top left, as the pause draws them: the scene's right edge the window shows. */
+                const float left_x0 = ((float)w - oracles_ui_scene_width(over) * over_scale) * (over_overflow ? 0.0f : 0.5f);
+                float right = ((float)w - left_x0) / over_scale;
+                if (right > oracles_ui_scene_width(over)) right = oracles_ui_scene_width(over);
+                const float toast_bar = (bar - centred_y0) / over_scale;
+                for (unsigned t = 0; t < toast_count; t++)
+                    for (int under = 0; under <= 1; under++) {
+                        OraclesUiAchievementToastLayout l;
+                        oracles_ui_layout_achievement_toast(over, &toasts.queue[t], t == 0, (image_x - left_x0) / over_scale, toast_bar, under, right, &l);
+                        const OraclesUiBox box = placed(l.box, over, w, top, band, over_scale, over_overflow, 0.0f, 0.0f);
+                        if (!inside_band(&box, w, 0, h)) report_outside(where, "a toast", &box);
+                    }
+            }
+}
+
+/* The lines over the game take 4:3's sizes in the windows under 480x432 alone (Faithful 2x, Near 2x in 16:9 and in
+ * 4:3); in every other, the reduced menu's included, they keep the pause's layout and so main's look to the pixel. */
+static void over_game_windows(void)
+{
+    static const struct { int width, height, aspect; OraclesUiLayout expected; } windows[] = {
+        { 320, 288, 0, ORACLES_UI_LAYOUT_4_3 }, { 512, 288, 0, ORACLES_UI_LAYOUT_4_3 }, { 426, 320, 0, ORACLES_UI_LAYOUT_4_3 },
+        { 320, 288, 1, ORACLES_UI_LAYOUT_4_3 },
+        { 480, 432, 0, ORACLES_UI_LAYOUT_16_9 }, { 768, 432, 0, ORACLES_UI_LAYOUT_16_9 }, { 900, 506, 0, ORACLES_UI_LAYOUT_16_9 },
+        { 639, 480, 1, ORACLES_UI_LAYOUT_16_9 }, { 640, 576, 1, ORACLES_UI_LAYOUT_16_9 }, { 800, 480, 0, ORACLES_UI_LAYOUT_16_9 },
+        { 854, 480, 0, ORACLES_UI_LAYOUT_16_9 }, { 640, 480, 1, ORACLES_UI_LAYOUT_16_9 }, { 640, 480, 0, ORACLES_UI_LAYOUT_4_3 },
+        { 640, 576, 0, ORACLES_UI_LAYOUT_4_3 }, { 1920, 1080, 0, ORACLES_UI_LAYOUT_16_9 },
+    };
+    for (unsigned i = 0; i < sizeof windows / sizeof windows[0]; i++) {
+        const int w = windows[i].width, h = windows[i].height;
+        const OraclesUiLayout pause = oracles_ui_layout_pause(w, h, windows[i].aspect);
+        if (oracles_ui_layout_over_game(pause, w, h) != windows[i].expected) {
+            fprintf(stderr, "FAIL over the game at %dx%d aspect %d: not %s\n", w, h, windows[i].aspect, windows[i].expected == ORACLES_UI_LAYOUT_4_3 ? "4:3" : "16:9");
+            layout_fail();
+        }
+        if (windows[i].expected == ORACLES_UI_LAYOUT_16_9 && pause != ORACLES_UI_LAYOUT_16_9) layout_fail();
+    }
 }
 
 /* Ages' pause with its item hotkeys off, in 16:9 from a key (37g) and at 640x480 from a controller (37h): the line under
@@ -1141,6 +1340,188 @@ static void eight_entries(void)
     eight_entries_of("39d no ra", &nav, 7);
 }
 
+/* The alert icon between an item's note and its label, a gap from each, the item wider by both: beside Cartridge,
+ * orange, Oracles Combined on a patch of release 1.5 with its language (50k, 50k 640x480), and red without a note, Ages
+ * on a refused ROM (50l, 50l 640x480); beside each fan game in the list, Gifts of Kinomi and Moonrise Regalia red on a
+ * refused ROM of Ages, Oracles Combined orange, Temple of Seasons without (50 fan list, 50 fan list 640x480). */
+static void alert_frames(void)
+{
+    for (int f = 0; f < 2; f++) {
+        const OraclesUiLayout layout = f ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        OraclesHomeNav nav;
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.achievements.shown = 1;
+        nav.layout = layout;
+        nav.android = f;
+        nav.focus = 1;
+        nav.entry = ORACLES_HOME_FAN;
+        nav.fan_pick = ORACLES_HOME_HERO_COMBINED;
+        OraclesHomeGame *comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
+        comb->fan = oracles_home_fan_game(ORACLES_HOME_GAME_COMBINED);
+        comb->refuses |= ORACLES_HOME_REFUSES_CHEATS;   /* the mockup's: no Cheats */
+        comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
+        comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
+        comb->image = ORACLES_ROM_ORIGINAL;
+        comb->image_older = "1.5";
+        comb->image_language = "French";
+        comb->usable = 1;
+        const char *frame = f ? "50k 640x480" : "50k";
+        OraclesUiItemLayout items[ORACLES_HOME_MAX_ITEMS];
+        if (menu(&nav, items) != 7) { fprintf(stderr, "FAIL %s: seven items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 7; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "item %d", i); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "item %d label", i); layout_line(frame, name, &items[i].label);
+            if (i != 1) CHECK(items[i].alert.w == 0.0f);
+        }
+        layout_line(frame, "item 1 dot", &items[1].dot);
+        layout_line(frame, "item 1 note", &items[1].note);
+        layout_box(frame, "item 1 alert", &items[1].alert);
+
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.achievements.shown = 1;
+        nav.layout = layout;
+        nav.android = f;
+        nav.focus = 1;
+        OraclesHomeGame *ages = &nav.games[ORACLES_HOME_GAME_AGES];
+        ages->rom = ORACLES_ROM_REFUSED;
+        snprintf(ages->rom_reason, sizeof ages->rom_reason, "the header says Oracle of Seasons, not Oracle of Ages");
+        frame = f ? "50l 640x480" : "50l";
+        if (menu(&nav, items) != 8) { fprintf(stderr, "FAIL %s: eight items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 8; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "item %d", i); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "item %d label", i); layout_line(frame, name, &items[i].label);
+            snprintf(name, sizeof name, "item %d dot", i); layout_line(frame, name, &items[i].dot);
+        }
+        layout_box(frame, "item 1 alert", &items[1].alert);
+        /* Without a note, the empty note keeps its gap left of the icon, as the mockup's flex item. */
+        CHECK(items[1].note.w == 0.0f && items[1].alert.w > 0.0f);
+
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.layout = layout;
+        nav.android = f;
+        nav.entry = ORACLES_HOME_FAN;
+        nav.focus = 2;
+        static const struct { int game; const char *name; } rows[4] = {
+            { ORACLES_HOME_GAME_KINOMI, "kinomi" }, { ORACLES_HOME_GAME_MOONRISE, "moonrise" }, { ORACLES_HOME_GAME_COMBINED, "combined" },
+            { ORACLES_HOME_GAME_TEMPLE, "temple" },
+        };
+        for (int i = 0; i < 4; i++) nav.games[rows[i].game].fan = oracles_home_fan_game(rows[i].game);
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_REFUSED;
+        comb = &nav.games[ORACLES_HOME_GAME_COMBINED];
+        comb->joined[0].state = comb->joined[1].state = ORACLES_ROM_ORIGINAL;
+        comb->rom = comb->patch = ORACLES_ROM_ORIGINAL;
+        comb->image = ORACLES_ROM_ORIGINAL;
+        comb->image_older = "1.5";
+        comb->image_language = "English";
+        comb->usable = 1;
+        snprintf(comb->last_session, sizeof comb->last_session, "1 Nov 2026");
+        OraclesHomeGame *temple = &nav.games[ORACLES_HOME_GAME_TEMPLE];
+        temple->rom = temple->patch = temple->image = ORACLES_ROM_ORIGINAL;
+        temple->usable = 1;
+        snprintf(temple->last_session, sizeof temple->last_session, "27 Sep 2026");
+        frame = f ? "50 fan list 640x480" : "50 fan list";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+            snprintf(name, sizeof name, "%s alert", rows[i].name);
+            if (i < 3) layout_box(frame, name, &items[i].alert);
+        }
+        layout_line(frame, "combined note", &items[2].note);
+        layout_line(frame, "temple note", &items[3].note);
+        layout_line(frame, "kinomi note", &items[0].note);
+        layout_line(frame, "moonrise note", &items[1].note);
+        OraclesHomeItem it[ORACLES_HOME_MAX_ITEMS];
+        oracles_home_items(&nav, it);
+        CHECK(!strcmp(it[0].note, "Base ROM refused") && !strcmp(it[1].note, "Base ROM refused"));
+        layout_box(frame, "exit", &items[4].box);
+        CHECK(items[3].alert.w == 0.0f && items[4].alert.w == 0.0f);
+
+        /* 51h: every fan game ready, Oracles Combined on a patch of 1.5, its icon orange, the others without one. */
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_ORIGINAL;
+        for (int i = 0; i < 2; i++) {
+            OraclesHomeGame *fan = &nav.games[rows[i].game];
+            fan->patch = fan->image = ORACLES_ROM_ORIGINAL;
+            fan->usable = 1;
+            snprintf(fan->last_session, sizeof fan->last_session, "%s", i ? "18 Sep 2026" : "27 Sep 2026");
+        }
+        nav.focus = 1;
+        frame = f ? "51h 640x480" : "51h";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+            if (i != 2) CHECK(items[i].alert.w == 0.0f);
+        }
+        layout_box(frame, "combined alert", &items[2].alert);
+        layout_box(frame, "exit", &items[4].box);
+        CHECK(oracles_page_alert(&nav, ORACLES_HOME_GAME_COMBINED) == ORACLES_HOME_ALERT_WARN);
+
+        /* 52g list: Seasons' ROM refused, Temple of Seasons on it says so, its icon red. */
+        nav.games[ORACLES_HOME_GAME_KINOMI].rom = nav.games[ORACLES_HOME_GAME_MOONRISE].rom = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_KINOMI].patch = nav.games[ORACLES_HOME_GAME_KINOMI].image = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_KINOMI].usable = 1;
+        nav.games[ORACLES_HOME_GAME_MOONRISE].patch = nav.games[ORACLES_HOME_GAME_MOONRISE].image = ORACLES_ROM_ORIGINAL;
+        nav.games[ORACLES_HOME_GAME_MOONRISE].usable = 1;
+        snprintf(nav.games[ORACLES_HOME_GAME_KINOMI].last_session, sizeof nav.games[0].last_session, "27 Sep 2026");
+        snprintf(nav.games[ORACLES_HOME_GAME_MOONRISE].last_session, sizeof nav.games[0].last_session, "18 Sep 2026");
+        comb->image = ORACLES_ROM_ORIGINAL;
+        comb->image_older = NULL;
+        temple->rom = ORACLES_ROM_REFUSED;
+        temple->usable = 0;
+        nav.focus = 3;
+        frame = f ? "52g list 640x480" : "52g list";
+        if (menu(&nav, items) != 5) { fprintf(stderr, "FAIL %s: five items expected\n", frame); layout_fail(); continue; }
+        for (int i = 0; i < 4; i++) {
+            char name[32];
+            snprintf(name, sizeof name, "%s", rows[i].name); layout_box(frame, name, &items[i].box);
+            snprintf(name, sizeof name, "%s label", rows[i].name); layout_line(frame, name, &items[i].label);
+        }
+        layout_line(frame, "temple note", &items[3].note);
+        layout_box(frame, "temple alert", &items[3].alert);
+        oracles_home_items(&nav, it);
+        CHECK(!strcmp(it[3].note, "Base ROM refused"));
+
+        /* 52g: Seasons on the ROM of Ages: "ROM refused" under the title, Start game greyed and pointing to Cartridge, the
+         * red icon beside Cartridge. */
+        oracles_home_init(&nav);
+        fan_profiles(&nav);
+        nav.layout = layout;
+        nav.android = f;
+        nav.achievements.shown = 1;
+        nav.entry = ORACLES_HOME_SEASONS;
+        nav.focus = 0;
+        nav.games[ORACLES_HOME_GAME_SEASONS].rom = ORACLES_ROM_REFUSED;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
+        CHECK(!strcmp(state, "ROM refused"));
+        frame = f ? "52g 640x480" : "52g";
+        if (!f) {
+            OraclesUiTitleLayout hero;
+            oracles_ui_layout_hero(ORACLES_UI_LAYOUT_16_9, 0, "Oracle of", "Seasons", state, &hero);
+            layout_line(frame, "hero title", &hero.title);
+            layout_line(frame, "hero state", &hero.state);
+        }
+        menu(&nav, items);
+        layout_box(frame, "start", &items[0].box);
+        layout_line(frame, "start reason", &items[0].note);
+        layout_box(frame, "item 1 alert", &items[1].alert);
+        oracles_home_items(&nav, it);
+        CHECK(it[0].disabled && !strcmp(it[0].reason, "ROM refused: see Cartridge"));
+        /* A missing ROM keeps its words. */
+        nav.games[ORACLES_HOME_GAME_SEASONS].rom = ORACLES_ROM_NONE;
+        oracles_home_state(&nav, ORACLES_HOME_HERO_SEASONS, state);
+        CHECK(!strcmp(state, "ROM not found") && !oracles_page_refused(&nav, ORACLES_HOME_GAME_SEASONS));
+    }
+}
+
 /* The layout of a window's shape: the nearer of 4:3 and 16:9 by their ratio, unless aspect= names one; the narrow
  * pause menu in 16:9 only, and the pause in 4:3 from 640x480 only. */
 static void layout_choice(void)
@@ -1189,6 +1570,8 @@ int main(int argc, char **argv)
     toast();
     reminders();
     notices();
+    pause_windows();
+    over_game_windows();
     patch_refused();
     hotkeys_line("37g", 1920, 1080, ORACLES_INPUT_KEYBOARD);
     hotkeys_line("37h", 640, 480, ORACLES_INPUT_GAMEPAD);
@@ -1211,6 +1594,7 @@ int main(int argc, char **argv)
     cheats_entry();
     settings_button();
     eight_entries();
+    alert_frames();
     layout_choice();
     if (layout_failures()) { fprintf(stderr, "%d failure(s)\n", layout_failures()); return 1; }
     printf("launcher layout: the home screen matches the layout reference within %.1f px\n", (double)LAYOUT_TOLERANCE);

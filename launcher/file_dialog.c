@@ -1,5 +1,7 @@
 #include "file_dialog.h"
 
+#include "path_separator.h"
+
 #include <SDL3/SDL.h>
 
 #include <ctype.h>
@@ -88,10 +90,13 @@ static int local_copy(const char *uri, OraclesDialogKind kind, char *path, size_
     if (!base) return 0;
     char name[256], folder[1024];
     display_name(uri, name, sizeof name);
-    /* A patch goes to patches, Kaxus's for Polish too (a .bps, or the zip he gives it in); a ROM to roms. */
+    /* A patch goes to patches, a fan translation's too (Kaxus's for Polish, Kl3b1nh0's for Brazilian Portuguese, the
+     * Chinese one, Herrero and team's for Korean: a .bps or an .ips, or the zip they give it in); a ROM to roms. */
     const size_t named = strlen(name);
-    const int patch_named = named > 4 && (!SDL_strcasecmp(name + named - 4, ".bps") || !SDL_strcasecmp(name + named - 4, ".zip"));
-    snprintf(folder, sizeof folder, "%s/%s", base, kind == ORACLES_DIALOG_PATCH || (kind == ORACLES_DIALOG_PL_ROM && patch_named) ? "patches" : "roms");
+    const int patch_named = named > 4 && (!SDL_strcasecmp(name + named - 4, ".bps") || !SDL_strcasecmp(name + named - 4, ".ips")
+                                          || !SDL_strcasecmp(name + named - 4, ".zip"));
+    const int edition = kind >= ORACLES_DIALOG_PL_ROM && kind <= ORACLES_DIALOG_KO_ROM;
+    snprintf(folder, sizeof folder, "%s/%s", base, kind == ORACLES_DIALOG_PATCH || (edition && patch_named) ? "patches" : "roms");
     SDL_IOStream *in = SDL_IOFromFile(uri, "rb");
     if (!in) return 0;
     const Sint64 length = SDL_GetIOSize(in);
@@ -143,8 +148,13 @@ static const struct {
     { "Export save with mods", { { "Game Boy save", "sav;srm" }, { "All files", "*" } } },
     { "Choose Japanese ROM", { { "Game Boy Color ROM", "gbc;gb;zip" }, { "All files", "*" } } },
     { "Choose Polish ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
+    { "Choose Brazilian Portuguese ROM or patch", { { "ROM or IPS patch", "gbc;gb;ips;zip" }, { "All files", "*" } } },
+    { "Choose Simplified Chinese ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
+    { "Choose Traditional Chinese ROM or patch", { { "ROM or BPS patch", "gbc;gb;bps;zip" }, { "All files", "*" } } },
+    { "Choose Korean ROM or patch", { { "ROM or IPS patch", "gbc;gb;ips;zip" }, { "All files", "*" } } },
+    { "Choose saves folder", { { "All files", "*" }, { "All files", "*" } } },   /* a folder's: no filter */
 };
-_Static_assert(sizeof kinds / sizeof kinds[0] == ORACLES_DIALOG_PL_ROM + 1, "a title and filters for each dialog's kind");
+_Static_assert(sizeof kinds / sizeof kinds[0] == ORACLES_DIALOG_SAVES_FOLDER + 1, "a title and filters for each dialog's kind");
 
 void oracles_choose_file(struct SDL_Window *window, OraclesDialogKind kind, const char *folder, int game)
 {
@@ -176,6 +186,22 @@ void oracles_choose_file(struct SDL_Window *window, OraclesDialogKind kind, cons
     SDL_DestroyProperties(properties);
 }
 
+void oracles_choose_folder(struct SDL_Window *window, OraclesDialogKind kind, const char *folder)
+{
+    if (!answer_event) answer_event = SDL_RegisterEvents(1);
+    dialog_answer *answer = SDL_calloc(1, sizeof *answer);
+    if (!answer) return;
+    answer->kind = kind;
+    answer->game = -1;
+    const SDL_PropertiesID properties = SDL_CreateProperties();
+    SDL_SetPointerProperty(properties, SDL_PROP_FILE_DIALOG_WINDOW_POINTER, window);   /* modal over the launcher */
+    if (folder && folder[0]) SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_LOCATION_STRING, folder);
+    SDL_SetStringProperty(properties, SDL_PROP_FILE_DIALOG_TITLE_STRING, kinds[kind].title);
+    if (answer_event) SDL_ShowFileDialogWithProperties(SDL_FILEDIALOG_OPENFOLDER, answered, answer, properties);
+    else answered(answer, NULL, -1);
+    SDL_DestroyProperties(properties);
+}
+
 int oracles_dialog_answer(const union SDL_Event *event, OraclesDialogResult *result, OraclesDialogKind *kind, int *game,
                           char *path, size_t capacity, int *copied)
 {
@@ -188,7 +214,8 @@ int oracles_dialog_answer(const union SDL_Event *event, OraclesDialogResult *res
     snprintf(path, capacity, "%s", answer->path ? answer->path : "");
 #ifdef __ANDROID__
     /* A save is read where it is, and a copy of one written there: neither is copied in. */
-    const int in_place = answer->kind == ORACLES_DIALOG_SAVE || answer->kind == ORACLES_DIALOG_EXPORT || answer->kind == ORACLES_DIALOG_EXPORT_MODS;
+    const int in_place = answer->kind == ORACLES_DIALOG_SAVE || answer->kind == ORACLES_DIALOG_EXPORT || answer->kind == ORACLES_DIALOG_EXPORT_MODS
+                         || answer->kind == ORACLES_DIALOG_SAVES_FOLDER;
     if (*result == ORACLES_DIALOG_CHOSEN && !in_place && strncmp(path, "content://", 10) == 0 && !local_copy(answer->path, answer->kind, path, capacity, copied)) {
         SDL_Log("%s cannot be copied into the application's folder: %s", answer->path, SDL_GetError());
         *result = ORACLES_DIALOG_FAILED;
@@ -309,13 +336,15 @@ void oracles_dialog_describe(const char *path, char *name, size_t name_capacity,
     snprintf(folder, folder_capacity, "%.*s", slash ? (int)(slash - path) : 0, path);
 }
 
-/* folder/name, or with " (2)"... before the extension: the first that is free or holds these very bytes. */
+/* folder/name (with the folder's own separator), or with " (2)"... before the extension: the first that is free or holds
+ * these very bytes. */
 static void numbered(const char *folder, const char *name, int n, char *out, size_t capacity)
 {
-    if (n == 1) { snprintf(out, capacity, "%s/%s", folder, name); return; }
+    const char separator = oracles_path_separator(folder);
+    if (n == 1) { snprintf(out, capacity, "%s%c%s", folder, separator, name); return; }
     const char *dot = strrchr(name, '.');
     if (!dot || dot == name) dot = name + strlen(name);
-    snprintf(out, capacity, "%s/%.*s (%d)%s", folder, (int)(dot - name), name, n, dot);
+    snprintf(out, capacity, "%s%c%.*s (%d)%s", folder, separator, (int)(dot - name), name, n, dot);
 }
 
 static int holds(const char *path, const void *data, size_t size)
