@@ -344,6 +344,13 @@ void oracles_settings_language_pack(const oracles_settings *s, OraclesSettingsGa
     beside(s, name, out, capacity);
 }
 
+void oracles_settings_code_language_pack(const oracles_settings *s, OraclesSettingsGame g, const char *code, char *out, size_t capacity)
+{
+    char name[48];
+    snprintf(name, sizeof name, "language-%s-%s.pack", game_names[g], code);
+    beside(s, name, out, capacity);
+}
+
 void oracles_settings_fan_language_pack(const oracles_settings *s, unsigned f, char *out, size_t capacity)
 {
     char name[32];

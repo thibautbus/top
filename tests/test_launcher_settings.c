@@ -1556,6 +1556,8 @@ int main(int argc, char **argv)
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-pl.pack"));
     oracles_settings_language_pack(&mods_at, ORACLES_SETTINGS_SEASONS, ORACLES_SETTINGS_PORTUGUESE_BR, folder, sizeof folder);   /* Brazilian Portuguese's own */
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-seasons-pt-br.pack"));
+    oracles_settings_code_language_pack(&mods_at, ORACLES_SETTINGS_AGES, "zh-cn", folder, sizeof folder);   /* Chinese's own, by its code */
+    CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-ages-zh-cn.pack"));
     oracles_settings_fan_language_pack(&mods_at, ORACLES_HOME_FAN_KINOMI, folder, sizeof folder);
     CHECK(!strcmp(folder, "C:\\Users\\sam\\AppData\\Roaming\\the-oracles-project\\language-kinomi.pack"));
     snprintf(mods_at.mods_path, sizeof mods_at.mods_path, "/storage/emulated/0/Android/data/org.theoraclesproject/files/mods");

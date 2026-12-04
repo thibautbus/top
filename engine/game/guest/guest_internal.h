@@ -28,6 +28,12 @@ typedef struct hook {
     OraclesGuestEventType on_return;   /* 0: no return capture */
 } hook;
 
+/* A glyph of the Chinese text's open line: its glyph, its first pixel, its colour, the column whose sound it plays. */
+typedef struct OraclesGuestChineseGlyph {
+    uint16_t glyph;
+    uint8_t x, colour, voiced;
+} OraclesGuestChineseGlyph;
+
 typedef struct pending_return {
     uint16_t address;
     uint16_t sp_after;                 /* SP once the return has popped its address */
@@ -143,6 +149,26 @@ struct OraclesGuest {
     int text_instant, text_instant_armed;            /* the instant text (guest_text_speed.c): on; its points hooked */
     int text_instant_follows;                        /* its points armed once: armed again in each half the game goes to */
     OraclesGuestTextInstantCounts text_instant_counts;
+    const uint8_t *zh_font;                          /* the Chinese text (guest_chinese.c): its glyphs, NULL unarmed; */
+    uint16_t zh_line_call;                           /* the return of drawLineOfText's call of setLineTextBuffers; */
+    int zh_open;                                     /* within a drawLineOfText call, */
+    uint16_t zh_return, zh_return_sp;                /* where it returns, and SP once it has; */
+    int zh_pair_column;                              /* the column a first character shares with the next, -1 */
+    uint8_t zh_pair_attribute;
+    unsigned zh_count;                               /* the line's glyphs */
+    OraclesGuestChineseGlyph zh_glyphs[ORACLES_GUEST_LINE_COLUMNS];
+    uint16_t zh_first_call;                          /* the return of the inventory text's first pass's call of setLineTextBuffers; */
+    unsigned zh_scroll_phase;                        /* its scroll: 0, or a character's space drawn (1), its first glyph (2); */
+    unsigned zh_scroll_pending;                      /* a glyph to draw after the scroll's call (1 the first of two, 2 the second), */
+    uint16_t zh_scroll_glyph;
+    OraclesGuestChineseCounts zh_counts;
+    const uint8_t *ko_font;                          /* the Korean text (guest_korean.c): its glyphs, NULL unarmed; */
+    uint16_t ko_line_call, ko_first_call, ko_scroll_call;   /* the returns of retrieveTextCharacter's calls it draws for; */
+    int ko_pending;                                  /* a glyph to draw at its return: where, which, in what colour, */
+    uint16_t ko_at, ko_glyph;
+    uint8_t ko_colour;
+    uint16_t ko_return, ko_return_sp;                /* and where the call returns, SP once it has */
+    OraclesGuestKoreanCounts ko_counts;
     int advance_shop, advance_shop_armed;            /* the Advance Shop (guest_advance_shop.c): on; its point hooked once */
     unsigned advance_shop_writes;
     uint8_t oam_scanned[160];                        /* the OAM the frame just scanned used (see oracles_guest_oam) */
@@ -221,6 +247,21 @@ void oracles_guest_cheat_point(OraclesGuest *guest, OraclesGuestEventType type);
 /* The transaction `armed` noted, the listener added once: -1 when an image of two games has no room left for it (a
  * transaction that would not follow the game across the door is refused); a ghost's guest, which never switches, adds none. */
 int oracles_guest_text_follow_half(OraclesGuest *guest, unsigned armed);
+
+/* guest_chinese.c: at the Chinese text's points (and at drawLineOfText's return for the others, before them); the
+ * host's state (the open line, the inventory's scroll), saved and loaded in the compact text's field (a first byte of
+ * its own). */
+void oracles_guest_chinese_point(OraclesGuest *guest, OraclesGuestEventType type);
+size_t oracles_guest_chinese_save_state(const OraclesGuest *guest, uint8_t *out, size_t capacity);
+int oracles_guest_chinese_load_state(OraclesGuest *guest, const uint8_t *data, size_t size);
+#define ORACLES_GUEST_CHINESE_STATE_VERSION 0x81u
+
+/* guest_korean.c: at the Korean text's points; the glyph to draw at retrieveTextCharacter's return, saved and loaded in
+ * the compact text's field (a first byte of its own). */
+void oracles_guest_korean_point(OraclesGuest *guest, OraclesGuestEventType type);
+size_t oracles_guest_korean_save_state(const OraclesGuest *guest, uint8_t *out, size_t capacity);
+int oracles_guest_korean_load_state(OraclesGuest *guest, const uint8_t *data, size_t size);
+#define ORACLES_GUEST_KOREAN_STATE_VERSION 0x82u
 
 /* guest_compact_text.c: at the compact text's points. */
 void oracles_guest_compact_text_point(OraclesGuest *guest, OraclesGuestEventType type);

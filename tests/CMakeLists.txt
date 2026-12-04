@@ -614,6 +614,15 @@ if(BUILD_TESTING)
                 ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
         endforeach()
 
+        # Chinese, which the launcher does not play yet: refused at once, whatever else is given.
+        add_test(NAME oracles-launcher-refuses-chinese COMMAND oracles --rom nowhere.gbc --language zh-cn)
+        set_tests_properties(oracles-launcher-refuses-chinese PROPERTIES PASS_REGULAR_EXPRESSION "the launcher does not play Chinese yet" TIMEOUT 20
+            ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
+        # Korean the same.
+        add_test(NAME oracles-launcher-refuses-korean COMMAND oracles --rom nowhere.gbc --language ko)
+        set_tests_properties(oracles-launcher-refuses-korean PROPERTIES PASS_REGULAR_EXPRESSION "the launcher does not play Korean yet" TIMEOUT 20
+            ENVIRONMENT "ORACLES_SETTINGS_DIR=${CMAKE_CURRENT_BINARY_DIR}/launcher-test-home;SDL_VIDEO_DRIVER=dummy")
+
         # A route written before scene walks were left to the game, replayed by the launcher as it was recorded: skipped
         # unless ORACLES_ROM_DIR names a directory with Ages' ROM.
         if(Python3_Interpreter_FOUND)

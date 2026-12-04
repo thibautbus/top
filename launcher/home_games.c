@@ -1461,6 +1461,9 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
         if (o.language ? !strcmp(o.language, oracles_settings_language_names[l]) : language == l) own = l;
     if (fan) oracles_settings_fan_language_pack(games->settings, fan_index(fan), pack, sizeof pack);
     else oracles_settings_language_pack(games->settings, g, own, pack, sizeof pack);
+    OraclesLanguage requested;   /* a language the settings do not list (Chinese, Korean): a pack of its own name */
+    if (!fan && !own && o.language && oracles_language_parse(o.language, &requested) == 0 && oracles_language_wide(requested))
+        oracles_settings_code_language_pack(games->settings, g, o.language, pack, sizeof pack);
     o.language_pack = pack[0] ? pack : NULL;
     oracles_home_own_language(games, g, own, recognized, &o, language_note, sizeof language_note);
     if (!own && !o.eu_rom_path && games->settings->eu_rom[g][0]) o.eu_rom_path = games->settings->eu_rom[g];

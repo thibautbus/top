@@ -1,19 +1,21 @@
-/* A language pack: the texts and the glyphs extracted from a European, a Japanese, a Polish or a Brazilian Portuguese
- * ROM, in memory and in its file.
+/* A language pack: the texts and the glyphs extracted from a European, a Japanese, a Polish, a Brazilian Portuguese, a
+ * Chinese or a Korean ROM, in memory and in its file.
  *
  * The file, little-endian, version ORACLES_LANGUAGE_PACK_VERSION:
  *   magic        16 bytes   "ORACLES LANGPACK"
  *   version      u16
  *   game         u8         1 Ages, 2 Seasons (OraclesGame)
- *   source       40 bytes   the European, Japanese, Polish or Brazilian Portuguese ROM's SHA-1, lower-case hexadecimal
+ *   source       40 bytes   the European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM's SHA-1,
+ *                           lower-case hexadecimal
  *   image        40 bytes   the SHA-1 of the image whose texts the entries stand for: the US ROM of the game, or a fan
  *                           game made on it (language_fan.c)
  *   fingerprint  40 bytes   the code and the tables it was made with (language.h, ORACLES_LANGUAGE_PACK_REVISION, or
  *                           ORACLES_LANGUAGE_PACK_REVISION_JA for a Japanese ROM's, _PL for a Polish ROM's, _PT_BR
- *                           for a Brazilian Portuguese ROM's)
+ *                           for a Brazilian Portuguese ROM's, _ZH for a Chinese ROM's, _KO for a Korean ROM's)
  *   glyphs       u8         n, then n times: the character (u8) and its 16 bytes, 1 bit a pixel, as the font has them
  *   languages    u8         those it holds (a European ROM's five, a Japanese ROM's Japanese, a Polish ROM's
- *                           Polish, a Brazilian Portuguese ROM's Brazilian Portuguese), then for each: its
+ *                           Polish, a Brazilian Portuguese ROM's Brazilian Portuguese, a Chinese ROM's Chinese, a
+ *                           Korean ROM's Korean), then for each: its
  *                           code (its length, u8, then its characters: "fr", "en-eu"), its
  *                           number of entries (u16), for each entry the US text's identifier (u16, TX_GGII), its
  *                           source (u8, OraclesLanguageSource) and its text's length (u16, 0 for the sources that keep
@@ -21,10 +23,13 @@
  *                           then its graphics (u16), for each the US graphic it stands for (its bank, u8, and its
  *                           CPU address, u16), its size in blocks minus 1 (u8), its compression mode (u8) and its
  *                           length (u16), by increasing source, then their bytes
+ *   wide font               a language's of characters of two bytes alone (a Chinese ROM's, 32 KiB, a Korean ROM's,
+ *                           37.5 KiB): their glyphs
+ *                           (language.h, oracles_language_wide_font_bytes of their scheme)
  *   checksum     40 bytes   the SHA-1 of every byte before it
  * A text is as oracles_text_decode gives it, the dictionary expanded, the control codes kept, a 0 at its end; or as a
  * rule adapted it, or the port's own.  A graphic is the language's version of a US graphic that carries text, made
- * from the European, Japanese or Polish ROM's (language_gfx.c), compressed as a graphics header reads it, or a table
+ * from the ROM's the pack comes from (language_gfx.c), compressed as a graphics header reads it, or a table
  * written raw in place of the US one (the Polish title's sprites of PRESS START, the Japanese secrets' symbols, in bank
  * 0, the only graphic whose CPU address is below $4000); read back, it must decompress to its size and end where its
  * length does.  The file holds what the user's ROM holds and the port's own texts, nothing
@@ -58,6 +63,11 @@ extern const unsigned char oracles_language_corrections_pl[];
 extern const unsigned char oracles_language_exceptions_ages_pt_br[];
 extern const unsigned char oracles_language_exceptions_seasons_pt_br[];
 extern const unsigned char oracles_language_corrections_pt_br[];
+extern const unsigned char oracles_language_exceptions_ages_zh[];
+extern const unsigned char oracles_language_exceptions_seasons_zh[];
+extern const unsigned char oracles_language_own_texts_zh[];
+extern const unsigned char oracles_language_exceptions_ages_ko[];
+extern const unsigned char oracles_language_exceptions_seasons_ko[];
 
 static const char *const source_names[ORACLES_LANGUAGE_SOURCE_COUNT] = { "same", "moved", "adapted", "own", "kept", "refused", "missing", "fan" };
 
@@ -120,21 +130,44 @@ unsigned language_fingerprint_tables_brazilian(OraclesGame game, const unsigned 
     return 2u;
 }
 
+unsigned language_fingerprint_tables_chinese(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES])
+{
+    tables[0] = game == ORACLES_GAME_AGES ? oracles_language_exceptions_ages_ja : oracles_language_exceptions_seasons_ja;
+    tables[1] = game == ORACLES_GAME_AGES ? oracles_language_exceptions_ages_zh : oracles_language_exceptions_seasons_zh;
+    tables[2] = oracles_language_own_texts_zh;
+    return 3u;
+}
+
+unsigned language_fingerprint_tables_korean(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES])
+{
+    tables[0] = game == ORACLES_GAME_AGES ? oracles_language_exceptions_ages_ko : oracles_language_exceptions_seasons_ko;
+    return 1u;
+}
+
 language_edition language_edition_of(const OraclesRomInfo *info)
 {
-    return language_japanese(info) ? EDITION_JAPANESE : language_polish(info) ? EDITION_POLISH : language_brazilian(info) ? EDITION_BRAZILIAN : EDITION_EUROPEAN;
+    const OraclesLanguage chinese = language_chinese(info);
+    return language_japanese(info) ? EDITION_JAPANESE : language_polish(info) ? EDITION_POLISH : language_brazilian(info) ? EDITION_BRAZILIAN
+         : chinese == ORACLES_LANGUAGE_CHINESE_SIMPLIFIED ? EDITION_CHINESE_SIMPLIFIED
+         : chinese == ORACLES_LANGUAGE_CHINESE_TRADITIONAL ? EDITION_CHINESE_TRADITIONAL : language_korean(info) ? EDITION_KOREAN : EDITION_EUROPEAN;
 }
+
+static int chinese_edition(language_edition edition) { return edition == EDITION_CHINESE_SIMPLIFIED || edition == EDITION_CHINESE_TRADITIONAL; }
 
 void language_fingerprint(const language_target *target, language_edition edition, char out[41])
 {
     const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES];
     const unsigned count = edition == EDITION_JAPANESE ? language_fingerprint_tables_japanese(target->game, tables)
+                         : chinese_edition(edition) ? language_fingerprint_tables_chinese(target->game, tables)
                          : edition == EDITION_POLISH ? language_fingerprint_tables_polish(target->game, tables)
                          : edition == EDITION_BRAZILIAN ? language_fingerprint_tables_brazilian(target->game, tables)
+                         : edition == EDITION_KOREAN ? language_fingerprint_tables_korean(target->game, tables)
                                                      : language_fingerprint_tables(target->game, tables);
-    const unsigned revision = edition == EDITION_JAPANESE ? ORACLES_LANGUAGE_PACK_REVISION_JA
+    const unsigned revision = chinese_edition(edition) ? ORACLES_LANGUAGE_PACK_REVISION_ZH
+                            : edition == EDITION_JAPANESE ? ORACLES_LANGUAGE_PACK_REVISION_JA
                             : edition == EDITION_POLISH ? ORACLES_LANGUAGE_PACK_REVISION_PL
-                            : edition == EDITION_BRAZILIAN ? ORACLES_LANGUAGE_PACK_REVISION_PT_BR : ORACLES_LANGUAGE_PACK_REVISION;
+                            : edition == EDITION_BRAZILIAN ? ORACLES_LANGUAGE_PACK_REVISION_PT_BR
+                            : edition == EDITION_KOREAN ? ORACLES_LANGUAGE_PACK_REVISION_KO : ORACLES_LANGUAGE_PACK_REVISION;
     language_fingerprint_of(revision, tables, count, target, out);
 }
 
@@ -148,7 +181,8 @@ static language_edition source_edition(const char *source)
 OraclesLanguage language_edition_language(language_edition edition)
 {
     return edition == EDITION_JAPANESE ? ORACLES_LANGUAGE_JAPANESE : edition == EDITION_POLISH ? ORACLES_LANGUAGE_POLISH
-         : edition == EDITION_BRAZILIAN ? ORACLES_LANGUAGE_PORTUGUESE_BR : ORACLES_LANGUAGE_COUNT;
+         : edition == EDITION_BRAZILIAN ? ORACLES_LANGUAGE_PORTUGUESE_BR : edition == EDITION_CHINESE_SIMPLIFIED ? ORACLES_LANGUAGE_CHINESE_SIMPLIFIED
+         : edition == EDITION_CHINESE_TRADITIONAL ? ORACLES_LANGUAGE_CHINESE_TRADITIONAL : edition == EDITION_KOREAN ? ORACLES_LANGUAGE_KOREAN : ORACLES_LANGUAGE_COUNT;
 }
 
 OraclesLanguagePack *language_pack_new(OraclesGame game, const char *source, const char *image)
@@ -237,6 +271,7 @@ void oracles_language_pack_free(OraclesLanguagePack *pack)
 {
     if (!pack) return;
     for (unsigned l = 0; l < ORACLES_LANGUAGE_COUNT; l++) { free(pack->texts[l]); free(pack->graphics[l]); }
+    free(pack->wide_font);
     free(pack->bytes);
     free(pack);
 }
@@ -294,6 +329,10 @@ void oracles_language_pack_tally(const OraclesLanguagePack *pack, OraclesLanguag
     memset(counts, 0, ORACLES_LANGUAGE_SOURCE_COUNT * sizeof *counts);
     for (unsigned i = 0; language < ORACLES_LANGUAGE_COUNT && i < pack->count[language]; i++) counts[pack->texts[language][i].source]++;
 }
+
+const uint8_t *oracles_language_pack_wide_font(const OraclesLanguagePack *pack) { return pack ? pack->wide_font : NULL; }
+
+unsigned oracles_language_pack_wide(const OraclesLanguagePack *pack) { return pack && pack->wide_font ? pack->wide : ORACLES_TEXT_WIDE_NONE; }
 
 unsigned oracles_language_pack_glyphs(const OraclesLanguagePack *pack, const uint8_t **characters, const uint8_t **bitmaps)
 {
@@ -366,6 +405,7 @@ static uint8_t *serialise(const OraclesLanguagePack *pack, size_t *size)
         }
         for (unsigned i = 0; i < pack->graphic_count[l]; i++) put(&w, pack->bytes + pack->graphics[l][i].at, pack->graphics[l][i].length);
     }
+    if (pack->wide_font) put(&w, pack->wide_font, oracles_language_wide_font_bytes(pack->wide));
     char checksum[SHA1_HEX + 1u] = { 0 };
     if (!w.bad) oracles_sha1_hex(w.data, w.size, checksum);
     put(&w, checksum, SHA1_HEX);
@@ -453,7 +493,7 @@ static OraclesLanguagePack *parse(const uint8_t *data, size_t size, const char *
     const language_edition edition = r.bad ? EDITION_EUROPEAN : source_edition(source);
     if (r.bad || oracles_rom_known(source, &info) != 0 || game == ORACLES_GAME_UNKNOWN
         || (edition != EDITION_EUROPEAN ? info.game : oracles_language_source_game(&info)) != (OraclesGame)game) {
-        snprintf(error, capacity, "%s was not extracted from a European, Japanese, Polish or Brazilian Portuguese ROM the port knows", path);
+        snprintf(error, capacity, "%s was not extracted from a European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM the port knows", path);
         return NULL;
     }
     if (language_target_of(image, &target) != 0 || target.game != (OraclesGame)game) {
@@ -501,6 +541,13 @@ static OraclesLanguagePack *parse(const uint8_t *data, size_t size, const char *
             graphic.data = take(&r, graphic.length);
             if (!graphic.data || language_pack_add_graphic(pack, language, &graphic) != 0) r.bad = 1;
         }
+    }
+    const unsigned scheme = oracles_language_wide(language_edition_language(edition));
+    if (scheme && !r.bad) {
+        const size_t bytes = oracles_language_wide_font_bytes(scheme);
+        const uint8_t *wide = take(&r, bytes);
+        if (wide && (pack->wide_font = malloc(bytes))) { memcpy(pack->wide_font, wide, bytes); pack->wide = scheme; }
+        else r.bad = 1;
     }
     if (r.bad || r.at != size || pack->glyph_count > GLYPHS_MAX) {
         snprintf(error, capacity, "%s is a damaged language pack: extract it again from its ROM", path);

@@ -1,0 +1,16 @@
+# The texts of Ages whose Korean is not the Korean text of the same identifier (engine/language/language.h), from
+# Herrero's fan translation 1.02. Every other US text takes the Korean text of its identifier, when its commands are the
+# US text's as the Japanese ones are compared (language_same_commands: the \sym, which only draw a glyph, and the text's
+# speed aside) and its lines hold the box's sixteen cells, a syllable a cell. The first row pins the Korean ROM the
+# table was measured on (the image Herrero's patch makes of the US ROM), by its SHA-1. A row then: the texts (TX_GGII,
+# four hexadecimal digits each, or a range first-last, space-separated), the language (ko), the source of their text,
+# and why. A source is one of:
+#   ko:TX_GGII   the Korean text of that identifier: the Korean ROM has the text there
+#   rule:NAME    the Korean text of the same identifier, adapted to the US code by a rule (language_rules.c)
+#   english      the US English, kept
+# texts	languages	source	why
+rom	425348bf21203b6e59c2f9829f2e1ce21b4f4825
+002d 0047 0067	ko	rule:lead	the US text places its box (\pos) first, the Korean one leaves it where it is
+05ba 05ca	ko	rule:lead	the US text places its box (\pos) in its middle, where the US engine does nothing, and the Korean one nowhere
+0034	ko	rule:number-as-more	the Ring Box: the Korean text shows a count of rings (\num1) the US code does not set
+1e0d	ko	rule:us-jump	Tingle's answer: the Korean text goes on with TX_1e08 (come and see him again) where the US one goes on with TX_1e0b, the answer to a lame pose

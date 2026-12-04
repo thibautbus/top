@@ -1,4 +1,4 @@
-/* The graphics that carry text: found in the European ROM, served in the composed image.
+/* The graphics that carry text: found in the European ROM (or a ROM of a language alone), served in the composed image.
  *
  * Both games load a screen's graphics through loadGfxHeader: header h is a list of entries, each a compressed graphic
  * (its bank and compression mode, its address), the place it is written to in VRAM or WRAM and its size
@@ -26,7 +26,10 @@
  * in the headers of the screens they translate (polish_headers, brazilian_headers, japanese_headers, below); and a few
  * tables that no header names come with them, written raw at a pinned place (raw_tables): the Polish and the Brazilian
  * Portuguese titles' sprites of PRESS START, the Japanese title's
- * colours and its sprites, the furigana among them, the code's pointer to those set to their new place. */
+ * colours and its sprites, the furigana among them, the code's pointer to those set to their new place.  The Chinese
+ * ROMs, the Japanese ones patched, are read as the Japanese ROM is; the Korean ROM's entries name its second megabyte
+ * (its_entries), and its credits' screen, which replaces Nintendo's and Capcom's, has a header of its own
+ * (korean_credits). */
 #include "language_internal.h"
 
 #include "guest_tables.h"
@@ -313,17 +316,23 @@ typedef struct graphic {
     int found;                                     /* a header the European ROM chooses by language loads text into it */
     int conflict;                                  /* two such headers want different bytes */
     int raw;                                       /* a table written in place, raw (press_starts) */
+    const uint8_t *packed;                         /* the language's version as its ROM compresses it, kept so (the
+                                                      Chinese and the Korean ROMs': keep_packing), its length and mode */
+    size_t packed_length;
+    unsigned packed_mode;
     uint8_t *data[ORACLES_LANGUAGE_COUNT];         /* the US graphic [ORACLES_LANGUAGE_ENGLISH], each language's */
     uint8_t *set[ORACLES_LANGUAGE_COUNT];          /* the bytes a European (Polish) load decided */
 } graphic;
 
 typedef struct extraction {
-    const OraclesRom *eu, *us;                     /* the European ROM, or the Polish, Brazilian Portuguese or Japanese one */
+    const OraclesRom *eu, *us;                     /* the European ROM, or the Polish, Brazilian Portuguese, Japanese,
+                                                      Chinese or Korean one */
     size_t eu_table, us_table;
     graphic *graphics;
     unsigned count, capacity;
     uint16_t *memory[EUROPEAN_LANGUAGES];          /* by the European ROM's index of a language; the Polish load, the US one */
     int16_t *writer;
+    int high_banks;                                /* its entries name banks $60-$7f as the Korean ROM's do (korean_entries) */
 } extraction;
 
 static graphic *graphic_of(extraction *x, const gfx_entry *e)
@@ -445,6 +454,7 @@ static int add_graphics(OraclesLanguagePack *pack, extraction *x, OraclesLanguag
             unsigned mode = 0;
             size_t length = size;
             if (g->raw) memcpy(compressed, g->data[l], size);
+            else if (g->packed && g->packed_length <= GFX_BYTES) { length = g->packed_length; mode = g->packed_mode; memcpy(compressed, g->packed, length); }
             else length = language_gfx_compress(g->data[l], size, compressed, GFX_BYTES, &mode);
             const OraclesLanguageGraphic made = { (uint8_t)g->bank, (uint16_t)g->address, (uint8_t)g->blocks, (uint8_t)mode, (uint16_t)length, compressed };
             if (!length || language_pack_add_graphic(pack, (OraclesLanguage)l, &made) != 0) status = -1;
@@ -465,7 +475,7 @@ static void extraction_free(extraction *x)
 
 int language_gfx_extract(OraclesLanguagePack *pack, const OraclesRom *eu, const OraclesRom *us, char *error, size_t capacity)
 {
-    extraction x = { eu, us, language_gfx_headers_european(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL };
+    extraction x = { eu, us, language_gfx_headers_european(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL, 0 };
     uint8_t language_headers[GFX_HEADERS];
     int status = x.eu_table && x.us_table ? 0 : -1;
     for (unsigned l = 0; l < EUROPEAN_LANGUAGES && status == 0; l++) {
@@ -596,10 +606,17 @@ static const struct kept { uint8_t header, entry; } japanese_kept[] = {
  * of the name entry (runTextInput to textInput_getOutputAddressOffset), its nine sites changed (its first 880 bytes
  * written, a whole number of blocks past the last site), and the routines in the free tail of bank 2 (ROM_DATA_FORMATS,
  * section 15), all of which the image must still hold filled, with the US routine they call outside the US code,
- * copyTextCharactersFromHlUntilNull (RAW_KANA_CALLED, which nothing writes).  Each is written only where the image
- * still holds the US bytes, which their SHA-1 pins. */
+ * copyTextCharactersFromHlUntilNull (RAW_KANA_CALLED, which nothing writes).  The Korean ROM's: the title's colours, as
+ * the Japanese ROM's; the colours of the credits' screen it shows where the US ROM shows Nintendo's and Capcom's
+ * (PALH_01's two background palettes, which only that screen reads), over the US ones; that screen's graphics header
+ * ($01), its three entries' destinations and sizes, which differ from the US ones, the composition pointing their
+ * sources to its graphics (korean_credits, below: two blocks, the next header's first bytes after it); the glyphs it
+ * writes over the first 56 of the kanji font (gfx_font_jp), which the names of its secrets' list print by `$06 xx`;
+ * and those names, its table at the US one's place (a few bytes of the code after it, unchanged, make whole blocks),
+ * the last three in the free tail of bank 2, where it puts them.  Each is written only where the image still holds
+ * the US bytes, which their SHA-1 pins. */
 enum { RAW_PRESS_START, RAW_TITLE_COLOURS, RAW_TITLE_SPRITES, RAW_SECRET_CIPHER, RAW_SECRET_SYMBOLS, RAW_SECRET_NAMES, RAW_KANA_ENTRY, RAW_KANA_TAIL,
-       RAW_KANA_CALLED };
+       RAW_KANA_CALLED, RAW_CREDITS_COLOURS, RAW_CREDITS_HEADER, RAW_KANJI, RAW_KOREAN_SECRET_NAMES, RAW_SECRET_NAMES_TAIL };
 static const struct raw_table { OraclesGame game; unsigned kind, bank, address, size; const char *us; } raw_tables[] = {
     { ORACLES_GAME_AGES, RAW_PRESS_START, 0x3f, 0x59aa, 0x29, "76528423897159cc4b023c8928b698f63b5db095" },
     { ORACLES_GAME_SEASONS, RAW_PRESS_START, 0x03, 0x4e65, 0x29, "76528423897159cc4b023c8928b698f63b5db095" },
@@ -619,7 +636,20 @@ static const struct raw_table { OraclesGame game; unsigned kind, bank, address, 
     { ORACLES_GAME_SEASONS, RAW_KANA_TAIL, 0x02, 0x75bb, 0xa45, "68a3a4a0e5e646df9beef01d67de42f2db429559" },    /* $02 */
     { ORACLES_GAME_AGES, RAW_KANA_CALLED, 0x02, 0x410e, 0x20, "ef322c23f02ec38eff447d88e27250ff359e08ff" },
     { ORACLES_GAME_SEASONS, RAW_KANA_CALLED, 0x02, 0x40ce, 0x20, "7fdc3aad0ac8dfceac0865f365183fc0c7af7894" },
+    { ORACLES_GAME_AGES, RAW_CREDITS_COLOURS, 0x17, 0x4008, 0x10, "945c6483165210fea53d1a95a8f36dd8a590935f" },
+    { ORACLES_GAME_SEASONS, RAW_CREDITS_COLOURS, 0x16, 0x4008, 0x10, "945c6483165210fea53d1a95a8f36dd8a590935f" },
+    { ORACLES_GAME_AGES, RAW_CREDITS_HEADER, 0x01, 0x6b62, 0x20, "7b75726773c53f7c14e983a0b814750207f4452f" },
+    { ORACLES_GAME_SEASONS, RAW_CREDITS_HEADER, 0x01, 0x6aae, 0x20, "c6ba6c865e0e08eb22f76c1c995b14a6b41e9658" },
+    { ORACLES_GAME_AGES, RAW_KANJI, 0x1c, 0x4000, 0x380, "ddf479b50ff516583a4d3cc5e6ecbd74d115a1ce" },
+    { ORACLES_GAME_SEASONS, RAW_KANJI, 0x1c, 0x4000, 0x380, "ddf479b50ff516583a4d3cc5e6ecbd74d115a1ce" },
+    { ORACLES_GAME_AGES, RAW_KOREAN_SECRET_NAMES, 0x02, 0x4e2e, 0xf0, "6214186083a25520a5ecdbcc8dd4259f9b8f3dc4" },
+    { ORACLES_GAME_SEASONS, RAW_KOREAN_SECRET_NAMES, 0x02, 0x4dee, 0xf0, "3af6a6c715a284c8a2ec815205f54819dc9a9f40" },
+    { ORACLES_GAME_AGES, RAW_SECRET_NAMES_TAIL, 0x02, 0x7f00, 0x20, "de8a847bff8c343d69b853a215e6ee775ef2ef96" },
+    { ORACLES_GAME_SEASONS, RAW_SECRET_NAMES_TAIL, 0x02, 0x7f00, 0x20, "b14a227a3c694ac3d0ad8c71b4ce4306403987f6" },
 };
+#define TITLE_PALETTES 0x03u
+#define CREDITS_PALETTES 0x01u
+#define CREDITS_HEADER 0x01u
 #define PRESS_START_BLOCKS 1u
 
 /* The code's pointers to a table a language moves: intro_titlescreen's `ld hl,titlescreenMakuSeedSprite` (03:4d91;
@@ -692,16 +722,17 @@ static int palette_entries(const uint8_t *rom, size_t size, size_t table, unsign
     return -1;
 }
 
-/* The Japanese title's colours, PALH_03's: the Japanese header's entries the US one's, their colours one after the
- * other where the US ones lie; 0 or -1. */
-static int extract_title_colours(extraction *x, OraclesGame game)
+/* The colours of palette header `palettes` in a language (the title's, PALH_03's, and the credits' screen's, PALH_01's),
+ * the raw table `kind`: the language's ROM's header (in its table at `table`) has the US one's entries, their colours
+ * one after the other where the US ones lie; 0 or -1. */
+static int extract_colours(extraction *x, OraclesGame game, OraclesLanguage language, unsigned palettes, unsigned kind, size_t jp_table)
 {
-    enum { TITLE_PALETTES = 0x03, MAX = 4 };
-    const struct raw_table *t = raw_table_of(game, RAW_TITLE_COLOURS);
+    enum { MAX = 4 };
+    const struct raw_table *t = raw_table_of(game, kind);
     unsigned bank = 0, us_control[MAX], us_colours[MAX], jp_control[MAX], jp_colours[MAX];
-    const size_t us_table = language_palette_headers_us(game, &bank), jp_table = language_palette_headers_japanese(game);
-    const int n = palette_entries(x->us->data, x->us->size, us_table, TITLE_PALETTES, MAX, us_control, us_colours);
-    if (!t || n <= 0 || bank != t->bank || palette_entries(x->eu->data, x->eu->size, jp_table, TITLE_PALETTES, MAX, jp_control, jp_colours) != n) return -1;
+    const size_t us_table = language_palette_headers_us(game, &bank);
+    const int n = palette_entries(x->us->data, x->us->size, us_table, palettes, MAX, us_control, us_colours);
+    if (!t || n <= 0 || bank != t->bank || palette_entries(x->eu->data, x->eu->size, jp_table, palettes, MAX, jp_control, jp_colours) != n) return -1;
     unsigned next = t->address;
     for (int i = 0; i < n; i++) {
         if (us_control[i] != jp_control[i] || us_colours[i] != next || jp_colours[i] != next) return -1;
@@ -709,11 +740,12 @@ static int extract_title_colours(extraction *x, OraclesGame game)
     }
     const size_t at = oracles_rom_offset(t->bank, t->address);
     if (next - t->address != t->size || at + t->size > x->eu->size) return -1;
-    return extract_raw(x, t, ORACLES_LANGUAGE_JAPANESE, x->eu->data + at, t->size, t->size);
+    return extract_raw(x, t, language, x->eu->data + at, t->size, t->size);
 }
 
-/* The Japanese title's sprites, their table where the US code's pointer to the US one lies; 0 or -1. */
-static int extract_title_sprites(extraction *x, OraclesGame game)
+/* The Japanese title's sprites, their table where the US code's pointer to the US one lies (the Chinese ROMs keep
+ * the Japanese table); 0 or -1. */
+static int extract_title_sprites(extraction *x, OraclesGame game, OraclesLanguage language)
 {
     const struct raw_table *t = raw_table_of(game, RAW_TITLE_SPRITES);
     const size_t from = language_title_sprites_japanese(game);
@@ -725,7 +757,7 @@ static int extract_title_sprites(extraction *x, OraclesGame game)
     if (!t || !from || from >= x->eu->size) return -1;
     const size_t length = 1u + 4u * x->eu->data[from];
     if (from + length > x->eu->size) return -1;
-    return extract_raw(x, t, ORACLES_LANGUAGE_JAPANESE, x->eu->data + from, length, t->size);
+    return extract_raw(x, t, language, x->eu->data + from, length, t->size);
 }
 
 /* The Japanese secrets' cipher and symbols, where the Japanese ROM has them: the cipher's 48 values of 6 bits, the 64
@@ -911,7 +943,7 @@ static int japanese_grids(extraction *x, OraclesGame game)
  * header with the graphic's other headers.  The inventory's symbols of the present and the past (Ages, object $70) and of
  * the seasons (Seasons, $55), which the popup shown on entering a time or a season loads.  0, or -1 when the Japanese
  * headers do not load the graphic found, or load it otherwise. */
-static int japanese_objects(extraction *x, OraclesGame game)
+static int japanese_objects(extraction *x, OraclesGame game, OraclesLanguage language)
 {
     size_t at[OBJECT_HEADERS_MAX];
     const unsigned n = object_headers_of(game, x->us->data, x->us->size, at);
@@ -930,22 +962,23 @@ static int japanese_objects(extraction *x, OraclesGame game)
             if (size > sizeof load || (j[1] & 0x7fu) < BANK >> 8
                 || language_gfx_decompress(x->eu->data, x->eu->size, oracles_rom_offset(j[0] & 0x3fu, (unsigned)(j[1] & 0x7fu) << 8 | j[2]), j[0] >> 6, made,
                                            sizeof load, NULL) != 0
-                || memcmp(made, g->data[ORACLES_LANGUAGE_JAPANESE], size) || (named && memcmp(other, load, sizeof load))) return -1;
+                || memcmp(made, g->data[language], size) || (named && memcmp(other, load, sizeof load))) return -1;
             named++;
         }
         if (!named || size == sizeof load) continue;
-        const OraclesLanguage both[2] = { ORACLES_LANGUAGE_ENGLISH, ORACLES_LANGUAGE_JAPANESE };
+        const OraclesLanguage both[2] = { ORACLES_LANGUAGE_ENGLISH, language };
         for (unsigned l = 0; l < 2u; l++) {
             uint8_t *grown = realloc(g->data[both[l]], sizeof load);
             if (!grown) return -1;
             g->data[both[l]] = grown;
             memcpy(grown + size, load + size, sizeof load - size);
         }
-        uint8_t *set = realloc(g->set[ORACLES_LANGUAGE_JAPANESE], sizeof load);
+        uint8_t *set = realloc(g->set[language], sizeof load);
         if (!set) return -1;
-        g->set[ORACLES_LANGUAGE_JAPANESE] = set;
+        g->set[language] = set;
         memset(set + size, 1, sizeof load - size);
         g->blocks = OBJECT_BLOCKS - 1u;
+        g->packed = NULL;
     }
     return 0;
 }
@@ -961,6 +994,18 @@ static const struct raw_table *written_in_place(OraclesGame game, const pack_gra
     return NULL;
 }
 
+/* The entries of header h of the language's ROM.  The Korean ROM's loadGfxHeader (its own code, at 0:3fc0) reads an
+ * entry's first byte $80-$9f as bank $60-$7f in mode 2, the banks of its second megabyte where its graphics lie. */
+static int its_entries(const extraction *x, unsigned h, gfx_entry *out)
+{
+    const int n = header_entries(x->eu->data, x->eu->size, x->eu_table, h, 0, out);
+    for (int j = 0; x->high_banks && j < n; j++) {
+        const unsigned first = x->eu->data[out[j].at];
+        if (first >= 0x80u && first < 0xa0u) { out[j].bank = first - 0x20u; out[j].mode = 2; }
+    }
+    return n;
+}
+
 /* Header h, as the US game and the language's ROM load it: each US graphic that is the last to write bytes the
  * language's ROM loads otherwise takes the bytes of that ROM it is the last to write.  -1 when that ROM's header does
  * not write the bytes the US one writes. */
@@ -969,7 +1014,7 @@ static int extract_header_alone(extraction *x, unsigned h, OraclesLanguage langu
     gfx_entry us[MAX_ENTRIES], its[MAX_ENTRIES];
     uint16_t *loaded = x->memory[0], *english = x->memory[1];
     const int us_count = header_entries(x->us->data, x->us->size, x->us_table, h, 0, us);
-    const int its_count = header_entries(x->eu->data, x->eu->size, x->eu_table, h, 0, its);
+    const int its_count = its_entries(x, h, its);
     int status = us_count > 0 && its_count > 0 ? 0 : -1;
     if (status == 0) status = load(x->us->data, x->us->size, us, us_count, english, x->writer);
     if (status == 0) status = load(x->eu->data, x->eu->size, its, its_count, loaded, NULL);
@@ -1031,7 +1076,7 @@ static int extraction_alone(extraction *x, const uint8_t marks[GFX_HEADERS])
 
 int language_gfx_extract_polish(OraclesLanguagePack *pack, const OraclesRom *pl, const OraclesRom *us, char *error, size_t capacity)
 {
-    extraction x = { pl, us, language_gfx_headers_polish(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL };
+    extraction x = { pl, us, language_gfx_headers_polish(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL, 0 };
     uint8_t marks[GFX_HEADERS];
     polish_headers(pack->game, marks);
     int status = extraction_alone(&x, marks);
@@ -1047,7 +1092,7 @@ int language_gfx_extract_polish(OraclesLanguagePack *pack, const OraclesRom *pl,
  * US code names: the code the patch changes to name its own table stays the US one. */
 int language_gfx_extract_brazilian(OraclesLanguagePack *pack, const OraclesRom *pt, const OraclesRom *us, char *error, size_t capacity)
 {
-    extraction x = { pt, us, language_gfx_headers_us(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL };
+    extraction x = { pt, us, language_gfx_headers_us(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL, 0 };
     uint8_t marks[GFX_HEADERS];
     brazilian_headers(pack->game, marks);
     int status = extraction_alone(&x, marks);
@@ -1061,7 +1106,7 @@ int language_gfx_extract_brazilian(OraclesLanguagePack *pack, const OraclesRom *
 
 int language_gfx_extract_japanese(OraclesLanguagePack *pack, const OraclesRom *jp, const OraclesRom *us, char *error, size_t capacity)
 {
-    extraction x = { jp, us, language_gfx_headers_japanese(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL };
+    extraction x = { jp, us, language_gfx_headers_japanese(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL, 0 };
     uint8_t marks[GFX_HEADERS];
     japanese_headers(pack->game, marks);
     int status = extraction_alone(&x, marks);
@@ -1073,16 +1118,167 @@ int language_gfx_extract_japanese(OraclesLanguagePack *pack, const OraclesRom *j
         else g->excluded = 1;
     }
     for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) if (marks[h] == HEADER_TEXT) status = extract_header_alone(&x, h, ORACLES_LANGUAGE_JAPANESE);
-    if (status == 0) status = extract_title_colours(&x, pack->game);
-    if (status == 0) status = extract_title_sprites(&x, pack->game);
+    if (status == 0) status = extract_colours(&x, pack->game, ORACLES_LANGUAGE_JAPANESE, TITLE_PALETTES, RAW_TITLE_COLOURS, language_palette_headers_japanese(pack->game));
+    if (status == 0) status = extract_title_sprites(&x, pack->game, ORACLES_LANGUAGE_JAPANESE);
     if (status == 0) status = extract_secret_tables(&x, pack->game);
     if (status == 0) status = extract_secret_names(&x, pack->game);
     if (status == 0) status = extract_kana(&x, pack->game);
     if (status == 0) status = japanese_grids(&x, pack->game);
-    if (status == 0) status = japanese_objects(&x, pack->game);
+    if (status == 0) status = japanese_objects(&x, pack->game, ORACLES_LANGUAGE_JAPANESE);
     if (status == 0) status = add_graphics(pack, &x, ORACLES_LANGUAGE_JAPANESE, ORACLES_LANGUAGE_JAPANESE + 1);
     extraction_free(&x);
     if (status != 0) snprintf(error, capacity, "the graphics of the Japanese ROM cannot be read");
+    return status;
+}
+
+/* ---- the Chinese and Korean ROMs' graphics -------------------------------------------------------------------- */
+
+/* A graphic found that an entry of the language's ROM loads whole, at the US entry's destination and of its size,
+ * keeps that entry's compressed bytes: the game takes as long to load it as that ROM does, which shows where it loads
+ * a screen with the screen on (the Korean credits') or off (the title, the file select), the frames after it in phase
+ * with that ROM's.  The headers `marks` names, but the dungeons' names, loaded in play, which the port compresses
+ * shorter: the Korean ROM's do not fit beside the others in Seasons.  0 or -1. */
+static int keep_packing(extraction *x, const uint8_t marks[GFX_HEADERS], OraclesLanguage language)
+{
+    static uint8_t data[GFX_BYTES];
+    gfx_entry us[MAX_ENTRIES], its[MAX_ENTRIES];
+    for (unsigned h = 0; h < GFX_HEADERS; h++) {
+        if (marks[h] != HEADER_TEXT || (h >= 0x10 && h <= 0x1f)) continue;
+        const int n = header_entries(x->us->data, x->us->size, x->us_table, h, 0, us);
+        if (n < 0 || its_entries(x, h, its) != n) return -1;
+        for (int j = 0; j < n; j++) {
+            graphic *g = NULL;
+            for (unsigned i = 0; i < x->count && !g; i++)
+                if (x->graphics[i].bank == us[j].bank && x->graphics[i].address == us[j].address) g = &x->graphics[i];
+            const size_t size = 16u * (us[j].blocks + 1u);
+            size_t consumed = 0;
+            if (!g || !g->found || g->raw || g->conflict || g->packed || g->blocks != us[j].blocks || its[j].dest != us[j].dest || its[j].blocks != us[j].blocks
+                || language_gfx_decompress(x->eu->data, x->eu->size, source_of(&its[j]), its[j].mode, data, size, &consumed) != 0
+                || memcmp(data, g->data[language], size) || consumed > GFX_BYTES) continue;
+            g->packed = x->eu->data + source_of(&its[j]);
+            g->packed_length = consumed;
+            g->packed_mode = its[j].mode;
+        }
+    }
+    return 0;
+}
+
+/* The Chinese ROMs are the Japanese ones patched: their graphics headers are the Japanese ones, where they are, the
+ * entries of the screens they translate pointed to their graphics, in the Japanese graphics' banks; the screens
+ * they do not translate keep the Japanese graphics, as the inventory's and the popup's symbols of a time or a season
+ * do, the title's colours and sprites (the furigana's tiles blank).  They are read as the Japanese ROM is, but for the
+ * screens the US code runs with its own Latin grid, where the Chinese ROMs run their own code: the name entry ($a5)
+ * and the secret entry ($ab, and $ac, which loads the same), which keep the US graphics. */
+int language_gfx_extract_chinese(OraclesLanguagePack *pack, const OraclesRom *zh, const OraclesRom *us, OraclesLanguage language, char *error,
+                                 size_t capacity)
+{
+    extraction x = { zh, us, language_gfx_headers_japanese(pack->game), language_gfx_headers_us(pack->game), NULL, 0, 0, { NULL }, NULL, 0 };
+    uint8_t marks[GFX_HEADERS];
+    japanese_headers(pack->game, marks);
+    marks[0xa5] = marks[0xab] = marks[0xac] = HEADER_OTHER;
+    int status = oracles_language_chinese(language) ? extraction_alone(&x, marks) : -1;
+    for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) if (marks[h] == HEADER_TEXT) status = extract_header_alone(&x, h, language);
+    if (status == 0) status = keep_packing(&x, marks, language);
+    if (status == 0) status = extract_colours(&x, pack->game, language, TITLE_PALETTES, RAW_TITLE_COLOURS, language_palette_headers_japanese(pack->game));
+    if (status == 0) status = extract_title_sprites(&x, pack->game, language);
+    if (status == 0) status = japanese_objects(&x, pack->game, language);
+    if (status == 0) status = add_graphics(pack, &x, language, language + 1);
+    extraction_free(&x);
+    if (status != 0) snprintf(error, capacity, "the graphics of the Chinese ROM cannot be read");
+    return status;
+}
+
+/* The headers of the screens the Korean ROM translates: the title, "DONE", the secrets' screens (the Hero's Secret, $06
+ * in Ages, $84 in Seasons), the error (and Seasons' $06, an empty header that runs on into $07), the inventory's label
+ * of the save, the dungeons' names, the secret for the linked game, the file select and its screens, the save menu and
+ * game over.  The Korean ROM is the US ROM patched in place: its headers are the US ones, where they are, the entries
+ * of those screens pointed to its graphics (its_entries); it redraws nothing else.  The end of the intro, which
+ * scrolls to the title, loads some of the title's graphics, which the Korean ROM leaves in English there: it counts as
+ * a screen of the title, which it shows in Korean.  The credits' screen is read apart (korean_credits), and the
+ * Japanese intro's header counts as no header. */
+static void korean_headers(OraclesGame game, uint8_t marks[GFX_HEADERS])
+{
+    static const uint8_t screens[] = { 0x02, 0x03, 0x05, 0x07, 0x08, 0x97, 0x9f, 0xa1, 0xa3, 0xa4, 0xa5, 0xa7, 0xa8, 0xa9, 0xaa, 0xae, 0xaf, 0xba };
+    const int is_ages = game == ORACLES_GAME_AGES;
+    memset(marks, HEADER_OTHER, GFX_HEADERS);
+    for (size_t i = 0; i < sizeof screens; i++) marks[screens[i]] = HEADER_TEXT;
+    for (unsigned h = 0x10; h <= (is_ages ? 0x1fu : 0x1bu); h++) marks[h] = HEADER_TEXT;
+    marks[0x06] = HEADER_TEXT;
+    if (!is_ages) marks[0x84] = HEADER_TEXT;
+    marks[CREDITS_HEADER] = marks[0x04] = HEADER_UNUSED;
+}
+
+/* The Korean credits' screen, header $01, which the fake reset loads too: its three entries the US ones', each writing
+ * elsewhere, of another size.  Each US graphic of the header, which no header the US games load names besides,
+ * takes the Korean graphic of its entry, of that entry's size, compressed as the Korean ROM has it: the game loads that
+ * screen with the screen on, and another compression would load it in another time, the frames after it shifted; the
+ * header's destinations and sizes are a raw table over the US header (RAW_CREDITS_HEADER), its sources left the US
+ * ones, which the composition points to the Korean graphics.  0 or -1. */
+static int korean_credits(extraction *x, OraclesGame game)
+{
+    gfx_entry us[MAX_ENTRIES], ko[MAX_ENTRIES];
+    const struct raw_table *t = raw_table_of(game, RAW_CREDITS_HEADER);
+    uint8_t header[0x20];
+    const int n = header_entries(x->us->data, x->us->size, x->us_table, CREDITS_HEADER, 0, us);
+    if (!t || t->size != sizeof header || n <= 0 || (size_t)n * ENTRY > sizeof header || its_entries(x, CREDITS_HEADER, ko) != n
+        || us[0].at != oracles_rom_offset(t->bank, t->address) || us[0].at + sizeof header > x->us->size) return -1;
+    memcpy(header, x->us->data + us[0].at, sizeof header);
+    for (int j = 0; j < n; j++) {
+        for (unsigned i = 0; i < x->count; i++)
+            if (x->graphics[i].bank == us[j].bank && x->graphics[i].address == us[j].address) return -1;
+        graphic *g = graphic_of(x, &us[j]);
+        const size_t size = 16u * (ko[j].blocks + 1u);
+        if (!g || !(g->data[ORACLES_LANGUAGE_ENGLISH] = calloc(size, 1)) || !(g->data[ORACLES_LANGUAGE_KOREAN] = malloc(size))
+            || language_gfx_decompress(x->eu->data, x->eu->size, source_of(&ko[j]), ko[j].mode, g->data[ORACLES_LANGUAGE_KOREAN], size, &g->packed_length) != 0) return -1;
+        g->packed = x->eu->data + source_of(&ko[j]);
+        g->packed_mode = ko[j].mode;
+        g->blocks = ko[j].blocks;
+        g->found = 1;
+        memcpy(header + ENTRY * (unsigned)j + 3u, x->eu->data + ko[j].at + 3u, 3u);
+    }
+    return extract_raw(x, t, ORACLES_LANGUAGE_KOREAN, header, sizeof header, sizeof header);
+}
+
+/* The Korean ROM's tables at the US places: the kanji font's first 56 glyphs, and the secrets' list's names, every
+ * pointer of its table naming a place within the table or within its tail in bank 2; 0 or -1. */
+static int korean_tables(extraction *x, OraclesGame game)
+{
+    static const unsigned kinds[] = { RAW_KANJI, RAW_KOREAN_SECRET_NAMES, RAW_SECRET_NAMES_TAIL };
+    const struct raw_table *names = raw_table_of(game, RAW_KOREAN_SECRET_NAMES), *tail = raw_table_of(game, RAW_SECRET_NAMES_TAIL);
+    if (!names || !tail) return -1;
+    const size_t table = oracles_rom_offset(names->bank, names->address);
+    for (unsigned i = 0; i < SECRET_NAMES; i++) {
+        if (table + 2u * i + 2u > x->eu->size) return -1;
+        const unsigned pointer = x->eu->data[table + 2u * i] | x->eu->data[table + 2u * i + 1u] << 8;
+        if ((pointer < names->address + 2u * SECRET_NAMES || pointer >= names->address + names->size) && (pointer < tail->address || pointer >= tail->address + tail->size))
+            return -1;
+    }
+    for (size_t k = 0; k < sizeof kinds / sizeof kinds[0]; k++) {
+        const struct raw_table *t = raw_table_of(game, kinds[k]);
+        const size_t at = t ? oracles_rom_offset(t->bank, t->address) : 0;
+        if (!t || at + t->size > x->eu->size || extract_raw(x, t, ORACLES_LANGUAGE_KOREAN, x->eu->data + at, t->size, t->size) != 0) return -1;
+    }
+    return 0;
+}
+
+int language_gfx_extract_korean(OraclesLanguagePack *pack, const OraclesRom *ko, const OraclesRom *us, char *error, size_t capacity)
+{
+    const size_t table = language_gfx_headers_us(pack->game);
+    unsigned bank = 0;
+    const size_t palettes = language_palette_headers_us(pack->game, &bank);
+    extraction x = { ko, us, table, table, NULL, 0, 0, { NULL }, NULL, 1 };
+    uint8_t marks[GFX_HEADERS];
+    korean_headers(pack->game, marks);
+    int status = extraction_alone(&x, marks);
+    for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) if (marks[h] == HEADER_TEXT) status = extract_header_alone(&x, h, ORACLES_LANGUAGE_KOREAN);
+    if (status == 0) status = keep_packing(&x, marks, ORACLES_LANGUAGE_KOREAN);
+    if (status == 0) status = korean_credits(&x, pack->game);
+    if (status == 0) status = extract_colours(&x, pack->game, ORACLES_LANGUAGE_KOREAN, TITLE_PALETTES, RAW_TITLE_COLOURS, palettes);
+    if (status == 0) status = extract_colours(&x, pack->game, ORACLES_LANGUAGE_KOREAN, CREDITS_PALETTES, RAW_CREDITS_COLOURS, palettes);
+    if (status == 0) status = korean_tables(&x, pack->game);
+    if (status == 0) status = add_graphics(pack, &x, ORACLES_LANGUAGE_KOREAN, ORACLES_LANGUAGE_KOREAN + 1);
+    extraction_free(&x);
+    if (status != 0) snprintf(error, capacity, "the graphics of the Korean ROM cannot be read");
     return status;
 }
 
@@ -1120,9 +1316,12 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
     const size_t table = language_gfx_headers_us(pack->game);
     const pack_graphic *graphics = pack->graphics[language];
     gfx_entry entries[MAX_ENTRIES];
-    /* Every entry of every header: the replaced graphics' entries, and the places the others read. */
+    /* Every entry of every header: the replaced graphics' entries, and the places the others read.  The Japanese intro's
+     * header, which the US games never load, reads raw from the Korean credits' graphics' place: its entries are
+     * repointed with the others but do not say how far a graphic they name reaches, unless no other names it. */
     size_t *repoint = malloc(GFX_HEADERS * MAX_ENTRIES * sizeof *repoint);
     unsigned *owner = malloc(GFX_HEADERS * MAX_ENTRIES * sizeof *owner);
+    uint8_t *unloaded = malloc(GFX_HEADERS * MAX_ENTRIES);
     range *pool = malloc((count + sizeof tails / sizeof tails[0] + OBJECT_HEADERS_MAX) * sizeof *pool);
     placed *order = malloc(count * sizeof *order);
     size_t *kept = malloc(GFX_HEADERS * MAX_ENTRIES * sizeof *kept);
@@ -1130,7 +1329,7 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
     unsigned object_owner[OBJECT_HEADERS_MAX];
     range withheld[OBJECT_HEADERS_MAX];
     unsigned entry_count = 0, kept_count = 0, ranges = 0, object_count = 0, repointed_objects = 0, withheld_count = 0;
-    int status = repoint && owner && pool && order && kept && table ? 0 : -1;
+    int status = repoint && owner && unloaded && pool && order && kept && table ? 0 : -1;
     if (status != 0) snprintf(error, capacity, "out of memory");
     for (unsigned h = 0; h < GFX_HEADERS && status == 0; h++) {
         const int n = header_entries(image, size, table, h, 0, entries);
@@ -1142,7 +1341,7 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
             for (unsigned k = 0; k < entry_count && !seen; k++) seen = repoint[k] == entries[j].at;
             for (unsigned k = 0; k < kept_count && !seen; k++) seen = kept[k] == source_of(&entries[j]);
             if (seen) continue;
-            if (g < count) { repoint[entry_count] = entries[j].at; owner[entry_count++] = g; }
+            if (g < count) { repoint[entry_count] = entries[j].at; unloaded[entry_count] = h == 0x04u; owner[entry_count++] = g; }
             else kept[kept_count++] = source_of(&entries[j]);
         }
     }
@@ -1181,8 +1380,10 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
         size_t consumed = 0;
         const size_t at = oracles_rom_offset(graphics[g].bank, graphics[g].address);
         unsigned mode = 4, blocks = 0;
+        int loaded = 0;
+        for (unsigned k = 0; k < entry_count; k++) loaded |= owner[k] == g && !unloaded[k];
         for (unsigned k = 0; k < entry_count; k++)
-            if (owner[k] == g) {
+            if (owner[k] == g && (!loaded || !unloaded[k])) {
                 named = 1;
                 mode = image[repoint[k]] >> 6;
                 if ((image[repoint[k] + 5u] & 0x7fu) > blocks) blocks = image[repoint[k] + 5u] & 0x7fu;
@@ -1270,6 +1471,22 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
             }
         }
     }
+    /* The tables at their place, the pointers to them set there; first, for a table that holds a header's entries (the
+     * Korean credits'), whose sources the language's graphics then take. */
+    for (unsigned g = 0; g < count && status == 0; g++) {
+        const struct raw_table *t = written_in_place(pack->game, &graphics[g]);
+        if (!t) continue;
+        for (size_t i = 0; i < sizeof pointers / sizeof pointers[0]; i++) {
+            const struct pointer *p = &pointers[i];
+            if (p->game != pack->game || p->kind != t->kind) continue;
+            const size_t at = oracles_rom_offset(p->bank, p->address);
+            image[at] = (uint8_t)t->address;
+            image[at + 1u] = (uint8_t)(t->address >> 8);
+        }
+        memcpy(image + oracles_rom_offset(t->bank, t->address), pack->bytes + graphics[g].at, graphics[g].length);
+        report->graphics++;
+        report->graphics_bytes += graphics[g].length;
+    }
     /* Written, then every entry that named a replaced graphic pointed to the language's. */
     for (unsigned o = 0; o < moved && status == 0; o++) {
         const pack_graphic *g = &graphics[order[o].index];
@@ -1290,23 +1507,9 @@ int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage langua
         report->graphics++;
         report->graphics_bytes += g->length;
     }
-    /* The tables at their place, the pointers to them set there. */
-    for (unsigned g = 0; g < count && status == 0; g++) {
-        const struct raw_table *t = written_in_place(pack->game, &graphics[g]);
-        if (!t) continue;
-        for (size_t i = 0; i < sizeof pointers / sizeof pointers[0]; i++) {
-            const struct pointer *p = &pointers[i];
-            if (p->game != pack->game || p->kind != t->kind) continue;
-            const size_t at = oracles_rom_offset(p->bank, p->address);
-            image[at] = (uint8_t)t->address;
-            image[at + 1u] = (uint8_t)(t->address >> 8);
-        }
-        memcpy(image + oracles_rom_offset(t->bank, t->address), pack->bytes + graphics[g].at, graphics[g].length);
-        report->graphics++;
-        report->graphics_bytes += graphics[g].length;
-    }
     free(repoint);
     free(owner);
+    free(unloaded);
     free(pool);
     free(order);
     free(kept);

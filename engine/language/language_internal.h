@@ -42,6 +42,8 @@ struct OraclesLanguagePack {
     unsigned glyph_count;
     uint8_t characters[GLYPHS_MAX];
     uint8_t bitmaps[GLYPHS_MAX * GLYPH_BYTES];
+    uint8_t *wide_font;   /* the glyphs of its characters of two bytes (oracles_language_wide_font_bytes); NULL for another pack, */
+    unsigned wide;        /* and their scheme (OraclesTextWide) */
 };
 
 #define LANGUAGE_LAST_BANK 0x7fu   /* a language's banks end with it */
@@ -93,6 +95,22 @@ int language_polish(const OraclesRomInfo *info);
 int language_source_brazilian(const OraclesRom *rom, OraclesGame game, OraclesTextSource *source);
 /* Whether a known image is a Brazilian Portuguese ROM (rom.h's revisions). */
 int language_brazilian(const OraclesRomInfo *info);
+/* The language of a known image that is a Chinese ROM (simplified or traditional); English (US) for any other. */
+OraclesLanguage language_chinese(const OraclesRomInfo *info);
+/* The texts' source of the Chinese ROM `info` names: its table of groups and its bases where its getTextAddress has
+ * them, a character two bytes (wide); 0 or -1. */
+int language_source_chinese(const OraclesRom *rom, const OraclesRomInfo *info, OraclesTextSource *source);
+/* The physical offset of its glyphs of two bytes, and the SHA-1 of the Japanese ROM its patch applies to; 0 and NULL
+ * for another image. */
+size_t language_wide_font_chinese(const OraclesRomInfo *info);
+const char *language_japanese_of_chinese(const OraclesRomInfo *info);
+/* Whether a known image is a Korean ROM (rom.h's revisions). */
+int language_korean(const OraclesRomInfo *info);
+/* The texts' source of the Korean ROM `info` names: the US tables, its lists numbering its texts in its table of
+ * pointers, a character two bytes (wide); 0 or -1.  And the physical offset of its glyphs of two bytes, three banks, 0
+ * for another image. */
+int language_source_korean(const OraclesRom *rom, const OraclesRomInfo *info, OraclesTextSource *source);
+size_t language_wide_font_korean(const OraclesRomInfo *info);
 /* A language's index in the European ROM's tables: 0 English (both Englishes), 1 French, 2 German, 3 Italian, 4 Spanish. */
 #define EUROPEAN_LANGUAGES 5u
 unsigned language_european_index(OraclesLanguage language);
@@ -139,10 +157,17 @@ unsigned language_fingerprint_tables_japanese(OraclesGame game, const unsigned c
 unsigned language_fingerprint_tables_polish(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
 /* Of the Brazilian Portuguese ROM: config/language_exceptions_<game>_pt_br.tsv and language_corrections_pt_br.tsv. */
 unsigned language_fingerprint_tables_brazilian(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
+/* Of a Chinese ROM: config/language_exceptions_<game>_ja.tsv, config/language_exceptions_<game>_zh.tsv and
+ * language_own_zh.tsv. */
+unsigned language_fingerprint_tables_chinese(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
+/* Of the Korean ROM: config/language_exceptions_<game>_ko.tsv. */
+unsigned language_fingerprint_tables_korean(OraclesGame game, const unsigned char *tables[LANGUAGE_FINGERPRINT_TABLES]);
 void language_fingerprint_of(unsigned revision, const unsigned char *const *tables, unsigned count, const language_target *target, char out[41]);
 /* The edition of the ROM a pack comes from: its tables and its revision. */
-typedef enum language_edition { EDITION_EUROPEAN = 0, EDITION_JAPANESE, EDITION_POLISH, EDITION_BRAZILIAN } language_edition;
-/* The edition of a known ROM: Japanese, Polish, Brazilian Portuguese, or European for any other. */
+typedef enum language_edition { EDITION_EUROPEAN = 0, EDITION_JAPANESE, EDITION_POLISH, EDITION_BRAZILIAN, EDITION_CHINESE_SIMPLIFIED,
+                                 EDITION_CHINESE_TRADITIONAL, EDITION_KOREAN } language_edition;
+/* The edition of a known ROM: Japanese, Polish, Brazilian Portuguese, one of the Chinese, Korean, or European for any
+ * other. */
 language_edition language_edition_of(const OraclesRomInfo *info);
 /* The one language a pack of `edition` holds; ORACLES_LANGUAGE_COUNT for the European ROM's five. */
 OraclesLanguage language_edition_language(language_edition edition);
@@ -154,6 +179,33 @@ void language_fingerprint(const language_target *target, language_edition editio
 OraclesLanguagePack *language_pack_new(OraclesGame game, const char *source, const char *image);
 int language_pack_add(OraclesLanguagePack *pack, OraclesLanguage language, unsigned id, OraclesLanguageSource source, const uint8_t *text, size_t length);
 int language_pack_add_graphic(OraclesLanguagePack *pack, OraclesLanguage language, const OraclesLanguageGraphic *graphic);
+
+/* language_extract.c: the index of the representative of text `index` of internal group `group` of a US source: the
+ * first index of its group whose text lies where its own does. */
+unsigned language_representative(const OraclesRom *us, const OraclesTextSource *source, unsigned group, unsigned index);
+
+/* ---- Chinese (language_chinese.c) ------------------------------------------------------------------------------ */
+
+struct language_table;
+
+/* The length of the unit of a Chinese text at `at`: a character of two bytes, a control code and its parameter, or a
+ * byte. */
+size_t language_chinese_unit(const uint8_t *text, size_t length, size_t at);
+/* The tile columns of a Chinese text's longest line, as the guest draws it: two characters in three columns when the
+ * second follows the first in its line, of the same attribute (no \col between them), a character alone in two; a
+ * one-byte character, a symbol or a choice's cursor in one, a name in five, a number in two (one with `one_digit`). */
+unsigned language_chinese_longest_line(const uint8_t *text, size_t length, int one_digit);
+/* Whether a Chinese text stands for the US text `us`: the US text's commands, as Japanese compares them
+ * (language_same_commands), its sounds aside, its lines within the box (sixteen columns); `how`: a number one column
+ * (LANGUAGE_CHINESE_ONE_DIGIT), and for a text a rule adapted (LANGUAGE_CHINESE_ADAPTED) no line empty at its end. */
+#define LANGUAGE_CHINESE_ONE_DIGIT 1u
+#define LANGUAGE_CHINESE_ADAPTED 2u
+int language_chinese_holds(const uint8_t *us, size_t us_length, const uint8_t *text, size_t length, unsigned how);
+/* Every US text's entry in the Chinese language of the ROM `zh` (`info` its identity), aligned by the Chinese table
+ * `chinese` and, for the texts it does not name, as Japanese is by the Japanese `table`, its glyphs of two bytes and its
+ * one-byte glyphs (language_chinese.c says which) added to the pack; 0, or -1 with the reason. */
+int language_chinese_extract(OraclesLanguagePack *pack, const struct language_table *table, const struct language_table *chinese, const OraclesRom *zh,
+                             const OraclesRomInfo *info, const OraclesRom *us, char *error, size_t capacity);
 
 /* ---- the graphics that carry text (language_gfx.c) ------------------------------------------------------------- */
 
@@ -178,6 +230,12 @@ int language_gfx_extract_brazilian(OraclesLanguagePack *pack, const OraclesRom *
 /* The graphics of the screens the Japanese ROM draws in Japanese that differ from the US ones, its title's colours and
  * sprites with them, added to the pack in Japanese; 0 or -1. */
 int language_gfx_extract_japanese(OraclesLanguagePack *pack, const OraclesRom *jp, const OraclesRom *us, char *error, size_t capacity);
+/* The same for the Chinese ROM of `language` (simplified or traditional), read as the Japanese ROM it is made from, its
+ * name and secret entries aside; and for the Korean ROM, its credits' screen, its title's and that screen's colours,
+ * the kanji it redraws and its secrets' names with them. */
+int language_gfx_extract_chinese(OraclesLanguagePack *pack, const OraclesRom *zh, const OraclesRom *us, OraclesLanguage language, char *error,
+                                 size_t capacity);
+int language_gfx_extract_korean(OraclesLanguagePack *pack, const OraclesRom *ko, const OraclesRom *us, char *error, size_t capacity);
 /* A language's graphics written into the 2 MiB image and its US headers repointed to them; 0, or -1 with the reason. */
 int language_gfx_compose(const OraclesLanguagePack *pack, OraclesLanguage language, uint8_t *image, size_t size, OraclesLanguageReport *report,
                          char *error, size_t capacity);
@@ -221,6 +279,7 @@ typedef enum language_rule {
     RULE_UNSHOWN_NUMBER,    /* as it is: the US code's number is not printed */
     RULE_SYMBOLS,           /* as it is: its \sym, which print a glyph, are not the US text's */
     RULE_ONE_DIGIT,         /* as it is: its \num1, a number the US code never sets past 9, one cell where the measure counts two */
+    RULE_US_JUMP,           /* each \jump goes on with the US text's text */
     RULE_COUNT
 } language_rule;
 
@@ -233,16 +292,19 @@ int language_rule_apply(language_rule rule, OraclesLanguage language, const uint
                         const uint8_t *next, size_t next_length, uint8_t *out, size_t capacity, size_t *out_length);
 /* Whether an adapted text holds: the US text's commands as the US engine acts on them (the \pos past a text's start
  * does nothing there, and the rule may leave out a \num or a \sym), no line over LINE_CHARACTERS, no line break right
- * before its end.  language_rule_check for a European language; language_rule_holds for any, Japanese leaving out the
- * commands that only draw or pace the text (language_same_commands). */
+ * before its end.  language_rule_check for a European language; language_rule_holds for any, Japanese and Korean
+ * leaving out the commands that only draw or pace the text (language_same_commands). */
 int language_rule_check(language_rule rule, const uint8_t *us, size_t us_length, const uint8_t *text, size_t length);
 int language_rule_holds(language_rule rule, OraclesLanguage language, const uint8_t *us, size_t us_length, const uint8_t *text, size_t length);
 /* Whether a text of `language` gives the text engine the US text's commands: oracles_text_same_commands; for Japanese,
  * without the \sym, which only draw a glyph (its kanji, and the icons, which it orders otherwise in a line), and the
- * text's speed, which the Japanese texts set where the US ones do not. */
+ * text's speed, which the Japanese texts set where the US ones do not; for Korean, made from the Japanese, the same,
+ * its characters of two bytes kept whole. */
 int language_same_commands(OraclesLanguage language, const uint8_t *us, size_t us_length, const uint8_t *text, size_t length);
-/* Whether a text's lines fit: none over LINE_CHARACTERS, none empty at its end. */
+/* Whether a text's lines fit: none over LINE_CHARACTERS, none empty at its end; a text of `language`, its characters of
+ * two bytes a cell each. */
 int language_text_fits(const uint8_t *text, size_t length);
+int language_text_fits_in(OraclesLanguage language, const uint8_t *text, size_t length);
 /* The corrections of config/language_corrections.tsv for `game`, embedded at configure, their words encoded; NULL with
  * the reason when a row is not one.  The Polish ones, config/language_corrections_pl.tsv, name Polish alone; the
  * Brazilian Portuguese ones, config/language_corrections_pt_br.tsv, Brazilian Portuguese alone. */
@@ -284,11 +346,18 @@ typedef struct language_table language_table;
  * is not one, names another language than the European ROM's, or names a text and a language twice.  The Japanese one,
  * config/language_exceptions_<game>_ja.tsv, names Japanese alone, its moved texts by jp:TX_GGII; the Polish one,
  * config/language_exceptions_<game>_pl.tsv, Polish alone, by pl:TX_GGII; the Brazilian Portuguese one,
- * config/language_exceptions_<game>_pt_br.tsv, Brazilian Portuguese alone, by pt-br:TX_GGII. */
+ * config/language_exceptions_<game>_pt_br.tsv, Brazilian Portuguese alone, by pt-br:TX_GGII; the Korean one,
+ * config/language_exceptions_<game>_ko.tsv, Korean alone, by ko:TX_GGII. */
 language_table *language_table_load(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_japanese(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_polish(OraclesGame game, char *error, size_t capacity);
 language_table *language_table_load_brazilian(OraclesGame game, char *error, size_t capacity);
+language_table *language_table_load_korean(OraclesGame game, char *error, size_t capacity);
+/* The Chinese one, config/language_exceptions_<game>_zh.tsv, which pins the game's simplified Chinese ROM: both
+ * Chinese, by zh:TX_GGII; what it names comes before the Japanese table's.  Its rules add no words to the 2011 text
+ * (lead, one-digit, us-jump, us-call): language_table_chinese_rules, 0, or -1 with the row that names another. */
+language_table *language_table_load_chinese(OraclesGame game, char *error, size_t capacity);
+int language_table_chinese_rules(const language_table *table, char *error, size_t capacity);
 /* The same from a table's text (the tests'). */
 language_table *language_table_parse(const char *text, char *error, size_t capacity);
 void language_table_free(language_table *table);
@@ -351,18 +420,31 @@ void language_keep_free(language_keep *keep);
  * language_text_encode in the US font with the European glyphs; language_text_encode_in in the font of `language`: for
  * Japanese, the Japanese font's (kana, full-width letters, digits and marks; an ASCII character is its full-width
  * one, a lower-case letter none) and the kanji of the game's kanji font, which a text prints by a \sym ($06); for
- * Polish, ASCII and the nine Polish letters of the Polish ROM's font, from $80. */
+ * Polish, ASCII and the nine Polish letters of the Polish ROM's font, from $80; none for Chinese, whose glyphs are its
+ * game's: language_text_encode_chinese, in the 2011 translation's fonts of `game` (the characters of
+ * language_chinese_character, two bytes each; the translation's one-byte marks, the space, ! , . ? : ( ) -, 「 」 、 “ ”
+ * and ～, and the digits, as ASCII or at full width; … as its three middle dots). */
 int language_text_encode(const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length);
 int language_text_encode_in(OraclesLanguage language, const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length);
-/* Our text `key` in `language`, encoded; 0, or -1 when there is none or it cannot be encoded. */
+int language_text_encode_chinese(OraclesGame game, const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length);
+/* The n-th Chinese character our texts write in `game`: its simplified and traditional code points and its glyph
+ * (oracles_text_wide_glyph), which draws the one in the simplified ROM and the other in the traditional ROM; 0, or -1
+ * past the last. */
+int language_chinese_character(OraclesGame game, unsigned n, unsigned *simplified, unsigned *traditional, unsigned *glyph);
+/* Our text `key` in `language`, encoded; 0, or -1 when there is none or it cannot be encoded.  The Chinese one in the
+ * fonts of `game`. */
 int language_own_text(const char *key, OraclesLanguage language, uint8_t *out, size_t capacity, size_t *out_length);
-/* The n-th row of config/language_own.tsv, then of config/language_own_ja.tsv: its key, language and text (not
- * terminated); 0, or -1 past the last. */
+int language_own_text_chinese(const char *key, OraclesGame game, uint8_t *out, size_t capacity, size_t *out_length);
+/* The n-th row of config/language_own.tsv, then of config/language_own_ja.tsv, then of config/language_own_zh.tsv:
+ * its key, language and text (not terminated); 0, or -1 past the last. */
 int language_own_nth(unsigned n, const char **key, size_t *key_length, OraclesLanguage *language, const char **text, size_t *text_length);
-/* Whether every row of a table of the port's own texts (`japanese`: language_own_ja.tsv's, else language_own.tsv's)
- * names a language of that table: Japanese, or one of the European ROM's; and the same of both tables embedded, which
- * an extraction requires.  0, or -1 with the row that names another. */
-int language_own_table_check(const char *table, int japanese, char *error, size_t capacity);
+/* Whether every row of a table of the port's own texts (`kind`: language_own.tsv's, language_own_ja.tsv's or
+ * language_own_zh.tsv's) names the language of that table: one of the European ROM's, Japanese, or zh-cn; and the same
+ * of the three tables embedded, which an extraction requires.  0, or -1 with the row that names another. */
+#define OWN_TABLE_EUROPEAN 0
+#define OWN_TABLE_JAPANESE 1
+#define OWN_TABLE_CHINESE 2
+int language_own_table_check(const char *table, int kind, char *error, size_t capacity);
 int language_own_check(char *error, size_t capacity);
 
 #endif

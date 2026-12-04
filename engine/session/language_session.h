@@ -17,7 +17,8 @@ typedef struct OraclesLanguageSession OraclesLanguageSession;
  * extracted from the European ROM `european` of the game (the file, or a directory where it is found by its SHA-1), its
  * Japanese ROM for Japanese, its Polish ROM for Polish or Kaxus's patch (a .bps, or a zip of one), its Brazilian
  * Portuguese ROM for Brazilian Portuguese or Kl3b1nh0's patch 1.0 (an .ips, or a zip of one), which makes it of the
- * US ROM `rom` in memory,
+ * US ROM `rom` in memory, its Chinese ROM for Chinese or the 2011 translation's patch, which makes it of the Japanese ROM
+ * found beside the patch, its Korean ROM for Korean or Herrero's patch (an .ips, or a zip of one), applied to the US ROM,
  * for a fan game from that game's pack and the two images (oracles_language_pack_derive), and written to `pack_path`
  * when one is given (a pack that cannot be written serves all the same: oracles_language_session_note says so).  A pack
  * read that is not this version's, of this game or whole is extracted again when the European ROM is given, refused

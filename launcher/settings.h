@@ -351,6 +351,9 @@ void oracles_settings_last_picture(const oracles_settings *settings, int title, 
  * its Polish ROM, language-ages-pl.pack or language-seasons-pl.pack; for Brazilian Portuguese, from its Brazilian
  * Portuguese ROM, language-ages-pt-br.pack or language-seasons-pt-br.pack; empty when there is no settings directory. */
 void oracles_settings_language_pack(const oracles_settings *settings, OraclesSettingsGame g, int language, char *out, size_t capacity);
+/* The pack of game `g` for a language the settings do not list, by its code (language.h): language-ages-zh-cn.pack, so
+ * that it never takes the place of another language's; empty when there is no settings directory. */
+void oracles_settings_code_language_pack(const oracles_settings *settings, OraclesSettingsGame g, const char *code, char *out, size_t capacity);
 /* The language pack of fan game `f` (ORACLES_HOME_FAN_*), made at its first game in a language from its Oracle's:
  * language-kinomi.pack, language-moonrise.pack or language-temple.pack beside settings.txt; empty when there is no
  * settings directory. */

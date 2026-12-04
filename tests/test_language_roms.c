@@ -15,7 +15,12 @@
  * applied to the US ROM, every US text served, its corrections made, the graphics of the screens it translates loaded
  * from the composed image as the Polish ROM loads them; and Brazilian Portuguese from each Brazilian Portuguese ROM, or
  * from Kl3b1nh0's IPS patch of the directory applied to the US ROM, every US text served, its corrections made, its
- * fourteen glyphs.  Exit 77 when the directory holds no game's ROMs. */
+ * fourteen glyphs; and Chinese from the 2011 fan translation's patches of the directory applied to each Japanese ROM,
+ * simplified and traditional the same texts, every text served holding the US text's commands and lines as the guest
+ * draws them, those in English named, its fonts, its pack read back, its composition; and Korean from each Korean ROM,
+ * or from Herrero's IPS patch of the directory applied to the US ROM, every US text served, its exceptions adapted as
+ * its table names them, its syllables' glyphs, its pack read back, its composition.  Exit 77 when the directory holds
+ * no game's ROMs. */
 #include "bps.h"
 #include "ips.h"
 #include "guest.h"
@@ -258,8 +263,9 @@ static const expected games[] = {
 typedef struct gfx_load { uint16_t value[SPACE]; int16_t entry[SPACE]; unsigned count; size_t at[64]; } gfx_load;
 
 /* Loads header h of the table at `table` as the US loadGfxHeader does (language < 0) or the European one in
- * `language`; 0, or -1 when it does not decompress. */
-static int load_header(const uint8_t *rom, size_t size, size_t table, unsigned h, int language, gfx_load *m)
+ * `language`, or the Korean one (`high`: a first byte $80-$9f names bank $60-$7f in mode 2); 0, or -1 when it does not
+ * decompress. */
+static int load_header_of(const uint8_t *rom, size_t size, size_t table, unsigned h, int language, int high, gfx_load *m)
 {
     for (unsigned i = 0; i < SPACE; i++) { m->value[i] = 0xffff; m->entry[i] = -1; }
     m->count = 0;
@@ -271,7 +277,9 @@ static int load_header(const uint8_t *rom, size_t size, size_t table, unsigned h
         else at += 6;
         const unsigned dest = (unsigned)rest[0] << 8 | rest[1], bytes = 16u * ((rest[2] & 0x7fu) + 1u);
         uint8_t data[2048];
-        if (language_gfx_decompress(rom, size, oracles_rom_offset(source[0] & 0x3fu, (unsigned)source[1] << 8 | source[2]), source[0] >> 6, data, bytes, NULL) != 0) return -1;
+        const int far = high && source[0] >= 0x80u && source[0] < 0xa0u;
+        if (language_gfx_decompress(rom, size, oracles_rom_offset(far ? source[0] - 0x20u : source[0] & 0x3fu, (unsigned)source[1] << 8 | source[2]),
+                                    far ? 2u : source[0] >> 6u, data, bytes, NULL) != 0) return -1;
         for (unsigned i = 0; i < bytes; i++) {
             const unsigned address = (dest & 0xfff0u) + i;
             if (address < 0x8000u || address >= 0xe000u) return -1;
@@ -282,6 +290,11 @@ static int load_header(const uint8_t *rom, size_t size, size_t table, unsigned h
         if (++m->count == 64u) return -1;
         if (!(rest[2] & 0x80u)) return 0;
     }
+}
+
+static int load_header(const uint8_t *rom, size_t size, size_t table, unsigned h, int language, gfx_load *m)
+{
+    return load_header_of(rom, size, table, h, language, 0, m);
 }
 
 /* What the ROMs hold, as measured: the US graphics a language replaces (bank:address), and how many each replaces. */
@@ -2481,6 +2494,562 @@ static int check_brazilian(const char *dir, const char *work, const expected_bra
     return 1;
 }
 
+/* ---- the Chinese and Korean graphics ---------------------------------------------------------------------------- */
+
+/* What a Chinese or Korean ROM's graphics are, as measured: the US graphics replaced (the raw tables among them), the
+ * bytes of the screens translated left as the US game loads them, and the bytes of the Korean end of the intro, the
+ * title's Korean graphics where the Korean ROM loads the US ones. */
+typedef struct expected_cjk {
+    const char *graphics;
+    unsigned left, intro_end;
+} expected_cjk;
+
+/* Whether a Chinese ROM draws the screen of header h in Chinese: the Japanese ROM's screens but the name entry and the
+ * secret entry, which keep the US graphics. */
+static int chinese_screen(OraclesGame game, unsigned h) { return japanese_screen(game, h) && h != 0xa5 && h != 0xab && h != 0xac; }
+
+/* Whether the Korean ROM draws the screen of header h in Korean: the title, DONE, the secrets' screens, the error, the
+ * inventory's label of the save, the dungeons' names, the secret for the linked game, the file select and its screens,
+ * the save menu, game over; the credits' screen ($01) and the end of the intro ($9f) apart. */
+static int korean_screen(OraclesGame game, unsigned h)
+{
+    const int ages = game == ORACLES_GAME_AGES;
+    return h == 0x02 || h == 0x03 || h == 0x05 || h == 0x06 || h == 0x07 || h == 0x08 || (h >= 0x10 && h <= (ages ? 0x1fu : 0x1bu)) || h == 0x97 || h == 0xa1
+        || (h >= 0xa3 && h <= 0xa5) || (h >= 0xa7 && h <= 0xaa) || h == 0xae || h == 0xaf || h == 0xba || (!ages && h == 0x84);
+}
+
+/* A Chinese or Korean ROM's graphics: every header of a screen it translates loads, from the composed image as the US
+ * game does, what that ROM loads (the Korean ROM's entries naming its second megabyte), over every byte the replaced
+ * graphics write; every other header loads what the US ROM loads (the Japanese intro's aside); the Korean credits'
+ * screen ($01) loads what the Korean ROM's does, every byte, of its own destinations and sizes; the Korean end of the
+ * intro loads the title's Korean graphics; the tables written raw are that ROM's bytes: the title's colours, and the
+ * Chinese ROMs' title sprites (the Japanese ROM's table, in the free tail of the bank, the code's pointer set there),
+ * the Korean credits' colours, kanji and secrets' names; the Chinese inventory's symbols' object header loads what that
+ * ROM's loads; the image changed nowhere else than the header's sums, the Chinese one-byte glyphs and all those. */
+static void check_cjk_graphics(const char *name, OraclesGame game, const OraclesLanguagePack *pack, OraclesLanguage language, const rom_file *us,
+                               const rom_file *rom, const uint8_t *image, size_t size, const expected_cjk *e)
+{
+    static gfx_load composed, theirs, original;
+    static uint8_t allowed[0x100000];
+    const int korean = language == ORACLES_LANGUAGE_KOREAN, ages = game == ORACLES_GAME_AGES;
+    const char *code = oracles_language_code(language);
+    char sources[2048] = "";
+    const unsigned count = oracles_language_pack_graphic_count(pack, language);
+    for (unsigned n = 0; n < count; n++) {
+        OraclesLanguageGraphic g;
+        CHECK(oracles_language_pack_graphic(pack, language, n, &g) == 0);
+        snprintf(sources + strlen(sources), sizeof sources - strlen(sources), "%s%02x:%04x", n ? " " : "", g.bank, g.address);
+    }
+    printf("%s %s graphics replaced: %s\n", name, code, sources);
+    CHECK(!strcmp(sources, e->graphics));
+    const size_t us_table = language_gfx_headers_us(game), table = korean ? us_table : language_gfx_headers_japanese(game), font = language_font_us(game);
+    unsigned screens = 0, compared = 0, mismatched = 0, left = 0, others = 0, changed_others = 0, entries = 0, credits_wrong = 0, intro_end = 0;
+    CHECK(size == 2u * us->size && us->size == sizeof allowed);
+    memset(allowed, 0, sizeof allowed);
+    allowed[0x148] = allowed[0x14d] = allowed[0x14e] = allowed[0x14f] = 1;
+    if (!korean) memset(allowed + font + 0x14u * GLYPH_BYTES, 1, (0x60u - 0x14u) * GLYPH_BYTES);
+    unsigned unloaded = 0, unloaded_wrong = 0;
+    for (unsigned h = 0; h < GFX_HEADERS; h++) {
+        if (h == 0x04) {
+            /* The Japanese intro's entries, which the US games never load: those that name a replaced graphic repointed
+             * with the others (the Korean credits' tiles), the others the US ones. */
+            size_t at = us_table / 0x4000u * 0x4000u + (size_t)((us->data[us_table + 2u * h] | us->data[us_table + 2u * h + 1u] << 8) - 0x4000u);
+            for (unsigned j = 0; j < 64u; j++, at += 6u) {
+                const uint8_t *x = image + at, *y = us->data + at;
+                char named[16];
+                snprintf(named, sizeof named, "%02x:%02x%02x", y[0] & 0x3fu, y[1], y[2]);
+                if (memcmp(x, y, 3)) {
+                    unloaded++;
+                    unloaded_wrong += !strstr(sources, named) || memcmp(x + 3, y + 3, 3);
+                    memset(allowed + at, 1, 3);
+                }
+                if (!(y[5] & 0x80u)) break;
+            }
+            continue;
+        }
+        const int credits = korean && h == 0x01;
+        CHECK(load_header(image, size, us_table, h, -1, &composed) == 0);
+        CHECK(load_header(us->data, us->size, us_table, h, -1, &original) == 0);
+        for (unsigned j = 0; j < composed.count; j++) {
+            const uint8_t *x = image + composed.at[j], *y = us->data + composed.at[j];
+            if (!credits) CHECK(!memcmp(x + 3, y + 3, 3));   /* the destination and the size stay */
+            uint8_t data[2048], original_data[2048];
+            size_t consumed = 0;
+            const size_t bytes = 16u * ((x[5] & 0x7fu) + 1u), source = oracles_rom_offset(x[0] & 0x3fu, (unsigned)x[1] << 8 | x[2]);
+            CHECK(language_gfx_decompress(image, size, source, x[0] >> 6, data, bytes, &consumed) == 0);
+            CHECK(language_gfx_decompress(us->data, us->size, oracles_rom_offset(y[0] & 0x3fu, (unsigned)y[1] << 8 | y[2]), y[0] >> 6, original_data,
+                                          16u * ((y[5] & 0x7fu) + 1u), NULL) == 0);
+            if (!memcmp(x, y, 6) && !memcmp(data, original_data, bytes)) continue;
+            CHECK(source + consumed <= sizeof allowed);
+            memset(allowed + composed.at[j], 1, credits ? 6 : 3);
+            if (source + consumed <= sizeof allowed) memset(allowed + source, 1, consumed);
+            entries++;
+        }
+        if (credits || (korean && h == 0x9f)) {
+            CHECK(load_header_of(rom->data, rom->size, table, h, -1, 1, &theirs) == 0);
+            for (size_t k = 0; k < SPACE; k++) {
+                if (credits) credits_wrong += composed.value[k] != theirs.value[k];
+                else if (composed.entry[k] >= 0) intro_end += composed.value[k] != theirs.value[k];
+            }
+            continue;
+        }
+        if (!(korean ? korean_screen(game, h) : chinese_screen(game, h))) {
+            others++;
+            unsigned changed = 0;
+            for (size_t k = 0; k < SPACE; k++) changed += composed.value[k] != original.value[k];
+            changed_others += changed != 0;
+            continue;
+        }
+        screens++;
+        CHECK(load_header_of(rom->data, rom->size, table, h, -1, korean, &theirs) == 0);
+        for (size_t k = 0; k < SPACE; k++) {
+            if (composed.entry[k] < 0) continue;
+            CHECK(theirs.value[k] != 0xffff);
+            const uint8_t *y = us->data + composed.at[composed.entry[k]];
+            char named[16];
+            snprintf(named, sizeof named, "%02x:%02x%02x", y[0] & 0x3fu, y[1], y[2]);
+            if (strstr(sources, named)) { compared++; mismatched += composed.value[k] != theirs.value[k]; }
+            else left += composed.value[k] != theirs.value[k];
+        }
+    }
+    /* The tables written raw: the ROM's bytes at the US places; the Chinese title's sprites at the bank's free tail. */
+    const unsigned colours_bank = ages ? 0x17u : 0x16u;
+    const struct { unsigned bank, address, size; } korean_tables[] = {
+        { colours_bank, 0x4008, 0x10 }, { colours_bank, 0x4018, 0x80 }, { 0x1c, 0x4000, 0x380 }, { 0x02, ages ? 0x4e2eu : 0x4deeu, 0xf0 }, { 0x02, 0x7f00, 0x20 },
+    }, chinese_tables[] = { { colours_bank, 0x4018, 0x80 } };
+    const size_t raw_count = korean ? sizeof korean_tables / sizeof korean_tables[0] : 1u;
+    unsigned raw_wrong = 0;
+    for (size_t t = 0; t < raw_count; t++) {
+        const size_t at = oracles_rom_offset(korean ? korean_tables[t].bank : chinese_tables[t].bank, korean ? korean_tables[t].address : chinese_tables[t].address);
+        const size_t n = korean ? korean_tables[t].size : chinese_tables[t].size;
+        raw_wrong += memcmp(image + at, rom->data + at, n) != 0 || !memcmp(us->data + at, rom->data + at, n);
+        memset(allowed + at, 1, n);
+    }
+    unsigned symbols = 1;
+    if (!korean) {
+        const size_t sprites = ages ? oracles_rom_offset(0x3f, 0x7d0a) : oracles_rom_offset(0x03, 0x7dd7), pointer = oracles_rom_offset(0x03, 0x4d92);
+        const size_t from = language_title_sprites_japanese(game), bytes = 1u + 4u * rom->data[from];
+        raw_wrong += memcmp(image + sprites, rom->data + from, bytes) != 0 || image[pointer - 1u] != 0x21u
+                     || ((unsigned)image[pointer] | (unsigned)image[pointer + 1u] << 8) != (ages ? 0x7d0au : 0x7dd7u);
+        memset(allowed + sprites, 1, bytes);
+        allowed[pointer] = allowed[pointer + 1u] = 1;
+        /* The inventory symbols' object header ($70 in Ages, $55 in Seasons) loads its 32 blocks as the ROM's does. */
+        const unsigned index = ages ? 0x70u : 0x55u;
+        const size_t objects = oracles_rom_offset(0x3f, ages ? 0x5a8au : 0x5afbu) + 3u * index, jp_objects = language_object_headers_japanese(game) + 3u * index;
+        const uint8_t *x = image + objects, *j = rom->data + jp_objects;
+        const size_t source = oracles_rom_offset(x[0] & 0x3fu, (unsigned)(x[1] & 0x7fu) << 8 | x[2]);
+        uint8_t mine[512], theirs_load[512];
+        size_t consumed = 0;
+        CHECK(language_gfx_decompress(image, size, source, x[0] >> 6, mine, sizeof mine, &consumed) == 0 && source + consumed <= sizeof allowed);
+        CHECK(language_gfx_decompress(rom->data, rom->size, oracles_rom_offset(j[0] & 0x3fu, (unsigned)(j[1] & 0x7fu) << 8 | j[2]), j[0] >> 6, theirs_load, sizeof theirs_load, NULL) == 0);
+        symbols = !memcmp(mine, theirs_load, sizeof mine);
+        memset(allowed + objects, 1, 3);
+        if (source + consumed <= sizeof allowed) memset(allowed + source, 1, consumed);
+    }
+    unsigned outside = 0;
+    for (size_t i = 0; i < us->size; i++) outside += image[i] != us->data[i] && !allowed[i];
+    printf("%s %s graphics: %u replaced; %u screens translated, %u entries loading them, %u bytes as that ROM loads them, %u different, %u left as the US "
+           "game loads them; %u other headers, %u loading otherwise; credits' screen %u bytes different, end of the intro %u bytes of the title's; "
+           "%u raw tables wrong, symbols %s; %u entries of the Japanese intro repointed, %u wrong; %u bytes of the US ROM changed elsewhere\n", name, code,
+           count, screens, entries, compared, mismatched, left, others, changed_others, credits_wrong, intro_end, raw_wrong,
+           symbols ? "as that ROM loads them" : "wrong", unloaded, unloaded_wrong, outside);
+    CHECK(count > 0 && compared > 0 && mismatched == 0 && left == e->left && changed_others == 0 && credits_wrong == 0 && intro_end == e->intro_end
+          && raw_wrong == 0 && symbols && unloaded_wrong == 0 && outside == 0);
+}
+
+/* ---- Chinese ---------------------------------------------------------------------------------------------------- */
+
+typedef struct expected_chinese {
+    OraclesGame game;
+    OraclesRomRevision us, jp;
+    unsigned texts, same, moved, adapted, own;
+    const char *unserved;    /* the US texts that stay in English, with their source */
+    unsigned glyphs;         /* the translation's one-byte glyphs written over the US font */
+    const char *latin;       /* the texts served that print a one-byte character from $60, the translation's Latin there */
+    const char *ours[2];     /* the SHA-1 of the glyphs of our texts' characters (language_chinese_character), simplified
+                              * then traditional, as their table orders them: each one seen drawing its character */
+    expected_cjk graphics[2];   /* simplified, traditional */
+} expected_chinese;
+/* Every US text in Chinese.  Ages: the 24 texts of the Goron fortune teller the US edition added are our own Chinese;
+ * TX_2413 and TX_2433 the 2011 text, its number of rounds, eight at most, one column (the rule `one-digit`); TX_3317
+ * the 2011 text with the US text's \jump (the translation's goes on with another text); the Ring Box's count, TX_0034
+ * in both games, the 2011 text of its identifier, which has no count, where the Japanese table adapts one in Japanese
+ * words.  Adapted, besides: the texts whose translation leaves out the \pos the US text opens with (Ages TX_1d1d,
+ * Seasons TX_002d, TX_1701, TX_171c, TX_2600).  One text served prints a one-byte character of the translation's Latin
+ * ($60-$af, in its own order): Ages TX_4d08, whose $61, the translation's b, the US font draws as an a. */
+static const expected_chinese chinese_expected[] = {
+    { ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US, ORACLES_ROM_REVISION_AGES_JP, 2824, 2782, 9, 9, 24, "", 38, "4d08",
+      { "94b2e94e945fc2410c7ba8b083789d663f39eea7", "688174a4aa4ba143edb398e59869a7e54ee90482" },
+      { { "17:4018 29:56ac 29:5a51 29:5b5f 29:5ca9 29:5de7 29:5f33 29:6071 29:61ac 29:62ff 29:644d 29:6589 29:66cc 29:67dd 29:74ff 29:7a39 29:7bc9 "
+        "29:7c4c 2a:41ed 2a:4352 2a:48a4 30:763a 30:7885 30:7b6a 30:7c7a 30:7de1 31:7163 31:7524 31:7a0a 31:7adf 32:4c88 37:7cba 37:7e5d 37:7edf "
+        "37:7f62 38:4470 38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:5274 38:5426 38:5641 38:57cd 38:5982 38:5b12 38:5b90 38:5d07 38:600c 38:605d "
+        "38:63cf 38:664f 3f:7d0a", 0, 0 },
+        { "17:4018 29:56ac 29:5a51 29:5b5f 29:5ca9 29:5de7 29:5f33 29:6071 29:61ac 29:62ff 29:644d 29:6589 29:66cc 29:67dd 29:74ff 29:7a39 29:7bc9 "
+        "29:7c4c 2a:41ed 2a:4352 2a:48a4 30:763a 30:7885 30:7b6a 30:7c7a 30:7de1 31:7163 31:7524 31:7a0a 31:7adf 32:4c88 37:7cba 37:7e5d 37:7edf "
+        "37:7f62 38:4470 38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:5274 38:5426 38:5641 38:57cd 38:5982 38:5b12 38:5b90 38:5d07 38:600c 38:605d "
+        "38:63cf 38:664f 3f:7d0a", 0, 0 } } },
+    { ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_US, ORACLES_ROM_REVISION_SEASONS_JP, 1885, 1865, 12, 8, 0, "", 38, "", { NULL, NULL },
+      { { "03:7dd7 16:4018 28:5199 28:5542 28:5646 28:57d2 28:593e 28:5a9b 28:5c23 28:5d56 28:5e99 28:5feb 28:6184 28:628f 29:42b0 30:7e3e 31:4089 "
+        "31:43a2 31:44b2 31:4619 31:6801 31:6bc2 31:70a8 31:717d 32:4323 37:7bbc 37:7d5f 37:7de1 37:7e64 38:4372 38:446c 38:460f 38:47b7 38:4832 "
+        "38:4d0c 38:5176 38:5328 38:5543 38:56d4 38:5889 38:5a19 38:5a97 38:5c0e 38:5f13 38:5f64 38:62d6 38:6556", 0, 0 },
+        { "03:7dd7 16:4018 28:5199 28:5542 28:5646 28:57d2 28:593e 28:5a9b 28:5c23 28:5d56 28:5e99 28:5feb 28:6184 28:628f 29:42b0 30:7e3e 31:4089 "
+        "31:43a2 31:44b2 31:4619 31:6801 31:6bc2 31:70a8 31:717d 32:4323 37:7bbc 37:7d5f 37:7de1 37:7e64 38:4372 38:446c 38:460f 38:47b7 38:4832 "
+        "38:4d0c 38:5176 38:5328 38:5543 38:56d4 38:5889 38:5a19 38:5a97 38:5c0e 38:5f13 38:5f64 38:62d6 38:6556", 0, 0 } } },
+};
+
+/* The Chinese ROM of `language` the translation's patch of the directory makes of the Japanese ROM `jp`, or an empty one. */
+static rom_file chinese_patched(const char *dir, OraclesGame game, OraclesLanguage language, const rom_file *jp)
+{
+    rom_file made = { NULL, 0 };
+    DIR *listing = opendir(dir);
+    for (struct dirent *entry; listing && !made.data && (entry = readdir(listing));) {
+        const size_t n = strlen(entry->d_name);
+        if (n < 4 || strcmp(entry->d_name + n - 4, ".bps")) continue;
+        char path[1100], sha1[41], error[256];
+        snprintf(path, sizeof path, "%s/%s", dir, entry->d_name);
+        size_t size = 0;
+        uint8_t *patch = oracles_bps_read_file(path, &size, error, sizeof error);
+        if (patch) oracles_sha1_hex(patch, size, sha1);
+        if (patch && oracles_language_patch_game(sha1, language) == game) made.data = oracles_bps_apply(jp->data, jp->size, patch, size, &made.size, error, sizeof error);
+        free(patch);
+    }
+    if (listing) closedir(listing);
+    return made;
+}
+
+static int check_chinese(const char *dir, const char *work, const expected_chinese *e)
+{
+    const OraclesGame game = e->game;
+    const char *name = game == ORACLES_GAME_AGES ? "ages" : "seasons";
+    rom_file us = find(dir, e->us), jp = find(dir, e->jp);
+    rom_file zh[2] = { { NULL, 0 }, { NULL, 0 } };
+    const OraclesLanguage languages[2] = { ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, ORACLES_LANGUAGE_CHINESE_TRADITIONAL };
+    for (int k = 0; jp.data && k < 2; k++) zh[k] = chinese_patched(dir, game, languages[k], &jp);
+    if (!us.data || !zh[0].data || !zh[1].data) {
+        printf("%s: no US ROM, Japanese ROM and Chinese patches in %s: Chinese not checked\n", name, dir);
+        free(us.data); free(jp.data); free(zh[0].data); free(zh[1].data);
+        return 0;
+    }
+    char error[256];
+    OraclesLanguagePack *packs[2] = { NULL, NULL };
+    const OraclesRom us_rom = { us.data, us.size };
+    OraclesTextSource us_source;
+    CHECK(language_source_us(&us_rom, game, &us_source) == 0);
+    for (int k = 0; k < 2; k++) {
+        OraclesRomInfo info;
+        CHECK(oracles_rom_identify(zh[k].data, zh[k].size, &info, error, sizeof error) == 0 && language_chinese(&info) == languages[k] && info.game == game);
+        packs[k] = oracles_language_pack_extract(zh[k].data, zh[k].size, us.data, us.size, error, sizeof error);
+        CHECK(packs[k] != NULL);
+        if (!packs[k]) fprintf(stderr, "%s %s: %s\n", name, oracles_language_code(languages[k]), error);
+    }
+    language_table *table = language_table_load_japanese(game, error, sizeof error), *chinese = language_table_load_chinese(game, error, sizeof error);
+    CHECK(table != NULL && chinese != NULL);
+    if (packs[0] && packs[1]) {
+        const OraclesLanguage cn = languages[0], tw = languages[1];
+        const unsigned count = oracles_language_pack_count(packs[0], cn);
+        unsigned counts[ORACLES_LANGUAGE_SOURCE_COUNT], unheld = 0, differ = 0;
+        oracles_language_pack_tally(packs[0], cn, counts);
+        static char list[4096], latin[256];
+        list[0] = latin[0] = 0;
+        for (unsigned n = 0; n < count; n++) {
+            unsigned id = 0, other_id = 0;
+            size_t length = 0, other_length = 0;
+            OraclesLanguageSource from, other_from;
+            const uint8_t *text = oracles_language_pack_nth(packs[0], cn, n, &id, &from, &length);
+            const uint8_t *other = oracles_language_pack_nth(packs[1], tw, n, &other_id, &other_from, &other_length);
+            /* Simplified and traditional: the same bytes, the same sources. */
+            differ += other_id != id || other_from != from || other_length != length || (text && memcmp(text, other, length));
+            if (from > ORACLES_LANGUAGE_SOURCE_OWN) {
+                const size_t used = strlen(list);
+                snprintf(list + used, sizeof list - used, "%s%04x:%s", used ? " " : "", id, oracles_language_source_name(from));
+            }
+            if (!text) continue;
+            int prints_latin = 0;
+            for (size_t at = 0, step; at < length; at += step) {
+                step = language_chinese_unit(text, length, at);
+                prints_latin |= step == 1u && text[at] >= 0x60u;
+            }
+            if (prints_latin) {
+                const size_t used = strlen(latin);
+                snprintf(latin + used, sizeof latin - used, "%s%04x", used ? " " : "", id);
+            }
+            uint8_t original[ORACLES_TEXT_MAX];
+            size_t original_length = 0;
+            CHECK(oracles_text_decode(&us_rom, &us_source, (id >> 8) + ORACLES_TEXT_DICTIONARY_GROUPS, id & 0xffu, original, sizeof original, &original_length) == ORACLES_OK);
+            /* As the extraction checked it: an adapted text with no line empty at its end, its number one column by the
+             * rule `one-digit` alone. */
+            language_exception x;
+            const int listed = (chinese && language_table_find(chinese, cn, id, &x)) || (table && language_table_find(table, ORACLES_LANGUAGE_JAPANESE, id, &x));
+            const int one_digit = listed && x.source == ORACLES_LANGUAGE_SOURCE_ADAPTED && x.rule == RULE_ONE_DIGIT;
+            const unsigned how = from != ORACLES_LANGUAGE_SOURCE_ADAPTED && from != ORACLES_LANGUAGE_SOURCE_OWN ? 0u
+                               : LANGUAGE_CHINESE_ADAPTED | (one_digit ? LANGUAGE_CHINESE_ONE_DIGIT : 0u);
+            unheld += !language_chinese_holds(original, original_length, text, length, how);
+        }
+        printf("%s zh: %u texts: %u same, %u moved, %u adapted, %u own, %u kept, %u refused, %u missing\n  in English: %s\n", name, count,
+               counts[ORACLES_LANGUAGE_SOURCE_SAME], counts[ORACLES_LANGUAGE_SOURCE_MOVED], counts[ORACLES_LANGUAGE_SOURCE_ADAPTED], counts[ORACLES_LANGUAGE_SOURCE_OWN],
+               counts[ORACLES_LANGUAGE_SOURCE_KEPT],
+               counts[ORACLES_LANGUAGE_SOURCE_REFUSED], counts[ORACLES_LANGUAGE_SOURCE_MISSING], list);
+        CHECK(count == e->texts && differ == 0 && unheld == 0 && counts[ORACLES_LANGUAGE_SOURCE_OWN] == e->own && counts[ORACLES_LANGUAGE_SOURCE_MISSING] == 0);
+        CHECK(counts[ORACLES_LANGUAGE_SOURCE_SAME] == e->same && counts[ORACLES_LANGUAGE_SOURCE_MOVED] == e->moved
+              && counts[ORACLES_LANGUAGE_SOURCE_ADAPTED] == e->adapted && !strcmp(list, e->unserved));
+        printf("%s zh: the translation's Latin printed by: %s\n", name, latin[0] ? latin : "none");
+        CHECK(!strcmp(latin, e->latin));
+        /* The fonts: the one-byte glyphs the same in both, those of two bytes each its own, the ROM's banks $40-$41. */
+        const uint8_t *characters[2], *bitmaps[2];
+        const unsigned glyphs = oracles_language_pack_glyphs(packs[0], &characters[0], &bitmaps[0]);
+        printf("%s zh: %u one-byte glyphs of the translation\n", name, glyphs);
+        CHECK(glyphs == e->glyphs && oracles_language_pack_glyphs(packs[1], &characters[1], &bitmaps[1]) == glyphs
+              && !memcmp(characters[0], characters[1], glyphs) && !memcmp(bitmaps[0], bitmaps[1], glyphs * GLYPH_BYTES));
+        for (unsigned g = 0; g < glyphs; g++) CHECK(characters[0][g] >= 0x14u && characters[0][g] <= 0x5fu && (characters[0][g] < 0x41u || characters[0][g] > 0x5au));
+        for (int k = 0; k < 2; k++)
+            CHECK(oracles_language_pack_wide_font(packs[k]) && !memcmp(oracles_language_pack_wide_font(packs[k]), zh[k].data + 0x40u * 0x4000u, oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_CHINESE)));
+        CHECK(memcmp(oracles_language_pack_wide_font(packs[0]), oracles_language_pack_wide_font(packs[1]), oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_CHINESE)) != 0);
+        /* Our texts' characters: each glyph drawn in both fonts and printed by the translation's own texts, which the two
+         * variants share; their glyphs, simplified and traditional, those the table was checked against by eye. */
+        static uint8_t ours[2][2048u * ORACLES_TEXT_WIDE_GLYPH_BYTES];
+        unsigned written = 0, simplified, traditional, glyph, unprinted = 0;
+        for (; language_chinese_character(game, written, &simplified, &traditional, &glyph) == 0; written++) {
+            for (int k = 0; k < 2; k++) {
+                const uint8_t *g = zh[k].data + 0x40u * 0x4000u + glyph * ORACLES_TEXT_WIDE_GLYPH_BYTES;
+                memcpy(ours[k] + written * ORACLES_TEXT_WIDE_GLYPH_BYTES, g, ORACLES_TEXT_WIDE_GLYPH_BYTES);
+                unsigned ink = 0;
+                for (unsigned b = 0; b < 121u; b++) ink += !(g[b >> 3] >> (b & 7u) & 1u);
+                CHECK(ink > 0);
+            }
+            int printed = 0;
+            for (unsigned n = 0; n < count && !printed; n++) {
+                unsigned id = 0;
+                size_t length = 0;
+                OraclesLanguageSource from;
+                const uint8_t *text = oracles_language_pack_nth(packs[0], cn, n, &id, &from, &length);
+                for (size_t at = 0, step; text && from != ORACLES_LANGUAGE_SOURCE_OWN && at < length && !printed; at += step) {
+                    step = language_chinese_unit(text, length, at);
+                    printed = step == 2u && oracles_text_wide_glyph(ORACLES_TEXT_WIDE_CHINESE, text[at], text[at + 1u]) == (int)glyph;
+                }
+            }
+            unprinted += !printed;
+        }
+        CHECK(unprinted == 0);
+        if (e->ours[0]) {
+            char digests[2][41];
+            for (int k = 0; k < 2; k++) oracles_sha1_hex(ours[k], written * ORACLES_TEXT_WIDE_GLYPH_BYTES, digests[k]);
+            printf("%s zh: our texts' %u characters, glyphs %s (simplified) %s (traditional)\n", name, written, digests[0], digests[1]);
+            CHECK(!strcmp(digests[0], e->ours[0]) && !strcmp(digests[1], e->ours[1]));
+        } else CHECK(written == 0);
+        CHECK(!oracles_language_pack_wide_font(NULL));
+        /* Written and read back: its glyphs of two bytes with it. */
+        char path[1100], digest[41], again[41];
+        snprintf(path, sizeof path, "%s/language-roms-%s-zh-tw.pack", work, name);
+        CHECK(oracles_language_pack_write(packs[1], path, error, sizeof error) == 0);
+        OraclesLanguagePack *read = oracles_language_pack_read(path, error, sizeof error);
+        CHECK(read && oracles_language_pack_wide_font(read) && !memcmp(oracles_language_pack_wide_font(read), oracles_language_pack_wide_font(packs[1]), oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_CHINESE)));
+        oracles_language_pack_digest(packs[1], digest);
+        if (read) oracles_language_pack_digest(read, again);
+        CHECK(read && !strcmp(digest, again));
+        oracles_language_pack_free(read);
+        remove(path);
+        /* Composed: the texts and the index in banks $70-$7d, the glyphs of two bytes in $7e-$7f, the one-byte glyphs over
+         * the US font; nothing else of the US ROM changed but the header. */
+        uint8_t *image = NULL;
+        size_t size = 0;
+        OraclesLanguageReport report;
+        CHECK(oracles_language_compose(packs[1], tw, us.data, us.size, NULL, &image, &size, &report, error, sizeof error) == 0);
+        if (image) {
+            const uint8_t *index = image + (size_t)ORACLES_IMAGE_LANGUAGE_BANK * 0x4000u;
+            printf("%s zh-tw composed: %u texts in %u bytes, %u in English\n", name, report.served, report.bytes, report.english);
+            CHECK(!memcmp(index + ORACLES_LANGUAGE_INDEX_CODE, "zh-tw\0", 6) && index[ORACLES_LANGUAGE_INDEX_WIDE_FONT] == 0x7eu && index[ORACLES_LANGUAGE_INDEX_WIDE_SCHEME] == ORACLES_TEXT_WIDE_CHINESE);
+            CHECK(!memcmp(image + 0x7eu * 0x4000u, zh[1].data + 0x40u * 0x4000u, oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_CHINESE)));
+            CHECK(report.served + report.english == e->texts && report.missing == 0 && report.bytes < 12u * 0x4000u);
+            free(image);
+        }
+        /* Each variant's graphics, as its ROM loads them. */
+        for (int k = 0; k < 2; k++) {
+            image = NULL;
+            CHECK(oracles_language_compose(packs[k], languages[k], us.data, us.size, NULL, &image, &size, &report, error, sizeof error) == 0);
+            if (image) check_cjk_graphics(name, game, packs[k], languages[k], &us, &zh[k], image, size, &e->graphics[k]);
+            free(image);
+        }
+    }
+    language_table_free(table);
+    language_table_free(chinese);
+    oracles_language_pack_free(packs[0]);
+    oracles_language_pack_free(packs[1]);
+    free(us.data); free(jp.data); free(zh[0].data); free(zh[1].data);
+    return 1;
+}
+
+/* ---- Korean ----------------------------------------------------------------------------------------------------- */
+
+typedef struct expected_korean {
+    OraclesGame game;
+    OraclesRomRevision us, ko;
+    unsigned texts, same, moved, adapted;
+    const char *adapted_list;   /* the US texts whose Korean a rule adapted, or moved: their source */
+    expected_cjk graphics;
+} expected_korean;
+/* Every US text in Korean: the rules of config/language_exceptions_<game>_ko.tsv, Ages' Tingle (TX_1e0d) going on with
+ * the US text's text, Seasons' TX_3f03 the Korean text one identifier later. */
+static const expected_korean korean_expected[] = {
+    { ORACLES_GAME_AGES, ORACLES_ROM_REVISION_AGES_US, ORACLES_ROM_REVISION_AGES_KO, 2824, 2817, 0, 7,
+      "002d:adapted 0034:adapted 0047:adapted 0067:adapted 05ba:adapted 05ca:adapted 1e0d:adapted",
+      { "01:6b62 02:4e2e 02:7f00 17:4008 17:4018 1c:4000 29:56ac 29:5a51 29:5b5f 29:5ca9 29:5de7 29:5f33 29:6071 29:61ac 29:62ff 29:644d 29:6589 "
+        "29:66cc 29:67dd 30:7215 30:75a7 30:761c 30:763a 30:7885 30:7b6a 30:7c7a 30:7de1 31:7163 31:7524 31:7adf 37:7cba 37:7e5d 37:7edf 38:4470 "
+        "38:456a 38:470d 38:48b5 38:4930 38:4e0a 38:5274 38:5426 38:55bb 38:5641 38:57cd 38:5982 38:5b12 38:5b90 38:5d07 38:664f", 0, 313 } },
+    { ORACLES_GAME_SEASONS, ORACLES_ROM_REVISION_SEASONS_US, ORACLES_ROM_REVISION_SEASONS_KO, 1885, 1875, 1, 9,
+      "0034:adapted 0067:adapted 0b4d:adapted 0b4e:adapted 0b50:adapted 1729:adapted 172c:adapted 2003:adapted 3f03:moved 4105:adapted",
+      { "01:6aae 02:4dee 02:7f00 16:4008 16:4018 1c:4000 28:5199 28:5542 28:5646 28:57d2 28:593e 28:5a9b 28:5c23 28:5d56 28:5e99 28:5feb 28:6184 "
+        "28:628f 30:7a19 30:7dab 30:7e20 30:7e3e 31:4089 31:43a2 31:44b2 31:4619 31:6801 31:6bc2 31:717d 37:7bbc 37:7d5f 37:7de1 38:4372 38:446c "
+        "38:460f 38:47b7 38:4832 38:4d0c 38:5176 38:5328 38:54bd 38:5543 38:56d4 38:5889 38:5a19 38:5a97 38:5c0e 38:6556", 0, 312 } },
+};
+
+/* The Korean ROM of `game` Herrero's patch of `dir` (an .ips, by its SHA-1) makes of the US ROM, or an empty one. */
+static rom_file korean_patched(const char *dir, OraclesGame game, const rom_file *us)
+{
+    rom_file made = { NULL, 0 };
+    DIR *listing = opendir(dir);
+    for (struct dirent *entry; listing && us->data && !made.data && (entry = readdir(listing));) {
+        const size_t n = strlen(entry->d_name);
+        if (n < 4 || strcmp(entry->d_name + n - 4, ".ips")) continue;
+        char path[1100], sha1[41], error[256];
+        snprintf(path, sizeof path, "%s/%s", dir, entry->d_name);
+        size_t size = 0;
+        uint8_t *patch = oracles_bps_read_file(path, &size, error, sizeof error);
+        if (patch) oracles_sha1_hex(patch, size, sha1);
+        if (patch && oracles_language_patch_game(sha1, ORACLES_LANGUAGE_KOREAN) == game)
+            made.data = oracles_ips_apply(us->data, us->size, patch, size, &made.size, error, sizeof error);
+        free(patch);
+    }
+    if (listing) closedir(listing);
+    return made;
+}
+
+/* Whether a text holds a byte sequence. */
+static int has_bytes(const uint8_t *text, size_t length, const uint8_t *bytes, size_t n)
+{
+    for (size_t at = 0; at + n <= length; at++) if (!memcmp(text + at, bytes, n)) return 1;
+    return 0;
+}
+
+static int check_korean(const char *dir, const char *work, const expected_korean *e)
+{
+    const OraclesGame game = e->game;
+    const OraclesLanguage ko = ORACLES_LANGUAGE_KOREAN;
+    const char *name = game == ORACLES_GAME_AGES ? "ages" : "seasons";
+    rom_file us = find(dir, e->us), ko_rom = find(dir, e->ko), patched = korean_patched(dir, game, &us);
+    if (!us.data || (!ko_rom.data && !patched.data)) {
+        printf("%s: no US ROM and Korean ROM or patch in %s: Korean not checked\n", name, dir);
+        free(us.data); free(ko_rom.data); free(patched.data);
+        return 0;
+    }
+    /* The patch makes the Korean ROM itself. */
+    if (ko_rom.data && patched.data) CHECK(ko_rom.size == patched.size && !memcmp(ko_rom.data, patched.data, ko_rom.size));
+    if (!ko_rom.data) { ko_rom = patched; patched.data = NULL; }
+    free(patched.data);
+    OraclesRomInfo info;
+    char error[256];
+    CHECK(oracles_rom_identify(ko_rom.data, ko_rom.size, &info, error, sizeof error) == 0 && info.revision == e->ko && language_korean(&info) && info.game == game);
+    OraclesLanguagePack *pack = oracles_language_pack_extract(ko_rom.data, ko_rom.size, us.data, us.size, error, sizeof error);
+    CHECK(pack != NULL);
+    if (!pack) fprintf(stderr, "%s ko: %s\n", name, error);
+    language_table *table = language_table_load_korean(game, error, sizeof error);
+    CHECK(table != NULL && !strcmp(language_table_rom(table), info.sha1));
+    const OraclesRom us_rom = { us.data, us.size }, k_rom = { ko_rom.data, ko_rom.size };
+    OraclesTextSource us_source, ko_source;
+    CHECK(language_source_us(&us_rom, game, &us_source) == 0 && language_source_korean(&k_rom, &info, &ko_source) == 0 && ko_source.wide == ORACLES_TEXT_WIDE_KOREAN);
+    if (pack && table) {
+        const unsigned count = oracles_language_pack_count(pack, ko);
+        unsigned counts[ORACLES_LANGUAGE_SOURCE_COUNT], unheld = 0, longest = 0, odd = 0, kanji = 0, redrawn = 0;
+        oracles_language_pack_tally(pack, ko, counts);
+        static char list[2048];
+        list[0] = 0;
+        for (unsigned n = 0; n < count; n++) {
+            unsigned id = 0;
+            size_t length = 0;
+            OraclesLanguageSource from;
+            const uint8_t *text = oracles_language_pack_nth(pack, ko, n, &id, &from, &length);
+            if (from != ORACLES_LANGUAGE_SOURCE_SAME) {
+                const size_t used = strlen(list);
+                snprintf(list + used, sizeof list - used, "%s%04x:%s", used ? " " : "", id, oracles_language_source_name(from));
+            }
+            if (!text) continue;
+            uint8_t original[ORACLES_TEXT_MAX];
+            size_t original_length = 0;
+            CHECK(oracles_text_decode(&us_rom, &us_source, (id >> 8) + ORACLES_TEXT_DICTIONARY_GROUPS, id & 0xffu, original, sizeof original, &original_length) == ORACLES_OK);
+            language_exception x;
+            const int listed = language_table_find(table, ko, id, &x);
+            unheld += from == ORACLES_LANGUAGE_SOURCE_ADAPTED ? !(listed && language_rule_holds(x.rule, ko, original, original_length, text, length))
+                                                              : !language_same_commands(ko, original, original_length, text, length);
+            const unsigned cells = oracles_text_longest_line_wide(ORACLES_TEXT_WIDE_KOREAN, text, length, 0);
+            if (cells > longest) longest = cells;
+            /* Every lead has its second byte, a syllable of the font; a kanji (\sym) among the 56 the patch redraws is $1c. */
+            for (size_t at = 0, step; at < length; at += step) {
+                step = oracles_text_unit(ORACLES_TEXT_WIDE_KOREAN, text, length, at);
+                odd += oracles_text_wide_lead(ORACLES_TEXT_WIDE_KOREAN, text[at]) && (step != 2u || oracles_text_wide_glyph(ORACLES_TEXT_WIDE_KOREAN, text[at], text[at + 1u]) < 0);
+                if (text[at] == 0x06u && step == 2u && text[at + 1u] < 0x38u) { kanji += text[at + 1u] == 0x1cu; redrawn += text[at + 1u] != 0x1cu; }
+            }
+            /* The Ring Box's "more" in place of its count; Tingle's text going on with the US text's text. */
+            static const uint8_t more[] = { 0x81, 0xec }, num1[] = { 0x0c, 0x08 }, jump_0b[] = { 0x07, 0x0b }, jump_08[] = { 0x07, 0x08 };
+            if (id == 0x0034) CHECK(has_bytes(text, length, more, sizeof more) && !has_bytes(text, length, num1, sizeof num1));
+            if (id == 0x1e0d) CHECK(has_bytes(text, length, jump_0b, sizeof jump_0b) && !has_bytes(text, length, jump_08, sizeof jump_08));
+        }
+        printf("%s ko: %u texts: %u same, %u moved, %u adapted, %u kept, %u refused, %u missing; longest line %u cells\n  not the same: %s\n", name, count,
+               counts[ORACLES_LANGUAGE_SOURCE_SAME], counts[ORACLES_LANGUAGE_SOURCE_MOVED], counts[ORACLES_LANGUAGE_SOURCE_ADAPTED], counts[ORACLES_LANGUAGE_SOURCE_KEPT],
+               counts[ORACLES_LANGUAGE_SOURCE_REFUSED], counts[ORACLES_LANGUAGE_SOURCE_MISSING], longest, list);
+        /* The kanji font's $1c, which the patch leaves as it is, the US glyph. */
+        const size_t jp_font = oracles_rom_offset(0x1c, 0x4000) + 0x1cu * GLYPH_BYTES;
+        printf("%s ko: kanji printed among those the patch redraws: %u of $1c, %u other\n", name, kanji, redrawn);
+        CHECK(kanji == (game == ORACLES_GAME_AGES ? 11u : 10u) && redrawn == 0 && !memcmp(ko_rom.data + jp_font, us.data + jp_font, GLYPH_BYTES));
+        CHECK(count == e->texts && unheld == 0 && odd == 0 && longest <= 16u && counts[ORACLES_LANGUAGE_SOURCE_SAME] == e->same
+              && counts[ORACLES_LANGUAGE_SOURCE_MOVED] == e->moved && counts[ORACLES_LANGUAGE_SOURCE_ADAPTED] == e->adapted && !strcmp(list, e->adapted_list));
+        /* The fonts: no one-byte glyph (the US font is the Korean ROM's), its syllables from banks $48-$4a by lead. */
+        CHECK(oracles_language_pack_glyphs(pack, NULL, NULL) == 0 && oracles_language_pack_wide(pack) == ORACLES_TEXT_WIDE_KOREAN);
+        const uint8_t *font = oracles_language_pack_wide_font(pack);
+        unsigned wrong = 0;
+        for (unsigned lead = 0x80u; font && lead <= 0x89u; lead++)
+            for (unsigned second = 0x10u; second < 0x100u; second++) {
+                const size_t rom_at = (size_t)(0x48u + ((lead >> 2) & 3u)) * 0x4000u + ((lead & 3u) * 0x100u + second) * GLYPH_BYTES;
+                wrong += memcmp(font + (size_t)oracles_text_wide_glyph(ORACLES_TEXT_WIDE_KOREAN, lead, second) * GLYPH_BYTES, ko_rom.data + rom_at, GLYPH_BYTES) != 0;
+            }
+        CHECK(font && wrong == 0 && oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_KOREAN) == 2400u * GLYPH_BYTES);
+        /* Written and read back: its glyphs with it. */
+        char path[1100], digest[41], again[41];
+        snprintf(path, sizeof path, "%s/language-roms-%s-ko.pack", work, name);
+        CHECK(oracles_language_pack_write(pack, path, error, sizeof error) == 0);
+        OraclesLanguagePack *read = oracles_language_pack_read(path, error, sizeof error);
+        CHECK(read && oracles_language_pack_wide(read) == ORACLES_TEXT_WIDE_KOREAN && oracles_language_pack_count(read, ko) == count
+              && !memcmp(oracles_language_pack_wide_font(read), font, oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_KOREAN)));
+        oracles_language_pack_digest(pack, digest);
+        if (read) oracles_language_pack_digest(read, again);
+        CHECK(read && !strcmp(digest, again));
+        oracles_language_pack_free(read);
+        remove(path);
+        /* Composed: the texts and the index from bank $70, the glyphs in $7d-$7f, which the index names; the graphics as
+         * the Korean ROM loads them. */
+        uint8_t *image = NULL;
+        size_t size = 0;
+        OraclesLanguageReport report;
+        CHECK(oracles_language_compose(pack, ko, us.data, us.size, NULL, &image, &size, &report, error, sizeof error) == 0);
+        if (image) {
+            const uint8_t *index = image + (size_t)ORACLES_IMAGE_LANGUAGE_BANK * 0x4000u;
+            printf("%s ko composed: %u texts in %u bytes, %u in English\n", name, report.served, report.bytes, report.english);
+            CHECK(!memcmp(index + ORACLES_LANGUAGE_INDEX_CODE, "ko\0", 3) && index[ORACLES_LANGUAGE_INDEX_WIDE_FONT] == 0x7du
+                  && index[ORACLES_LANGUAGE_INDEX_WIDE_SCHEME] == ORACLES_TEXT_WIDE_KOREAN);
+            CHECK(!memcmp(image + 0x7du * 0x4000u, font, oracles_language_wide_font_bytes(ORACLES_TEXT_WIDE_KOREAN)));
+            CHECK(report.served == e->texts && report.english == 0 && report.missing == 0 && report.bytes < 13u * 0x4000u);
+            check_cjk_graphics(name, game, pack, ko, &us, &ko_rom, image, size, &e->graphics);
+            free(image);
+        }
+        /* The compact text and the wide box lay out no Korean text. */
+        const OraclesLanguageLayout compact = { 128u, 0, 0u, NULL };
+        image = NULL;
+        CHECK(oracles_language_compose(pack, ko, us.data, us.size, &compact, &image, &size, &report, error, sizeof error) != 0 && !image);
+    }
+    language_table_free(table);
+    oracles_language_pack_free(pack);
+    free(us.data); free(ko_rom.data);
+    return 1;
+}
+
 int main(int argc, char **argv)
 {
     const char *dir = getenv("ORACLES_ROM_DIR");
@@ -2493,6 +3062,10 @@ int main(int argc, char **argv)
         checked += (unsigned)check_polish(dir, argc > 1 ? argv[1] : ".", &polish_expected[i]);
     for (size_t i = 0; i < sizeof brazilian_expected / sizeof brazilian_expected[0]; i++)
         checked += (unsigned)check_brazilian(dir, argc > 1 ? argv[1] : ".", &brazilian_expected[i]);
+    for (size_t i = 0; i < sizeof chinese_expected / sizeof chinese_expected[0]; i++)
+        checked += (unsigned)check_chinese(dir, argc > 1 ? argv[1] : ".", &chinese_expected[i]);
+    for (size_t i = 0; i < sizeof korean_expected / sizeof korean_expected[0]; i++)
+        checked += (unsigned)check_korean(dir, argc > 1 ? argv[1] : ".", &korean_expected[i]);
     const unsigned combined = check_combined(dir);
     printf("Oracles Combined: %u image(s) of its release checked\n", combined);
     checked += combined;

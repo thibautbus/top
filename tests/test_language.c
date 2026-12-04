@@ -77,7 +77,7 @@ static void test_decoder(void)
 
     /* Two bases, as the US ROMs: group 5 counts from the second. */
     write_texts(data, BASE0, BASE0, 0x20000u);
-    const OraclesTextSource two = { TABLE, { BASE0, 0x20000u, 0x20000u }, { 5, 0x100 }, 0 };
+    const OraclesTextSource two = { TABLE, { BASE0, 0x20000u, 0x20000u }, { 5, 0x100 }, 0, 0, 0 };
     CHECK(oracles_text_groups(&rom, &two) == 7);
     CHECK(oracles_text_count(&rom, &two, 4) == 3);
     CHECK(oracles_text_count(&rom, &two, 5) == 2);   /* the last list ends where the first base begins */
@@ -99,7 +99,7 @@ static void test_decoder(void)
     memset(data, 0, MIB);
     write_table(data);
     write_texts(data, BASE0, 0x30000u, 0x40000u);
-    const OraclesTextSource three = { TABLE, { BASE0, 0x30000u, 0x40000u }, { 4, 5 }, 0 };
+    const OraclesTextSource three = { TABLE, { BASE0, 0x30000u, 0x40000u }, { 4, 5 }, 0, 0, 0 };
     CHECK(decoded(&rom, &three, 4, 0, text0, sizeof text0));
     CHECK(decoded(&rom, &three, 4, 2, text2, sizeof text2));
     CHECK(decoded(&rom, &three, 5, 0, five0, sizeof five0));
@@ -441,25 +441,31 @@ static void test_own(void)
         { "fortune-future", opening, sizeof opening, 0 }, { "fortune-past", opening, sizeof opening, 0 },
         { "fortune-future-", future, sizeof future, 1 }, { "fortune-past-", past, sizeof past, 1 },
     };
-    unsigned japanese = 0;
+    unsigned japanese = 0, chinese = 0;
     for (unsigned n = 0; language_own_nth(n, &key, &key_length, &language, &text, &text_length) == 0; n++) {
         uint8_t out[256];
         size_t length = 0;
-        const int encoded = language_text_encode_in(language, text, text_length, out, sizeof out, &length) == 0;
+        /* Chinese in Ages' fonts, the only game whose texts take ours. */
+        const int zh = oracles_language_chinese(language);
+        const int encoded = (zh ? language_text_encode_chinese(ORACLES_GAME_AGES, text, text_length, out, sizeof out, &length)
+                                : language_text_encode_in(language, text, text_length, out, sizeof out, &length)) == 0;
         CHECK(encoded && language != ORACLES_LANGUAGE_ENGLISH);
         if (!encoded) { fprintf(stderr, "own text %.*s %s does not encode\n", (int)key_length, key, oracles_language_code(language)); continue; }
         size_t k = 0;
         while (k < sizeof us / sizeof us[0]
                && !(us[k].prefix ? key_length > strlen(us[k].key) && !memcmp(key, us[k].key, strlen(us[k].key)) : key_length == strlen(us[k].key) && !memcmp(key, us[k].key, key_length)))
             k++;
-        if (k == sizeof us / sizeof us[0] || !language_text_fits(out, length) || !language_same_commands(language, us[k].commands, us[k].length, out, length)) {
+        if (k == sizeof us / sizeof us[0]
+            || (zh ? !language_chinese_holds(us[k].commands, us[k].length, out, length, LANGUAGE_CHINESE_ADAPTED)
+                   : !language_text_fits(out, length) || !language_same_commands(language, us[k].commands, us[k].length, out, length))) {
             fprintf(stderr, "own text %.*s %s: lines over sixteen or commands\n", (int)key_length, key, oracles_language_code(language));
             failures++;
         }
         japanese += language == ORACLES_LANGUAGE_JAPANESE;
+        chinese += zh;
         rows++;
     }
-    CHECK(rows == 27 && japanese == 24);
+    CHECK(rows == 51 && japanese == 24 && chinese == 24);
     uint8_t out[256];
     size_t length = 0;
     static const uint8_t accents[] = { 'G', 'r', 0xb0, 0x91, 'e', 0x01, 0x98, 'S', 0xd3, '!', 0x0c, 0x18, 0x01, 0x09, 0x03, 'a', 0x09, 0x00, '\\', 0xb6, 0 };
@@ -487,6 +493,38 @@ static void test_own(void)
     CHECK(language_text_encode_in(ORACLES_LANGUAGE_FRENCH, "あ", strlen("あ"), out, sizeof out, &length) == -1);     /* no kana in the US font */
     CHECK(language_own_text("fortune-future", ORACLES_LANGUAGE_JAPANESE, out, sizeof out, &length) == 0 && out[0] == 0xb6);   /* キ */
     CHECK(language_own_text("fortune-future", ORACLES_LANGUAGE_FRENCH, out, sizeof out, &length) == -1);
+
+    /* Chinese: a character of the table, its lead and its glyph's low byte (你 glyph $010, 陌 $763, past 1023 from $23);
+     * the translation's marks and the digits, as ASCII or at full width, one byte, 「 」 、 its own, … its three middle
+     * dots; no other ASCII (a letter, a byte that leads two: #, $, % and &), no character the table has not, none in
+     * Seasons, whose texts take none of ours; the Chinese languages encode only by their game. */
+    static const uint8_t hanzi[] = { 0x10, 0x10, 0x26, 0x63, 0x21, 0x2c, 0x38, 0x3f, 0x5f, 0x5f, 0x5f, 0x1b, 0x1c, 0x1e, 0x5c, 0x20,
+                                     0x01, 0x0c, 0x18, 0x09, 0x03, 0x0c, 0x08, 0 };
+    const char *chinese_text = "你陌！,8?…「」、～　\\n\\stop\\col(03)\\x0c\\x08";
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, chinese_text, strlen(chinese_text), out, sizeof out, &length) == 0 && length == sizeof hanzi
+          && !memcmp(out, hanzi, length));
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "#", 1, out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "a", 1, out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "~", 1, out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "\xef\xbc\x86", 3, out, sizeof out, &length) == -1);       /* ＆, & at full width */
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "龍", strlen("龍"), out, sizeof out, &length) == -1);     /* not in the table */
+    CHECK(language_text_encode_chinese(ORACLES_GAME_AGES, "運", strlen("運"), out, sizeof out, &length) == -1);     /* written simplified */
+    CHECK(language_text_encode_chinese(ORACLES_GAME_SEASONS, "你", strlen("你"), out, sizeof out, &length) == -1);
+    CHECK(language_text_encode_in(ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, "a", 1, out, sizeof out, &length) == -1);
+    CHECK(language_own_text("fortune-future", ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, out, sizeof out, &length) == -1);
+    CHECK(language_own_text_chinese("fortune-future", ORACLES_GAME_AGES, out, sizeof out, &length) == 0 && out[0] == 0x11 && out[1] == 0xff);   /* 我, glyph $1ff */
+    CHECK(language_own_text_chinese("fortune-future", ORACLES_GAME_SEASONS, out, sizeof out, &length) == -1);
+    CHECK(language_own_text_chinese("nothing", ORACLES_GAME_AGES, out, sizeof out, &length) == -1);
+    /* The table: each character once, a simplified and a traditional form, a glyph of a lead's drawn slots (its first
+     * sixteen are blank), each glyph once; none in Seasons. */
+    unsigned characters = 0, simplified, traditional, glyph, other_simplified, other_traditional, other_glyph;
+    for (; language_chinese_character(ORACLES_GAME_AGES, characters, &simplified, &traditional, &glyph) == 0; characters++) {
+        CHECK(simplified >= 0x4e00u && simplified <= 0x9fffu && traditional >= 0x4e00u && traditional <= 0x9fffu);
+        CHECK(glyph < oracles_text_wide_glyphs(ORACLES_TEXT_WIDE_CHINESE) && (glyph & 0xffu) >= 0x10u);
+        for (unsigned m = 0; m < characters && language_chinese_character(ORACLES_GAME_AGES, m, &other_simplified, &other_traditional, &other_glyph) == 0; m++)
+            CHECK(other_simplified != simplified && other_glyph != glyph);
+    }
+    CHECK(characters == 107 && language_chinese_character(ORACLES_GAME_SEASONS, 0, &simplified, &traditional, &glyph) == -1);
 }
 
 static OraclesLanguagePack *sample_pack(void)
@@ -606,6 +644,10 @@ extern const unsigned char oracles_language_exceptions_seasons[];
 extern const unsigned char oracles_language_own_texts[];
 extern const unsigned char oracles_language_exceptions_ages_ja[];
 extern const unsigned char oracles_language_own_texts_ja[];
+extern const unsigned char oracles_language_own_texts_zh[];
+extern const unsigned char oracles_language_exceptions_ages_zh[];
+extern const unsigned char oracles_language_exceptions_seasons_zh[];
+extern const unsigned char oracles_language_exceptions_seasons_ja[];
 extern const unsigned char oracles_language_exceptions_ages_pl[];
 extern const unsigned char oracles_language_exceptions_seasons_pl[];
 extern const unsigned char oracles_language_corrections_pl[];
@@ -645,6 +687,21 @@ static void test_fingerprint(void)
     CHECK(!strcmp(japanese, other));
     language_fingerprint_of(ORACLES_LANGUAGE_PACK_REVISION_JA + 1u, tables, 2u, &ages, japanese);
     CHECK(strcmp(japanese, other) != 0);
+    /* A pack of a Chinese ROM: the Japanese table, which aligns it, the Chinese one and our Chinese texts, not our
+     * Japanese ones; its own revision; the same for both variants, neither the Japanese pack's nor the European ones'. */
+    CHECK(language_fingerprint_tables_chinese(ORACLES_GAME_AGES, tables) == 3u && tables[0] == oracles_language_exceptions_ages_ja
+          && tables[1] == oracles_language_exceptions_ages_zh && tables[2] == oracles_language_own_texts_zh);
+    CHECK(language_fingerprint_tables_chinese(ORACLES_GAME_SEASONS, tables) == 3u && tables[0] == oracles_language_exceptions_seasons_ja
+          && tables[1] == oracles_language_exceptions_seasons_zh && tables[2] == oracles_language_own_texts_zh);
+    char simplified[41], traditional[41], chinese_again[41];
+    language_fingerprint(&ages, EDITION_CHINESE_SIMPLIFIED, simplified);
+    language_fingerprint(&ages, EDITION_CHINESE_TRADITIONAL, traditional);
+    CHECK(!strcmp(simplified, traditional) && strcmp(simplified, other) != 0 && strcmp(simplified, base) != 0);
+    language_fingerprint_tables_chinese(ORACLES_GAME_AGES, tables);
+    language_fingerprint_of(ORACLES_LANGUAGE_PACK_REVISION_ZH, tables, 3u, &ages, chinese_again);
+    CHECK(!strcmp(simplified, chinese_again));
+    language_fingerprint_of(ORACLES_LANGUAGE_PACK_REVISION_ZH + 1u, tables, 3u, &ages, chinese_again);
+    CHECK(strcmp(simplified, chinese_again) != 0);
     /* A pack of the Polish ROM: its own tables and revision too, neither the European packs' nor the Japanese one's. */
     CHECK(language_fingerprint_tables_polish(ORACLES_GAME_AGES, tables) == 2u && tables[0] == oracles_language_exceptions_ages_pl
           && tables[1] == oracles_language_corrections_pl);
@@ -1209,6 +1266,43 @@ static void test_gfx_compose_objects(void)
     free(rom);
 }
 
+/* The Japanese intro's header ($04), which the US games never load, reading A's place raw, 128 blocks: repointed with A's
+ * other entries, it does not stretch A's place over D, which follows A and another header loads, kept. */
+static void test_gfx_compose_unloaded(void)
+{
+    uint8_t *rom = us_image();
+    write_gfx_headers(rom);
+    const OraclesGuestTables *t = &oracles_guest_tables_ages;
+    const size_t table = oracles_rom_offset(t->gfx_header_table.bank, t->gfx_header_table.addr), d = oracles_rom_offset(GFX_A, 0x5100);
+    const unsigned lists = t->gfx_header_table.addr + 2u * GFX_HEADERS;
+    uint8_t *list = rom + table + 2u * GFX_HEADERS;
+    put_entry6(list + 24, GFX_A, 0, 0x5000, 0x9001, 0x7f, 0);
+    put_entry6(list + 30, GFX_A, 0, 0x5100, 0x9001, 0, 0);
+    put16(rom + table + 2u * 4u, lists + 24u);
+    put16(rom + table + 2u * 3u, lists + 30u);
+    for (unsigned i = 0; i < 16u; i++) rom[d + i] = 0x5d;
+    OraclesLanguagePack *pack = sample_pack();
+    uint8_t data[32], packed[32];
+    for (unsigned i = 0; i < 32u; i++) data[i] = (uint8_t)(0xa0u + i % 5u);
+    unsigned mode = 0;
+    const size_t length = language_gfx_compress(data, sizeof data, packed, sizeof packed, &mode);
+    const OraclesLanguageGraphic g = { GFX_A, 0x5000, 1, (uint8_t)mode, (uint16_t)length, packed };
+    CHECK(length > 0 && language_pack_add_graphic(pack, ORACLES_LANGUAGE_FRENCH, &g) == 0);
+    uint8_t *image = NULL;
+    size_t size = 0;
+    OraclesLanguageReport report;
+    char error[256];
+    CHECK(oracles_language_compose(pack, ORACLES_LANGUAGE_FRENCH, rom, MIB, NULL, &image, &size, &report, error, sizeof error) == 0);
+    if (image) {
+        const uint8_t *composed = image + table + 2u * GFX_HEADERS;
+        CHECK(report.graphics == 1 && !memcmp(composed + 24, composed, 3) && !memcmp(composed + 27, list + 27, 3) && !memcmp(composed + 30, list + 30, 6));
+        CHECK(!memcmp(image + d, rom + d, 16));
+        free(image);
+    }
+    oracles_language_pack_free(pack);
+    free(rom);
+}
+
 /* Japanese on constructed data: its texts read where the Japanese getTextAddress reads them, the comparison without
  * what only draws or paces the text, its rules, its tables. */
 static void test_japanese(void)
@@ -1342,6 +1436,53 @@ static void test_japanese(void)
     language_table *moved = language_table_parse("rom\t596aa066ccee9fae71643576f7526baa22d26d6d\n0001 0003\tja\tjp:TX_0002\tmoved\n", error, sizeof error);
     CHECK(moved && language_table_find(moved, ORACLES_LANGUAGE_JAPANESE, 0x0003, &e) && e.source == ORACLES_LANGUAGE_SOURCE_MOVED && e.id == 2);
     language_table_free(moved);
+
+    /* The Chinese tables: they pin the simplified ROMs and name both Chinese together, a text by zh:; every text of
+     * Ages they give our own Chinese has it in Ages' fonts. */
+    ages = language_table_load_chinese(ORACLES_GAME_AGES, error, sizeof error);
+    seasons = language_table_load_chinese(ORACLES_GAME_SEASONS, error, sizeof error);
+    CHECK(ages && seasons);
+    if (ages) {
+        CHECK(!strcmp(language_table_rom(ages), "9ad2cb57f01395ff853f00fba4b8848e32449576"));
+        CHECK(language_table_find(ages, ORACLES_LANGUAGE_CHINESE_TRADITIONAL, 0x0034, &e) && e.source == ORACLES_LANGUAGE_SOURCE_MOVED && e.id == 0x0034);
+        CHECK(language_table_find(ages, ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, 0x3317, &e) && e.source == ORACLES_LANGUAGE_SOURCE_ADAPTED && e.rule == RULE_US_JUMP);
+        CHECK(language_table_find(ages, ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, 0x2433, &e) && e.source == ORACLES_LANGUAGE_SOURCE_ADAPTED && e.rule == RULE_ONE_DIGIT);
+        CHECK(language_table_find(ages, ORACLES_LANGUAGE_CHINESE_TRADITIONAL, 0x3159, &e) && e.source == ORACLES_LANGUAGE_SOURCE_OWN && !strcmp(e.key, "fortune-past-bombs"));
+        CHECK(!language_table_find(ages, ORACLES_LANGUAGE_JAPANESE, 0x3142, &e));
+        unsigned counts[ORACLES_LANGUAGE_SOURCE_COUNT];
+        language_table_tally(ages, counts);
+        CHECK(counts[ORACLES_LANGUAGE_SOURCE_OWN] == 2u * 24u && counts[ORACLES_LANGUAGE_SOURCE_MOVED] == 2u && counts[ORACLES_LANGUAGE_SOURCE_ADAPTED] == 2u * 3u
+              && counts[ORACLES_LANGUAGE_SOURCE_KEPT] == 0);
+        for (unsigned id = 0; id < 0x10000u; id++) {
+            uint8_t text[256];
+            size_t length = 0;
+            if (language_table_find(ages, ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, id, &e) && e.source == ORACLES_LANGUAGE_SOURCE_OWN)
+                CHECK(language_own_text_chinese(e.key, ORACLES_GAME_AGES, text, sizeof text, &length) == 0);
+        }
+    }
+    if (seasons) CHECK(!strcmp(language_table_rom(seasons), "43d19765a8af501ea7eae9e7c2997dfe86a8c55e")
+                       && language_table_find(seasons, ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, 0x0034, &e) && e.source == ORACLES_LANGUAGE_SOURCE_MOVED);
+    language_table_free(ages);
+    language_table_free(seasons);
+    static const char *const refused_zh[] = {
+        "rom\t9ad2cb57f01395ff853f00fba4b8848e32449576\n0001\tzh-cn\tzh:TX_0002\tmoved\n",          /* one Chinese alone */
+        "rom\t9ad2cb57f01395ff853f00fba4b8848e32449576\n0001\tzh-cn,zh-tw,ja\tzh:TX_0002\tmoved\n",  /* with Japanese */
+        "rom\t9ad2cb57f01395ff853f00fba4b8848e32449576\n0001\tzh-cn,zh-tw\tjp:TX_0002\tmoved\n",    /* not the Chinese ROM's */
+        "rom\te00a0ec7f79f966b2c0b5c71d3c82f88a274eed2\n0001\tzh-cn,zh-tw\tzh:TX_0002\tmoved\n",    /* pinning the traditional ROM */
+    };
+    for (size_t i = 0; i < sizeof refused_zh / sizeof refused_zh[0]; i++) {
+        language_table *refusal = language_table_parse(refused_zh[i], error, sizeof error);
+        CHECK(refusal == NULL);
+        language_table_free(refusal);
+    }
+    /* A rule that writes words (a Japanese one's, number-as-more) refused there; those that only move commands kept. */
+    language_table *words = language_table_parse("rom\t9ad2cb57f01395ff853f00fba4b8848e32449576\n0034\tzh-cn,zh-tw\trule:number-as-more\twhy\n", error, sizeof error);
+    CHECK(words && language_table_chinese_rules(words, error, sizeof error) == -1);
+    language_table_free(words);
+    language_table *neutral = language_table_parse("rom\t9ad2cb57f01395ff853f00fba4b8848e32449576\n0001\tzh-cn,zh-tw\trule:lead\twhy\n0002\tzh-cn,zh-tw\trule:one-digit\twhy\n"
+                                                   "0003\tzh-cn,zh-tw\trule:us-jump\twhy\n0004\tzh-cn,zh-tw\trule:us-call\twhy\n", error, sizeof error);
+    CHECK(neutral && language_table_chinese_rules(neutral, error, sizeof error) == 0);
+    language_table_free(neutral);
 }
 
 /* Polish, Kaxus's fan translation: its code, its ROMs and patches, its letters; its tables, which pin the Polish ROMs and
@@ -1447,9 +1588,11 @@ static void test_polish(void)
     CHECK(language_own_check(error, sizeof error) == 0);
     CHECK(language_own_table_check((const char *)oracles_language_own_texts, 0, error, sizeof error) == 0);
     CHECK(language_own_table_check((const char *)oracles_language_own_texts_ja, 1, error, sizeof error) == 0);
+    CHECK(language_own_table_check((const char *)oracles_language_own_texts_zh, OWN_TABLE_CHINESE, error, sizeof error) == 0);
     static const struct { const char *table; int japanese; } strays[] = {
         { "# key\tlanguage\ttext\nk\tfr\tabc\nk\tja\tabc\n", 0 }, { "k\tpl\tabc\n", 0 }, { "k\ten\tabc\n", 0 }, { "k\tfr\tabc\n", 1 },
-        { "k\tpl\tabc\n", 1 }, { "k\txx\tabc\n", 0 }, { "k fr abc\n", 0 },
+        { "k\tpl\tabc\n", 1 }, { "k\txx\tabc\n", 0 }, { "k fr abc\n", 0 }, { "k\tzh-cn\tabc\n", 0 }, { "k\tzh-cn\tabc\n", 1 },
+        { "k\tja\tabc\n", OWN_TABLE_CHINESE }, { "k\tzh-tw\tabc\n", OWN_TABLE_CHINESE },
     };
     for (size_t i = 0; i < sizeof strays / sizeof strays[0]; i++) CHECK(language_own_table_check(strays[i].table, strays[i].japanese, error, sizeof error) == -1);
     CHECK(language_own_table_check("# a comment\n\nk\tde\tabc\nl\ten-eu\tdef\n", 0, error, sizeof error) == 0);
@@ -1470,7 +1613,7 @@ static void test_sixteens(void)
     memcpy(data + base1 + 0x10u, "b", 2);
     memcpy(data + base2 + 0x10u, "c", 2);
     const OraclesRom rom = { data, MIB };
-    OraclesTextSource source = { table, { base0, base1, base2 }, { 0x100, 0x100 }, 3 };
+    OraclesTextSource source = { table, { base0, base1, base2 }, { 0x100, 0x100 }, 3, 0, 0 };
     CHECK(oracles_text_groups(&rom, &source) == 0x22u && oracles_text_count(&rom, &source, 0x10) == 1 && oracles_text_count(&rom, &source, 0x20) == 1);
     CHECK(decoded(&rom, &source, 0x04, 0, (const uint8_t *)"a", 2) && decoded(&rom, &source, 0x10, 0, (const uint8_t *)"b", 2)
           && decoded(&rom, &source, 0x20, 0, (const uint8_t *)"c", 2));
@@ -1478,6 +1621,188 @@ static void test_sixteens(void)
     source.sixteens = 2;
     CHECK(oracles_text_address(&rom, &source, 0x20, 0) == ORACLES_ERR_FORMAT && oracles_text_address(&rom, &source, 0x10, 0) == (long)(base1 + 0x10u));
     free(data);
+}
+
+/* Chinese without a ROM: its codes and the ROMs and patches it comes from, by their SHA-1; a character of two bytes
+ * kept whole by the decoder of a wide source, whatever its second byte (a terminator, a line break, a control code, a
+ * fragment of the dictionary); a line measured as the guest draws it, two characters in three columns, a \col or a
+ * one-byte character between them parting them; the commands compared past the characters, as Japanese's. */
+static void test_chinese(void)
+{
+    const OraclesLanguage cn = ORACLES_LANGUAGE_CHINESE_SIMPLIFIED, tw = ORACLES_LANGUAGE_CHINESE_TRADITIONAL;
+    OraclesLanguage parsed;
+    CHECK(oracles_language_parse("zh-cn", &parsed) == 0 && parsed == cn && oracles_language_parse("zh-tw", &parsed) == 0 && parsed == tw
+          && oracles_language_parse("zh", &parsed) == -1);
+    CHECK(!strcmp(oracles_language_name(cn), "Simplified Chinese") && !strcmp(oracles_language_name(tw), "Traditional Chinese"));
+    CHECK(!oracles_language_compact_text(cn) && !oracles_language_compact_text(tw) && !oracles_language_wide_box(cn) && oracles_language_wide_box(ORACLES_LANGUAGE_JAPANESE)
+          && oracles_language_chinese(tw) && !oracles_language_chinese(ORACLES_LANGUAGE_JAPANESE));
+    OraclesRomInfo info;
+    CHECK(oracles_rom_known("9ad2cb57f01395ff853f00fba4b8848e32449576", &info) == 0 && info.game == ORACLES_GAME_AGES && language_chinese(&info) == cn
+          && language_edition_of(&info) == EDITION_CHINESE_SIMPLIFIED && !oracles_rom_is_original(&info));
+    CHECK(oracles_language_source_game_of(&info, cn) == ORACLES_GAME_AGES && oracles_language_source_game_of(&info, tw) == ORACLES_GAME_UNKNOWN
+          && oracles_language_source_game_of(&info, ORACLES_LANGUAGE_JAPANESE) == ORACLES_GAME_UNKNOWN);
+    CHECK(!strcmp(language_japanese_of_chinese(&info), "596aa066ccee9fae71643576f7526baa22d26d6d"));
+    CHECK(oracles_rom_known("cb52d028203b99240b29c709a9f323531653670e", &info) == 0 && info.game == ORACLES_GAME_SEASONS && language_chinese(&info) == tw
+          && language_edition_language(language_edition_of(&info)) == tw);
+    CHECK(oracles_language_patch_game("0f04323abf61f991686f23b35a6bf46b3f7bff62", cn) == ORACLES_GAME_AGES
+          && oracles_language_patch_game("0f04323abf61f991686f23b35a6bf46b3f7bff62", tw) == ORACLES_GAME_UNKNOWN
+          && oracles_language_patch_game("d2e0ac6c0183bfa27027165f6a6ff770c7b8b3ad", tw) == ORACLES_GAME_SEASONS
+          && oracles_language_patch_game("9ad2cb57f01395ff853f00fba4b8848e32449576", cn) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_base(cn) == ORACLES_LANGUAGE_JAPANESE && oracles_language_patch_base(ORACLES_LANGUAGE_POLISH) == ORACLES_LANGUAGE_ENGLISH
+          && !oracles_language_patch_ips(tw) && oracles_language_patch_name(tw));
+
+    /* The decoder: a text of group 4 whose characters' second bytes are $00, $01, $07 and $02, then a fragment. */
+    uint8_t *data = calloc(MIB, 1);
+    const size_t table = 0x10000u, list = table + 2u * 5u, base = list + 4u;
+    for (unsigned g = 0; g < 5u; g++) put16(data + table + 2u * g, (unsigned)(list - table));
+    put16(data + table + 2u * 4u, (unsigned)(list + 2u - table));
+    put16(data + list, 0x20u);       /* fragment 0 of group 0 */
+    put16(data + list + 2u, 0x10u);  /* text 0 of group 4 */
+    static const uint8_t text[] = { 0x10, 0x00, 0x23, 0x01, 0x13, 0x07, 0x26, 0x02, 0x02, 0x00, 0x00 };
+    memcpy(data + base + 0x10u, text, sizeof text);
+    memcpy(data + base + 0x20u, "\x24\x00", 3);
+    const OraclesRom rom = { data, MIB };
+    OraclesTextSource source = { table, { base, base, base }, { 0x100, 0x100 }, 0, 1, 0 };
+    static const uint8_t wide[] = { 0x10, 0x00, 0x23, 0x01, 0x13, 0x07, 0x26, 0x02, 0x24, 0x00, 0x00 };
+    CHECK(decoded(&rom, &source, 0x04, 0, wide, sizeof wide));
+    source.wide = 0;
+    CHECK(decoded(&rom, &source, 0x04, 0, text, 2));   /* read a byte at a time, its first second byte ends it */
+    free(data);
+
+    /* The line: four characters, two pairs, six columns; a \col between two parts them, a one-byte character too. */
+    static const uint8_t pairs[] = { 0x10, 0x01, 0x10, 0x02, 0x10, 0x03, 0x10, 0x04, 0x00 };
+    static const uint8_t parted[] = { 0x10, 0x01, 0x09, 0x01, 0x10, 0x02, 0x00 };
+    static const uint8_t mixed[] = { 0x10, 0x01, '!', 0x10, 0x02, 0x10, 0x03, 0x01, 0x10, 0x04, 0x00 };
+    static const uint8_t named[] = { 0x0a, 0x00, 0x10, 0x01, 0x0c, 0x08, 0x00 };
+    CHECK(language_chinese_longest_line(pairs, sizeof pairs, 0) == 6u && language_chinese_longest_line(parted, sizeof parted, 0) == 4u);
+    CHECK(language_chinese_longest_line(mixed, sizeof mixed, 0) == 6u && language_chinese_longest_line(named, sizeof named, 0) == 9u
+          && language_chinese_longest_line(named, sizeof named, 1) == 8u);
+    /* Eleven characters: sixteen columns and a half pair, seventeen: refused. */
+    uint8_t line[32];
+    size_t n = 0;
+    for (unsigned k = 0; k < 11u; k++) { line[n++] = 0x10; line[n++] = (uint8_t)k; }
+    line[n++] = 0;
+    CHECK(language_chinese_longest_line(line, n, 0) == 17u && language_chinese_longest_line(line + 2, n - 2u, 0) == 15u);
+    /* The commands: the US text's \opt and \jump; a \col, a \sym and the text's speed aside; a character whose second
+     * byte is a control code's is no command. */
+    static const uint8_t us[] = { 'A', 0x0c, 0x10, 'B', 0x07, 0x05, 0x00 };
+    static const uint8_t zh[] = { 0x0c, 0x00, 0x10, 0x07, 0x09, 0x01, 0x0c, 0x10, 0x06, 0x80, 0x10, 0x0c, 0x07, 0x05, 0x00 };
+    static const uint8_t zh_other[] = { 0x10, 0x07, 0x0c, 0x10, 0x07, 0x06, 0x00 };
+    static const uint8_t zh_alike[] = { 0x10, 0x01, 0x0c, 0x10, 0x01, 0x07, 0x05, 0x00 };
+    CHECK(language_chinese_holds(us, sizeof us, zh, sizeof zh, 0u) && !language_chinese_holds(us, sizeof us, zh_other, sizeof zh_other, 0u));
+    CHECK(language_chinese_holds(us, sizeof us, zh_alike, sizeof zh_alike, 0u));
+    static const uint8_t ends_broken[] = { 0x10, 0x01, 0x01, 0x00 }, plain[] = { 'A', 0x00 };
+    CHECK(language_chinese_holds(plain, sizeof plain, ends_broken, sizeof ends_broken, 0u)
+          && !language_chinese_holds(plain, sizeof plain, ends_broken, sizeof ends_broken, LANGUAGE_CHINESE_ADAPTED));
+}
+
+/* Korean without a ROM: its code and the ROMs and patches it comes from, by their SHA-1; its syllables, a lead $80-$89
+ * and a second byte from $10, their glyph its place in KS X 1001; a text found through a table of pointers, its
+ * characters kept whole; a line a syllable a cell; the commands compared as Japanese's, a second byte never a command;
+ * the rules on its texts: number-as-more's word and counter, us-jump, the lines fitted again never broken at a second
+ * byte that is a space's. */
+static void test_korean(void)
+{
+    const OraclesLanguage ko = ORACLES_LANGUAGE_KOREAN;
+    OraclesLanguage parsed;
+    CHECK(oracles_language_parse("ko", &parsed) == 0 && parsed == ko && !strcmp(oracles_language_code(ko), "ko") && !strcmp(oracles_language_name(ko), "Korean")
+          && oracles_language_parse("kr", &parsed) == -1);
+    CHECK(!oracles_language_compact_text(ko) && !oracles_language_wide_box(ko) && !oracles_language_chinese(ko) && oracles_language_wide(ko) == ORACLES_TEXT_WIDE_KOREAN
+          && oracles_language_wide(ORACLES_LANGUAGE_CHINESE_TRADITIONAL) == ORACLES_TEXT_WIDE_CHINESE && oracles_language_wide(ORACLES_LANGUAGE_JAPANESE) == ORACLES_TEXT_WIDE_NONE);
+    OraclesRomInfo ages, seasons, us_rom;
+    CHECK(oracles_rom_known("425348bf21203b6e59c2f9829f2e1ce21b4f4825", &ages) == 0 && ages.game == ORACLES_GAME_AGES && language_korean(&ages)
+          && language_edition_of(&ages) == EDITION_KOREAN && language_edition_language(EDITION_KOREAN) == ko && !oracles_rom_is_original(&ages));
+    CHECK(oracles_rom_known("61fa26c42ed067b87d22926e4c561faa3e0046e9", &seasons) == 0 && seasons.game == ORACLES_GAME_SEASONS && language_korean(&seasons));
+    CHECK(oracles_rom_known("880374fb978b18af4aa529e2e32f7ffb4d7dd2f4", &us_rom) == 0 && !language_korean(&us_rom) && language_wide_font_korean(&us_rom) == 0
+          && language_wide_font_korean(&ages) == 0x48u * 0x4000u);
+    CHECK(oracles_language_source_game_of(&seasons, ko) == ORACLES_GAME_SEASONS && oracles_language_source_game_of(&seasons, ORACLES_LANGUAGE_PORTUGUESE_BR) == ORACLES_GAME_UNKNOWN
+          && oracles_language_source_game_of(&us_rom, ko) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_game("b00087bffe22c772a8eee0bf76cc5d226fba0a23", ko) == ORACLES_GAME_AGES
+          && oracles_language_patch_game("7787669c0fcb59e0fc739e13961fcc7dd925600a", ko) == ORACLES_GAME_SEASONS
+          && oracles_language_patch_game("b00087bffe22c772a8eee0bf76cc5d226fba0a23", ORACLES_LANGUAGE_PORTUGUESE_BR) == ORACLES_GAME_UNKNOWN
+          && oracles_language_patch_game("425348bf21203b6e59c2f9829f2e1ce21b4f4825", ko) == ORACLES_GAME_UNKNOWN);
+    CHECK(oracles_language_patch_ips(ko) && oracles_language_patch_base(ko) == ORACLES_LANGUAGE_ENGLISH && oracles_language_patch_name(ko));
+
+    /* The syllables: 가 is the first, 더 81 ec, the last lead's last; a byte below $10 after a lead names none. */
+    const unsigned K = ORACLES_TEXT_WIDE_KOREAN;
+    CHECK(oracles_text_wide_lead(K, 0x80) && oracles_text_wide_lead(K, 0x89) && !oracles_text_wide_lead(K, 0x8a) && !oracles_text_wide_lead(K, 0x7f)
+          && !oracles_text_wide_lead(ORACLES_TEXT_WIDE_NONE, 0x80) && !oracles_text_wide_lead(ORACLES_TEXT_WIDE_CHINESE, 0x80));
+    CHECK(oracles_text_wide_glyph(K, 0x80, 0x10) == 0 && oracles_text_wide_glyph(K, 0x81, 0xec) == 240 + 0xdc && oracles_text_wide_glyph(K, 0x89, 0xff) == 2399
+          && oracles_text_wide_glyph(K, 0x80, 0x0f) == -1 && oracles_text_wide_glyph(K, 0x8a, 0x10) == -1 && oracles_text_wide_glyphs(K) == 2400u
+          && oracles_text_wide_glyph(ORACLES_TEXT_WIDE_CHINESE, 0x23, 0x05) == 0x405);
+
+    /* A text through the table of pointers (address big-endian, bank), the dictionary's fragment through the bases. */
+    uint8_t *data = calloc(MIB, 1);
+    const size_t table = 0x10000u, list = table + 2u * 5u, base = list + 4u, pointers = 0x30 * 0x4000u;
+    for (unsigned g = 0; g < 5u; g++) put16(data + table + 2u * g, (unsigned)(list - table));
+    put16(data + table + 2u * 4u, (unsigned)(list + 2u - table));
+    put16(data + list, 0x20u);       /* fragment 0 of group 0, from the base */
+    put16(data + list + 2u, 3u);     /* text 0 of group 4: pointer 3 */
+    memcpy(data + pointers + 12u, "\x51\x23\x31", 3);
+    static const uint8_t text[] = { 0x80, 0x10, 0x20, 0x81, 0x20, 0x01, 0x89, 0xff, 0x00 };
+    memcpy(data + 0x31u * 0x4000u + 0x1123u, text, sizeof text);
+    const OraclesRom rom = { data, MIB };
+    OraclesTextSource source = { table, { base, base, base }, { 0x100, 0x100 }, 0, K, pointers };
+    CHECK(oracles_text_address(&rom, &source, 0x04, 0) == (long)(0x31u * 0x4000u + 0x1123u) && oracles_text_address(&rom, &source, 0x00, 0) == (long)(base + 0x20u));
+    CHECK(decoded(&rom, &source, 0x04, 0, text, sizeof text));
+    memcpy(data + pointers + 12u, "\x91\x23\x31", 3);   /* an address out of a bank's window */
+    CHECK(oracles_text_address(&rom, &source, 0x04, 0) == ORACLES_ERR_FORMAT);
+    free(data);
+
+    /* The line: a syllable a cell, a name five, a number two; sixteen syllables hold, seventeen do not. */
+    CHECK(oracles_text_longest_line_wide(K, text, sizeof text, 0) == 3u && oracles_text_unit(K, text, sizeof text, 3) == 2u && oracles_text_unit(K, text, sizeof text, 2) == 1u);
+    /* A lead before a byte below $10 is no pair: a byte alone, then the control code, for the decoder as for the guest. */
+    static const uint8_t lone[] = { 0x80, 0x01, 0x81, 0x10, 0x00 };
+    CHECK(oracles_text_unit(K, lone, sizeof lone, 0) == 1u && !oracles_text_wide_pair(K, 0x80, 0x01) && oracles_text_wide_pair(ORACLES_TEXT_WIDE_CHINESE, 0x10, 0x01)
+          && oracles_text_longest_line_wide(K, lone, sizeof lone, 0) == 1u);
+    uint8_t line[48];
+    size_t n = 0;
+    for (unsigned k = 0; k < 17u; k++) { line[n++] = 0x80; line[n++] = (uint8_t)(0x10u + k); }
+    line[n++] = 0;
+    CHECK(oracles_text_longest_line_wide(K, line, n, 0) == 17u && oracles_text_longest_line_wide(K, line + 2, n - 2u, 0) == 16u);
+    CHECK(language_text_fits_in(ko, line + 2, n - 2u) && !language_text_fits_in(ko, line, n) && !language_text_fits(line + 2, n - 2u));
+    /* The commands: a second byte that is a lead's ($8c) read with its pair, never as a lead of its own; the \sym and the
+     * speed aside, as in Japanese. */
+    static const uint8_t us[] = { 'A', 0x0c, 0x10, 'B', 0x00 };
+    static const uint8_t same[] = { 0x81, 0x8c, 0x06, 0x57, 0x0c, 0x10, 0x81, 0x10, 0x00 };
+    static const uint8_t other[] = { 0x80, 0x11, 0x0c, 0x18, 0x81, 0x10, 0x00 };
+    CHECK(language_same_commands(ko, us, sizeof us, same, sizeof same) && !language_same_commands(ko, us, sizeof us, other, sizeof other)
+          && !language_same_commands(ORACLES_LANGUAGE_FRENCH, us, sizeof us, same, sizeof same));
+
+    /* number-as-more: \num1개까지 becomes 더. */
+    static const uint8_t ring_us[] = { 'h', 'o', 'l', 'd', ' ', 'm', 'o', 'r', 'e', 0x00 };
+    static const uint8_t ring[] = { 0x83, 0xca, 0x01, 0x0c, 0x08, 0x80, 0x22, 0x80, 0xbb, 0x87, 0x13, 0x20, 0x80, 0xbb, 0x00 };
+    static const uint8_t ring_more[] = { 0x83, 0xca, 0x01, 0x81, 0xec, 0x20, 0x80, 0xbb, 0x00 };
+    uint8_t out[64];
+    size_t made = 0;
+    CHECK(language_rule_apply(RULE_NUMBER_AS_MORE, ko, ring_us, sizeof ring_us, ring, sizeof ring, NULL, 0, out, sizeof out, &made) == 0
+          && made == sizeof ring_more && !memcmp(out, ring_more, made) && language_rule_holds(RULE_NUMBER_AS_MORE, ko, ring_us, sizeof ring_us, out, made));
+    static const uint8_t uncounted[] = { 0x0c, 0x08, 0x80, 0xbb, 0x00 };
+    CHECK(language_rule_apply(RULE_NUMBER_AS_MORE, ko, ring_us, sizeof ring_us, uncounted, sizeof uncounted, NULL, 0, out, sizeof out, &made) == -1
+          && language_rule_apply(RULE_NUMBER_AS_MORE, ORACLES_LANGUAGE_PORTUGUESE_BR, ring_us, sizeof ring_us, ring, sizeof ring, NULL, 0, out, sizeof out, &made) == -1);
+    /* us-jump: the US text's \jump in place of the translation's; a text without one stays refused. */
+    static const uint8_t jump_us[] = { 'N', 'o', '!', 0x07, 0x0b, 0x00 };
+    static const uint8_t jump_ko[] = { 0x80, 0x17, 0x07, 0x08, 0x81, 0x10, 0x00 };
+    static const uint8_t jump_made[] = { 0x80, 0x17, 0x07, 0x0b, 0x81, 0x10, 0x00 };
+    CHECK(!language_same_commands(ko, jump_us, sizeof jump_us, jump_ko, sizeof jump_ko));
+    CHECK(language_rule_apply(RULE_US_JUMP, ko, jump_us, sizeof jump_us, jump_ko, sizeof jump_ko, NULL, 0, out, sizeof out, &made) == 0
+          && made == sizeof jump_made && !memcmp(out, jump_made, made) && language_rule_holds(RULE_US_JUMP, ko, jump_us, sizeof jump_us, out, made));
+    CHECK(language_rule_apply(RULE_US_JUMP, ko, jump_us, sizeof jump_us, ring_more, sizeof ring_more, NULL, 0, out, sizeof out, &made) == -1);
+    language_rule rule;
+    CHECK(language_rule_parse("us-jump", 7, &rule) == 0 && rule == RULE_US_JUMP && !strcmp(language_rule_name(RULE_US_JUMP), "us-jump"));
+    /* The lines fitted again: number-as-more lengthens nothing here, but a line of seventeen breaks at its space, never
+     * inside 81 20, a syllable whose second byte is a space's. */
+    uint8_t long_line[64];
+    n = 0;
+    for (unsigned k = 0; k < 6u; k++) { long_line[n++] = 0x81; long_line[n++] = 0x20; }
+    long_line[n++] = ' ';
+    for (unsigned k = 0; k < 8u; k++) { long_line[n++] = 0x80; long_line[n++] = 0x30; }
+    long_line[n++] = 0x0c; long_line[n++] = 0x08; long_line[n++] = 0x80; long_line[n++] = 0x22; long_line[n++] = 0x80; long_line[n++] = 0xbb; long_line[n++] = 0x87; long_line[n++] = 0x13;
+    long_line[n++] = 0x80; long_line[n++] = 0x30; long_line[n++] = 0x80; long_line[n++] = 0x30;
+    long_line[n++] = 0;
+    CHECK(language_rule_apply(RULE_NUMBER_AS_MORE, ko, ring_us, sizeof ring_us, long_line, n, NULL, 0, out, sizeof out, &made) == 0);
+    CHECK(made == n - 6u && out[12] == 0x01 && oracles_text_longest_line_wide(K, out, made, 0) == 11u);
+    for (unsigned k = 0; k < 6u; k++) CHECK(out[2u * k] == 0x81 && out[2u * k + 1u] == 0x20);
 }
 
 static void test_brazilian(const char *dir)
@@ -1634,10 +1959,13 @@ int main(int argc, char **argv)
     test_japanese();
     test_polish();
     test_brazilian(argc > 1 ? argv[1] : ".");
+    test_chinese();
+    test_korean();
     test_gfx_compression();
     test_gfx_pack(argc > 1 ? argv[1] : ".");
     test_gfx_compose();
     test_gfx_compose_objects();
+    test_gfx_compose_unloaded();
     test_commands();
     test_tables();
     test_rules();

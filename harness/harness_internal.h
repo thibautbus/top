@@ -55,6 +55,9 @@ typedef struct run {
     OraclesObjectAnimationCheck *object_animation; /* NULL without --object-animation-check */
     OraclesHotkeysCheck *hotkeys; /* with --hotkeys-check, or when the route carries inventory exchanges */
     OraclesHotkeysLive *hotkeys_live; /* with --hotkeys-live: scripted keys over the route's inputs */
+    unsigned frames_shot;         /* --frame-at, as many times as wanted */
+    uint32_t frame_at[HARNESS_MAX_FRAMES];
+    const char *frame_path[HARNESS_MAX_FRAMES];
     unsigned dumps;               /* --dump-at, as many times as wanted */
     uint32_t dump_at[HARNESS_MAX_DUMPS];
     const char *dump_path[HARNESS_MAX_DUMPS];

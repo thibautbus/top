@@ -279,6 +279,14 @@ static void flash_frame(run *r, uint32_t frame)
 static void on_frame_end(void *opaque, uint32_t frame)
 {
     run *r = opaque;
+    for (unsigned d = 0; d < r->frames_shot; d++) if (frame == r->frame_at[d]) {   /* the core's frame, to look at */
+        const uint32_t *pixels = oracles_core_pixels(r->core);
+        FILE *shot = pixels ? fopen(r->frame_path[d], "wb") : NULL;
+        if (!shot) continue;
+        fprintf(shot, "P6\n160 144\n255\n");
+        for (unsigned p = 0; p < 160u * 144u; p++) { const uint8_t rgb[3] = { (uint8_t)(pixels[p] >> 16), (uint8_t)(pixels[p] >> 8), (uint8_t)pixels[p] }; fwrite(rgb, 1, 3, shot); }
+        fclose(shot);
+    }
     /* Fingerprints always go through a guest for the bus; a run without hooks attaches one silently here. */
     OraclesGuest *bus = r->guest;
     int transient = 0;
@@ -695,6 +703,11 @@ static int open_the_run(run *r, harness_options *o, uint8_t **rom_out, size_t *r
         o->compact_text = 0;
         fprintf(stderr, "harness: the compact text does not lay out %s: the classic text\n", o->language);
     }
+    /* Chinese keeps the game's box: the host's would lay its characters out a tile each, where two take three. */
+    if (o->text_box_wide && o->language && oracles_language_parse(o->language, &language) == 0 && !oracles_language_wide_box(language)) {
+        o->text_box_wide = 0;
+        fprintf(stderr, "harness: the wide text box does not lay out %s: the game's box\n", o->language);
+    }
     if (o->compact_text && (!oracles_compat_compact_text(oracles_compat_find(&info)) || !o->enhanced_dir)) {   /* never armed in Faithful: it changes what the core draws */
         fprintf(stderr, "harness: the compact text plays in Enhanced alone (--enhanced-check), on Ages, Seasons and the fan games made on them; refusing the request and route option\n");
         free(rom);
@@ -998,6 +1011,7 @@ static int arm_the_run(run *r, harness_options *o, uint8_t **rom_ref, size_t rom
     r->framed_toggles = o->framed_toggles;
     r->reminder_check = o->reminder_check;
     r->dumps = o->dumps; memcpy(r->dump_at, o->dump_at, sizeof r->dump_at); memcpy(r->dump_path, o->dump_path, sizeof r->dump_path);
+    r->frames_shot = o->frames_shot; memcpy(r->frame_at, o->frame_at, sizeof r->frame_at); memcpy(r->frame_path, o->frame_path, sizeof r->frame_path);
     r->poke_count = o->poke_count; memcpy(r->pokes, o->pokes, sizeof r->pokes);
     if (o->out_path) { r->out = fopen(o->out_path, "wb"); if (!r->out) { fprintf(stderr, "harness: cannot write %s\n", o->out_path); return 1; } }
     if (o->positions_path) { r->positions = fopen(o->positions_path, "wb"); if (!r->positions) { fprintf(stderr, "harness: cannot write %s\n", o->positions_path); return 1; } }

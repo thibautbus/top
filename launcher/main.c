@@ -34,6 +34,7 @@
 #include "home.h"
 #include "home_choices.h"
 #include "home_games.h"
+#include "language.h"
 #include "portable.h"
 #include "session.h"
 #include "settings.h"
@@ -485,6 +486,14 @@ int main(int argc, char **argv)
     oracles_session_defaults(&options);
     launcher_options launcher = { 0, NULL, NULL, NULL, SCREENSHOT_WIDTH, SCREENSHOT_HEIGHT, NULL, NULL, ORACLES_HOME_STAY };
     if (parse(argc, argv, &options, &launcher) != 0) return usage();
+    /* Chinese and Korean have no row, no pack of their own and no greyed text options in the launcher yet: refused, not
+     * played. */
+    OraclesLanguage requested;
+    if (options.language && oracles_language_parse(options.language, &requested) == 0 && oracles_language_wide(requested)) {
+        fprintf(stderr, "oracles: --language %s: the launcher does not play %s yet (the harness does)\n", options.language,
+                oracles_language_chinese(requested) ? "Chinese" : "Korean");
+        return 2;
+    }
 
     /* The settings are allocated: they hold a path per game. */
     oracles_settings *prefs = malloc(sizeof *prefs);

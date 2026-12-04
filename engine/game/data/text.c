@@ -14,6 +14,9 @@
 #define CODE_SYMBOL 0x06u
 #define CODE_FIRST_CHARACTER 0x10u
 #define COMMAND_STOP 0x18u
+#define COMMAND_NUMBER 0x08u           /* \num1 */
+#define COMMAND_OPTION 0x10u           /* \opt */
+#define COMMAND_NUMBER2 0x30u          /* \num2 */
 
 static long base_of(const OraclesTextSource *source, unsigned group)
 {
@@ -63,6 +66,14 @@ long oracles_text_address(const OraclesRom *rom, const OraclesTextSource *source
     unsigned offset = 0;
     if (list < 0) return list;
     if (index > 0xffu || oracles_rom_read16le(rom, (size_t)list + 2u * index, &offset) != ORACLES_OK) return ORACLES_ERR_RANGE;
+    if (source->pointers && group >= ORACLES_TEXT_DICTIONARY_GROUPS) {
+        uint8_t p[3];
+        for (unsigned i = 0; i < 3u; i++) if (oracles_rom_read8(rom, source->pointers + 4u * offset + i, &p[i]) != ORACLES_OK) return ORACLES_ERR_RANGE;
+        const unsigned address = (unsigned)p[0] << 8 | p[1];
+        if (address < 0x4000u || address >= 0x8000u) return ORACLES_ERR_FORMAT;
+        const size_t at = (size_t)p[2] * 0x4000u + (address - 0x4000u);
+        return at < rom->size ? (long)at : ORACLES_ERR_RANGE;
+    }
     const long base = base_of(source, group);
     if (base < 0) return base;
     const long at = base + (long)offset;
@@ -85,7 +96,10 @@ static int decode_at(const OraclesRom *rom, const OraclesTextSource *source, siz
             at += 2u;
             continue;
         }
-        const size_t bytes = code >= CODE_WITH_PARAMETER && code < CODE_FIRST_CHARACTER ? 2u : 1u;
+        uint8_t second = 0;
+        const int pair = oracles_text_wide_lead(source->wide, code) && oracles_rom_read8(rom, at + 1u, &second) == ORACLES_OK
+                         && oracles_text_wide_pair(source->wide, code, second);
+        const size_t bytes = (code >= CODE_WITH_PARAMETER && code < CODE_FIRST_CHARACTER) || pair ? 2u : 1u;
         if (*length + bytes > capacity) return ORACLES_ERR_CAPACITY;
         for (size_t i = 0; i < bytes; i++)
             if (oracles_rom_read8(rom, at + i, &out[(*length)++]) != ORACLES_OK) return ORACLES_ERR_RANGE;
@@ -144,6 +158,34 @@ unsigned oracles_text_longest_line(const uint8_t *text, size_t length)
             else if (code == CODE_NAME && parameter < 2u) line += 5u;   /* a name of five letters at most */
             else if (code == CODE_COMMAND && (command == 1u || command == 6u)) line += 2u;   /* \num1, \num2 */
             else if (code == CODE_COMMAND && command == 2u) line++;   /* \opt's cursor */
+        }
+        if (line > longest) longest = line;
+    }
+    return longest;
+}
+
+unsigned oracles_text_longest_line_wide(unsigned scheme, const uint8_t *text, size_t length, int one_digit)
+{
+    unsigned line = 0, longest = 0;
+    int first = 0;   /* the last unit was a character the next one may pair with */
+    for (size_t at = 0, n; at < length; at += n) {
+        n = oracles_text_unit(scheme, text, length, at);
+        const uint8_t code = text[at];
+        if (n == 1u) {
+            if (code == 0 || code == CODE_NEWLINE) { line = 0; first = 0; continue; }
+            if (code >= CODE_FIRST_CHARACTER) { line++; first = 0; }
+        } else if (oracles_text_wide_lead(scheme, code)) {
+            line += oracles_text_wide_cells(scheme, first);
+            first = oracles_text_wide_pairs(scheme) && !first;
+        } else {
+            const uint8_t parameter = text[at + 1u];
+            if (code == CODE_JUMP || code == CODE_END_HERE) { line = 0; first = 0; }   /* what follows is another text's */
+            else if (code == CODE_COLOUR) first = 0;
+            else if (code == CODE_SYMBOL) { line++; first = 0; }
+            else if (code == CODE_NAME && parameter < 2u) { line += 5u; first = 0; }
+            else if (code == CODE_COMMAND && parameter == COMMAND_NUMBER) { line += one_digit ? 1u : 2u; first = 0; }
+            else if (code == CODE_COMMAND && parameter == COMMAND_NUMBER2) { line += 2u; first = 0; }
+            else if (code == CODE_COMMAND && parameter == COMMAND_OPTION) { line++; first = 0; }
         }
         if (line > longest) longest = line;
     }

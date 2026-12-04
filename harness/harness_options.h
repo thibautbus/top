@@ -8,6 +8,7 @@
 #include <stdint.h>
 
 #define HARNESS_MAX_DUMPS 64u
+#define HARNESS_MAX_FRAMES 512u   /* --frame-at */
 #define HARNESS_MAX_POKES 64u
 
 /* A byte of WRAM written at the end of a frame (--poke-at): a test's way into a scene no route reaches. */
@@ -28,6 +29,9 @@ typedef struct harness_options {
     uint32_t dump_at[HARNESS_MAX_DUMPS];
     const char *dump_path[HARNESS_MAX_DUMPS];
     unsigned dumps;
+    uint32_t frame_at[HARNESS_MAX_FRAMES];      /* --frame-at: the core's frame at the end of that frame, a PPM */
+    const char *frame_path[HARNESS_MAX_FRAMES];
+    unsigned frames_shot;
     harness_poke pokes[HARNESS_MAX_POKES];
     unsigned poke_count;
     uint32_t turbo_at[8][3];                  /* --turbo-at: the turbo's spans, first frame, frames and speed (2 or 4 frames a presentation there) */

@@ -106,6 +106,18 @@ static void on_event(void *opaque, const OraclesGuestEvent *e)
             break;   /* the Japanese names' points */
         case ORACLES_EVENT_ADVANCE_SHOP:
             break;   /* the Advance Shop's point */
+        case ORACLES_EVENT_CHINESE_LINE:
+        case ORACLES_EVENT_CHINESE_CHARACTER:
+        case ORACLES_EVENT_CHINESE_LINE_DRAWN:
+        case ORACLES_EVENT_CHINESE_FIRST_DRAWN:
+        case ORACLES_EVENT_CHINESE_SCROLL:
+        case ORACLES_EVENT_CHINESE_SCROLL_DRAWN:
+        case ORACLES_EVENT_CHINESE_TEXT_OPENED:
+            break;   /* the Chinese text's points */
+        case ORACLES_EVENT_KOREAN_CHARACTER:
+        case ORACLES_EVENT_KOREAN_CHARACTER_DRAWN:
+        case ORACLES_EVENT_KOREAN_COUNT:
+            break;   /* the Korean text's points */
         case ORACLES_EVENT_VBLANK:
             if (e->value < 4) d->vblanks[e->value]++;
             break;

@@ -282,6 +282,24 @@ void harness_report_language(run *r, FILE *summary)
     /* Japanese: the names' letters printed in capitals, and those left as kana, their name without a Latin capital. */
     if (summary && !strcmp(oracles_guest_language(r->guest), "ja"))
         fprintf(summary, "language.name_capitals=%u\nlanguage.name_kana=%u\n", oracles_guest_name_capitals(r->guest), oracles_guest_name_kana(r->guest));
+    /* Chinese: the lines the host drew its characters in, the characters (the second of a pair apart), those past the
+     * line's columns, the lines or glyphs a savestate's load gave back, and the inventory's characters, of its first pass
+     * and its scroll. */
+    OraclesGuestChineseCounts zh;
+    oracles_guest_chinese_counts(r->guest, &zh);
+    if (summary && !strncmp(oracles_guest_language(r->guest), "zh", 2))
+        fprintf(summary, "language.chinese_lines=%u\nlanguage.chinese_characters=%u\nlanguage.chinese_pairs=%u\nlanguage.chinese_clipped=%u\n"
+                         "language.chinese_resumed=%u\nlanguage.chinese_inventory_first=%u\nlanguage.chinese_inventory_scrolled=%u\n",
+                zh.lines, zh.characters, zh.pairs, zh.clipped, zh.resumed, zh.inventory_first, zh.inventory_scrolled);
+    /* Korean: the syllables the host drew in the box's lines, in the inventory's first pass and its scroll, those it
+     * drew at the routine's return, the pairs the first pass counted for a cell, given from another call or left to the game, and the
+     * glyphs a savestate's load gave back. */
+    OraclesGuestKoreanCounts ko;
+    oracles_guest_korean_counts(r->guest, &ko);
+    if (summary && !strcmp(oracles_guest_language(r->guest), "ko"))
+        fprintf(summary, "language.korean_characters=%u\nlanguage.korean_inventory_first=%u\nlanguage.korean_inventory_scrolled=%u\nlanguage.korean_drawn=%u\n"
+                         "language.korean_counted=%u\nlanguage.korean_other_calls=%u\nlanguage.korean_outside=%u\nlanguage.korean_resumed=%u\n",
+                ko.characters, ko.inventory_first, ko.inventory_scrolled, ko.drawn, ko.counted, ko.other_calls, ko.outside, ko.resumed);
     /* The compact text's layout of the language's texts, and those of them the game looked up. */
     const OraclesLanguageReport *c = oracles_language_session_composed(r->language);
     if (summary && c && (c->laid_out || c->layout_kept || c->layout_failed))

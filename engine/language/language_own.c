@@ -1,12 +1,14 @@
-/* The port's own translations, config/language_own.tsv and config/language_own_ja.tsv embedded at configure, and the
- * syntax they are written in.
+/* The port's own translations, config/language_own.tsv, config/language_own_ja.tsv and config/language_own_zh.tsv
+ * embedded at configure, and the syntax they are written in.
  *
  * A row: a key, a language and the text, separated by tabs; a line starting with # is a comment.  The text is the
  * font's characters in UTF-8 (ASCII, and the accented letters and marks of the European font; in Japanese, the
  * Japanese font's kana and marks and the kanji font's kanji; in Polish, the Polish ROM's nine letters; in Brazilian
- * Portuguese, the US font's accented letters and the fourteen the Brazilian Portuguese ROM adds), \n a line
- * break, \stop the end of a box, \col(N) a colour (N hexadecimal), \\ a backslash, \xNN any other byte.  A table's
- * rows name its own languages alone: the European ROM's in config/language_own.tsv, Japanese in language_own_ja.tsv. */
+ * Portuguese, the US font's accented letters and the fourteen the Brazilian Portuguese ROM adds; in Chinese, the
+ * simplified characters of the table below, the translation's one-byte marks and digits, and … as its three dots), \n a
+ * line break, \stop the end of a box, \col(N) a colour (N hexadecimal), \\ a backslash, \xNN any other byte.  A table's
+ * rows name its own languages alone: the European ROM's in config/language_own.tsv, Japanese in language_own_ja.tsv,
+ * Chinese (zh-cn, the same bytes serving zh-tw) in language_own_zh.tsv. */
 #include "language_internal.h"
 
 #include <ctype.h>
@@ -16,6 +18,7 @@
 
 extern const unsigned char oracles_language_own_texts[];
 extern const unsigned char oracles_language_own_texts_ja[];
+extern const unsigned char oracles_language_own_texts_zh[];
 
 #define CODE_SYMBOL 0x06u
 
@@ -35,6 +38,24 @@ static const struct { uint16_t code_point; uint8_t byte; } marks[] = {
  * the Triforce) or none. */
 static const char kanji[] = "姫村下木東西南北地図出入口水氷池見門手力知恵勇気火金銀??実上四季春夏秋冬右左大小本王国男女少年"
                             "山人世中々剣花闇将軍真支配者鉄目詩死心節甲邪悪魔聖川結界生時炎?天空暗黒塔海仙?";
+
+/* The Chinese characters our texts write in Ages (config/language_own_zh.tsv): the glyph of each in the 2011
+ * translation's fonts of two bytes (oracles_text_wide_glyph), which draw the simplified form in the simplified ROM and
+ * the traditional one in the traditional ROM at the same place, as their texts share their bytes.  Seasons has none:
+ * its own texts are all the translation's. */
+static const char ages_simplified[] = "你了太运神啊弹从过去回到在时空来巨大哥隆的一能生命穿越中着灵让起有地睡个舞险片四看迷宫找宝剑人炸下子吧物远怪"
+                                      "打热射东西奇上清把球给击我寻觉走想正切和朝飞躲肚送原疯狂料平提惊未挥跳周饮喔饿朋友落坐车稀探罐优雅遥避食陌";
+static const char ages_traditional[] = "你了太運神啊彈從過去回到在時空來巨大哥隆的一能生命穿越中著靈讓起有地睡個舞險片四看迷宮找寶劍人炸下子吧物遠怪"
+                                       "打熱射東西奇上清把球給擊我尋覺走想正切和朝飛躲肚送原瘋狂料平提驚未揮跳周飲喔餓朋友落坐車稀探罐優雅遙避食陌";
+static const uint16_t ages_glyphs[] = {
+    0x010, 0x013, 0x01b, 0x01d, 0x024, 0x025, 0x02b, 0x030, 0x031, 0x032, 0x033, 0x034, 0x035, 0x03a, 0x03e, 0x043,
+    0x045, 0x046, 0x04b, 0x04c, 0x04d, 0x04e, 0x056, 0x062, 0x063, 0x069, 0x06a, 0x06e, 0x07e, 0x081, 0x083, 0x089,
+    0x091, 0x092, 0x096, 0x09f, 0x0b1, 0x0b5, 0x0c0, 0x0c4, 0x0cc, 0x0cf, 0x0d0, 0x0da, 0x0e1, 0x0ee, 0x113, 0x116,
+    0x11d, 0x121, 0x124, 0x129, 0x130, 0x136, 0x137, 0x14a, 0x14b, 0x152, 0x153, 0x171, 0x185, 0x18d, 0x1a5, 0x1b9,
+    0x1c0, 0x1d6, 0x1ff, 0x227, 0x22b, 0x233, 0x244, 0x248, 0x274, 0x282, 0x28c, 0x28e, 0x29b, 0x2b9, 0x2bd, 0x2c4,
+    0x2cd, 0x2ce, 0x2eb, 0x313, 0x33c, 0x350, 0x379, 0x3ab, 0x3c7, 0x3ce, 0x3d9, 0x3ea, 0x3f3, 0x478, 0x479, 0x4c1,
+    0x517, 0x522, 0x530, 0x553, 0x565, 0x64b, 0x64c, 0x663, 0x6b8, 0x748, 0x763,
+};
 
 /* The font's characters past ASCII: the code point each byte from $80 prints, 0 where it prints none of a language's
  * letters (ROM_DATA_FORMATS, section 16). */
@@ -151,10 +172,62 @@ static unsigned japanese_bytes(unsigned c, uint8_t out[2])
     return 0;
 }
 
+int language_chinese_character(OraclesGame game, unsigned n, unsigned *simplified, unsigned *traditional, unsigned *glyph)
+{
+    if (game != ORACLES_GAME_AGES || n >= sizeof ages_glyphs / sizeof ages_glyphs[0]) return -1;
+    *simplified = nth_code_point(ages_simplified, n);
+    *traditional = nth_code_point(ages_traditional, n);
+    *glyph = ages_glyphs[n];
+    return 0;
+}
+
+/* The 2011 translation's one-byte marks its texts print, from its Japanese font: the code point each stands for. */
+static const struct { uint16_t code_point; uint8_t byte; } chinese_marks[] = {
+    { ' ', 0x20 }, { '!', 0x21 }, { ',', 0x2c }, { '.', 0x2e }, { '?', 0x3f }, { ':', 0x3a }, { '(', 0x28 }, { ')', 0x29 }, { '-', 0x2d },
+    { 0x3000, 0x20 }, { 0x300c, 0x1b }, { 0x300d, 0x1c }, { 0x3001, 0x1e }, { 0x201c, 0x1a }, { 0x201d, 0x22 }, { 0xff5eu, 0x5c }, { 0x301c, 0x5c },
+};
+#define CHINESE_DOT 0x5fu   /* a middle dot: three make the ellipsis, as the translation writes it */
+
+/* The bytes the 2011 translation's fonts print a character by in `game`: a character of the table above, its lead and
+ * the glyph's low byte; one of its marks or a digit (ASCII or at full width) its one-byte glyph; the ellipsis its three
+ * dots; 0 when they have it not. */
+static unsigned chinese_bytes(OraclesGame game, unsigned c, uint8_t out[3])
+{
+    if (c == 0x2026u) { out[0] = out[1] = out[2] = CHINESE_DOT; return 3; }
+    if (c >= 0xff01u && c < 0xff5eu) c -= 0xfee0u;   /* full width, as ASCII (the wave dash aside) */
+    for (size_t i = 0; i < sizeof chinese_marks / sizeof chinese_marks[0]; i++) if (chinese_marks[i].code_point == c) { out[0] = chinese_marks[i].byte; return 1; }
+    if (c >= '0' && c <= '9') { out[0] = (uint8_t)c; return 1; }
+    unsigned simplified, traditional, glyph;
+    for (unsigned i = 0; c >= 0x80u && language_chinese_character(game, i, &simplified, &traditional, &glyph) == 0; i++)
+        if (simplified == c) {
+            out[0] = (uint8_t)(glyph < 0x400u ? 0x10u + (glyph >> 8) : 0x23u + ((glyph - 0x400u) >> 8));
+            out[1] = (uint8_t)glyph;
+            return 2;
+        }
+    return 0;
+}
+
+int language_text_encode_chinese(OraclesGame game, const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length)
+{
+    size_t n = 0;
+    const char *end = text + length;
+    for (const char *at = text; at < end;) {
+        uint8_t bytes[3];
+        const unsigned count = *at == '\\' ? escape_bytes(&at, end, bytes) : chinese_bytes(game, utf8(&at, end), bytes);
+        if (!count || n + count >= capacity) return -1;
+        memcpy(out + n, bytes, count);
+        n += count;
+    }
+    out[n++] = 0;
+    *out_length = n;
+    return 0;
+}
+
 int language_text_encode_in(OraclesLanguage language, const char *text, size_t length, uint8_t *out, size_t capacity, size_t *out_length)
 {
     size_t n = 0;
     const char *end = text + length;
+    if (oracles_language_chinese(language)) return -1;   /* the glyphs are the game's: language_text_encode_chinese */
     for (const char *at = text; at < end;) {
         uint8_t bytes[2];
         const unsigned count = *at == '\\' ? escape_bytes(&at, end, bytes)
@@ -175,10 +248,10 @@ int language_text_encode(const char *text, size_t length, uint8_t *out, size_t c
     return language_text_encode_in(ORACLES_LANGUAGE_ENGLISH_EU, text, length, out, capacity, out_length);
 }
 
-/* The tables of the port's own texts, the European languages' then Japanese's. */
-static const unsigned char *const own_tables[] = { oracles_language_own_texts, oracles_language_own_texts_ja };
+/* The tables of the port's own texts, the European languages', Japanese's, then Chinese's (OWN_TABLE_*). */
+static const unsigned char *const own_tables[] = { oracles_language_own_texts, oracles_language_own_texts_ja, oracles_language_own_texts_zh };
 
-int language_own_table_check(const char *table, int japanese, char *error, size_t capacity)
+int language_own_table_check(const char *table, int kind, char *error, size_t capacity)
 {
     unsigned number = 0;
     for (const char *line = table; *line;) {
@@ -194,8 +267,11 @@ int language_own_table_check(const char *table, int japanese, char *error, size_
             OraclesLanguage language = ORACLES_LANGUAGE_ENGLISH;
             if (tab2 && tab2 - tab1 >= 2 && (size_t)(tab2 - tab1 - 1) < sizeof code) memcpy(code, tab1 + 1, (size_t)(tab2 - tab1 - 1));
             const int parsed = tab2 && oracles_language_parse(code, &language) == 0;
-            if (!parsed || (japanese ? language != ORACLES_LANGUAGE_JAPANESE : language == ORACLES_LANGUAGE_ENGLISH || language >= ORACLES_LANGUAGE_EUROPEAN_END)) {
-                snprintf(error, capacity, "the port's own %stexts' row %u names a language their table does not hold", japanese ? "Japanese " : "", number);
+            if (!parsed || (kind == OWN_TABLE_JAPANESE ? language != ORACLES_LANGUAGE_JAPANESE
+                            : kind == OWN_TABLE_CHINESE ? language != ORACLES_LANGUAGE_CHINESE_SIMPLIFIED
+                                                        : language == ORACLES_LANGUAGE_ENGLISH || language >= ORACLES_LANGUAGE_EUROPEAN_END)) {
+                snprintf(error, capacity, "the port's own %stexts' row %u names a language their table does not hold",
+                         kind == OWN_TABLE_JAPANESE ? "Japanese " : kind == OWN_TABLE_CHINESE ? "Chinese " : "", number);
                 return -1;
             }
         }
@@ -207,7 +283,7 @@ int language_own_table_check(const char *table, int japanese, char *error, size_
 int language_own_check(char *error, size_t capacity)
 {
     for (size_t table = 0; table < sizeof own_tables / sizeof own_tables[0]; table++)
-        if (language_own_table_check((const char *)own_tables[table], table == 1u, error, capacity) != 0) return -1;
+        if (language_own_table_check((const char *)own_tables[table], (int)table, error, capacity) != 0) return -1;
     return 0;
 }
 
@@ -246,5 +322,16 @@ int language_own_text(const char *key, OraclesLanguage language, uint8_t *out, s
     OraclesLanguage l;
     for (unsigned n = 0; language_own_nth(n, &k, &k_length, &l, &text, &text_length) == 0; n++)
         if (l == language && k_length == strlen(key) && !memcmp(k, key, k_length)) return language_text_encode_in(language, text, text_length, out, capacity, out_length);
+    return -1;
+}
+
+int language_own_text_chinese(const char *key, OraclesGame game, uint8_t *out, size_t capacity, size_t *out_length)
+{
+    const char *k, *text;
+    size_t k_length, text_length;
+    OraclesLanguage l;
+    for (unsigned n = 0; language_own_nth(n, &k, &k_length, &l, &text, &text_length) == 0; n++)
+        if (l == ORACLES_LANGUAGE_CHINESE_SIMPLIFIED && k_length == strlen(key) && !memcmp(k, key, k_length))
+            return language_text_encode_chinese(game, text, text_length, out, capacity, out_length);
     return -1;
 }

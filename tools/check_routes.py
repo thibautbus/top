@@ -27,7 +27,9 @@ options: extra harness flags, `-` for none (a route recorded with
 turns it on by itself); a --mods directory is relative to the repository; a
 row with --language and no --eu-rom gets the ROM directory as its --eu-rom,
 where the harness finds the European ROM (the Japanese one for --language ja, the Polish one or Kaxus's patch for
---language pl, the Brazilian Portuguese one or Kl3b1nh0's patch for --language pt-br) by its SHA-1.  expect: `;`-separated `key=value` or `key<=value`
+--language pl, the Brazilian Portuguese one or Kl3b1nh0's patch for --language pt-br, the Chinese one or the 2011
+translation's patch beside the Japanese ROM for --language zh-cn and zh-tw, the Korean one or Herrero's patch for
+--language ko) by its SHA-1.  expect: `;`-separated `key=value` or `key<=value`
 over the harness summary (--summary), on top of the rules every row must
 satisfy (below); a rule prefixed with a core (`mgba:key<=value`) holds on that
 core only, a row of both holding each core's measure.  run_hash: the Enhanced run hash the row last produced, `-`
@@ -202,6 +204,12 @@ def redraw_rules(values: dict) -> list:
     return ["text_box.redraw_wrong=0"] if "text_box.redraw_frames" in values else []
 
 
+# On every row in Korean (its counters in the summary): the inventory's first pass counts each syllable it then draws
+# for one cell, its second byte whatever it is, so that the name is centred on its cells.
+def korean_rules(values: dict) -> list:
+    return [f"language.korean_counted={values['language.korean_inventory_first']}"] if "language.korean_inventory_first" in values else []
+
+
 MODE_FLAGS = {
     "faithful": lambda w: ["--render-check", str(w / "render"), "--colour-correction", "off", "--ghost-check", str(w / "ghost"), "--ghost-trace",
                            "--out", str(w / "fingerprints.tsv")],
@@ -254,7 +262,8 @@ def european_rom(game: str, table: str = "") -> str:
     (config/language_exceptions_<game>.tsv, its `rom` row), which the extraction requires of the ROM it is given; with
     `table` "_ja", the Japanese ROM its Japanese comes from (config/language_exceptions_<game>_ja.tsv); with "_pl", the
     Polish ROM its Polish comes from, which Kaxus's patch in the directory makes of the US ROM; with "_pt_br", the
-    Brazilian Portuguese ROM, which Kl3b1nh0's IPS patch in the directory makes of it."""
+    Brazilian Portuguese ROM, which Kl3b1nh0's IPS patch in the directory makes of it; with "_ko", the Korean ROM, which
+    Herrero's IPS patch in the directory makes of it."""
     with open(REPO / "config" / f"language_exceptions_{game}{table}.tsv", encoding="utf-8") as f:
         for line in f:
             if line.startswith("rom\t"):
@@ -265,19 +274,25 @@ def european_rom(game: str, table: str = "") -> str:
 # The European ROMs the rows in a language read their translations from, by the routes' folder: a fan game's routes
 # read the translations of its Oracle's European ROM.  A row in Japanese (--language ja, Ages and Seasons alone) reads
 # its game's Japanese ROM, a row in Polish (--language pl) its Polish ROM, and a row in Brazilian Portuguese (--language
-# pt-br) its Brazilian Portuguese ROM, each found as the image a patch of the directory makes.
+# pt-br) its Brazilian Portuguese ROM, each found as the image a patch of the directory makes; a row in Chinese
+# (--language zh-cn, zh-tw) the Chinese ROM the 2011 translation's patch makes of the Japanese ROM, which its Japanese
+# table aligns, so that no table pins it: its SHA-1 here, as engine/language/language_rom.c pins it; a row in Korean
+# (--language ko) the Korean ROM, found as the image Herrero's patch of the directory makes.
 EU_ROMS = {"ages": european_rom("ages"), "seasons": european_rom("seasons")}
 EU_ROMS.update({"moonrise-regalia": EU_ROMS["ages"], "gifts-of-kinomi": EU_ROMS["ages"], "temple-of-seasons": EU_ROMS["seasons"]})
 JP_ROMS = {"ages": european_rom("ages", "_ja"), "seasons": european_rom("seasons", "_ja")}
 PL_ROMS = {"ages": european_rom("ages", "_pl"), "seasons": european_rom("seasons", "_pl")}
 PT_BR_ROMS = {"ages": european_rom("ages", "_pt_br"), "seasons": european_rom("seasons", "_pt_br")}
+ZH_CN_ROMS = {"ages": "9ad2cb57f01395ff853f00fba4b8848e32449576", "seasons": "43d19765a8af501ea7eae9e7c2997dfe86a8c55e"}
+ZH_TW_ROMS = {"ages": "e00a0ec7f79f966b2c0b5c71d3c82f88a274eed2", "seasons": "cb52d028203b99240b29c709a9f323531653670e"}
+KO_ROMS = {"ages": european_rom("ages", "_ko"), "seasons": european_rom("seasons", "_ko")}
 
 
 def language_rom(row: dict) -> str:
     """The SHA-1 of the ROM a row in a language reads its texts from, "" when its folder has none."""
     options, folder = row["options"], Path(row["route"]).parent.name
     code = next((o for i, o in enumerate(options) if i and options[i - 1] == "--language"), "")
-    return {"ja": JP_ROMS, "pl": PL_ROMS, "pt-br": PT_BR_ROMS}.get(code, EU_ROMS).get(folder, "")
+    return {"ja": JP_ROMS, "pl": PL_ROMS, "pt-br": PT_BR_ROMS, "zh-cn": ZH_CN_ROMS, "zh-tw": ZH_TW_ROMS, "ko": KO_ROMS}.get(code, EU_ROMS).get(folder, "")
 
 
 def joined_base(roms: dict, patch: bytes, source_crc) -> tuple:
@@ -322,8 +337,8 @@ def ips_apply(base: bytes, patch: bytes) -> bytes:
 
 def find_roms(rom_dir: Path) -> dict:
     """SHA-1 -> the harness's ROM arguments, for every ROM in the directory (not recursive), every image
-    a BPS patch there makes of one of them, and every Brazilian Portuguese ROM (PT_BR_ROMS) an IPS patch there
-    makes of one of them (the source of a row's language, which the harness finds itself)."""
+    a BPS patch there makes of one of them, and every Brazilian Portuguese (PT_BR_ROMS) or Korean ROM (KO_ROMS) an IPS
+    patch there makes of one of them (the source of a row's language, which the harness finds itself)."""
     roms, crcs = {}, {}
     # Rebuilt from the name: MSYS2's Python joins iterdir()'s paths with a backslash, the arguments it builds with "/".
     entries = sorted(rom_dir / p.name for p in rom_dir.iterdir())
@@ -360,7 +375,7 @@ def find_roms(rom_dir: Path) -> dict:
             print(f"check_routes: {p.name}: does not apply to {base.name} ({error or 'cut short'}): its image is not offered")
             continue
         roms.setdefault(report["patched_sha1"], ["--rom", str(base), "--patch", str(p)])
-    sources = set(PT_BR_ROMS.values())
+    sources = set(PT_BR_ROMS.values()) | set(KO_ROMS.values())
     for p in entries:
         if p.suffix.lower() != ".ips" or not p.is_file():
             continue
@@ -620,7 +635,7 @@ def run_row(row: dict, harness: Path, core: str, routes: Path, roms: dict, rom_d
     if not values:
         violations.append(f"no summary written (harness exit {returncode}{retried}; see {w / 'harness.log'})")
     sized = sized_rules(row["mode"], row["options"], row["expect"], core)
-    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + moved_rules(values, row["expect"], core) + redraw_rules(values) + row["expect"]:
+    for rule in ALWAYS[row["mode"]] + sized + prediction_rules(values) + wall_rules(values, row["expect"], core) + moved_rules(values, row["expect"], core) + redraw_rules(values) + korean_rules(values) + row["expect"]:
         on, colon, rest = rule.partition(":")
         if colon and on in CORES:
             if on != core:
@@ -752,11 +767,11 @@ def main() -> int:
     # A row in a language replays with the game's European ROM, which a ROM directory may not hold (the CI's never does).
     for r in rows:
         if "--language" in r["options"] and not language_rom(r):
-            sys.exit(f"{r['manifest']}:{r['line']}: a row in a language, but no European, Japanese, Polish or Brazilian Portuguese ROM is known "
-                     f"for the routes of {Path(r['route']).parent.name} (EU_ROMS, JP_ROMS, PL_ROMS, PT_BR_ROMS)")
+            sys.exit(f"{r['manifest']}:{r['line']}: a row in a language, but no European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM is known "
+                     f"for the routes of {Path(r['route']).parent.name} (EU_ROMS, JP_ROMS, PL_ROMS, PT_BR_ROMS, ZH_CN_ROMS, ZH_TW_ROMS, KO_ROMS)")
     missing = [r for r in rows if "--language" in r["options"] and language_rom(r) not in roms]
     if missing:
-        print(f"check_routes: {len(missing)} row(s) in a language skipped: no European, Japanese, Polish or Brazilian Portuguese ROM of their "
+        print(f"check_routes: {len(missing)} row(s) in a language skipped: no European, Japanese, Polish, Brazilian Portuguese, Chinese or Korean ROM of their "
               f"game in {rom_dir}")
         rows = [r for r in rows if r not in missing]
         if not rows:

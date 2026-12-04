@@ -28,9 +28,13 @@ struct OraclesLanguageSession {
     OraclesLanguageReport composed;
 };
 
+static uint8_t *find_rom(const char *path, OraclesGame game, OraclesLanguage language, const uint8_t *us, size_t us_size, size_t *size, char *found,
+                         size_t capacity, char *refused, size_t refused_capacity);
+
 /* The ROM of `game` that `language` comes from as the patch at `path` (a .bps or an .ips, or a zip of one) makes it of
  * the US ROM `us` of the game: Kaxus's Polish patch (BPS) or Kl3b1nh0's Brazilian Portuguese patch 1.0 (IPS), by its
- * SHA-1, applied in memory.  NULL with the reason in `refused`: another patch (the other game's, or one damaged, cut
+ * SHA-1, applied in memory, or Herrero's Korean patch (IPS); or of the game's Japanese ROM, found beside the patch: the
+ * Chinese translation's (BPS).  NULL with the reason in `refused`: another patch (the other game's, or one damaged, cut
  * short or not that one), or that patch not making it.  A patch found in a directory (`alone` 0) that is not the
  * language's at all gives no reason: a ROM folder holds other games' patches. */
 static uint8_t *patched_rom(const char *path, OraclesGame game, OraclesLanguage language, const uint8_t *us, size_t us_size, size_t *size, int alone,
@@ -49,16 +53,33 @@ static uint8_t *patched_rom(const char *path, OraclesGame game, OraclesLanguage 
         else if (alone) snprintf(refused, refused_capacity, "not %s of %s: damaged, cut short or another patch (SHA-1 %s)", name, oracles_game_name(game), sha1);
         return NULL;
     }
+    uint8_t *japanese = NULL;
+    if (oracles_language_patch_base(language) == ORACLES_LANGUAGE_JAPANESE) {
+        char directory[1100], found[1100], why[512];
+        snprintf(directory, sizeof directory, "%s", path);
+        char *slash = strrchr(directory, '/'), *backslash = strrchr(directory, '\\');
+        if (backslash && (!slash || backslash > slash)) slash = backslash;
+        if (slash) *slash = 0;
+        else snprintf(directory, sizeof directory, ".");
+        japanese = find_rom(directory, game, ORACLES_LANGUAGE_JAPANESE, NULL, 0, &us_size, found, sizeof found, why, sizeof why);
+        if (!japanese) {
+            free(patch);
+            snprintf(refused, refused_capacity, "%s applies to the Japanese ROM of %s, which is not beside it", name, oracles_game_name(game));
+            return NULL;
+        }
+        us = japanese;
+    }
     uint8_t *image = !us ? NULL
                    : oracles_language_patch_ips(language) ? oracles_ips_apply(us, us_size, patch, patch_size, size, error, sizeof error)
                                                           : oracles_bps_apply(us, us_size, patch, patch_size, size, error, sizeof error);
     free(patch);
+    free(japanese);
     OraclesRomInfo info;
     if (image && oracles_rom_identify(image, *size, &info, error, sizeof error) == 0 && oracles_language_source_game_of(&info, language) == game) return image;
     if (image && !error[0]) snprintf(error, sizeof error, "it makes the image of SHA-1 %s", info.sha1);
     free(image);
-    snprintf(refused, refused_capacity, "the patch does not make the %s ROM of %s of this US ROM%s%s", oracles_language_name(language), oracles_game_name(game),
-             error[0] ? ": " : "", error);
+    snprintf(refused, refused_capacity, "the patch does not make the %s ROM of %s of this %s ROM%s%s", oracles_language_name(language), oracles_game_name(game),
+             oracles_language_patch_base(language) == ORACLES_LANGUAGE_JAPANESE ? "Japanese" : "US", error[0] ? ": " : "", error);
     return NULL;
 }
 
@@ -181,11 +202,16 @@ int oracles_language_session_start(OraclesLanguageSession **out, const char *cod
 {
     *out = NULL;
     OraclesLanguage language;
-    if (oracles_language_parse(code, &language) != 0) { snprintf(error, capacity, "--language %s: not a language (en, en-eu, fr, de, it, es, ja, pl, pt-br)", code); return -1; }
+    if (oracles_language_parse(code, &language) != 0) {
+        snprintf(error, capacity, "--language %s: not a language (en, en-eu, fr, de, it, es, ja, pl, pt-br, zh-cn, zh-tw, ko)", code);
+        return -1;
+    }
     if (language == ORACLES_LANGUAGE_ENGLISH) return 0;
     /* Japanese and the fan translations come from a ROM of their own, made on the US ROM's code. */
     const int own_edition = language >= ORACLES_LANGUAGE_EUROPEAN_END, patched = oracles_language_patch_name(language) != NULL;
     const char *edition = own_edition ? oracles_language_name(language) : "European";
+    const char *version = oracles_language_chinese(language) ? " (the 2011 fan translation)"
+                        : language == ORACLES_LANGUAGE_KOREAN ? " (Herrero's 2010 fan translation)" : "";
     const OraclesCompatProfile *profile = oracles_compat_find(info);
     OraclesLanguage own;
     if (oracles_language_image_own(info, &own)) {
@@ -226,8 +252,8 @@ int oracles_language_session_start(OraclesLanguageSession **out, const char *cod
     }
     if (!session->pack) {
         if (!european) {
-            snprintf(error, capacity, "--language %s needs the %s ROM of %s%s (--eu-rom) or the language pack of %s (--language-pack)", code, edition,
-                     oracles_game_name(info->game), patched ? " or its patch" : "", name);
+            snprintf(error, capacity, "--language %s needs the %s ROM of %s%s%s (--eu-rom) or the language pack of %s (--language-pack)", code, edition,
+                     oracles_game_name(info->game), version, patched ? " or its patch" : "", name);
             return refuse(session, error, capacity, NULL);
         }
         char found[1100];
@@ -235,8 +261,8 @@ int oracles_language_session_start(OraclesLanguageSession **out, const char *cod
         char refused[512];
         uint8_t *data = find_rom(european, info->game, language, rom, rom_size, &size, found, sizeof found, refused, sizeof refused);
         if (!data) {
-            snprintf(error, capacity, "--eu-rom %s: no %s ROM of %s%s there%s%s", european, edition, oracles_game_name(info->game), patched ? " nor its patch" : "",
-                     refused[0] ? ": " : "", refused);
+            snprintf(error, capacity, "--eu-rom %s: no %s ROM of %s%s%s there%s%s", european, edition, oracles_game_name(info->game), version,
+                     patched ? " nor its patch" : "", refused[0] ? ": " : "", refused);
             return refuse(session, error, capacity, NULL);
         }
         session->pack = extract(data, size, found, base_path, info, rom, rom_size, error, capacity);
