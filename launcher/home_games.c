@@ -1406,7 +1406,8 @@ static int start_refused(void *opaque, OraclesHomeCommand game, char *message, s
     const int home_index = fan ? fan->game : game == ORACLES_HOME_START_SEASONS || game == ORACLES_HOME_START_SEASONS_MODS ? ORACLES_HOME_GAME_SEASONS
                                                                                                                            : ORACLES_HOME_GAME_AGES;
     if (oracles_home_games_saves_missing(games)) {
-        snprintf(message, capacity, "The saves folder is not there (%s): plug its drive in, or change it in Settings. The game did not start.",
+        /* The path last: a long one cut by the message's capacity leaves the reason whole. */
+        snprintf(message, capacity, "The game did not start: the saves folder is not there. Plug its drive in, or change it in Settings: %s",
                  oracles_home_games_saves_folder(games));
         return 1;
     }
