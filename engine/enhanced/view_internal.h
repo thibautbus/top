@@ -643,6 +643,17 @@ struct OraclesEnhancedView {
     unsigned room_only_scroll_lit_max;      /* the most such pixels in one frame */
     int unvisited_hard;               /* their edge toward the rooms drawn in clear cut hard (the Low quality) */
     int dark_check;                   /* the harness's check of the rooms kept dark past their edge, and of the rooms dropped in view */
+    int screen_edge;                  /* the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_* (oracles_enhanced_view_set_screen_edge) */
+    OraclesEnhancedEdgeSlide edge_slide;   /* the mark sliding through a scroll with the continuous transitions (ev_screen_edge_place) */
+    EvScrollClock edge_clock;         /* the scroll's frames still to come */
+    int have_edge_mark;               /* the mark of the frame before, for its step */
+    int32_t edge_mark_left, edge_mark_top;
+    int32_t edge_end_left, edge_end_top;  /* the game's window at the end of that scroll */
+    unsigned edge_step_max;           /* the most the mark moved in one frame of a scroll between two small rooms */
+    unsigned edge_link_out_frames;    /* the frames of such scrolls with Link not wholly inside it along their axis */
+    unsigned edge_window_now;         /* the window's pixels the last composition's mark changed (OraclesEnhancedCompose) */
+    unsigned edge_window_pixels;      /* and their sum over the run, the frames of a sliding mark apart */
+    unsigned edge_glide_window_pixels;
     unsigned dark_lit;                /* the rooms the last composition kept dark and showed in clear past their edge */
     unsigned dark_stray;              /* and those it lit on a side where nothing in clear stands beyond */
     int have_hidden_places;

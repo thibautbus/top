@@ -362,6 +362,9 @@ typedef struct OraclesHomeDisplay {
     int unvisited;              /* Unvisited rooms: 0 Shown, 1 Hidden, 2 Dungeons (the default), 3 Visited, the settings' unvisited_rooms=; in Enhanced only,
                                  * from a game too, where it applies when the game resumes */
     int unvisited_fixed;        /* --unvisited-rooms gave it for the run: the row shows it, dimmed and inert, and it is never stored */
+    int screen_edge;            /* Screen edge: 0 Off (the default), 1 Dim, 2 Outline, the settings' screen_edge=; in Enhanced only, from a game
+                                 * too, where it applies when the game resumes */
+    int screen_edge_fixed;      /* --screen-edge gave it for the run, the same */
     int filter;                 /* Filter: an index of oracles_display_filter_names, 0 Off (the default), the settings' filter=; in either
                                  * profile, from a game too, where it applies at once */
     int filter_shown;           /* the choice the row shows while it has the focus, one it refuses (not kept); -1: the one kept */

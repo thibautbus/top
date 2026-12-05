@@ -984,6 +984,10 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
             v->background_count = n + 1u;
         }
         in.soft_edges = !v->unvisited_hard && !v->room_only;
+        /* The screen in play marked (oracles_enhanced_screen_in_play), but in a dungeon showing the room in play alone:
+         * the rest is black already, and a mark there would hold the room a scroll enters dimmed until it ends. */
+        in.screen_edge = v->room_only ? ORACLES_ENHANCED_SCREEN_EDGE_OFF : v->screen_edge;
+        ev_screen_edge_place(v, &in);
         in.edge_seed = v->observer.ref_group;
         in.shown_width = v->shown_width;
         in.shown_height = v->shown_height;
@@ -1010,6 +1014,8 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
     v->sub_fixed_count = 0;
     v->uncovered_edges = 0;
     in.uncovered_edges = &v->uncovered_edges;
+    v->edge_window_now = 0;
+    in.screen_edge_window = &v->edge_window_now;
     v->uncovered = oracles_enhanced_compose(in.mode == ORACLES_ENHANCED_WORLD && v->wave_held ? ev_sway_window(v, ev_scroll_window(v)) : ev_scroll_window(v), &in, v->surface);
     const int dark_read = v->dark_check && v->hidden_count && in.mode == ORACLES_ENHANCED_WORLD && !load_band;
     v->dark_lit = dark_read ? oracles_enhanced_dark_lit(&in, v->surface) : 0u;
@@ -1051,8 +1057,9 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
         ev_overlay_edge_sprites(v, camera_x, camera_y);
         ev_check_large_exit(v, camera_x, camera_y);
         if (v->sprite_hidden_pixels != hidden) v->sprite_hidden_frames++;
-        ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_fade_appearing(v, camera_x, camera_y);
+        oracles_enhanced_mark_dim(&in, v->surface);   /* the sprites drawn over the band dimmed with it, the area blurb not */
+        ev_overlay_area_blurb(v, camera_x, camera_y);
         ev_overlay_warp_curtain(v, camera_x, camera_y);
         ev_overlay_text_box(v, camera_x, camera_y);
         ev_black_outside_shown(v);
@@ -1066,6 +1073,8 @@ const uint32_t *oracles_enhanced_view_compose(OraclesEnhancedView *v, OraclesEnh
      * surface too, beside the status bar wherever the image stands (centred
      * in the drawn-back surface). */
     v->hud_top = in.mode == ORACLES_ENHANCED_FRAMED && !load_band ? (v->size.height - ORACLES_PPU_HEIGHT) / 2u : 0u;
+    if (v->edge_slide.sliding) v->edge_glide_window_pixels += v->edge_window_now;
+    else v->edge_window_pixels += v->edge_window_now;
     ev_draw_hotbar(v);
     fill_void(v);
     ev_draw_turbo(v, in.mode == ORACLES_ENHANCED_WORLD);

@@ -208,6 +208,14 @@ typedef struct OraclesEnhancedNeighbour {
  * or a world column (`vertical` 1, the place a row): 0 to ORACLES_ENHANCED_EDGE_WAVE. */
 unsigned oracles_enhanced_edge_wave(uint32_t seed, int32_t line, int vertical, int32_t along);
 
+/* The screen in play marked in the world band (Display › Picture › Screen edge), so that a player sees where the next
+ * scroll starts with the camera off the room: Dim takes every pixel outside it ORACLES_ENHANCED_SCREEN_DIM 256ths of the
+ * way to the band's black; Outline lightens the ring of world pixels just outside it ORACLES_ENHANCED_SCREEN_OUTLINE
+ * 256ths of the way to white.  The screen itself, the game's window, is never touched. */
+enum { ORACLES_ENHANCED_SCREEN_EDGE_OFF, ORACLES_ENHANCED_SCREEN_EDGE_DIM, ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE };
+#define ORACLES_ENHANCED_SCREEN_DIM 72u
+#define ORACLES_ENHANCED_SCREEN_OUTLINE 128u
+
 typedef struct OraclesEnhancedCompose {
     OraclesEnhancedMode mode;
     int32_t world_left, world_top;                               /* world position of the world band's top-left pixel (the camera) */
@@ -229,6 +237,12 @@ typedef struct OraclesEnhancedCompose {
     int soft_edges;                                              /* world mode: a source kept dark or fading in takes the edge toward the sources drawn in clear beside it; 0: its veil alone */
     uint32_t edge_seed;                                          /* the world its waves are drawn in (the rooms' group) */
     unsigned *uncovered_edges;                                   /* world mode, not NULL: set to the sides of the part shown whose edge column or line has uncovered pixels counted, bits 0 to 3 left, right, top, bottom */
+    int screen_edge;                                             /* world mode: the screen in play marked, ORACLES_ENHANCED_SCREEN_EDGE_*; 0 none; compose draws Outline alone,
+                                                                  * oracles_enhanced_mark_dim Dim */
+    int32_t screen_left, screen_top;                             /* its world rectangle: the game's window, or a large room whole */
+    unsigned screen_width, screen_height;                        /* 0: none marked */
+    unsigned *screen_edge_window;                                /* not NULL: compose sets it to the pixels of the game's window, where the band lays it, that
+                                                                  * Outline changed; oracles_enhanced_mark_dim adds those Dim changed */
 } OraclesEnhancedCompose;
 
 /* The game's status bar as it keeps it: its map (two rows of 32 cells, tiles and attributes), the LCDC of its lines
@@ -316,6 +330,24 @@ static inline OraclesEnhancedHudPlace oracles_enhanced_hud_place(unsigned width,
  * bar, its bottom 128 the game area of the active room.  Returns the number
  * of world-band pixels no source covered (black), 0 in framed mode. */
 unsigned oracles_enhanced_compose(const uint32_t *core, const OraclesEnhancedCompose *in, uint32_t *out);
+/* The screen in play marked (compositor_mark.c).  Outline, within the composition: the ring on the row of world line
+ * `wy`, band column x standing on world column world_left + x, over the columns a source painted alone; the count of
+ * the window's columns window_from to window_to it changed.  Dim, after the view's overlays, so that the sprites
+ * drawn over the band are dimmed with it: every band pixel outside the screen, the count of the window's pixels it
+ * changed added to *in->screen_edge_window.  Both on the band's own columns and lines, without a line's ripple: the
+ * game's window is laid so, its pixels never touched, while the ripple moves the world under it. */
+unsigned oracles_enhanced_mark_outline(const OraclesEnhancedCompose *in, uint32_t *row, const uint8_t *painted, unsigned x0, unsigned x1, int32_t wy,
+                                       int32_t window_from, int32_t window_to);
+void oracles_enhanced_mark_dim(const OraclesEnhancedCompose *in, uint32_t *out);
+/* A pixel `veil` 256ths of the way to `black`, channel by channel: red and blue together, then green, none of the
+ * sums reaching the next channel. */
+static inline uint32_t oracles_enhanced_toward(uint32_t pixel, uint32_t black, unsigned veil)
+{
+    const uint32_t keep = 256u - veil;
+    const uint32_t rb = (((pixel & 0xff00ffu) * keep + (black & 0xff00ffu) * veil) >> 8) & 0xff00ffu;
+    const uint32_t g = (((pixel & 0x00ff00u) * keep + (black & 0x00ff00u) * veil) >> 8) & 0x00ff00u;
+    return (pixel & 0xff000000u) | rb | g;
+}
 /* The sources `in` keeps dark (veil 256) that `out`, the surface it composed, shows in anything but the band's black at
  * ORACLES_ENHANCED_EDGE_DEPTH pixels or more from each of their sides, where neither a source before them nor the core's
  * window covers them: a room drawn in clear past its edge.  Read on the line at that depth inside each side and on the

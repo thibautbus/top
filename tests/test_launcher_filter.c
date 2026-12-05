@@ -54,11 +54,11 @@ static void lay_out(const OraclesHomeNav *nav, OraclesUiDisplayTexts *t, Oracles
 /* The rows, Filter's value, arrows, name and marks, its explanation and note (4:3: the help's), the preview. */
 static void filter_row(const char *frame, const OraclesUiDisplayTexts *t, const OraclesUiDisplayLayout *l, int four_three)
 {
-    static const char *const ids[6] = { "scaling", "filter", "margin", "color", "menus", "unvisited" };
-    static const unsigned rows[6] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR,
-                                      ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED };
+    static const char *const ids[7] = { "scaling", "filter", "margin", "color", "menus", "unvisited", "edge" };
+    static const unsigned rows[7] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR,
+                                      ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED, ORACLES_DISPLAY_SCREEN_EDGE };
     char what[48];
-    for (unsigned i = 0; i < 6u; i++) {
+    for (unsigned i = 0; i < 7u; i++) {
         snprintf(what, sizeof what, "%s row", ids[i]); layout_box(frame, what, &l->rows[rows[i]]);
         snprintf(what, sizeof what, "%s grid", ids[i]); layout_near(frame, what, "y", l->rows[rows[i]].y);
     }
@@ -277,6 +277,10 @@ static void rules(void)
     nav.display.unvisited = 1;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
     CHECK(!strcmp(summary, "Sharp \xc2\xb7 CRT \xc2\xb7 No margin \xc2\xb7 Color off"));
+    nav.display.screen_edge = 2;   /* neither named nor counted either */
+    oracles_display_picture_summary(&nav, summary, sizeof summary);
+    CHECK(!strcmp(summary, "Sharp \xc2\xb7 CRT \xc2\xb7 No margin \xc2\xb7 Color off"));
+    nav.display.screen_edge = 0;
     nav.display.filter = OFF;
     oracles_display_picture_summary(&nav, summary, sizeof summary);
     CHECK(!strcmp(summary, "Sharp \xc2\xb7 No margin \xc2\xb7 Color off \xc2\xb7 Rooms hidden"));

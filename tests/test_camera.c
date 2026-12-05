@@ -323,9 +323,96 @@ static void exact_walk(unsigned profile, const int32_t *steps, unsigned frames, 
     walk_with(profile, 1, steps, NULL, frames, cameras, NULL);
 }
 
+/* The screen in play the view marks: the game's window outside a large room; a large room whole, which a dungeon's
+ * scroll slides from the room left to the room entered with the game's window (dungeon.route's frames: 160 px across,
+ * 128 lines down, 4 a frame), so that it reaches the room entered as the observation's origin moves there. */
+static void screen_in_play(void)
+{
+    OraclesEnhancedObservation ob;
+    memset(&ob, 0, sizeof ob);
+    int32_t l, t;
+    unsigned w, h;
+    ob.window_left = 2240; ob.window_top = 1024; ob.world.origin_x = 2080; ob.world.origin_y = 1024;
+    ob.in_scroll = 1; ob.scroll_direction = 3; ob.scroll_start_left = 2400; ob.scroll_start_top = 1024;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 2240 && t == 1024 && w == 160 && h == 128);   /* a small room's: the window, scrolling with the game's */
+    /* A large room of a dungeon, Link scrolling left out of the room at (720,1232), the game's window from 720 to 560. */
+    ob.large = ob.large_grid = 1;
+    ob.world.origin_x = 720; ob.world.origin_y = 1232; ob.window_left = 720; ob.window_top = 1250;
+    ob.scroll_start_left = 720; ob.scroll_start_top = 1250;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 720 && t == 1232 && w == 240 && h == 176);    /* the scroll's still first frames: the room left */
+    ob.window_left = 640;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 600 && t == 1232);                             /* halfway: halfway between the two rooms */
+    ob.window_left = 560;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232);                             /* its end: the room entered, where the origin goes next */
+    ob.in_scroll = 0; ob.world.origin_x = 480;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232);
+    /* Up out of the room at (480,1232): the window's 128 lines from 1232 to 1104 take the rooms' 176. */
+    ob.in_scroll = 1; ob.scroll_direction = 0; ob.window_left = 521; ob.window_top = 1168; ob.scroll_start_left = 521; ob.scroll_start_top = 1232;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232 - 88);
+    ob.window_top = 1104;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1056);
+    /* A large room off the dungeons' grid stays whole at its origin. */
+    ob.large_grid = 0;
+    oracles_enhanced_screen_in_play(&ob, &l, &t, &w, &h);
+    CHECK(l == 480 && t == 1232 && w == 240 && h == 176);
+    /* With the continuous transitions, a scroll left out of the room at 1440 (continuous-transitions.route, Seasons 0:e9
+     * to 0:e8): Link walks a pixel a frame from 1445, the game's window holds 11 frames, then jumps 8 a frame to 1280.
+     * The mark slides from the first frame, under the window's 8 a frame, Link's 16 pixels inside it, and lands with it;
+     * planned on a scroll 5 frames shorter, it never goes back nor past the room entered. */
+    for (unsigned shorter = 0; shorter <= 5u; shorter += 5u) {
+        int32_t at = 1440, largest = 0;
+        unsigned link_out = 0, behind = 0;
+        for (unsigned k = 0; k <= 30u; k++) {
+            const int32_t window = k < 11u ? 1440 : 1440 - 8 * (int32_t)(k - 10u), link = 1445 - (int32_t)k;
+            const unsigned remaining = k == 30u ? 0u : 30u - k > shorter + 1u ? 30u - k - shorter : 1u;   /* the view's clock: 1 until it lands */
+            const int32_t next = oracles_enhanced_screen_glide(at, 1280, window, remaining);
+            if (at - next > largest) largest = at - next;
+            if (next > at || next < 1280) behind++;
+            if (next > window) behind++;
+            at = next;
+            if (link - 8 < at || link + 8 > at + 160) link_out++;
+        }
+        CHECK(largest < 8 && link_out == 0 && behind == 0 && at == 1280);
+    }
+    /* There and back at a frontier: right out of the room at 1440, Link stopping at 1594 on the frontier, the window held
+     * 10 frames then 8 a frame to 1600; the mark kept short of it, finishing its slide after the scroll; two frames on,
+     * Link turns back left while it still slides.  The new scroll's clock starts again: the mark slides back, 6 pixels a
+     * frame at most, Link inside it, where the clock left landed would take it to the room entered at once. */
+    OraclesEnhancedEdgeSlide slide = { 0, 0, 0, 0 };
+    int32_t mark = 1440, largest = 0;
+    unsigned remaining = 0, link_out = 0;
+    for (unsigned k = 0; k < 62u; k++) {
+        const int there = k < 30u, between = k >= 30u && k < 32u, j = there ? (int)k : (int)k - 32;
+        int32_t window, link, at;
+        if (between) {
+            window = 1600;
+            CHECK(oracles_enhanced_edge_slide_settle(&slide, window, 160, 1, 1594));
+            at = slide.at;
+        } else {
+            window = there ? (j < 10 ? 1440 : 1440 + 8 * (j - 9)) : (j < 10 ? 1600 : 1600 - 8 * (j - 9));
+            link = there ? 1590 + (j < 4 ? j : 4) : 1594 - j;
+            if (oracles_enhanced_edge_slide_begins(&slide, 1, there ? 1440 : 1600)) remaining = 30u;
+            remaining = remaining ? remaining - 1u : 0u;
+            at = oracles_enhanced_edge_slide_scroll(&slide, there ? 1600 : 1440, window, remaining, link, 160);
+            if (link - 8 < at || link + 8 > at + 160) link_out++;
+        }
+        if (k && (at - mark > largest || mark - at > largest)) largest = at > mark ? at - mark : mark - at;
+        mark = at;
+    }
+    CHECK(largest <= 6 && link_out == 0 && mark == 1440);
+}
+
 int main(void)
 {
     half_switch();
+    screen_in_play();
     /* ---- world-coordinate math ---- */
     OraclesEnhancedWorld w;
     /* Small overworld room, column 3 row 2, Link at (40,50): world grid. */
@@ -1120,6 +1207,34 @@ int main(void)
             }
         }
         CHECK(wrong == 0);
+        /* The screen in play marked, the game's window: under the ripple its pixels stay the core's, every other one
+         * dimmed, and the outline's ring stands just outside it, the window untouched. */
+        uint32_t *plain = malloc(NORMAL_PIXELS * sizeof *plain);
+        memcpy(plain, band, NORMAL_PIXELS * sizeof *plain);
+        rc.screen_left = window_left; rc.screen_top = window_top;
+        rc.screen_width = 160u; rc.screen_height = NORMAL_BAND_H;
+        for (int edge = ORACLES_ENHANCED_SCREEN_EDGE_DIM; edge <= ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE; edge++) {
+            rc.screen_edge = edge;
+            CHECK(oracles_enhanced_compose(img, &rc, band) == 0);
+            oracles_enhanced_mark_dim(&rc, band);
+            unsigned window_touched = 0, outside_kept = 0, ring = 0;
+            for (unsigned y = 0; y < NORMAL_BAND_H; y++) {
+                const int32_t wy = world_top + (int32_t)y;
+                for (unsigned x = 0; x < NORMAL_W; x++) {
+                    const int32_t wx = world_left + (int32_t)x;
+                    const size_t at = (ORACLES_ENHANCED_HUD_HEIGHT + y) * NORMAL_W + x;
+                    const int inside = wx >= window_left && wx < window_left + 160 && wy >= window_top && wy < window_top + (int32_t)NORMAL_BAND_H;
+                    const int on_ring = !inside && wx >= window_left - 1 && wx <= window_left + 160 && wy >= window_top - 1 && wy <= window_top + (int32_t)NORMAL_BAND_H;
+                    if (inside && band[at] != plain[at]) window_touched++;
+                    if (!inside && edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM && band[at] == plain[at]) outside_kept++;
+                    if (on_ring && edge == ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE && band[at] != plain[at]) ring++;
+                }
+            }
+            CHECK(window_touched == 0);
+            CHECK(outside_kept == 0);
+            CHECK(edge == ORACLES_ENHANCED_SCREEN_EDGE_DIM || ring == 162u + 2u * (NORMAL_BAND_H - 24u));   /* the line below and the two columns beside */
+        }
+        free(plain);
         free(band); free(area); free(img);
         #undef WORLD_PIXEL
     }

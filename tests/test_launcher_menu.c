@@ -1047,8 +1047,8 @@ static void picture_page(OraclesHomeNav *nav, OraclesUiLayout layout, int width,
     nav->row = row;
 }
 
-/* Display › Picture from the pause in 16:9: its rows fit their room, 896 high, the panel above the hints' line; the room
- * lowered, they scroll in it as Editions' do: the highlight kept in sight 40 px clear of a faded edge, the panel as tall
+/* Display › Picture in 16:9: its rows fit their room, 896 high, the panel above the hints' line; from the pause, its notes
+ * under the rows, they outgrow it; the room lowered, they scroll in it as Editions' do: the highlight kept in sight 40 px clear of a faded edge, the panel as tall
  * as the room, the pointer finding a row only where it is drawn (marked faded under an edge), the wheel's scroll kept
  * within the page's ends.  At 1280x960 in 4:3, Far size shown, the page outgrows its own room and scrolls the same. */
 static void picture_scroll(void)
@@ -1057,38 +1057,43 @@ static void picture_scroll(void)
     OraclesHomeNav nav;
     static OraclesUiDisplayTexts t;
     static OraclesUiDisplayLayout l;
-    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_UNVISITED);
+    picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_SCREEN_EDGE);
+    oracles_ui_display_texts(&nav, &t);
+    oracles_ui_layout_display(nav.layout, &t, &l);
+    CHECK(l.rows_room.h == 896.0f && l.scroll_max == 0.0f && oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
     nav.in_game = 1;
     nav.playing = ORACLES_PROFILE_ENHANCED;
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(nav.layout, &t, &l);
-    CHECK(l.rows_room.h == 896.0f && l.scroll_max == 0.0f && oracles_ui_display_follow(&nav) == 0.0f && oracles_ui_display_scrolled(&nav, 100.0f) == 0.0f);
+    CHECK(l.rows_room.h == 896.0f && l.scroll_max > 0.0f && oracles_ui_display_follow(&nav) == l.scroll_max);
     const float fits = l.panel.h;
     OraclesHomeHint h[ORACLES_HOME_MAX_HINTS];
     OraclesUiHintLayout hl[ORACLES_HOME_MAX_HINTS];
     const unsigned count = oracles_home_hints(&nav, h);
     oracles_ui_layout_hints(nav.layout, h, count, hl);
-    CHECK(count > 0 && l.rows_room.y + 896.0f + 24.0f + 1.0f <= hl[0].box.y);
+    CHECK(count > 0 && l.rows_room.y + 896.0f + 24.0f + 1.0f <= hl[0].box.y && l.panel.y + l.panel.h <= hl[0].box.y);
     oracles_ui_picture_room_for_tests(400.0f);
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(nav.layout, &t, &l);
     CHECK(l.scroll_max > 0.0f && l.scroll == 0.0f && l.panel.h == 1.0f + 24.0f + 400.0f + 24.0f + 1.0f && l.panel.h < fits);
-    const OraclesUiBox *room = &l.rows_room, *unvisited = &l.rows[ORACLES_DISPLAY_UNVISITED], *scaling = &l.rows[ORACLES_DISPLAY_SCALING];
+    const OraclesUiBox *room = &l.rows_room, *edge = &l.rows[ORACLES_DISPLAY_SCREEN_EDGE], *scaling = &l.rows[ORACLES_DISPLAY_SCALING];
     int option;
-    /* At the top: Unvisited rooms past the room takes nothing there; the row under the faded foot is found, marked. */
-    CHECK(unvisited->y > room->y + room->h);
-    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + 10.0f, &option) == -1);
+    /* At the top: Screen edge past the room takes nothing there; the row under the faded foot is found, marked. */
+    CHECK(edge->y > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, edge->x + 40.0f, edge->y + 10.0f, &option) == -1);
     const int foot = oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + room->h - 10.0f, &option);
     CHECK(foot >= 0 && option == ORACLES_UI_DISPLAY_FADED);
     CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, scaling->y + 10.0f, &option) == ORACLES_DISPLAY_SCALING);
     /* The highlight on the last row: scrolled to the end, the row whole in the room, where the pointer finds it. */
-    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(nav.layout, &t, &l);
-    CHECK(nav.display_scroll == l.scroll_max && l.scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
-    CHECK(oracles_ui_display_hit(&nav, l.unvisited[2].box.x + 4.0f, l.unvisited[2].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+    CHECK(nav.display_scroll == l.scroll_max && l.scroll == l.scroll_max && edge->y + edge->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.screen_edge[2].box.x + 4.0f, l.screen_edge[2].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_SCREEN_EDGE
           && option == 2);
-    CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y + 10.0f, &option) >= 0 && option == ORACLES_UI_DISPLAY_FADED);
+    int top = -1;   /* the first row drawn under the faded top edge, between two rows' gaps */
+    for (float y = room->y + 2.0f; y < room->y + 40.0f && top < 0; y += 2.0f) top = oracles_ui_display_hit(&nav, scaling->x + 40.0f, y, &option);
+    CHECK(top >= 0 && option == ORACLES_UI_DISPLAY_FADED);
     CHECK(oracles_ui_display_hit(&nav, scaling->x + 40.0f, room->y - 4.0f, &option) == -1);
     /* The wheel: past either end, kept there; the first row highlighted, back to the top. */
     CHECK(oracles_ui_display_scrolled(&nav, 1e6f) == l.scroll_max && oracles_ui_display_scrolled(&nav, -1e6f) == 0.0f);
@@ -1102,19 +1107,19 @@ static void picture_scroll(void)
     CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y - l.scroll >= room->y + 40.0f || l.scroll == 0.0f);
     CHECK(l.rows[ORACLES_DISPLAY_COLOUR].y + l.rows[ORACLES_DISPLAY_COLOUR].h - l.scroll <= room->y + room->h);
     oracles_ui_picture_room_for_tests(0.0f);
-    /* 4:3 on a handheld, Far size shown: Unvisited rooms past the room, found once scrolled to. */
+    /* 4:3 on a handheld, Far size shown: Screen edge past the room, found once scrolled to. */
     picture_page(&nav, ORACLES_UI_LAYOUT_4_3, 1280, 960, ORACLES_DISPLAY_SCALING);
     nav.android = 1;
     nav.display.fullscreen_only = 1;
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(nav.layout, &t, &l);
-    CHECK(t.far_size && l.scroll_max > 0.0f && unvisited->y + unvisited->h > room->y + room->h);
-    CHECK(oracles_ui_display_hit(&nav, unvisited->x + 40.0f, unvisited->y + unvisited->h - 10.0f, &option) == -1);
-    oracles_display_reveal(&nav, ORACLES_DISPLAY_UNVISITED);
+    CHECK(t.far_size && l.scroll_max > 0.0f && edge->y + edge->h > room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, edge->x + 40.0f, edge->y + edge->h - 10.0f, &option) == -1);
+    oracles_display_reveal(&nav, ORACLES_DISPLAY_SCREEN_EDGE);
     oracles_ui_display_texts(&nav, &t);
     oracles_ui_layout_display(nav.layout, &t, &l);
-    CHECK(nav.display_scroll == l.scroll_max && unvisited->y + unvisited->h - l.scroll <= room->y + room->h);
-    CHECK(oracles_ui_display_hit(&nav, l.unvisited[0].box.x + 4.0f, l.unvisited[0].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_UNVISITED
+    CHECK(nav.display_scroll == l.scroll_max && edge->y + edge->h - l.scroll <= room->y + room->h);
+    CHECK(oracles_ui_display_hit(&nav, l.screen_edge[0].box.x + 4.0f, l.screen_edge[0].box.y - l.scroll + 4.0f, &option) == ORACLES_DISPLAY_SCREEN_EDGE
           && option == 0);
     /* Display's own page in 16:9 never scrolls. */
     picture_page(&nav, ORACLES_UI_LAYOUT_16_9, 1920, 1080, ORACLES_DISPLAY_SCALING);

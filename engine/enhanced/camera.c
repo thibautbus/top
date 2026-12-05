@@ -420,6 +420,58 @@ void oracles_enhanced_observe(OraclesGuest *guest, OraclesEnhancedObserver *o, O
     o->last_link_epoch = out->epoch;
 }
 
+void oracles_enhanced_screen_in_play(const OraclesEnhancedObservation *ob, int32_t *left, int32_t *top, unsigned *width, unsigned *height)
+{
+    if (!ob->large) {
+        *left = ob->window_left; *top = ob->window_top;
+        *width = GAME_WINDOW_W; *height = NARROW_BAND_H;
+        return;
+    }
+    *left = ob->world.origin_x; *top = ob->world.origin_y;
+    *width = LARGE_ROOM_W; *height = LARGE_ROOM_H;
+    if (!ob->large_grid || !ob->in_scroll) return;
+    if (ob->scroll_direction & 1u) *left += (ob->window_left - ob->scroll_start_left) * LARGE_ROOM_W / GAME_WINDOW_W;
+    else *top += (ob->window_top - ob->scroll_start_top) * LARGE_ROOM_H / NARROW_BAND_H;
+}
+
+int32_t oracles_enhanced_screen_glide(int32_t at, int32_t target, int32_t window, unsigned remaining)
+{
+    const int32_t left = target - at, frames = (int32_t)remaining + 1;
+    const int32_t step = left > 0 ? (left + frames - 1) / frames : -((-left + frames - 1) / frames);
+    const int32_t next = at + step, behind = target - window;
+    return (target - next > 0 ? target - next : next - target) > (behind > 0 ? behind : -behind) ? window : next;
+}
+
+int oracles_enhanced_edge_slide_begins(OraclesEnhancedEdgeSlide *s, int horizontal, int32_t start)
+{
+    const int fresh = !s->scrolling || s->horizontal != horizontal;
+    if (!s->sliding || s->horizontal != horizontal) s->at = start;
+    s->sliding = s->scrolling = 1;
+    s->horizontal = horizontal;
+    return fresh;
+}
+
+static int32_t around_link(int32_t at, int32_t link, int32_t length)
+{
+    return at > link - 8 ? link - 8 : at < link + 8 - length ? link + 8 - length : at;
+}
+
+int32_t oracles_enhanced_edge_slide_scroll(OraclesEnhancedEdgeSlide *s, int32_t target, int32_t window, unsigned remaining, int32_t link,
+                                           int32_t length)
+{
+    s->at = around_link(oracles_enhanced_screen_glide(s->at, target, window, remaining), link, length);
+    return s->at;
+}
+
+int oracles_enhanced_edge_slide_settle(OraclesEnhancedEdgeSlide *s, int32_t window, int32_t length, int same_line, int32_t link)
+{
+    const int32_t gap = window - s->at;
+    s->scrolling = 0;
+    if (!s->sliding || !same_line || gap == 0 || gap >= length || gap <= -length) return s->sliding = 0;
+    s->at = around_link(s->at + (gap > 6 ? 6 : gap < -6 ? -6 : gap), link, length);
+    return 1;
+}
+
 void oracles_enhanced_observation_rebound(const OraclesEnhancedObserver *o, OraclesEnhancedObservation *out)
 {
     const int lx = out->world.link_x - out->world.origin_x, ly = out->world.link_y - out->world.origin_y;

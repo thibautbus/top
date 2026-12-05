@@ -161,6 +161,10 @@ unsigned oracles_session_settings_changed(const oracles_settings *settings, int 
         applied->unvisited_hidden = settings->unvisited_hidden;
         changed |= ORACLES_SESSION_CHANGED_UNVISITED;
     }
+    if (applied->screen_edge >= 0 && settings->screen_edge != applied->screen_edge) {
+        applied->screen_edge = settings->screen_edge;
+        changed |= ORACLES_SESSION_CHANGED_SCREEN_EDGE;
+    }
     if (applied->hotkeys_game >= 0 && applied->hotkeys_game < (int)ORACLES_HOTKEY_GAMES && (int)settings->item_hotkeys[applied->hotkeys_game] != applied->hotkeys) {
         applied->hotkeys = (int)settings->item_hotkeys[applied->hotkeys_game];
         changed |= ORACLES_SESSION_CHANGED_HOTKEYS;

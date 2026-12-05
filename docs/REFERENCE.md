@@ -48,6 +48,7 @@ build/the-oracles-project --play ages                         # Ages as the home
 | `--advance-shop` | Ages, Seasons and Oracles Combined: the shop the game keeps for the Game Boy Advance opened from power on, the Game Boy Color's colors kept (below); `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` in the settings |
 | `--text-box standard\|wide` | Enhanced, Ages, Seasons and the fan games: the game's text box, or a wider one the port draws, 192 pixels of text, the texts laid out again for it, classic or compact (below); `text_box=` in the settings |
 | `--unvisited-rooms shown\|hidden\|dungeons\|visited` | Enhanced: every room around Link drawn (`shown`), or in a dungeon the room he is in alone, as in the game, every room drawn elsewhere (`dungeons`), or the same in a dungeon and elsewhere the rooms he has never entered kept dark until he enters them, as on the game's map (`hidden`, below), or those kept dark everywhere, dungeons included (`visited`), for this run; `unvisited_rooms=` in the settings |
+| `--screen-edge off\|dim\|outline` | Enhanced: the game's own screen marked in the wide view, where the next scroll starts: nothing (`off`), the rooms around it dimmed (`dim`) or a faint line just outside it (`outline`), for this run; `screen_edge=` in the settings |
 | `--item-hotkeys=off\|use\|equip` | the item hotkeys for this run |
 | `--camera 1\|2` | the Enhanced camera's profile |
 | `--mods DIR` | a mod, repeated for several ([`MODDING.md`](MODDING.md)) |
@@ -60,7 +61,7 @@ build/the-oracles-project --play ages                         # Ages as the home
 | `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit, at the view's size, twice it where the Floating panels stand at half the game's scale and four times at three quarters, each of their pixels whole |
 | `--pretend-slow` | each game in Enhanced counts as one that ran slowly: back on the home screen, the suggestion of a lighter quality, to try it |
 
-- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--flashes`, `--unvisited-rooms`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
+- A gameplay option given without `--rom` (`--continuous-transitions`, `--continuous-swim`, `--continuous-diagonal`, `--continuous-steps`, `--swim-hold`, `--cheats`, `--advance-shop`, `--text`, `--text-speed`, `--flashes`, `--unvisited-rooms`, `--screen-edge`, `--item-hotkeys`, `--enhanced`, `--zoom-out`, `--view`, `--aspect`, `--core`, `--camera`) overrides Display and the settings for the games the home screen starts.
 - `--save`, `--no-window` and `--play ROUTE` belong to the game `--rom` starts, and `--frames` and `--screenshot` to it or to the game `--play ages|seasons` starts; they are refused otherwise.
 - `--record ROUTE` without `--rom` records the first session the home screen starts.
 - `--vsync`, `--colour-correction`, `--camera`, `--aspect` and `--core` hold for the run they are given in and never change the settings file.
@@ -116,6 +117,7 @@ aspect=auto
 far=screen
 unvisited_rooms=dungeons
 unvisited_rooms_default=dungeons
+screen_edge=off
 filter=off
 ghosts=auto
 transitions=on
@@ -218,6 +220,7 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `far` | `screen`, `fixed` | `screen` | Display › Picture › Far size (Fitted, Fixed) | at the next Play |
 | `menus` | `view`, `large` | `large` on Android, `view` elsewhere | Display › Picture › Menus & scenes | at once, from the pause too |
 | `unvisited_rooms` | `shown`, `hidden`, `dungeons`, `visited` | `dungeons` | Display › Picture › Unvisited rooms | at the next Play; from the pause when the game resumes |
+| `screen_edge` | `off`, `dim`, `outline` | `off` | Display › Picture › Screen edge | at the next Play; from the pause when the game resumes |
 | `filter` | `off`, `scanlines`, `crt`, `lcd`, `smooth`, `xbr`, `hq2x`, `omniscale` | `off` | Display › Picture › Filter; an unknown value is `off` | at once, from the pause too |
 | `transitions` | `on`, `off` | `on` | Display › Advanced › Continuous transitions | at the next Play |
 | `vsync` | `auto`, `on`, `off` | `auto` | Display › Advanced › Vsync | at the next Play; from the pause when the game resumes |
@@ -290,6 +293,7 @@ A key's name and its value may have spaces around them and capitals, as in `upda
 - `text_size=` (`normal`, `large` or `xlarge`) is the text box's size (below), which applies at once, from the pause too.
 - `unvisited_rooms=` (`shown`, `hidden`, `dungeons` or `visited`) is Display › Picture's Unvisited rooms in Enhanced (below), for every game, `--unvisited-rooms` overriding it for a run without changing it; a value the launcher does not know is `dungeons`. Each store writes `unvisited_rooms_default=dungeons` after it, the default the file was written under: in a file without that line, written before Dungeons became the default, `shown` was the old default and reads as `dungeons`, while `hidden`, `dungeons` and `visited` are kept.
 - `advance_shop_ages=`, `advance_shop_seasons=` and `advance_shop_combined=` (`off` or `on`) are each game's Advance Shop, its Cartridge's row ([below](#the-advance-shop)), Oracles Combined's its own; a value the launcher does not know is `off`.
+- `screen_edge=` (`off`, `dim` or `outline`) is Display › Picture's Screen edge in Enhanced (below), for every game, `--screen-edge` overriding it for a run without changing it; a value the launcher does not know is `off`.
 - `cheats_ages=`, `cheats_seasons=`, `cheats_kinomi=`, `cheats_moonrise=` and `cheats_temple=` are each game's Cheats page, the cheats it starts with from the home screen (below), a fan game's its own and not its Oracle's, a list of their names; a cheat the launcher does not know (a later version's) is dropped, with a line on the standard error, the others kept.
 - `core=sameboy` or `core=mgba` appears once the player chooses a core in Display's Advanced rows: without it, the application's default plays (Accurate on the desktops, Fast on Android), so that an update that changes the default reaches a player who never chose. A game's save (`.sav`, the cartridge's RAM) is the same file on both cores: a game saved on one opens on the other; a savestate does not.
 - `sound=` (`clean` or `console`) is the sound on Accurate (SameBoy), `--sound` overriding it for a run without changing it. `clean` mixes it without the pops the console makes when a game turns a sound off and on between two notes, such as the three notes at the end of a text: the square and noise channels mixed as on the Game Boy Advance, a square or noise channel stopped or turned off silent, the wave channel silent once its sound turned off has faded as the console's does, the wave channel otherwise as the console plays it. `console` keeps them, as the Game Boy Color plays. The game, its saves and its savestates are the same either way. Display › Advanced › Sound (Clean, Console), under Core, writes it once a player chooses Console, and from then on either choice; from the pause it applies at once. Without the line, `clean` plays, so that another default can reach a player who never chose. Fast (mGBA) has no such pops, and the key changes nothing there: on Fast the row is grayed, Clean lit, "Fast has no console pops.". Advanced opened from the pause still opens on Vsync.
@@ -829,8 +833,9 @@ Display › Picture, the diagram kept beside it, says how the game's picture sho
 - Far size, Fitted or Fixed (`far=`, below), Far at a size made for the screen or at its usual size, a row only on a screen where they differ (1280x960, 1240x1080), its note giving both ("Here Fitted is 426x320 at 3x; Fixed is 480x360 at 2x.");
 - Menus & scenes, View or Large (`menus=`, below), the game's menus, map, cutscenes and file screen at the view's scale or alone at their own largest scale, easier to read on a small screen, Large chosen at the first opening on Android and View on the desktops;
 - Unvisited rooms, Shown, Dungeons, Visited or Hidden (`unvisited_rooms=`, below), every room around Link drawn, in a dungeon the room he is in alone, the rooms he has never entered kept dark everywhere, or in a dungeon the room he is in alone and elsewhere the rooms he has never entered kept dark, Dungeons by default, its choices above its explanation in 16:9 and, in 4:3, its help naming the value chosen ("Visited: rooms never entered stay dark, map or not."), from the pause applying when the game resumes ("Applies when the game resumes."), dimmed for the run where `--unvisited-rooms` gave it.
+- Screen edge, Off, Dim or Outline (`screen_edge=`, above), the game's own screen marked in the wide view, where the next scroll starts: nothing, the rooms around it dimmed, or a faint line just outside it (a large room marked whole; the mark sliding into the room a scroll enters with the game's window, as the band does, and with continuous transitions evenly over the scroll's frames, a few pixels a frame, Link always inside it, finishing at that pace after the scroll where the game's window landed first or Link stood on the frontier; the outline drawn over the rooms beside the screen only, none around a room shown alone, the people and things over the band passing in front of it as the game's sprites do, while Dim darkens them with the rooms; none in a dungeon while Unvisited rooms shows the room in play alone, with Dungeons or Hidden, the rest black already), Off by default, from the pause applying when the game resumes, dimmed for the run where `--screen-edge` gave it.
 
-The last three in Enhanced, grayed in Faithful, "Enhanced only.".
+The last four in Enhanced, grayed in Faithful, "Enhanced only.".
 
 ### Display › Advanced
 
@@ -916,7 +921,7 @@ A patch dropped on a fan game's page becomes its patch, unless it is another of 
 From the pause, a row acts at once, when the game resumes, or not at all:
 
 - keys, color correction, the HUD, the camera, the scaling, the screen margin, Menus & scenes, the window and the text size apply at once;
-- vsync, Unvisited rooms, the text speed, Swimming, the item hotkeys and the cheats apply when the game resumes;
+- vsync, Unvisited rooms, Screen edge, the text speed, Swimming, the item hotkeys and the cheats apply when the game resumes;
 - the profile, the quality, the view, the core, continuous transitions, the neighbor workers, the far size, the text and the text box, which a running game keeps (it lays its texts out when it starts), are grayed and do not change, each saying "Change it from the home screen." (in the 4:3 layout on the help's note line), as a note under Display's title says once ("Grayed rows change from the home screen; the rest applies at once.").
 
 The window changes while the menu shows, its scale lowered to what the screen holds as at Play:

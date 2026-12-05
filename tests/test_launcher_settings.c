@@ -518,6 +518,18 @@ static void display_stored(void)
     CHECK(s.far_fixed == 1);
     oracles_home_inspect_display(&s, &display, NULL);
     CHECK(display.menus == 1 && display.far_fixed == 1);
+    /* Screen edge: Off, stored from the pause too (the game takes it when it resumes), never --screen-edge's. */
+    CHECK(display.screen_edge == 0 && !display.screen_edge_fixed);
+    display.screen_edge = 2;
+    display.screen_edge_fixed = 1;
+    oracles_home_store_display(&display, 1, &s);
+    CHECK(s.screen_edge == 0);
+    display.screen_edge_fixed = 0;
+    oracles_home_store_display(&display, 1, &s);
+    CHECK(s.screen_edge == 2);
+    s.screen_edge = 1;
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.screen_edge == 1 && !display.screen_edge_fixed);
 }
 
 /* What the pause's Display changed applies to the running game at once: the HUD where the Enhanced view draws it, the
@@ -560,7 +572,7 @@ static void pause_changes(void)
     oracles_settings s;
     oracles_settings_defaults(&s);
     OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, -1, -1, 0, -1, 0, -1, -1, s.filter, s.hud_panel,
-                                      s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
+                                      s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner, -1 };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
     /* Floating's look, each at once as the HUD; none without the Enhanced view. */
     s.hud_layout = 1;
@@ -646,7 +658,7 @@ static void pause_live_changes(void)
     oracles_settings_defaults(&s);
     OraclesSessionApplied applied = { s.colour_correction, s.scaling_fill, s.hud, s.screen_margin, s.text_size, s.swim_hold, ORACLES_SETTINGS_SEASONS,
                                       (int)s.item_hotkeys[ORACLES_SETTINGS_SEASONS], s.text_instant, 0, s.menus_large, s.unvisited_hidden, s.filter,
-                                      s.hud_panel, s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner };
+                                      s.hud_panel, s.hud_layout, s.hud_opacity, s.hud_size, s.hud_corner, s.screen_edge };
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
     /* Vsync, at once: off, then on, then auto again; it presents in step with a display of 59 to 61 Hz or of 100 Hz or
      * more alone on auto (never on Android), on any but a display slower than the game on on, never on off. */
@@ -701,6 +713,15 @@ static void pause_live_changes(void)
     applied.unvisited_hidden = -1;
     s.unvisited_hidden = 0;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0 && applied.unvisited_hidden == -1);
+    /* The screen in play marked, when the game resumes, with the Enhanced view; none without it, nor while --screen-edge holds it. */
+    s.screen_edge = 1;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_SCREEN_EDGE && applied.screen_edge == 1);
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0);
+    s.screen_edge = 2;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_SCREEN_EDGE && applied.screen_edge == 2);
+    applied.screen_edge = -1;
+    s.screen_edge = 0;
+    CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == 0 && applied.screen_edge == -1);
     /* The filter, at once (the renderer made again for it, if need be), in either profile. */
     s.filter = 4;
     CHECK(oracles_session_settings_changed(&s, 0, 0, &applied) == ORACLES_SESSION_CHANGED_FILTER && applied.filter == 4);

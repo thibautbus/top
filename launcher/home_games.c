@@ -701,6 +701,10 @@ static void refresh(void *opaque, OraclesHomeNav *nav, struct SDL_Window *window
         nav->display.unvisited = games->options->unvisited_hidden - 1;
         nav->display.unvisited_fixed = 1;
     }
+    if (games->options && games->options->screen_edge) {   /* --screen-edge's, the same */
+        nav->display.screen_edge = games->options->screen_edge - 1;
+        nav->display.screen_edge_fixed = 1;
+    }
     nav->cheats_fixed = games->options && games->options->cheats_given;   /* --cheats', for every game it starts */
     nav->update_check = games->settings->update_check;
     nav->pause_unfocused = games->settings->pause_unfocused;

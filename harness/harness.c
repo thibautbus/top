@@ -615,6 +615,7 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         return 1;
     }
     if (o->unvisited_hidden && !o->enhanced_dir) { fprintf(stderr, "harness: --unvisited-rooms hidden, dungeons or visited is the Enhanced view's: it needs --enhanced-check\n"); return 1; }
+    if (o->screen_edge && !o->enhanced_dir) { fprintf(stderr, "harness: --screen-edge is the Enhanced view's: it needs --enhanced-check\n"); return 1; }
     if (o->enhanced_dir) {
         r->enhanced = oracles_enhanced_check_start(r->core, r->guest, rom, rom_size, o->enhanced_dir, o->enhanced_threaded ? 0u : o->enhanced_budget);
         if (!r->enhanced) { fprintf(stderr, "harness: the Enhanced view could not start\n"); return 1; }
@@ -647,6 +648,7 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         oracles_enhanced_view_set_floating_look(oracles_enhanced_check_view(r->enhanced), o->floating_layout, o->floating_opacity, o->floating_size, o->floating_corner);
         oracles_enhanced_check_floating_avoid(r->enhanced, (const int32_t (*)[4])o->floating_avoid, o->floating_avoid_count);
         oracles_enhanced_view_set_unvisited_hidden(oracles_enhanced_check_view(r->enhanced), o->unvisited_hidden);
+        oracles_enhanced_view_set_screen_edge(oracles_enhanced_check_view(r->enhanced), o->screen_edge);
         if (o->enhanced_ghosts > 1u) oracles_enhanced_view_set_ghosts(oracles_enhanced_check_view(r->enhanced), o->enhanced_ghosts);
         oracles_enhanced_check_set_paced(r->enhanced, o->enhanced_paced);
         if (o->enhanced_objects) oracles_enhanced_check_set_neighbour_objects(r->enhanced, 1);

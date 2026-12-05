@@ -142,6 +142,12 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.room_only_scroll_frames=%u\nenhanced.room_only_scroll_lit_frames=%u\nenhanced.room_only_scroll_lit_max=%u\n", a.scroll_frames,
                 a.scroll_lit_frames, a.scroll_lit_max);
     }
+    {   /* the screen in play marked through the scrolls between two small rooms */
+        unsigned step_max, link_out, window, glide_window;
+        oracles_enhanced_view_edge_counts(c->view, &step_max, &link_out, &window, &glide_window);
+        fprintf(out, "enhanced.edge_step_max=%u\nenhanced.edge_link_out_frames=%u\nenhanced.edge_window_pixels=%u\nenhanced.edge_glide_window_pixels=%u\n",
+                step_max, link_out, window, glide_window);
+    }
     fprintf(out, "enhanced.continued_wave_frames=%u\n", oracles_enhanced_view_continued_wave_frames(c->view));
     fprintf(out, "enhanced.sway_frames=%u\n", oracles_enhanced_view_sway_frames(c->view));
     for (unsigned k = 0; k < 2u; k++) {

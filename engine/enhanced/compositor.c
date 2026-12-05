@@ -147,15 +147,7 @@ static uint32_t gutter_pixel(const OraclesEnhancedCompose *in, uint32_t border)
     return in->fade ? faded(in, 0, in->fade) : border;
 }
 
-/* A pixel `veil` 256ths of the way to `black`, channel by channel: red and blue together, then green, none of the
- * sums reaching the next channel. */
-static uint32_t toward(uint32_t pixel, uint32_t black, unsigned veil)
-{
-    const uint32_t keep = 256u - veil;
-    const uint32_t rb = (((pixel & 0xff00ffu) * keep + (black & 0xff00ffu) * veil) >> 8) & 0xff00ffu;
-    const uint32_t g = (((pixel & 0x00ff00u) * keep + (black & 0x00ff00u) * veil) >> 8) & 0x00ff00u;
-    return (pixel & 0xff000000u) | rb | g;
-}
+static uint32_t toward(uint32_t pixel, uint32_t black, unsigned veil) { return oracles_enhanced_toward(pixel, black, veil); }
 
 /* ---- the edge of a room kept dark ---------------------------------------------------------- */
 
@@ -417,7 +409,7 @@ __attribute__((noinline)) static void edge_span(const OraclesEnhancedCompose *in
  * with the room, and the window, drawn with that scroll, stays in place.
  * `row` holds the band's columns x0 to x1. */
 static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *edges, const uint32_t *core, uint32_t *row, unsigned x0, unsigned x1,
-                            int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides)
+                            int32_t world_y, int32_t shift_x, int32_t shift_y, uint32_t black, unsigned *sides, unsigned *in_window)
 {
     uint8_t painted[ORACLES_ENHANCED_MAX_WIDTH];
     memset(painted + x0, 0, x1 - x0);
@@ -446,6 +438,7 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
     }
     /* The window: the game area starts after the status bar; the scroll moves it with the world. */
     const int32_t line = world_y - in->window_world_top;
+    int32_t window_from = 0, window_to = 0;
     if (line >= 0 && line < (int32_t)AREA_H) {
         int32_t from = in->window_world_left - in->world_left, to = from + (int32_t)CORE_W;
         const uint32_t *src = core + (HUD + (unsigned)line) * CORE_W;
@@ -455,8 +448,12 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
         if (from < to) {
             memcpy(row + from, src + from + offset, (size_t)(to - from) * sizeof *row);
             memset(painted + from, 1, (size_t)(to - from));
+            window_from = from;
+            window_to = to;
         }
     }
+    if (in->screen_edge == ORACLES_ENHANCED_SCREEN_EDGE_OUTLINE && in->screen_width && in->screen_height)
+        *in_window += oracles_enhanced_mark_outline(in, row, painted, x0, x1, world_y, window_from, window_to);
     unsigned uncovered = 0;
     const int counted_row = !in->counted_width || (wy >= in->counted_top && wy < in->counted_top + (int32_t)in->counted_height);
     for (unsigned x = x0; x < x1; x++) {
@@ -526,7 +523,7 @@ static unsigned compose_world(const uint32_t *core, const OraclesEnhancedCompose
     const unsigned shown_w = in->shown_width ? in->shown_width : W, shown_h = in->shown_height ? in->shown_height : band_h;
     const unsigned x0 = (W - shown_w) / 2u, y0 = (band_h - shown_h) / 2u;
     const uint32_t black = gutter_pixel(in, 0xff000000u);
-    unsigned sides = 0;
+    unsigned sides = 0, in_window = 0;
     edge_set edges;
     int edged = 0;
     for (unsigned n = 0; n < in->neighbour_count && in->soft_edges && !edged; n++) edged = in->neighbours[n].veil != 0u;
@@ -539,13 +536,15 @@ static unsigned compose_world(const uint32_t *core, const OraclesEnhancedCompose
         for (unsigned x = 0; x < x0; x++) row[x] = black;
         for (unsigned x = x0 + shown_w; x < W; x++) row[x] = black;
         unsigned row_sides = 0;
-        const unsigned row_uncovered = compose_row(in, edged ? &edges : NULL, core, row, x0, x0 + shown_w, world_y, shift_x, shift_y, black, &row_sides);
+        const unsigned row_uncovered = compose_row(in, edged ? &edges : NULL, core, row, x0, x0 + shown_w, world_y, shift_x, shift_y, black, &row_sides,
+                                                   &in_window);
         uncovered += row_uncovered;
         sides |= row_sides;
         if (row_uncovered && y == y0) sides |= 4u;
         if (row_uncovered && y == y0 + shown_h - 1u) sides |= 8u;
     }
     if (in->uncovered_edges) *in->uncovered_edges = sides;
+    if (in->screen_edge_window) *in->screen_edge_window = in_window;
     return uncovered;
 }
 

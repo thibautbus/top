@@ -81,6 +81,7 @@ typedef struct harness_options {
     unsigned screen_w, screen_h;              /* --screen: the screen the view's shape comes from, which far fits to; 0: none */
     int enhanced_hud;                         /* --hud full|wide: the status bar drawn full width, or laid out (OraclesEnhancedHud); original (0) by default, which every row hashed before it keeps */
     int unvisited_hidden;                     /* --unvisited-rooms hidden|dungeons|visited: in a dungeon the room in play alone, and with hidden the rooms never visited kept dark elsewhere; with visited those kept dark everywhere, as the launcher's unvisited_rooms= (ORACLES_ENHANCED_UNVISITED_*); shown without it */
+    int screen_edge;                          /* --screen-edge off|dim|outline: the screen in play marked, as the launcher's screen_edge= (ORACLES_ENHANCED_SCREEN_EDGE_*); off without it */
     int hooks, colour_correction, ghost_threaded, ghost_trace, ghost_trace_load, compare_session;
     int core_kind;                            /* --core: an OraclesCoreKind; without it, the route's (SameBoy, or mGBA for a route that says so) */
     int core_given;

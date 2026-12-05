@@ -729,6 +729,11 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
                     oracles_enhanced_view_unvisited_hidden(s->view) == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "dungeons" : "hidden",
                     oracles_enhanced_view_unvisited_hidden(s->view) == ORACLES_ENHANCED_UNVISITED_DUNGEONS ? "" : ", elsewhere the rooms he has never entered dark",
                     o->unvisited_hidden ? "--unvisited-rooms" : "unvisited_rooms= in the settings");
+        /* The screen in play marked: the command line's, else the settings'; presentation alone. */
+        oracles_enhanced_view_set_screen_edge(s->view, o->screen_edge ? o->screen_edge - 1 : s->settings->screen_edge);
+        if (oracles_enhanced_view_screen_edge(s->view))
+            fprintf(stderr, "oracles: screen edge %s (%s)\n", oracles_enhanced_view_screen_edge(s->view) == ORACLES_ENHANCED_SCREEN_EDGE_DIM ? "dim" : "outline",
+                    o->screen_edge ? "--screen-edge" : "screen_edge= in the settings");
         if (s->text_box_wide) oracles_enhanced_view_set_text_box(s->view, ORACLES_TEXT_BOX_WIDE_PIXELS, ORACLES_TEXT_BOX_GAME_LINES);
         /* Text size: the command line's, else the settings'; presentation alone, which the pause changes at once.  A
          * game whose profile does not qualify it keeps the game's box at its size. */
@@ -945,6 +950,7 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
     s->screen_margin_option = o->screen_margin;
     s->text_size_option = o->text_size;
     s->unvisited_option = o->unvisited_hidden;
+    s->screen_edge_option = o->screen_edge;
     s->far_choice = (OraclesEnhancedFarChoice){ settings->far_fixed, (o->aspect ? o->aspect - 1 : settings->aspect) != ORACLES_ASPECT_AUTO, o->screen_w, o->screen_h,
                                                 o->screen_margin_lines };
     /* --colour-correction and --vsync hold for this session and are never stored, as camera_profile. */
