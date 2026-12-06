@@ -354,6 +354,7 @@ void oracles_enhanced_check_summary(OraclesEnhancedCheck *c, FILE *out)
     if (c->hud_switches)
         fprintf(out, "enhanced.hud_switched=%u\nenhanced.hud_redrawn=%u\nenhanced.band_states_dropped=%u\n", c->hud_switched, c->hud_redrawn,
                 oracles_enhanced_view_band_states_dropped(c->view));
+    if (c->unvisited_switches) fprintf(out, "enhanced.unvisited_switched=%u\n", c->unvisited_switched);
     summary_of_the_band(c, out);
     summary_of_what_was_shown(c, out);
     if (c->host_box || c->wide || c->text_size) ec_host_text_box_summary(c, out);

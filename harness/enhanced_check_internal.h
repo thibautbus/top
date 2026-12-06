@@ -399,6 +399,9 @@ struct OraclesEnhancedCheck {
     unsigned subpixel_switches, subpixel_switched;
     uint32_t hud_switch_at[8];              /* --hud-switch: the status bar floating, or back to the run's --hud, at each; those done */
     unsigned hud_switches, hud_switched, hud_redrawn;
+    uint32_t unvisited_switch_at[8];        /* --unvisited-switch: Unvisited rooms changed at each, to its mode; those done */
+    int unvisited_switch_mode[8];
+    unsigned unvisited_switches, unvisited_switched;
     unsigned floating_avoid_met;            /* frames a floating panel met one of the touch controls' rectangles */
     unsigned floating_box_frames;           /* frames with panels and a text box over the band */
     unsigned floating_box_met, floating_box_hid;   /* panels drawn there, even faintly, where the box stands; those it hid */

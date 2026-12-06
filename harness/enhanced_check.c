@@ -113,7 +113,8 @@ static void measure_near(OraclesEnhancedCheck *c, const uint32_t *surface, const
 }
 
 /* From `from`, every eighth frame's camera and surface: written, or held against those of the replay without the load
- * from the frame after the load.  A pixel lit that differs is a wrong picture; a pixel left black is what the view has
+ * from the frame after the load (without a load, from `from`: the replay with Unvisited rooms in the last switch's
+ * mode from the start).  A pixel lit that differs is a wrong picture; a pixel left black is what the view has
  * not filled yet.  The frames whose camera stands elsewhere than in that replay, and those of a fade, which lights the
  * black, say nothing of what is drawn. */
 static void measure_surfaces(OraclesEnhancedCheck *c, const uint32_t *surface, int32_t camera_x, int32_t camera_y, uint32_t frame, int world)
@@ -122,7 +123,7 @@ static void measure_surfaces(OraclesEnhancedCheck *c, const uint32_t *surface, i
     const size_t pixels = (size_t)c->width * oracles_enhanced_view_height(c->view);
     const int32_t camera[2] = { camera_x, camera_y };
     if (c->surfaces_out) { fwrite(camera, sizeof camera, 1, c->surfaces_out); fwrite(surface, sizeof *surface, pixels, c->surfaces_out); }
-    if (!c->surfaces_against || !c->reload_done || frame <= c->reload_frame) return;
+    if (!c->surfaces_against || (c->reload_at && (!c->reload_done || frame <= c->reload_frame))) return;
     if (!c->surface_other) c->surface_other = malloc(pixels * sizeof *surface);
     int32_t other_camera[2];
     const long record = (long)(sizeof camera + pixels * sizeof *surface);
@@ -366,6 +367,13 @@ void oracles_enhanced_check_hud_switch_at(OraclesEnhancedCheck *c, const uint32_
     c->hud_switches = count < 8u ? count : 8u;
     memcpy(c->hud_switch_at, frames, c->hud_switches * sizeof *frames);
     c->hud_base = base == ORACLES_ENHANCED_HUD_FLOATING ? ORACLES_ENHANCED_HUD_ORIGINAL : base;
+}
+
+void oracles_enhanced_check_unvisited_switch_at(OraclesEnhancedCheck *c, const uint32_t *frames, const int *modes, unsigned count)
+{
+    c->unvisited_switches = count < 8u ? count : 8u;
+    memcpy(c->unvisited_switch_at, frames, c->unvisited_switches * sizeof *frames);
+    memcpy(c->unvisited_switch_mode, modes, c->unvisited_switches * sizeof *modes);
 }
 
 void oracles_enhanced_check_set_transition(OraclesEnhancedCheck *c, OraclesRoomTransition *transition) { c->transition = transition; }
@@ -710,6 +718,11 @@ void oracles_enhanced_check_frame_end(OraclesEnhancedCheck *c, uint32_t frame)
             oracles_enhanced_view_set_hud(c->view, floating ? c->hud_base : ORACLES_ENHANCED_HUD_FLOATING);
             c->hud_redrawn += (unsigned)oracles_enhanced_view_redraw_hud(c->view);   /* as the pause shows it at once */
             c->hud_switched++;
+        }
+    for (unsigned i = 0; i < c->unvisited_switches; i++)
+        if (c->unvisited_switch_at[i] == frame) {
+            oracles_enhanced_view_set_unvisited_hidden(c->view, c->unvisited_switch_mode[i]);
+            c->unvisited_switched++;
         }
     const double compose_start = ec_monotonic_us();
     const uint32_t *surface = oracles_enhanced_view_compose(c->view, &mode, &camera_x, &camera_y);

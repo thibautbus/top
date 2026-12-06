@@ -53,6 +53,9 @@ typedef struct harness_options {
     uint32_t enhanced_band_from;
     uint32_t hud_switch[8];                  /* --hud-switch: the frames the status bar goes floating, or back, as from the pause */
     unsigned hud_switches;
+    uint32_t unvisited_switch[8];            /* --unvisited-switch: the frames Unvisited rooms changes at, as from the pause */
+    int unvisited_switch_mode[8];            /* and the mode it takes there, ORACLES_ENHANCED_UNVISITED_* */
+    unsigned unvisited_switches;
     int floating_neutral;                    /* --hud-panel neutral: the floating panels light grey, not in the bar's colour */
     unsigned floating_layout, floating_opacity, floating_size, floating_corner;   /* --hud-layout, --hud-opacity, --hud-size, --hud-corner: 0 the defaults */
     int32_t floating_avoid[4][4];            /* --floating-avoid: the touch controls' rectangles on the surface, the panels kept clear of them */

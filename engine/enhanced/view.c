@@ -549,14 +549,16 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
             v->dungeon_sides |= 1u << (unsigned)dir;
             dungeon_shown++;
             if (nbs[count - 1u].veil >= 256u) dungeon_dark++;
-            else if (drawn_count < DUNGEON_DRAWN) { drawn[drawn_count].group = e->group; drawn[drawn_count].room = e->room; drawn[drawn_count].left = left; drawn[drawn_count++].top = top; }
+            if (drawn_count < DUNGEON_DRAWN) { drawn[drawn_count].group = e->group; drawn[drawn_count].room = e->room; drawn[drawn_count].left = left; drawn[drawn_count++].top = top; }
         }
         if (!e->routed && !v->observation.large_grid) v->drawn_places[e->room >> 5u] |= 1u << (e->room & 31u);
         if (nbs[count - 1u].veil < 256u && oracles_enhanced_capture_blank(e->bg_palettes, e->base_bg_palettes, e->palette_offset, NULL, 0)) plain_shown = 1;
     }
     /* The rooms drawn so the frame before that the room in play does not open onto, at their places while the band
      * shows them: the end of a scroll turns a side room of the room left into a corner of the room entered, and an edge
-     * closing leaves the room beyond it. */
+     * closing leaves the room beyond it.  Those that Unvisited rooms keeps dark are carried at their places without being
+     * drawn, as the rooms beside kept dark are recorded: a wider setting from the pause shows them at once, as it would
+     * have held them. */
     const OraclesEnhancedObservation *ob = &v->observation;
     const ev_dungeon_frame under = { ob->epoch, v->observer.loop_cols, v->observer.loop_rows, v->frame, v->observer.ref_group, v->observer.ref_room };
     int held = 0;
@@ -574,8 +576,9 @@ static unsigned add_grid_sources(OraclesEnhancedView *v, OraclesEnhancedNeighbou
             entry *e = ev_find_entry(v, d->group, d->room);
             if (!e || !e->large || e->routed || !ev_entry_drawable(v, e)) continue;
             const int stale = e->refresh_terrain || e->refresh_season || e->terrain_stale_since != 0;
-            if (!ev_dungeon_place_kept(&scene, d, ev_room_hidden(v, d->group, d->room), stale)) continue;
+            if (!ev_dungeon_place_kept(&scene, d, 0, stale)) continue;
             if (!ev_shown_meets(v, camera_x, camera_y, d->left, d->top, (int32_t)LARGE_ROOM_W, (int32_t)LARGE_ROOM_H, reach)) continue;
+            if (ev_room_hidden(v, d->group, d->room)) { drawn[drawn_count++] = *d; continue; }
             e->last_use = v->frame;
             const uint32_t *pixels = ev_neighbour_pixels(v, e);
             ev_entry_count_switches(v, e, d->left, d->top, camera_x, camera_y);

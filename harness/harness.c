@@ -644,6 +644,7 @@ static int start_checks(run *r, const harness_options *o, uint8_t *rom, size_t r
         oracles_enhanced_check_subpixel_switch_at(r->enhanced, o->enhanced_subpixel_switch, o->enhanced_subpixel_switches);
         oracles_enhanced_view_set_hud(oracles_enhanced_check_view(r->enhanced), o->enhanced_hud);
         oracles_enhanced_check_hud_switch_at(r->enhanced, o->hud_switch, o->hud_switches, o->enhanced_hud);
+        oracles_enhanced_check_unvisited_switch_at(r->enhanced, o->unvisited_switch, o->unvisited_switch_mode, o->unvisited_switches);
         oracles_enhanced_view_set_floating_neutral(oracles_enhanced_check_view(r->enhanced), o->floating_neutral);
         oracles_enhanced_view_set_floating_look(oracles_enhanced_check_view(r->enhanced), o->floating_layout, o->floating_opacity, o->floating_size, o->floating_corner);
         oracles_enhanced_check_floating_avoid(r->enhanced, (const int32_t (*)[4])o->floating_avoid, o->floating_avoid_count);

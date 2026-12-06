@@ -611,6 +611,22 @@ def run_row(row: dict, harness: Path, core: str, routes: Path, roms: dict, rom_d
         _, reference_retried = run_harness([str(harness)] + rom + ["--route", str(route_path)] + MODE_FLAGS[row["mode"]](reference_dir) + unloaded
                                            + ["--enhanced-surfaces-out", str(blocks), at], w / "harness-without-load.log")
         against = ["--enhanced-surfaces-against", str(blocks), at]
+    # A row changing Unvisited rooms as the pause does is held, pixel by pixel, from its last change against the same
+    # replay with that mode from the start.
+    if "--unvisited-switch" in options:
+        blocks = w / "surfaces-unvisited.bin"
+        at = options.index("--unvisited-switch")
+        last_frame, last_mode = options[at + 1].split(",")[-1].split(":")
+        settled = options[:at] + options[at + 2:]
+        if "--unvisited-rooms" in settled:
+            settled[settled.index("--unvisited-rooms") + 1] = last_mode
+        else:
+            settled += ["--unvisited-rooms", last_mode]
+        reference_dir = w / "unvisited-settled"
+        reference_dir.mkdir(exist_ok=True)
+        _, reference_retried = run_harness([str(harness)] + rom + ["--route", str(route_path)] + MODE_FLAGS[row["mode"]](reference_dir) + without_load(settled)
+                                           + ["--enhanced-surfaces-out", str(blocks), last_frame], w / "harness-unvisited-settled.log")
+        against = ["--enhanced-surfaces-against", str(blocks), last_frame]
     if band_from is not None:
         band_blocks = w / "band-under-bar.bin"
         reference = [("full" if i and options[i - 1] == "--hud" else o) for i, o in enumerate(options)]
@@ -674,7 +690,7 @@ READING_CHECKS = ("--object-animation-check", "--beside-witness")
 def view_free(options: list) -> list:
     """The options less the view's level and shape (--view, --aspect), the screen far is fitted to (--screen), the
     status bar's width or its panels floating (--hud, --hud-panel, --hud-layout, --hud-opacity, --hud-size, --hud-corner, --hud-switch, --floating-avoid, --band-check), the text box's size (--text-size), the neighbours' objects frozen (--neighbour-animation),
-    the rooms never visited kept dark (--unvisited-rooms), the hotbar's icons forgotten (--hotbar-forget-at) and the
+    the rooms never visited kept dark (--unvisited-rooms, --unvisited-switch), the hotbar's icons forgotten (--hotbar-forget-at) and the
     large menus (--menus-large), the turbo (--turbo-at) and the soft flashes (--flashes), which do not change the game, and
     the checks that only read (READING_CHECKS, and a chain of ghost runs, --ghost-chain):
     a row of a size, of the bar drawn full width, of the box twice as large, of the objects frozen, of the dark rooms, of
@@ -686,7 +702,7 @@ def view_free(options: list) -> list:
             skip = False
         elif option in ("--view", "--aspect", "--screen", "--hud", "--hud-panel", "--hud-layout", "--hud-opacity", "--hud-size", "--hud-corner",
                         "--hud-switch", "--floating-avoid", "--band-check", "--text-size",
-                        "--neighbour-animation", "--unvisited-rooms", "--hotbar-forget-at", "--turbo-at", "--ghost-chain", "--flashes"):
+                        "--neighbour-animation", "--unvisited-rooms", "--unvisited-switch", "--hotbar-forget-at", "--turbo-at", "--ghost-chain", "--flashes"):
             skip = True
         elif option == "--menus-large" or option in READING_CHECKS:
             pass

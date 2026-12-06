@@ -65,6 +65,7 @@ void oracles_enhanced_check_subpixel_switch_at(OraclesEnhancedCheck *check, cons
 /* The status bar switched to floating during the run, or back to `base` (the run's --hud) if floating, before each of
  * these frames is composed, as Display's HUD from the pause, up to eight. */
 void oracles_enhanced_check_hud_switch_at(OraclesEnhancedCheck *check, const uint32_t *frames, unsigned count, int base);
+void oracles_enhanced_check_unvisited_switch_at(OraclesEnhancedCheck *check, const uint32_t *frames, const int *modes, unsigned count);
 /* The touch controls' rectangles on the surface, given to the view too: the floating panels must keep clear of them. */
 void oracles_enhanced_check_floating_avoid(OraclesEnhancedCheck *check, const int32_t (*rects)[4], unsigned count);
 /* From `from`, the world band written to `out` (a replay under the HUD band), or held against the one `against` holds
