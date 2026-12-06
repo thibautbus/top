@@ -1,0 +1,23 @@
+oracles-route 2
+game seasons
+rom_sha1 ba1268290fb2b1b70505d2d7b5825fc8a4816a4b
+sram_sha1 ad06a39053f0627a0456f1f9dc270e909c8ba40d
+core joypad-bouncing-off
+# Keys as the game read them on SameBoy, its joypad bouncing included, in the frames it read them, and as recorded in the others (tools/debounce_route.py): the same game without the bouncing.
+inputs
+0 keys 00
+586 keys 80
+595 keys 00
+615 keys 80
+624 keys 00
+681 keys 80
+690 keys 00
+707 keys 80
+716 keys 00
+811 keys 08
+1163 keys 00
+1200 keys 40
+1206 keys 00
+1450 keys 40
+1456 keys 00
+1700 keys 00

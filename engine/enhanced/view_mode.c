@@ -6,6 +6,7 @@
 /* The largest offset a shake adds to a scroll register (updateScreenShake@data: magnitude 2). */
 #define SHAKE_REACH 3
 #define SHAKE_HISTORY 0x0fu   /* the observations a shaken image may come from, the last four */
+#define MENU_TYPES 0x0au      /* wOpenedMenuType's menus, the inventory ($01) to Farore's secret list ($0a) */
 
 static int shaking(OraclesEnhancedView *v)
 {
@@ -148,8 +149,23 @@ static int framed_frame_menus(OraclesEnhancedView *v)
     if (v->observation.playing && cutscene != 0xffu && picture_cutscene(t, cutscene, io && (io[IO_LCDC] & 0x80u)) && status_bar_off(v)) return 1;
     /* An open menu (wOpenedMenuType: the inventory, the map, save and quit,
      * the ring appraisal, the warp menu...) draws its screens with the
-     * game's own background map and registers: not part of the world. */
-    if (oracles_guest_read8(v->guest, t->opened_menu_type) != 0) return 1;
+     * game's own background map and registers: not part of the world.  Its
+     * fades to white and back (wMenuLoadState 0, until the screen is white
+     * and the menu loads; 3, once the room's graphics and camera are back)
+     * show the room as play does, and stay in the band, which fades with
+     * them: the frame takes the menu on a white screen, where the band and
+     * the framed core are one colour, rather than moving the room from its
+     * place in the band to the middle of the surface and back.  So for the
+     * menus openMenu opens in play ($01 to $0a), which sets the state to 0
+     * with the type: the endgame scenes write the type alone, in a scene
+     * (30, or 2 over the state the last menu left at 3), and a profile
+     * without the state frames the menu whole. */
+    const uint8_t menu = oracles_guest_read8(v->guest, t->opened_menu_type);
+    if (menu != 0) {
+        const int fading = t->menu_load_state.bank != ORACLES_GUEST_ABSENT && menu <= MENU_TYPES && !v->observation.cutscene;
+        const uint8_t state = fading ? oracles_guest_read8(v->guest, t->menu_load_state) : 0xffu;
+        if (state != 0u && state != 3u) return 1;
+    }
     if (io && (io[IO_LCDC] & 0x20u) && io[IO_WY] < 144u && io[IO_WX] <= 166u) return 1;
     return 0;
 }

@@ -194,6 +194,8 @@ static void summary_of_what_was_shown(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.load_band_frames=%u\nenhanced.load_blank_frames=%u\nenhanced.load_band_steps=%u\nenhanced.load_band_changes=%u\nenhanced.load_area_moves=%u\n",
                 band, blank, c->load_boundaries, c->load_band_changes, c->load_area_moves);
     }
+    fprintf(out, "enhanced.framed_switches=%u\nenhanced.framed_switch_jumps=%u\nenhanced.framed_switch_jump_max=%d\n",
+            c->framed_switches, c->framed_switch_jumps, (int)c->framed_switch_jump_max);
     fprintf(out, "enhanced.plain_shown_frames=%u\n", oracles_enhanced_view_plain_shown_frames(c->view));
     {
         unsigned drawn = 0, unmatched = 0;

@@ -1963,7 +1963,7 @@ static void black_count(void)
     CHECK(black.longest[0].group == 0 && black.longest[0].room != 0x45 && black.longest[0].frames > ORACLES_ENHANCED_BLACK_ROOM_FRAMES);
     CHECK(black.longest[0].from == black.first_world && black.longest[0].frames == 190u - black.first_world);
     const unsigned over = black.rooms_over;
-    W0(t->opened_menu_type) = 1;   /* framed: the runs end where they stood */
+    W0(t->opened_menu_type) = 1; W0(t->menu_load_state) = 1;   /* framed: the runs end where they stood */
     frames(&r, view, 5, &mode, &cam, &cam_y);
     oracles_enhanced_view_black(view, &black);
     CHECK(mode == ORACLES_ENHANCED_FRAMED && black.rooms_over == over);
@@ -2241,7 +2241,7 @@ static void black_kinds(void)
     oracles_enhanced_view_black(view, &black);
     CHECK(mode == ORACLES_ENHANCED_WORLD && black.kinds[ORACLES_ENHANCED_BLACK_CORNER].episodes == 1u && black.kinds[ORACLES_ENHANCED_BLACK_NEIGHBOUR].episodes >= 3u);
     CHECK(black.kinds[ORACLES_ENHANCED_BLACK_CORNER].in_transition == 0 && oracles_enhanced_view_black_log(view)[0] == 0);
-    W0(t->opened_menu_type) = 1;
+    W0(t->opened_menu_type) = 1; W0(t->menu_load_state) = 1;
     frames(&r, view, 5, &mode, &cam, &cam_y);
     oracles_enhanced_view_black(view, &black);
     CHECK(mode == ORACLES_ENHANCED_FRAMED && strstr(oracles_enhanced_view_black_log(view), "c 0:28 ") != NULL);

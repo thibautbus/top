@@ -149,6 +149,13 @@ struct OraclesEnhancedCheck {
     uint64_t load_last_band;
     int32_t load_last_left, load_last_top;
     unsigned load_boundaries, load_band_changes, load_area_moves;
+    /* The last frame's kind (0 another or a room's load under the band, 1 a world frame, 2 a framed one), whether it was
+     * of one colour, and its game area's place on the surface; the switches between the two kinds, those that moved
+     * the game area between two frames that show a picture, and the largest such move, on either axis. */
+    int switch_last_kind, switch_last_blank;
+    int32_t switch_last_place[2];
+    unsigned framed_switches, framed_switch_jumps;
+    int32_t framed_switch_jump_max;
     OraclesEnhancedMode last_mode;
     int have_mode;
     int have_last_observation;

@@ -782,6 +782,30 @@ void oracles_enhanced_check_frame_end(OraclesEnhancedCheck *c, uint32_t frame)
         c->load_last_left = left;
         c->load_last_top = top;
     }
+    {   /* from the band to the framed core or back, a room's load under the band aside: the game's window from where the
+         * band showed it to the middle of the surface, where neither frame is one colour */
+        int32_t left = 0, top = 0;
+        const int kind = oracles_enhanced_view_load_band(c->view, &left, &top) ? 0 : mode == ORACLES_ENHANCED_WORLD ? 1 : 2;
+        int32_t place[2] = { 0, 0 };
+        if (kind == 1) { place[0] = ob->window_left - camera_x; place[1] = (int32_t)c->band_top + ob->window_top - camera_y; }
+        if (kind == 2) {
+            place[0] = (int32_t)(c->width - ORACLES_ENHANCED_CORE_WIDTH) / 2;
+            place[1] = (int32_t)(oracles_enhanced_view_height(c->view) - ORACLES_ENHANCED_HUD_HEIGHT - ORACLES_ENHANCED_AREA_HEIGHT) / 2 + (int32_t)ORACLES_ENHANCED_HUD_HEIGHT;
+        }
+        if (kind && c->switch_last_kind && kind != c->switch_last_kind) {
+            c->framed_switches++;
+            const int32_t dx = place[0] - c->switch_last_place[0], dy = place[1] - c->switch_last_place[1];
+            const int32_t move = (dx < 0 ? -dx : dx) > (dy < 0 ? -dy : dy) ? (dx < 0 ? -dx : dx) : (dy < 0 ? -dy : dy);
+            if (move && !blank && !c->switch_last_blank) {
+                c->framed_switch_jumps++;
+                if (move > c->framed_switch_jump_max) c->framed_switch_jump_max = move;
+            }
+        }
+        c->switch_last_kind = kind;
+        c->switch_last_blank = blank;
+        c->switch_last_place[0] = place[0];
+        c->switch_last_place[1] = place[1];
+    }
 
     int shown[4];
     uint8_t room[4];

@@ -409,10 +409,59 @@ static void screen_in_play(void)
     CHECK(largest <= 6 && link_out == 0 && mark == 1440);
 }
 
+/* A profile without wMenuLoadState (a fan game's): an open menu is framed at once, its fades too, the state's byte
+ * read 0 or not. */
+static void menu_without_state(void)
+{
+    const OraclesRomInfo info = { .game = ORACLES_GAME_AGES, .revision = ORACLES_ROM_REVISION_MOONRISE_1_0_6, .known = 1 };
+    const OraclesCompatProfile *profile = oracles_compat_find(&info);
+    const OraclesGuestTables *t = profile ? oracles_compat_guest_tables(profile) : NULL;
+    CHECK(t != NULL && t->menu_load_state.bank == ORACLES_GUEST_ABSENT && t->opened_menu_type.bank != ORACLES_GUEST_ABSENT);
+    if (!t) return;
+    const size_t size = 1024u * 1024u;
+    uint8_t *rom = calloc(size, 1);
+    memcpy(rom + 0x134, "ZELDA NAYRU", 11);
+    rom[0x143] = 0xc0; rom[0x147] = 0x1b; rom[0x148] = 0x05; rom[0x149] = 0x02;
+    rom[0x100] = 0x00; rom[0x101] = 0xc3; rom[0x102] = 0x50; rom[0x103] = 0x01;
+    rom[0x150] = 0x18; rom[0x151] = 0xfe;   /* jr -2 */
+    const OraclesCoreOptions options = { 0, 0, ORACLES_CORE_SAMEBOY, 0 };
+    OraclesCore *core = oracles_core_create(rom, size, &options);
+    OraclesGuest *guest = core ? oracles_guest_attach(core, profile) : NULL;
+    OraclesEnhancedView *view = guest ? oracles_enhanced_view_start(core, guest, NULL, 0) : NULL;
+    CHECK(view != NULL);
+    if (view) {
+        OraclesEnhancedMode mode = ORACLES_ENHANCED_FRAMED;
+        int32_t cam = 0, cam_y = 0;
+        uint8_t *w0 = oracles_guest_wram_writable(guest, 0);
+        uint8_t *link = oracles_guest_wram_writable(guest, 1) + (ORACLES_OBJECTS_BASE - 0xd000u);
+        #define W0(sym) w0[(sym).addr - 0xc000u]
+        W0(t->game_state) = 2; W0(t->cutscene_index) = 1; W0(t->cutscene_trigger) = 0;
+        W0(t->scroll_mode) = 1; W0(t->screen_transition_state) = 2; W0(t->text_is_active) = 0;
+        W0(t->disable_screen_transitions) = 0; W0(t->link_force_state) = 0;
+        W0(t->active_group) = 0; W0(t->active_room) = 0x23; W0(t->room_is_large) = 0;
+        link[ORACLES_OBJ_ENABLED] = 1; link[ORACLES_OBJ_STATE] = 1; link[ORACLES_OBJ_XH] = 80; link[ORACLES_OBJ_YH] = 64;
+        for (unsigned i = 0; i < 40; i++) { oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y); }
+        CHECK(mode == ORACLES_ENHANCED_WORLD);
+        w0[0xcbccu - 0xc000u] = 0;   /* where the games keep it: nothing there for this profile */
+        W0(t->opened_menu_type) = 1;
+        oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+        CHECK(mode == ORACLES_ENHANCED_FRAMED);
+        W0(t->opened_menu_type) = 0;
+        oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+        CHECK(mode == ORACLES_ENHANCED_WORLD);
+        #undef W0
+        oracles_enhanced_view_stop(view);
+    }
+    if (guest) oracles_guest_detach(guest);
+    if (core) oracles_core_destroy(core);
+    free(rom);
+}
+
 int main(void)
 {
     half_switch();
     screen_in_play();
+    menu_without_state();
     /* ---- world-coordinate math ---- */
     OraclesEnhancedWorld w;
     /* Small overworld room, column 3 row 2, Link at (40,50): world grid. */
@@ -1077,11 +1126,28 @@ int main(void)
                     link[ORACLES_OBJ_XH] = 80; link[ORACLES_OBJ_YH] = 64;
                     oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
                 }
-                /* An open menu: the framed core. */
+                /* An open menu: the framed core; its fades to white and back (wMenuLoadState 0 and 3), the world. */
                 W0(t->opened_menu_type) = 1;
+                for (uint8_t state = 0; state < 4u; state++) {
+                    W0(t->menu_load_state) = state;
+                    oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+                    CHECK(mode == (state == 0u || state == 3u ? ORACLES_ENHANCED_WORLD : ORACLES_ENHANCED_FRAMED));
+                }
+                W0(t->opened_menu_type) = 0; W0(t->menu_load_state) = 0;
+                oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+                CHECK(mode == ORACLES_ENHANCED_WORLD);
+                /* The type an endgame scene writes alone, over the state the last menu left at 3: 30, outside the
+                 * menus; 2, in its scene. */
+                W0(t->menu_load_state) = 3; W0(t->opened_menu_type) = 30;
+                oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+                CHECK(mode == ORACLES_ENHANCED_FRAMED);
+                W0(t->opened_menu_type) = 2; W0(t->cutscene_index) = 2;
                 oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
                 CHECK(mode == ORACLES_ENHANCED_FRAMED);
                 W0(t->opened_menu_type) = 0;
+                oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
+                CHECK(mode == ORACLES_ENHANCED_WORLD);   /* the scene alone stays in the band */
+                W0(t->cutscene_index) = 1; W0(t->menu_load_state) = 0;
                 oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
                 CHECK(mode == ORACLES_ENHANCED_WORLD);
                 /* Link put elsewhere while the core is framed (a menu, a cutscene's picture): the first frame of the
@@ -1089,10 +1155,10 @@ int main(void)
                 {
                     for (unsigned i = 0; i < 60; i++) { oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y); }
                     const int32_t before = cam;
-                    W0(t->opened_menu_type) = 1; link[ORACLES_OBJ_XH] = 140;
+                    W0(t->opened_menu_type) = 1; W0(t->menu_load_state) = 1; link[ORACLES_OBJ_XH] = 140;
                     oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
                     CHECK(mode == ORACLES_ENHANCED_FRAMED);
-                    W0(t->opened_menu_type) = 0;
+                    W0(t->opened_menu_type) = 0; W0(t->menu_load_state) = 0;
                     oracles_core_run_frame(core); oracles_enhanced_view_compose(view, &mode, &cam, &cam_y);
                     CHECK(mode == ORACLES_ENHANCED_WORLD);
                     const int32_t first = cam;
