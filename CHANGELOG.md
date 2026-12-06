@@ -9,28 +9,28 @@ Much of this release comes from players' requests and pull requests. Thank you f
 ### New
 
 - **Oracles Combined 1.6.** Put the 1.6 patch where the 1.5 one was, under the same name: your save carries over.
-- **Brazilian Portuguese.** Kl3b1nh0's fan translation (E4T), from a ROM, the `.ips` patch or E4T's zip.
-- **Chinese and Korean.** Simplified and traditional Chinese by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean by Herrero and team. Choose them in **Cartridge › Editions**.
+- **Brazilian Portuguese.** Kl3b1nh0's fan translation (E4T), from its ROM, its `.ips` patch or E4T's zip.
+- **Chinese and Korean.** Simplified and traditional Chinese by 啪嗒啪嗒, 小笨笨 and 怕淋, on your Japanese ROM, and Korean by Herrero and team. Add them in **Cartridge › Editions**.
 - **Turbo.** Hold **Tab** or **R3** to play twice or four times as fast. Key, Hold or Toggle and speed in **Controls › In game › Turbo**; its controller button can be a trigger (thanks gabe565).
 - **Display › Panels.** Color, layout, opacity, size and corner of the Floating panels.
 - **Advance Shop.** **Cartridge › Advance Shop** opens the Game Boy Advance shop. Off by default (thanks gabe565).
 - **Saves folder.** **Settings › Saves folder** keeps all saves in one folder; older copies go to `Backups`.
 - **Softer flashes.** **Display › Picture › Flashes › Soft** turns white flashes into quick fades.
 - **Visited rooms.** **Display › Picture › Unvisited rooms › Visited** keeps rooms Link never entered dark, in dungeons too (thanks gabe565).
-- **Screen edge.** **Display › Picture › Screen edge** dims or outlines the game's own screen, so you see where the next scroll starts (thanks gabe565).
-- **Pause when unfocused**, a **log file** to send with a report (Windows, macOS), and `--play ages` or `--play seasons` for shortcuts and frontends.
+- **Screen edge.** **Display › Picture › Screen edge** dims the rooms around the game's own screen, or outlines it, so you see where the next scroll starts (thanks gabe565).
+- **Pause when unfocused**, a **log file** to send with a report (Windows, macOS) instead of Windows' console window, and `--play ages` or `--play seasons` for shortcuts and frontends.
 
 ### Improved
 
 - **Cleaner sound:** no more small pops between notes with Accurate (SameBoy).
 - In Enhanced, **blank screens fill the whole view** and the **Floating panels** stay readable under filters.
-- A "!" says **why a game will not start**; the mouse cursor hides in play; long pages scroll.
+- A "!" beside **Cartridge** marks **a file to check**; the mouse cursor hides in play; long pages scroll.
 
 ### Fixed
 
 - In Enhanced, people of a large room show as Link walks in and no longer vanish as he walks out, and rooms beside a dungeon room no longer turn black at once as he leaves it.
-- In Enhanced, a busy room no longer drops to the framed view for a frame, and opening or closing a menu no longer shifts the picture; Link stops short of a character just inside the next room instead of being pushed aside; characters leading Link no longer show twice, or shake, in the room ahead (thanks gabe565).
-- In Enhanced, Link no longer sticks, flickers or jumps at a corner between rooms.
+- In Enhanced, a busy room no longer drops to the framed view for a frame; Link stops short of a character just inside the next room instead of being pushed aside; characters leading Link no longer show twice, or shake, in the room ahead (thanks gabe565).
+- In Enhanced, opening or closing a menu no longer shifts the picture, and Link no longer jumps where two scrolls meet, flickers as a scroll ends or stops at a room's edge in Sunken City.
 - Clicks after a stall; macOS's microphone question freezing the start; Windows losing `settings.txt` on a failed write.
 - A direction held during the boot logo no longer stops on the "only on Game Boy Color" screen; the pause fits a small window.
 
@@ -38,7 +38,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 
 - **Defaults:** Pause when unfocused On, Sound Clean, turbo on Tab and R3 (Hold, x2); Advance Shop Off, saves beside each ROM.
 - If Tab or R3 already does something for you, give the turbo another key. Android's touch controls have no turbo button.
-- Installed over 1.5.0, your saves and settings stay; 1.5.0 savestates load, except Oracles Combined 1.5's.
+- Installed over 1.5.0, your saves and settings stay; 1.5.0 savestates load, except Oracles Combined 1.5's once its patch is replaced by 1.6.
 
 ## 1.5.0 (2026-11-15)
 

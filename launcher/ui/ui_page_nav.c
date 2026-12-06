@@ -620,7 +620,7 @@ const char *oracles_page_language_explanation(const OraclesHomeNav *nav, const O
     }
     const int language = chosen_language(game);
     if (language == ORACLES_PAGE_JAPANESE) return "The Japanese edition's text and font, from your Japanese ROM.";
-    if (language == ORACLES_PAGE_POLISH) return "Polish fan translation by Kaxus.";
+    if (language == ORACLES_PAGE_POLISH) return "Fan translation by Kaxus.";
     if (language == ORACLES_PAGE_PORTUGUESE_BR)
         return page_game(nav) == ORACLES_HOME_GAME_SEASONS ? "Fan translation by Kl3b1nh0 (E4T), after R_Lopes and Fserve (Tradu-Roms)."
                                                            : "Fan translation by Kl3b1nh0 (E4T), after Luccasdavid (Disco Voador Romhacking).";

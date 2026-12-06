@@ -1162,7 +1162,7 @@ static void layout_turn_48(void)
         g->language = ORACLES_PAGE_POLISH;
         nav.row = ORACLES_ROW_LANGUAGE;
         texts_of(&nav, &t, state);
-        CHECK(!strcmp(t.language_explanation, "Polish fan translation by Kaxus.") && !t.language_note[0]);
+        CHECK(!strcmp(t.language_explanation, "Fan translation by Kaxus.") && !t.language_note[0]);
         CHECK(!strcmp(t.editions_summary, "European, Polish"));
         oracles_ui_layout_game(layout, &t, &l);
         snprintf(frame, sizeof frame, "48g%s", suffix);
