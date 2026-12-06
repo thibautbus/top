@@ -239,6 +239,8 @@ typedef struct OraclesGuestTransitionState {
         uint8_t room_code_replay;                       /* the image's room code the original game's (its profile), which the prediction replays */
         uint8_t tileset_override_rules;                 /* its expanded tilesets' checkTilesetOverride the one the prediction follows (its profile) */
         uint8_t scene_wait_rules;                       /* interaction $22's subids 0 to 7 wait for normal play before their scene (its profile) */
+        uint8_t sunken_npc_rules, sunken_npc_subid;     /* interactions $8a, $8b and $8d of another subid than getSunkenCityNPCVisibleSubId's
+                                                           delete themselves (its profile, and that subid known) */
         /* the game's constants (generated tables), 0xff for none */
         uint8_t chest_opened_tile, roomflag_item, timewarp_transition, pollution_fixed_flag, finished_game_flag, temple_lava_flag,
             pirate_ship_flag, intro_done_flag;

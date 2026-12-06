@@ -94,6 +94,9 @@ int main(void)
           && !oracles_compat_sea_level_rules(temple) && !oracles_compat_forest_scrambler_rules(temple) && !oracles_compat_open_water_rules(temple)
           && !oracles_compat_maku_isolation_rules(temple));
     CHECK(temple && oracles_compat_scene_wait_rules(temple) && !oracles_compat_scene_wait_rules(seasons) && !oracles_compat_scene_wait_rules(ages));
+    CHECK(oracles_compat_sunken_npc_rules(seasons) && !oracles_compat_sunken_npc_rules(temple) && !oracles_compat_sunken_npc_rules(ages)
+          && oracles_guest_tables_seasons.sunken_flag_finished_game == 0x28u && oracles_guest_tables_seasons.sunken_flag_kidnapped_seen == 0x1fu
+          && oracles_guest_tables_seasons.sunken_treasure_essence == 0x40u && oracles_guest_tables_ages.sunken_treasure_essence == 0xffu);
     CHECK(temple && oracles_compat_guest_tables(temple) != &oracles_guest_tables_seasons && oracles_compat_data_tables(temple) != &oracles_tables_seasons);
     CHECK(temple && oracles_compat_room_flag_page(temple, 2) == 1 && oracles_compat_map_width(temple) == 16 && oracles_compat_map_height(temple) == 12);
     CHECK(temple && oracles_compat_tileset_map_rules(temple) && oracles_compat_group_map_width(temple, 1) == 11 && oracles_compat_group_map_height(temple, 1) == 8
@@ -180,6 +183,12 @@ int main(void)
         CHECK(oracles_compat_text_third_base(first, &split, &third) && split == splits[language][0] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(oracles_compat_text_third_base(second, &split, &third) && split == splits[language][1] && third.addr >= 0x4000u && third.addr < 0x8000u);
         CHECK(first && second && oracles_compat_guest_tables(first) != oracles_compat_guest_tables(second));
+        /* Seasons' half keeps the Sunken City's people as Seasons does (sunkenCityNpcs.s), its flags and treasure Seasons' own. */
+        const OraclesGuestTables *st = oracles_compat_guest_tables(second), *at = oracles_compat_guest_tables(first);
+        CHECK(oracles_compat_sunken_npc_rules(second) && !oracles_compat_sunken_npc_rules(first)
+              && st->sunken_flag_finished_game == oracles_guest_tables_seasons.sunken_flag_finished_game
+              && st->sunken_flag_kidnapped_seen == oracles_guest_tables_seasons.sunken_flag_kidnapped_seen
+              && st->sunken_treasure_essence == oracles_guest_tables_seasons.sunken_treasure_essence && at->sunken_flag_finished_game == 0xffu);
         /* Each half replays its rooms' own code, its original's routines. */
         CHECK(oracles_compat_room_code_replay(first) && oracles_compat_room_code_replay(second));
         const OraclesRomInfo english = { .game = ORACLES_GAME_AGES, .revision = english_revision, .known = 1 };

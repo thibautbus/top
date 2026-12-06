@@ -72,7 +72,7 @@ static const uint8_t combined_seasons_room_flag_pages[8] = { 0, 1, 1, 1, 2, 3, 2
       .swim_hold = 1, .cheats = 1, .text_instant = 1, .advance_shop = 1, \
       .guest_tables = &oracles_guest_tables_##p##_seasons_##lang, .data_tables = &oracles_tables_##p##_seasons, .room_flag_pages = combined_seasons_room_flag_pages, \
       .map_width = 16, .map_height = 16, .second_map_width = 11, .second_map_height = 8, \
-      .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1 }
+      .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1, .sunken_npc_rules = 1 }
 #define COMBINED_RELEASE(P, p, V, VERSION) \
     COMBINED_AGES(P, p, V, VERSION, EN, en), COMBINED_AGES(P, p, V, VERSION, FR, fr), COMBINED_AGES(P, p, V, VERSION, DE, de), \
     COMBINED_AGES(P, p, V, VERSION, ES, es), COMBINED_AGES(P, p, V, VERSION, IT, it), \
@@ -90,7 +90,7 @@ static const OraclesCompatProfile profiles[] = {
       .continuous_transitions = 1, .continuous_swim = 1, .item_hotkeys = 1, .zoom_out = 1, .swim_hold = 1, .continuous_diagonal = 1, .predict_collisions = 1, .room_code_replay = 1, .continuous_steps = 1, .continuous_line = 1, .cheats = 1, .compact_text = 1, .host_text_box = 1, .text_size = 1, .text_instant = 1, .advance_shop = 1,
       .guest_tables = &oracles_guest_tables_seasons, .data_tables = &oracles_tables_seasons, .room_flag_pages = seasons_room_flag_pages,
       .map_width = 16, .map_height = 16, .second_map_width = 11, .second_map_height = 8,   /* SUBROSIA_WIDTH, _HEIGHT */
-      .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1,
+      .maku_tree_rules = 1, .seasons_rules = 1, .lost_woods_rules = 1, .tileset_map_rules = 1, .sunken_npc_rules = 1,
       .language_bank = ORACLES_IMAGE_LANGUAGE_BANK },
     /* Moonrise: the rules its map and data were shown to follow, none inherited from Ages' family. */
     { .id = "moonrise-1.0.6", .name = "Moonrise Regalia 1.0.6", .revision = ORACLES_ROM_REVISION_MOONRISE_1_0_6, .family = ORACLES_GAME_AGES,
@@ -323,6 +323,10 @@ int oracles_compat_late_line_writes(const OraclesCompatProfile *profile)
 int oracles_compat_scene_wait_rules(const OraclesCompatProfile *profile)
 {
     return profile ? profile->scene_wait_rules : 0;
+}
+int oracles_compat_sunken_npc_rules(const OraclesCompatProfile *profile)
+{
+    return profile ? profile->sunken_npc_rules : 0;
 }
 unsigned oracles_compat_language_bank(const OraclesCompatProfile *profile)
 {

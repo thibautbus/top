@@ -30,6 +30,7 @@ Much of this release comes from players' requests and pull requests. Thank you f
 
 - In Enhanced, people of a large room show as Link walks in and no longer vanish as he walks out, and rooms beside a dungeon room no longer turn black at once as he leaves it.
 - In Enhanced, a busy room no longer drops to the framed view for a frame, and opening or closing a menu no longer shifts the picture; Link stops short of a character just inside the next room instead of being pushed aside; characters leading Link no longer show twice, or shake, in the room ahead (thanks gabe565).
+- In Enhanced, Link no longer sticks, flickers or jumps at a corner between rooms.
 - Clicks after a stall; macOS's microphone question freezing the start; Windows losing `settings.txt` on a failed write.
 - A direction held during the boot logo no longer stops on the "only on Game Boy Color" screen; the pause fits a small window.
 

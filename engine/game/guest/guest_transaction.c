@@ -190,6 +190,25 @@ static int transition_floor_safe(const OraclesGuest *guest, const OraclesGuestTr
         && s->link_anim_mode == ORACLES_LINK_ANIM_MODE_WALK && !s->link_swimming_state;
 }
 
+static int bit_of(const uint8_t *flags, unsigned size, unsigned index)
+{
+    return index >> 3 < size && ((flags[index >> 3] >> (index & 7u)) & 1u);
+}
+
+/* getSunkenCityNPCVisibleSubId@main (Seasons' engine): 4 the game finished, 3 the kidnapping's scene seen, else by the
+ * essences (checkTreasureObtained TREASURE_ESSENCE, wEssencesObtained): 2 the eighth, 1 the fourth, 0 none of those;
+ * $ff where a flag, the treasure's or the essences' byte is not known. */
+static uint8_t sunken_npc_subid(const OraclesGuestTables *t, const OraclesGuestTransitionState *s)
+{
+    if (t->sunken_flag_finished_game == 0xffu || t->sunken_flag_kidnapped_seen == 0xffu || t->sunken_treasure_essence == 0xffu
+        || !s->load.global_flags || !s->load.obtained_treasures || !(s->load.given & ORACLES_LOAD_ESSENCES_OBTAINED)) return 0xffu;
+    if (bit_of(s->load.global_flags, s->load.global_flags_size, t->sunken_flag_finished_game)) return 4u;
+    if (bit_of(s->load.global_flags, s->load.global_flags_size, t->sunken_flag_kidnapped_seen)) return 3u;
+    if (!bit_of(s->load.obtained_treasures, s->load.obtained_treasures_size, t->sunken_treasure_essence)) return 0u;
+    if (s->load.essences_obtained & 0x80u) return 2u;
+    return (s->load.essences_obtained & 0x08u) ? 1u : 0u;
+}
+
 static void read_transition_state(OraclesGuest *guest, OraclesGuestTransitionState *s, int at_vblank)
 {
     const OraclesGuestTables *t = guest->tables;
@@ -345,6 +364,8 @@ static void read_transition_state(OraclesGuest *guest, OraclesGuestTransitionSta
     s->load.room_code_replay = (uint8_t)oracles_compat_room_code_replay(oracles_guest_profile(guest));
     s->load.tileset_override_rules = (uint8_t)oracles_compat_tileset_override_rules(oracles_guest_profile(guest));
     s->load.scene_wait_rules = (uint8_t)oracles_compat_scene_wait_rules(oracles_guest_profile(guest));
+    s->load.sunken_npc_subid = oracles_compat_sunken_npc_rules(oracles_guest_profile(guest)) ? sunken_npc_subid(t, s) : 0xffu;
+    s->load.sunken_npc_rules = s->load.sunken_npc_subid != 0xffu;
     s->load.chest_opened_tile = t->tileindex_chest_opened;
     s->load.roomflag_item = t->roomflag_item;
     s->load.timewarp_transition = t->transition_dest_timewarp;

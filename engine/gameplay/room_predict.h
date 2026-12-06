@@ -74,7 +74,9 @@ OraclesRoomPredictVerdict oracles_room_predict_beside(const OraclesRom *rom, con
  * (room_scenes.c, generated from the disassembly's sources by gen_room_scenes.py): by kind (interactions, enemies,
  * parts) a bit an id, for every subid; and the interactions marked for some subids alone, ended by an id 0.  `waits`,
  * unless NULL: the interactions whose subids listed wait for normal play (wScrollMode's bit 0) before what may take the
- * controls, in an image whose profile says so (scene_wait_rules), never marked, ended by an id 0. */
+ * controls, in an image whose profile says so (scene_wait_rules), never marked, ended by an id 0.  `sunken`, unless 0:
+ * Seasons' interactions $8a, $8b and $8d of another subid than `sunken_subid` (getSunkenCityNPCVisibleSubId's), which
+ * delete themselves at their first frame, in an image whose profile says so (sunken_npc_rules), never marked. */
 typedef struct OraclesRoomSceneSubids {
     uint8_t id;
     uint64_t subids;   /* a bit a subid, 0 to 63 */
@@ -83,6 +85,8 @@ typedef struct OraclesRoomScenes {
     const uint8_t (*ids)[32];
     const OraclesRoomSceneSubids *subids;
     const OraclesRoomSceneSubids *waits;
+    int sunken;
+    uint8_t sunken_subid;
 } OraclesRoomScenes;
 extern const uint8_t oracles_room_scenes_ages[3][32], oracles_room_scenes_seasons[3][32];
 extern const OraclesRoomSceneSubids oracles_room_scene_subids_ages[], oracles_room_scene_subids_seasons[];

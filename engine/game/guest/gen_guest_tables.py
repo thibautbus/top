@@ -421,6 +421,10 @@ DISASM_CONSTANTS = [
     ("tileindex_chest_opened", "common/tileIndices.s", "TILEINDEX_CHEST_OPENED"), ("roomflag_item", "common/roomFlags.s", "ROOMFLAG_ITEM"),
     ("transition_dest_timewarp", "common/transitions.s", "TRANSITION_DEST_TIMEWARP"),
     ("globalflag_water_pollution_fixed", "common/globalFlags.s", "GLOBALFLAG_WATER_POLLUTION_FIXED", "ages"),
+    # Which of the Sunken City's people stay (sunkenCityNpcs.s): the flags and the treasure getSunkenCityNPCVisibleSubId reads.
+    ("sunken_flag_finished_game", "common/globalFlags.s", "GLOBALFLAG_FINISHEDGAME", "seasons"),
+    ("sunken_flag_kidnapped_seen", "common/globalFlags.s", "GLOBALFLAG_ZELDA_KIDNAPPED_SEEN", "seasons"),
+    ("sunken_treasure_essence", "common/treasure.s", "TREASURE_ESSENCE", "seasons"),
     # The call transaction: the treasures a mod may give through giveTreasure, and the rupee values of removeRupeeValue.
     ("treasure_rupees", "common/treasure.s", "TREASURE_RUPEES"), ("treasure_heart_refill", "common/treasure.s", "TREASURE_HEART_REFILL"),
     ("treasure_ring", "common/treasure.s", "TREASURE_RING"), ("treasure_ring_box", "common/treasure.s", "TREASURE_RING_BOX"),

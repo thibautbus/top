@@ -895,6 +895,8 @@ void oracles_enhanced_view_link_chained_frames(const OraclesEnhancedView *view, 
 void oracles_enhanced_view_sprite_hidden(const OraclesEnhancedView *view, unsigned *pixels, unsigned *frames);
 /* Frames Link's left column, on the game's hidden column x 0, was drawn at its place: Link standing on the room's left line. */
 unsigned oracles_enhanced_view_link_left_line_frames(const OraclesEnhancedView *view);
+/* Frames that column stood at its place by Link's place in the world and was left out, nothing of it drawn. */
+unsigned oracles_enhanced_view_link_line_dropped_frames(const OraclesEnhancedView *view);
 /* Where this frame drew Link: his sprites' top left in the game area (`x`, `y`, past its edges too); 1 from the OAM's
  * entries (a column rebuilt beside one included), 2 built from his fields, 0 not drawn. */
 int oracles_enhanced_view_link_drawn(const OraclesEnhancedView *view, int *x, int *y);

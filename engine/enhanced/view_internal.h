@@ -927,6 +927,7 @@ struct OraclesEnhancedView {
     unsigned link_chained_unshown;   /* and of those, frames none of his pixels landed in the band */
     unsigned link_chained_pixels;    /* the pixels of him drawn so this frame */
     unsigned link_left_line_frames;  /* frames his left column was drawn from the hidden column x 0, Link on the room's left line */
+    unsigned link_line_dropped_frames;   /* and frames it was left out there, Link on that line by his place in the world */
     band_background backgrounds[SLOTS + 4u];   /* this composition's sources, in its order (the first on top) */
     band_background window_background;   /* and the core's window: the live VRAM, SCX and SCY those the frame was drawn with,
                                           * LCDC, WY and WX the game's committed ones (wGfxRegs3) */

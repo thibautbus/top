@@ -21,6 +21,17 @@ static int link_in_water(OraclesEnhancedView *v)
     return oracles_guest_read8(v->guest, t->link_swimming_state) || (oracles_guest_read8(v->guest, t->tileset_flags) & ORACLES_TILESETFLAG_UNDERWATER);
 }
 
+/* Link's place in the window the frame on screen was drawn with, a byte each way.  At a scroll's end, and at the frame
+ * that chains two scrolls, his coordinates are the room entered's already, the camera the frame was drawn with still
+ * the room left's: his place in that window is taken in the world. */
+static void link_place_drawn(const OraclesEnhancedView *v, const uint8_t *link, unsigned *ax, unsigned *ay)
+{
+    const OraclesEnhancedObservation *ob = &v->observation;
+    const int world = ob->scroll_chained || ob->window_other_room;
+    *ax = (unsigned)(world ? ob->world.link_x - ob->window_left : link[ORACLES_OBJ_XH] - ob->drawn_camera_x) & 0xffu;
+    *ay = (unsigned)(world ? ob->world.link_y - ob->window_top : link[ORACLES_OBJ_YH] - ob->drawn_camera_y) & 0xffu;
+}
+
 /* Whether an OAM entry stands at Link's place: his left column (0) or his
  * right one (1), else -1.  The OAM lags Link's position by the moves of up
  * to two logic frames (the game's own and the policy's), two pixels either
@@ -28,14 +39,11 @@ static int link_in_water(OraclesEnhancedView *v)
  * place, the two windows meeting half-way. */
 static int link_column(const OraclesEnhancedView *v, const edge_sprite *e)
 {
-    const OraclesEnhancedObservation *ob = &v->observation;
     const uint8_t *link = oracles_guest_object(v->guest, 0, 0);
     if (!link || (e->tile & 0xfcu) != ORACLES_LINK_TILES || !(e->attr & ORACLES_OAM_ATTR_VRAM_BANK1)) return -1;
-    /* At the frame that chains two scrolls his coordinates are the room entered's already, the camera the frame was
-     * drawn with still the room left's: his place in that window is taken in the world. */
-    const int chained = ob->scroll_chained;
-    const unsigned ax = (unsigned)(chained ? ob->world.link_x - ob->window_left : link[ORACLES_OBJ_XH] - ob->drawn_camera_x) & 0xffu;
-    const unsigned ay = (unsigned)((chained ? ob->world.link_y - ob->window_top : link[ORACLES_OBJ_YH] - ob->drawn_camera_y) + 24) & 0xffu;
+    unsigned ax = 0, ay = 0;
+    link_place_drawn(v, link, &ax, &ay);
+    ay = (ay + 24u) & 0xffu;
     const int dy = (int8_t)(uint8_t)(e->y - ay), dx = (int8_t)(uint8_t)(e->x - ax);
     if (dy < -2 || dy > 2 + (int)ORACLES_LINK_SWIM_LOWER) return -1;
     if (dx >= -4 && dx <= 3) return 0;
@@ -49,7 +57,20 @@ static int link_at_left_line(const OraclesEnhancedView *v, const edge_sprite *e)
 {
     const uint8_t *link = oracles_guest_object(v->guest, 0, 0);
     if (!link || e->x != 0u || link_column(v, e) != 0) return 0;
-    return ((unsigned)(link[ORACLES_OBJ_XH] - v->observation.drawn_camera_x) & 0xffu) <= 2u;
+    unsigned ax = 0, ay = 0;
+    link_place_drawn(v, link, &ax, &ay);
+    return ax <= 2u;
+}
+
+/* His left column at x 0 at its place by his place in the world, the frame's window's there, Link on the room's left line
+ * (link_at_left_line's measure, whatever camera the frame was drawn with): the check of a column left out there. */
+static int link_line_column(const OraclesEnhancedView *v, const edge_sprite *e)
+{
+    const OraclesEnhancedObservation *ob = &v->observation;
+    if (e->x != 0u || (e->tile & 0xfcu) != ORACLES_LINK_TILES || !(e->attr & ORACLES_OAM_ATTR_VRAM_BANK1) || ob->link_warping) return 0;
+    const unsigned ax = (unsigned)(ob->world.link_x - ob->window_left) & 0xffu, ay = (unsigned)(ob->world.link_y - ob->window_top + 24) & 0xffu;
+    const int dy = (int8_t)(uint8_t)(e->y - ay);
+    return ax <= 2u && dy >= -2 && dy <= 2 + (int)ORACLES_LINK_SWIM_LOWER;
 }
 
 /* In the water, his left column at x 0 with his right one at x 8 on its line: Link just past the window's left edge
@@ -187,6 +208,7 @@ void oracles_enhanced_view_sprite_hidden(const OraclesEnhancedView *v, unsigned 
     *pixels = v->sprite_hidden_pixels; *frames = v->sprite_hidden_frames;
 }
 unsigned oracles_enhanced_view_link_left_line_frames(const OraclesEnhancedView *v) { return v->link_left_line_frames; }
+unsigned oracles_enhanced_view_link_line_dropped_frames(const OraclesEnhancedView *v) { return v->link_line_dropped_frames; }
 int oracles_enhanced_view_link_drawn(const OraclesEnhancedView *v, int *x, int *y)
 {
     *x = v->link_drawn_x; *y = v->link_drawn_y;
@@ -212,7 +234,7 @@ void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t c
     const OraclesEnhancedObservation *ob = &v->observation;
     edge_sprite entries[41];
     unsigned count = 0;
-    int link_present = 0, link_shown = 0, left_line = -1, on_line = 0;
+    int link_present = 0, link_shown = 0, left_line = -1, on_line = 0, line_dropped = 0;
     for (unsigned i = 0; i < 40u; i++) {
         if (oam[i * 4] == 0) continue;
         const edge_sprite probe = { oam[i * 4], oam[i * 4 + 1], oam[i * 4 + 2], oam[i * 4 + 3] };
@@ -224,7 +246,7 @@ void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t c
          * 8 px left of the window, as has Link in the water with his right
          * column at x 8 (link_left_of_window). */
         const int at_line = oam[i * 4 + 1] == 0 && link_at_left_line(v, &probe);
-        if (oam[i * 4 + 1] == 0 && !at_line && !link_left_of_window(v, oam, &probe)) continue;
+        if (oam[i * 4 + 1] == 0 && !at_line && !link_left_of_window(v, oam, &probe)) { line_dropped |= link_line_column(v, &probe); continue; }
         if (link_entry) link_present = 1;
         /* His graphics on the LCD, at his place or where an older drawing left them: the core's image shows him. */
         if ((probe.tile & 0xfcu) == ORACLES_LINK_TILES && (probe.attr & ORACLES_OAM_ATTR_VRAM_BANK1) && probe.y < 160u && probe.x < 168u) link_shown = 1;
@@ -268,6 +290,7 @@ void ev_overlay_edge_sprites(OraclesEnhancedView *v, int32_t camera_x, int32_t c
         draw_sprite_outside(v, sx, sy, entries[i].tile, entries[i].attr, height, link_entry ? ROWS_ALL : ROWS_BELOW_BAR, camera_x, camera_y,
                             (unsigned)i == rebuilt || i == left_line);
     }
+    v->link_line_dropped_frames += (unsigned)line_dropped;
     if (left_line >= 0) {
         if (on_line) v->link_left_line_frames++;
         /* In the water his layer takes that column too, as it takes a rebuilt one: his halves at one fraction. */

@@ -62,6 +62,7 @@ static void summary_of_the_band(OraclesEnhancedCheck *c, FILE *out)
         fprintf(out, "enhanced.link_chained_frames=%u\nenhanced.link_chained_unshown=%u\n", built, unshown);
     }
     fprintf(out, "enhanced.link_left_line_frames=%u\n", oracles_enhanced_view_link_left_line_frames(c->view));
+    fprintf(out, "enhanced.link_line_dropped_frames=%u\n", oracles_enhanced_view_link_line_dropped_frames(c->view));
     {
         unsigned pixels = 0, frames = 0;
         oracles_enhanced_view_sprite_hidden(c->view, &pixels, &frames);

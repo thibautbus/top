@@ -179,6 +179,8 @@ typedef struct OraclesGuestTables {
         first_dynamic_interaction_index, roomflag_visited,
         /* the prediction of a scroll's room: the opened chest's tile and its room flag, the time warp's arrival, the pollution's flag (Ages) */
         tileindex_chest_opened, roomflag_item, transition_dest_timewarp, globalflag_water_pollution_fixed,
+        /* the Sunken City's people's visible subid (Seasons' getSunkenCityNPCVisibleSubId): the flags and the treasure it reads */
+        sunken_flag_finished_game, sunken_flag_kidnapped_seen, sunken_treasure_essence,
         /* the call transaction: the treasures the high-level prizes give, and the number of rings */
         treasure_rupees, treasure_heart_refill, treasure_ring, treasure_ring_box, treasure_gasha_seed, treasure_seed_satchel,
         num_rings,

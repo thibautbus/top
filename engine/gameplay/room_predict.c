@@ -744,9 +744,15 @@ const OraclesRoomSceneSubids oracles_room_scene_waits_seasons[] = {
     { 0, 0 }
 };
 
+#define INTERAC_FLOODED_HOUSE_GIRL 0x8au   /* constants/seasons/interactions.s: with $8b and $8d, sunkenCityNpcs.s */
+#define INTERAC_MASTER_DIVERS_WIFE 0x8bu
+#define INTERAC_MASTER_DIVER 0x8du
+
 static int marked(const OraclesRoomScenes *scenes, unsigned kind, unsigned id, unsigned subid)
 {
     if (kind >= 3u) return 0;
+    if (kind == 0u && scenes->sunken && (id == INTERAC_FLOODED_HOUSE_GIRL || id == INTERAC_MASTER_DIVERS_WIFE || id == INTERAC_MASTER_DIVER)
+        && subid != scenes->sunken_subid) return 0;
     if (kind == 0u && scenes->waits && subid < 64u)
         for (const OraclesRoomSceneSubids *p = scenes->waits; p->id; p++)
             if (p->id == id && ((p->subids >> subid) & 1u)) return 0;
@@ -777,8 +783,9 @@ int oracles_room_predict_scene(const OraclesRoomScenes *scenes, const uint8_t *o
 
 static OraclesRoomScenes game_scenes(const OraclesGuestTransitionState *s, int waits)
 {
-    if (s->game == ORACLES_GAME_AGES) return (OraclesRoomScenes){ oracles_room_scenes_ages, oracles_room_scene_subids_ages, NULL };
-    return (OraclesRoomScenes){ oracles_room_scenes_seasons, oracles_room_scene_subids_seasons, waits ? oracles_room_scene_waits_seasons : NULL };
+    if (s->game == ORACLES_GAME_AGES) return (OraclesRoomScenes){ oracles_room_scenes_ages, oracles_room_scene_subids_ages, NULL, 0, 0 };
+    return (OraclesRoomScenes){ oracles_room_scenes_seasons, oracles_room_scene_subids_seasons, waits ? oracles_room_scene_waits_seasons : NULL,
+                                s->load.sunken_npc_rules, s->load.sunken_npc_subid };
 }
 
 /* getMoblinKeepScreenIndex (Seasons' engine): one of the five rooms of the image's moblinKeepRooms, which take a tileset

@@ -164,6 +164,9 @@ typedef struct OraclesEnhancedObservation {
     int drawn_camera_x, drawn_camera_y;      /* the game's camera (hCameraX/Y) that frame was drawn with, room-local, signed */
     int drawn_offset_x, drawn_offset_y;      /* and its screen offsets (wScreenOffsetX/Y): SCX = camera + offset, SCY = camera + offset - 16 */
     int window_held;                         /* the game's logic ran past the vblank: the next frame shows this window again, kept */
+    int window_other_room;                   /* that frame drawn with the camera of the reference room before this one (a scroll's end), or
+                                              * of a scroll that came back into its room (a loop's end): not the room Link's coordinates are
+                                              * in, which drawn_camera_x/y are not to be taken against */
     int link_step_x, link_step_y;            /* Link's move since the previous observation: the frame on screen drew him that much behind world.link */
     int drawn_link_dy;                       /* the view draws Link that many pixels below the game's sprite (walking diagonally, in phase with his x) */
     int drawn_sub_x, drawn_sub_y;            /* Link's 256ths of a pixel where the frame on screen draws him (the previous observation's) */

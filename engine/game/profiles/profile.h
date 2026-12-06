@@ -70,6 +70,8 @@ typedef struct OraclesCompatProfile {
     int scene_wait_rules;            /* interaction $22's subids 0 to 7 (Seasons' engine) start their script, which takes the controls, only
                                         past returnIfScrollMode01Unset, in normal play: never at a first frame the scroll beside is decided
                                         in, their room's own scene not a scene there (Temple of Seasons, its script its own) */
+    int sunken_npc_rules;            /* interactions $8a, $8b and $8d (Seasons' engine, sunkenCityNpcs.s) delete themselves at their
+                                        first frame unless their subid is getSunkenCityNPCVisibleSubId's: no scene then */
     /* A language's banks (docs/ROM_DATA_FORMATS.md, section 16): from this one, its index at its start, to bank $7f, banks
      * the image leaves empty (the extension of an original, which a language composes to 2 MiB). */
     uint8_t language_bank;
@@ -142,6 +144,7 @@ int oracles_compat_interior_area_rules(const OraclesCompatProfile *profile);
 int oracles_compat_tileset_override_rules(const OraclesCompatProfile *profile);
 int oracles_compat_late_line_writes(const OraclesCompatProfile *profile);
 int oracles_compat_scene_wait_rules(const OraclesCompatProfile *profile);
+int oracles_compat_sunken_npc_rules(const OraclesCompatProfile *profile);
 /* The first of a language's banks in the image (ORACLES_IMAGE_LANGUAGE_BANK for an original), 0 for none. */
 unsigned oracles_compat_language_bank(const OraclesCompatProfile *profile);
 /* The ROM bank the game's banks start at (0 but for a half based past the image's start), and its code banks of the
