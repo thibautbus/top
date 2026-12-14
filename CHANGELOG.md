@@ -2,7 +2,7 @@
 
 What changed in each version of The Oracles Project, the newest first. The release page of each version on GitHub carries the same text, under the installation notes.
 
-## 1.6.0 (unreleased)
+## 1.6.0 (2026-12-14)
 
 Much of this release comes from players' requests and pull requests. Thank you for every report and log.
 
