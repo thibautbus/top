@@ -37,7 +37,7 @@ build/the-oracles-project --rom "/path/to/Oracle of Ages.gbc" --enhanced
 
 ## macOS
 
-On Intel or Apple Silicon, install SDL 3 with Homebrew, then build as on Linux:
+On Apple Silicon, install SDL 3 with Homebrew, then build as on Linux. Homebrew has no Intel builds since September 2026: on Intel, leave out `brew install sdl3` and add `-DORACLES_SDL3_FROM_SOURCE=ON` to the first `cmake`, which builds the SDL 3 pinned in `config/sdl3.json`.
 
 ```bash
 brew install sdl3

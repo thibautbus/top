@@ -62,30 +62,33 @@ jobs:
       - name: Test the engine without a ROM
         run: ctest --test-dir build-engine --no-tests=error --output-on-failure
 
+  # One universal build, Apple Silicon and Intel, as the release makes it, with the SDL 3 pinned in config/sdl3.json:
+  # Homebrew has no Intel builds since September 2026. The tests run natively, then on the Intel slice under Rosetta 2
+  # when the runner has it.
   engine-macos:
-    name: engine-macos (${{ matrix.arch }})
-    runs-on: ${{ matrix.runner }}
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - arch: Intel
-            runner: macos-15-intel
-          - arch: Apple Silicon
-            runner: macos-15
-    timeout-minutes: 20
+    runs-on: macos-15
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: "false"
-      - name: Install SDL 3
-        run: brew install sdl3
-      - name: Configure the engine with warnings as errors
-        run: cmake -S . -B build-engine -DORACLES_WARNINGS_AS_ERRORS=ON -DBUILD_TESTING=ON
+      - name: Configure a universal engine with warnings as errors
+        run: >-
+          cmake -S . -B build-engine -DORACLES_WARNINGS_AS_ERRORS=ON -DBUILD_TESTING=ON -DORACLES_SDL3_FROM_SOURCE=ON
+          -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64"
       - name: Build the engine
-        run: cmake --build build-engine --parallel 2
-      - name: Test the engine without a ROM
+        run: cmake --build build-engine --parallel 3
+      - name: Test the engine without a ROM (Apple Silicon)
         run: ctest --test-dir build-engine --no-tests=error --output-on-failure
+      - name: Test the engine without a ROM (Intel, under Rosetta 2)
+        run: |
+          if ! arch -x86_64 /usr/bin/true 2>/dev/null; then
+            echo "::notice::No Rosetta 2 on this runner: the Intel slice is built, not tested"
+          elif ! lipo -archs "$(command -v ctest)" | grep -qw x86_64; then
+            echo "::notice::This runner's ctest has no Intel slice: the Intel slice is built, not tested"
+          else
+            arch -x86_64 ctest --test-dir build-engine --no-tests=error --output-on-failure
+          fi
 
   android:
     runs-on: ubuntu-latest
