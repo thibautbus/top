@@ -6,7 +6,7 @@
 
 Your own ROM, untouched · Item hotkeys · Languages · RetroAchievements · Lua mods · Fan games
 
-[![Latest release](https://img.shields.io/github/v/release/thibautbus/top)](https://github.com/thibautbus/top/releases) [![Downloads](https://img.shields.io/github/downloads/thibautbus/top/total)](https://github.com/thibautbus/top/releases) [![All Contributors](https://img.shields.io/badge/all_contributors-3-orange.svg)](#contributors-)
+[![Latest release](https://img.shields.io/github/v/release/thibautbus/top)](https://github.com/thibautbus/top/releases) [![Downloads](https://img.shields.io/github/downloads/thibautbus/top/total)](https://github.com/thibautbus/top/releases) [![All Contributors](https://img.shields.io/badge/all_contributors-4-orange.svg)](#contributors-)
 
 **[Download](https://github.com/thibautbus/top/releases/latest)** · [Getting started](#getting-started) · [FAQ](#faq) · [Fan games](docs/PLAYING.md#fan-games) · [Manual](docs/PLAYING.md) · [Report a problem](https://github.com/thibautbus/top/issues/new/choose) · [Building](docs/BUILDING.md)
 
@@ -44,10 +44,11 @@ The project is also listed on:
 
 - [decompbuddy.com](https://decompbuddy.com/games/the-legend-of-zelda-oracle-of-ages-game-boy-color-thibautbus)
 - [pcport.org](https://pcport.org/en/game/the-legend-of-zelda-oracle-of-ages-oracle-of-seasons-pc-port)
-- [playported.com](https://playported.com/ports/879-the-legend-of-zelda-oracle-of-ages/)
 - [quiverlauncher.com](https://quiverlauncher.com/apps/the-legend-of-zelda-oracle-of-seasons-oracle-of-ages-the-oracles-project)
   > *"Beautiful in-app menus allow for both base games to be played, as well as multiple [fan games] and mod management. The full screen world is a really nice touch and works great during movement. Its everything I could have wanted as a 7yo kid."* (a player's report)
 - [recomplauncher.com](https://recomplauncher.com/game/top)
+  > *"Excellent project! You've breathed new life into two classic games [of the series] that deserve way more recognition. I highly recommend them to all [its] fans!"* (a player's report)
+- [sourceforge.net](https://sourceforge.net/projects/the-oracles-project.mirror/)
 - [thegamingemporium.com](https://thegamingemporium.com/game/the-legend-of-zelda-oracle-of-ages-and-oracle-of-seasons-pc-ports/)
 
 ## Download
