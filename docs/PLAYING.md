@@ -108,7 +108,7 @@ A game saved inside the shop starts there again with the option on. With it off,
 | --- | --- | --- | --- | --- | --- |
 | **Profile** | Faithful, Enhanced | Enhanced | Faithful shows the game's own screen, 160x144. Enhanced shows the wide view, with the rooms around Link. | both | grayed |
 | **Quality** | Low, Medium, High, Max; Custom when set by hand | the device's | Sets **View**, **Core** and **Neighbor workers** in one choice: Low is Near on Fast, Medium is Medium on Fast, High is Far on Fast, Max is Far on Accurate with two workers. | Enhanced | grayed |
-| **Window** | 2x, 3x, 4x, Fullscreen | Fullscreen | The window's size, a whole multiple of the game's picture so that pixels stay sharp. Grayed where the screen holds one size only, and on Android, which plays fullscreen. | both | at once; smaller windows from the home screen only |
+| **Window** | 2x, 3x, 4x, Fullscreen | Fullscreen | The window's size, a whole multiple of the game's picture so that pixels stay sharp. Grayed where the screen holds one size only, and on Android, which plays fullscreen; 2x, 3x and 4x are grayed where none fits the screen at its scale. | both | at once; smaller windows from the home screen only |
 | **View** | Near, Medium, Far | by Quality | How much of the world the wide view shows; farther asks more of the device. | Enhanced | grayed |
 | **HUD** | Original, Full width, Wide layout, Floating | Full width | The status bar: as the game draws it between two dark bands, its color across the whole width, laid out with the hearts on the left and the items on the right, or no bar, its parts floating over the world ([HUD](#hud)). | Enhanced | at once |
 | **Panels** | › | | With Floating only: opens [Display › Panels](#display--panels), the panels' color, layout, opacity, size and corner, summed up beside it ("Bar color · BAYX", then what differs from the defaults). | | |
@@ -116,7 +116,7 @@ A game saved inside the shop starts there again with the option on. With it off,
 | **Picture** | › | | Opens [Display › Picture](#display--picture). | | |
 | **Advanced** | › | | Opens [Display › Advanced](#display--advanced). | | |
 
-Display holds for every game the home screen starts, and its choices apply at the next **Play**. The tables say which rows also change from the pause. The sizes Display shows, and its diagram, are those the game will take on the screen the window is on. A window too large for the screen with its title bar is reduced when the game starts, and Display says so.
+Display holds for every game the home screen starts, and its choices apply at the next **Play**. The tables say which rows also change from the pause. The sizes Display shows, and its diagram, are those the game will take on the screen the window is on. A window too large for the screen with its title bar is reduced when the game starts, and Display says so; where every window would come down to 1x, Display grays them and leaves Fullscreen.
 
 **Quality** sets **View**, **Core** and **Neighbor workers** at once, for the device. The first opening takes a quality for the device: Max on computers; on Android, High on a device of 8 processor threads and 6 GB of memory or more, Medium otherwise. Changing one of the three rows by hand makes the quality **Custom**, which shows but cannot be picked; picking a quality sets all three again.
 
@@ -397,7 +397,7 @@ Nothing is sent while **RetroAchievements** is Off, before you log in, or for a 
 - **At login**: your user name and your password, once. The password is never written anywhere; the launcher keeps the token the server answers.
 - **On the page**: your user name, your token and which game it is (the MD5 hash of your ROM), to read the game's achievements and your unlocks. It also downloads the badges' images of that game.
 - **While you play**: your user name and your token, the game (the same hash), the achievements you unlock and their badges' images, and, about every two minutes while the game runs, a short line the game's set makes up to say what you are doing in it.
-- **Each request** carries a User-Agent naming the application, its version, the platform (Windows, macOS, Linux or Android), the emulator core during a game and the version of rcheevos, and no more about your machine.
+- **Each request** carries a User-Agent naming the application, its version, the system and its version (such as Windows 11, Android 14, macOS 15.2, or Linux with its distribution, such as Ubuntu 24.04), the emulator core during a game and the version of rcheevos, and no more about your machine.
 
 What retroachievements.org keeps is up to its own privacy policy.
 
@@ -531,7 +531,7 @@ Any other version of Oracles Combined, such as the image its author's web page b
 
 ### The pause menu
 
-Escape pauses a game the home screen started, as the controller's menu button and Guide do; on Android, Back does too. The menu lies over the game's last image, darkened: **Resume**, **Save state**, **Load state** (with the time of the savestate, or grayed with "No savestate yet"), **Controls**, **Display**, **Cheats** for Ages and Seasons on their original ROMs and the fan games, [**Achievements**](#retroachievements) once the game's achievements are loaded, and **Quit to launcher**, which writes the save and goes back to the home screen (**Quit game** in a game started with `--play`, which closes the launcher). In a 16:9 window under 960 pixels wide, Controls, Display and Cheats are left out; the 4:3 layout keeps them at every size. Escape, B, the menu's button or Guide resumes.
+Escape pauses a game the home screen started, as the controller's menu button and Guide do; on Android, Back does too. The menu lies over the game's last image, darkened: **Resume**, **Save state**, **Load state** (with the time of the savestate, or grayed with "No savestate yet"), **Controls**, **Display**, **Cheats** for Ages and Seasons on their original ROMs and the fan games, [**Achievements**](#retroachievements) once the game's achievements are loaded, and **Quit to launcher**, which writes the save and goes back to the home screen (**Quit game** in a game started with `--play`, which closes the launcher). In a 16:9 window under 960 pixels wide, Controls, Display and Cheats are left out. The 4:3 layout keeps them from about 640x480, the size it is drawn for; a smaller 4:3 window (Faithful at 2x and 3x, Near 4:3 at 2x, a Far view of 480x360 reduced to 1x) takes the narrow 16:9 menu and leaves them out too. Escape, B, the menu's button or Guide resumes.
 
 From the pause, a row applies at once, or when the game resumes, or not at all: the tables above say which. The rows a running game keeps are grayed, each saying "Change it from the home screen.", and a note under Display's title says it once. The window changes while the menu shows; the sizes that would leave the pause too narrow change from the home screen only ("Smaller windows change from the home screen.").
 

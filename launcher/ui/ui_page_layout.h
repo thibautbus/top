@@ -65,7 +65,7 @@ typedef struct OraclesUiGameTexts {
     int european, editions, languages;
     const char *section;
     const char *editions_explanation;
-    char editions_summary[64];
+    char editions_summary[128];
     int editions_dot;          /* an edition orange or red: the Editions row's dot before the summary, in its worst tone */
     char edition_file[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH], edition_folder[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH * 4];
     char edition_status[ORACLES_PAGE_EDITIONS][ORACLES_HOME_TEXT_LENGTH];

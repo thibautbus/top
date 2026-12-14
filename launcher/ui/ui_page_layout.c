@@ -141,6 +141,19 @@ void oracles_ui_copy_whole(char *out, size_t capacity, const char *text)
     out[length] = 0;
 }
 
+/* Editions' summary, "European, Japanese, Polish", its first `keep` names, an ellipsis after the last when some are left
+ * out; how many names it has. */
+static unsigned editions_names(const char *summary, unsigned keep, char *out, size_t capacity)
+{
+    unsigned names = 1;
+    size_t cut = strlen(summary);
+    for (const char *p = summary; (p = strstr(p, ", ")) != NULL; p += 2)
+        if (names++ == keep) cut = (size_t)(p - summary);
+    if (keep >= names) snprintf(out, capacity, "%s", summary);
+    else snprintf(out, capacity, "%.*s\xe2\x80\xa6", (int)cut, summary);
+    return names;
+}
+
 void oracles_ui_append_middle(char *out, size_t capacity, const char *text)
 {
     size_t used = strnlen(out, capacity);
@@ -520,9 +533,18 @@ static void game_16_9(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         /* Editions: its explanation, and at the right its summary and its arrow, both centred on the row. */
         out->label_editions = pl_line_at(&oracles_ui_row_label, "Editions", left, y + LABEL_PAD_TOP, 0.0f);
         inner_y = y + EDITIONS_PAD_Y;
-        out->editions_summary = pl_line_at(&oracles_ui_choice, t->editions_summary, 0.0f, 0.0f, 0.0f);
-        const float link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W, dot_w = t->editions_dot ? DOT + EDITIONS_DOT_GAP : 0.0f;
-        oracles_ui_wrap(&oracles_ui_row_text, t->editions_explanation, inner_w - ROW_GAP - link_w - dot_w, inner_x, inner_y, &out->editions_explanation);
+        /* A summary too long for the explanation to keep its lines: its last names left out, an ellipsis after it. */
+        char summary[sizeof t->editions_summary];
+        memcpy(summary, t->editions_summary, sizeof summary);
+        const float dot_w = t->editions_dot ? DOT + EDITIONS_DOT_GAP : 0.0f;
+        float link_w = 0.0f;
+        for (unsigned keep = editions_names(summary, ~0u, t->editions_summary, sizeof t->editions_summary);; keep--) {
+            editions_names(summary, keep, t->editions_summary, sizeof t->editions_summary);
+            out->editions_summary = pl_line_at(&oracles_ui_choice, t->editions_summary, 0.0f, 0.0f, 0.0f);
+            link_w = out->editions_summary.w + EDITIONS_ARROW_GAP + EDITIONS_ARROW_W;
+            oracles_ui_wrap(&oracles_ui_row_text, t->editions_explanation, inner_w - ROW_GAP - link_w - dot_w, inner_x, inner_y, &out->editions_explanation);
+            if (keep == 1 || out->editions_explanation.count <= EDITIONS_EXPLANATION_LINES) break;
+        }
         const float inner_h = pl_max_f(pl_max_f(out->editions_explanation.h, out->editions_summary.h), EDITIONS_ARROW_H);
         pl_move_wrapped(&out->editions_explanation, inner_y + (inner_h - out->editions_explanation.h) * 0.5f);
         pl_move_line(&out->editions_summary, right - link_w, inner_y + (inner_h - out->editions_summary.h) * 0.5f);
@@ -885,7 +907,15 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
 
     if (t->european) {
         /* Editions: its label, then its summary and its arrow from the values' column, both centred on the row. */
-        out->editions_summary = pl_line_at(&oracles_ui_row_button_4_3, t->editions_summary, 0.0f, 0.0f, 0.0f);
+        const float link_x = GAME_VALUE_X_4_3 + (t->editions_dot ? EDITIONS_DOT_4_3 + EDITIONS_DOT_GAP_4_3 : 0.0f);
+        /* A summary wider than the row: its last names left out, an ellipsis after it. */
+        char summary[sizeof t->editions_summary];
+        memcpy(summary, t->editions_summary, sizeof summary);
+        for (unsigned keep = editions_names(summary, ~0u, t->editions_summary, sizeof t->editions_summary);; keep--) {
+            editions_names(summary, keep, t->editions_summary, sizeof t->editions_summary);
+            out->editions_summary = pl_line_at(&oracles_ui_row_button_4_3, t->editions_summary, 0.0f, 0.0f, 0.0f);
+            if (keep == 1 || link_x + out->editions_summary.w + EDITIONS_ARROW_GAP_4_3 + EDITIONS_ARROW_W_4_3 <= RIGHT_4_3) break;
+        }
         const float content_h = pl_max_f(out->editions_summary.h, EDITIONS_ARROW_H_4_3);
         out->label_editions = pl_line_at(&oracles_ui_row_label_4_3, "Editions", LEFT_4_3, 0.0f, 0.0f);
         const float track = pl_max_f(ROW_MIN_H_4_3 - 2.0f * EDITIONS_PAD_Y_4_3, pl_max_f(out->label_editions.h, content_h));
@@ -893,7 +923,6 @@ static void game_4_3(OraclesUiGameTexts *t, OraclesUiGameLayout *out)
         const float middle = y + EDITIONS_PAD_Y_4_3 + track * 0.5f;
         pl_move_line(&out->label_editions, LEFT_4_3, middle - out->label_editions.h * 0.5f);
         /* An edition orange or red: its dot at the values' column, as the other rows', the summary after it. */
-        const float link_x = GAME_VALUE_X_4_3 + (t->editions_dot ? EDITIONS_DOT_4_3 + EDITIONS_DOT_GAP_4_3 : 0.0f);
         if (t->editions_dot) out->editions_dot = pl_box(GAME_VALUE_X_4_3, middle - EDITIONS_DOT_4_3 * 0.5f, EDITIONS_DOT_4_3, EDITIONS_DOT_4_3);
         pl_move_line(&out->editions_summary, link_x, middle - out->editions_summary.h * 0.5f);
         out->editions_arrow = pl_box(link_x + out->editions_summary.w + EDITIONS_ARROW_GAP_4_3, middle - EDITIONS_ARROW_H_4_3 * 0.5f,

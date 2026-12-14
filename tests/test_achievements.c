@@ -85,6 +85,47 @@ static void test_identity(void)
     CHECK(!strcmp(agent, "the-oracles-project/1.5.0 (Linux) sameboy/1.0.3 rcheevos/12.5"));
     oracles_achievements_user_agent("1.5.0", "Android", NULL, agent, sizeof agent);
     CHECK(!strcmp(agent, "the-oracles-project/1.5.0 (Android) rcheevos/12.5"));
+    /* The system's version in the parentheses, as RetroAchievements asks ("Shipwright/9.3.1 (Windows 11)"). */
+    char system[96], version[64];
+    oracles_achievements_windows_version(10, 0, 22631, version, sizeof version);
+    oracles_achievements_system("Windows", " ", version, system, sizeof system);
+    oracles_achievements_user_agent("1.6.0", system, "mgba-0.10.5", agent, sizeof agent);
+    CHECK(!strcmp(agent, "the-oracles-project/1.6.0 (Windows 11) mgba/0.10.5 rcheevos/12.5"));
+    oracles_achievements_windows_version(10, 0, 22000, version, sizeof version);
+    CHECK(!strcmp(version, "11"));
+    oracles_achievements_windows_version(10, 0, 19045, version, sizeof version);
+    CHECK(!strcmp(version, "10"));
+    oracles_achievements_windows_version(6, 3, 9600, version, sizeof version);
+    CHECK(!strcmp(version, "8.1"));
+    oracles_achievements_windows_version(6, 1, 7601, version, sizeof version);
+    CHECK(!strcmp(version, "7"));
+    oracles_achievements_windows_version(11, 2, 0, version, sizeof version);
+    CHECK(!strcmp(version, "NT 11.2"));
+    oracles_achievements_windows_version(0, 0, 0, version, sizeof version);
+    oracles_achievements_system("Windows", " ", version, system, sizeof system);
+    CHECK(!strcmp(system, "Windows"));
+    oracles_achievements_system("Android", " ", "14", system, sizeof system);
+    CHECK(!strcmp(system, "Android 14"));
+    oracles_achievements_system("macOS", " ", "15.2", system, sizeof system);
+    CHECK(!strcmp(system, "macOS 15.2"));
+    /* Linux: the distribution's PRETTY_NAME, its quotes removed; none, the name alone. */
+    CHECK(oracles_achievements_os_release("NAME=\"Ubuntu\"\nVERSION_ID=\"24.04\"\nPRETTY_NAME=\"Ubuntu 24.04.1 LTS\"\nID=ubuntu\n", version, sizeof version));
+    oracles_achievements_system("Linux", "; ", version, system, sizeof system);
+    CHECK(!strcmp(system, "Linux; Ubuntu 24.04.1 LTS"));
+    CHECK(oracles_achievements_os_release("ID=arch\r\nPRETTY_NAME='Arch Linux'\r\n", version, sizeof version) && !strcmp(version, "Arch Linux"));
+    CHECK(oracles_achievements_os_release("PRETTY_NAME=SteamOS", version, sizeof version) && !strcmp(version, "SteamOS"));
+    CHECK(!oracles_achievements_os_release("NAME=Ubuntu\n", version, sizeof version) && !version[0]);
+    CHECK(!oracles_achievements_os_release("PRETTY_NAME=\"\"\n", version, sizeof version));
+    oracles_achievements_system("Linux", "; ", NULL, system, sizeof system);
+    CHECK(!strcmp(system, "Linux"));
+    /* Nothing a header cannot carry: no parenthesis, backslash, control or non-ASCII byte, spaces run together, cut at
+     * 40 characters; nothing left, the name alone. */
+    oracles_achievements_system("Linux", "; ", " Debian  GNU/Linux (trixie)\\ \r\n\xc3\xa9", system, sizeof system);
+    CHECK(!strcmp(system, "Linux; Debian GNU/Linux trixie"));
+    oracles_achievements_system("Linux", " ", "6.1.0-42-generic-built-with-a-very-long-local-suffix", system, sizeof system);
+    CHECK(!strcmp(system, "Linux 6.1.0-42-generic-built-with-a-very-long-"));
+    oracles_achievements_system("Linux", "; ", "()\\\x01", system, sizeof system);
+    CHECK(!strcmp(system, "Linux"));
 }
 
 /* ---- a server of canned replies ---------------------------------------------------------------------- */

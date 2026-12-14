@@ -83,6 +83,7 @@ for licence in json.load(open(config))["runtime"]["licences"]:
         sys.exit(f"{path} is not the text config/appimage.json pins for {licence['of']} ({licence['url']})")
     shutil.copyfile(path, target / licence["file"])
 LICENCES
+"$root/tools/release_readme.sh" "$version" Linux "$dir" "$dir/README.txt"   # the runtime's licences named too
 ln -s the-oracles-project "$dir/AppRun"
 # appimagetool writes the version into the desktop entry at the root, which the one in usr/share/applications/ is.
 cp "$root/launcher/linux/org.theoraclesproject.oracles.desktop" "$dir/"

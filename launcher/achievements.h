@@ -13,7 +13,7 @@
 #include <stdint.h>
 
 /* The product's part of the User-Agent every request carries, before the core's and rcheevos' own: the application
- * and its version, nothing of the player or the machine. */
+ * and its version, then the system it runs on and that system's version; nothing of the player. */
 #define ORACLES_ACHIEVEMENTS_PRODUCT "the-oracles-project"
 /* From this id up, an entry of the game's set is the server's warning to a client it does not know, not an achievement
  * (rcheevos' RC_CLIENT_ACHIEVEMENT_WARNING_ID): it says hardcore cannot be earned here, and this launcher is casual. */
@@ -88,6 +88,17 @@ uint32_t oracles_achievements_address(uint8_t wram_bank, uint16_t address);
 /* The game's identity for RetroAchievements: the MD5 of the image as the cartridge holds it (a fan game's after its
  * patch), before a mod's houses or a language change it; 32 hex digits and a 0. */
 void oracles_achievements_hash(const uint8_t *rom, size_t size, char hash[33]);
+
+/* The system in the User-Agent's parentheses: `name` alone ("Linux"), or with `separator` and its `version` ("Windows",
+ * " ", "11": "Windows 11"), the version kept to what a User-Agent's comment takes (printable ASCII but parentheses and
+ * backslashes), at most ORACLES_ACHIEVEMENTS_SYSTEM_VERSION characters; `name` alone when nothing of it is left. */
+#define ORACLES_ACHIEVEMENTS_SYSTEM_VERSION 40
+void oracles_achievements_system(const char *name, const char *separator, const char *version, char *out, size_t capacity);
+/* Windows' version as players name it, from RtlGetVersion's numbers: "11" for 10.0 from build 22000 on, "10", "8.1",
+ * "8", "7", else "NT major.minor"; empty for none. */
+void oracles_achievements_windows_version(unsigned major, unsigned minor, unsigned build, char *out, size_t capacity);
+/* The PRETTY_NAME of an os-release file's `text` ("Ubuntu 24.04.1 LTS"), its quotes removed: 1, or 0 without one. */
+int oracles_achievements_os_release(const char *text, char *out, size_t capacity);
 
 /* The User-Agent: ORACLES_ACHIEVEMENTS_PRODUCT/`version` (`platform`), the core's name and version, rcheevos'. */
 void oracles_achievements_user_agent(const char *version, const char *platform, const char *core_version, char *out, size_t capacity);

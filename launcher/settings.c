@@ -10,6 +10,7 @@
 #include <SDL3/SDL.h>
 
 #include <ctype.h>
+#include <errno.h>
 #include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -881,6 +882,23 @@ static const char *written_path(const oracles_settings *s, const char *path, cha
     return out;
 }
 
+/* Whether settings.txt was not written last time: 0 written, 1 not and not said on the home screen yet, 2 said. */
+static SDL_AtomicInt unwritten;
+
+static int store_failed(const oracles_settings *s, const char *reason)
+{
+    if (SDL_CompareAndSwapAtomicInt(&unwritten, 0, 1))
+        fprintf(stderr, "oracles: %s cannot be written (%s): the settings changed from now on are lost when the game closes\n", s->path, reason);
+    return 0;
+}
+
+int oracles_settings_unwritten(char *message, size_t capacity)
+{
+    if (!SDL_CompareAndSwapAtomicInt(&unwritten, 1, 2)) return 0;
+    if (capacity) snprintf(message, capacity, "Settings cannot be saved: settings.txt cannot be written. Changes last until you quit.");
+    return 1;
+}
+
 int oracles_settings_store(const oracles_settings *s)
 {
     if (!s->path[0]) return 0;
@@ -889,7 +907,7 @@ int oracles_settings_store(const oracles_settings *s)
     char temporary[sizeof s->path + 8];
     snprintf(temporary, sizeof temporary, "%s.tmp", s->path);
     FILE *f = fopen(temporary, "w");
-    if (!f) return 0;
+    if (!f) return store_failed(s, strerror(errno));
     writer w = { f, s, { 0 } };
     put(&w, "# The Oracles Project settings. Key names are SDL key names (Right, X, Return, Space, F1...);\n"
                "# pad names are SDL game controller buttons (a, b, x, y, back, start, leftshoulder...); an empty name is none.\n");
@@ -1081,10 +1099,15 @@ int oracles_settings_store(const oracles_settings *s)
         }
     place(&w, NULL, 0);
     const int written = !ferror(f) && fflush(f) == 0;
-    if (fclose(f) != 0 || !written) { remove(temporary); return 0; }
+    if (fclose(f) != 0 || !written) { remove(temporary); return store_failed(s, "its temporary file cannot be written"); }
     /* Renamed over settings.txt in one step, which is never missing meanwhile: SDL replaces the file on Windows too
      * (MoveFileEx), where rename does not. */
-    if (SDL_RenamePath(temporary, s->path)) return 1;
+    if (SDL_RenamePath(temporary, s->path)) {
+        if (SDL_SetAtomicInt(&unwritten, 0)) fprintf(stderr, "oracles: %s written again\n", s->path);
+        return 1;
+    }
+    char reason[256];
+    snprintf(reason, sizeof reason, "%s", SDL_GetError());
     remove(temporary);
-    return 0;
+    return store_failed(s, reason);
 }

@@ -10,6 +10,9 @@
 #include "session_internal.h"
 
 #include <SDL3/SDL_filesystem.h>
+#include <SDL3/SDL_iostream.h>
+#include <SDL3/SDL_mutex.h>
+#include <SDL3/SDL_stdinc.h>
 #include <SDL3/SDL_timer.h>
 
 #if defined(_WIN32)
@@ -37,17 +40,59 @@
 #include "achievements_screens.h"
 #include "pause.h"
 
-#if defined(_WIN32)
-#define PLATFORM "Windows"
-#elif defined(__ANDROID__)
-#define PLATFORM "Android"
+#if defined(__ANDROID__)
+#include <sys/system_properties.h>
 #elif defined(__APPLE__)
-#define PLATFORM "macOS"
+#include <sys/sysctl.h>
 #elif defined(__linux__)
-#define PLATFORM "Linux"
-#else
-#define PLATFORM "unknown"
+#include <sys/utsname.h>
 #endif
+
+/* The system in the User-Agent, with its version, read once: "Windows 11", "Android 14", "macOS 15.2", "Linux; Ubuntu
+ * 24.04.1 LTS" (the kernel's release without an os-release file); the system's name alone when its version is not
+ * found. */
+static const char *platform(void)
+{
+    /* Made once, the other threads that ask meanwhile waiting for it whole. */
+    static SDL_InitState once;
+    static char text[96];
+    if (!SDL_ShouldInit(&once)) return text;
+    char version[128] = "";
+    const char *name = "unknown", *separator = " ";
+#if defined(_WIN32)
+    name = "Windows";
+    /* RtlGetVersion, which tells Windows' own version whatever the executable's manifest declares. */
+    typedef LONG(WINAPI * get_version)(RTL_OSVERSIONINFOW *);
+    HMODULE ntdll = GetModuleHandleW(L"ntdll.dll");
+    get_version get = ntdll ? (get_version)(void (*)(void))GetProcAddress(ntdll, "RtlGetVersion") : NULL;
+    RTL_OSVERSIONINFOW info;
+    memset(&info, 0, sizeof info);
+    info.dwOSVersionInfoSize = sizeof info;
+    if (get && get(&info) == 0)
+        oracles_achievements_windows_version((unsigned)info.dwMajorVersion, (unsigned)info.dwMinorVersion, (unsigned)info.dwBuildNumber, version, sizeof version);
+#elif defined(__ANDROID__)
+    name = "Android";
+    char release[PROP_VALUE_MAX] = "";
+    if (__system_property_get("ro.build.version.release", release) > 0) snprintf(version, sizeof version, "%s", release);
+#elif defined(__APPLE__)
+    name = "macOS";
+    size_t size = sizeof version - 1u;
+    if (sysctlbyname("kern.osproductversion", version, &size, NULL, 0) != 0) version[0] = 0;
+    version[sizeof version - 1u] = 0;
+#elif defined(__linux__)
+    name = "Linux";
+    char *release = NULL;
+    size_t size = 0;
+    if (!(release = SDL_LoadFile("/etc/os-release", &size))) release = SDL_LoadFile("/usr/lib/os-release", &size);
+    if (release && oracles_achievements_os_release(release, version, sizeof version)) separator = "; ";
+    SDL_free(release);
+    struct utsname uts;
+    if (!version[0] && uname(&uts) == 0) snprintf(version, sizeof version, "%s", uts.release);
+#endif
+    oracles_achievements_system(name, separator, version, text, sizeof text);
+    SDL_SetInitialized(&once, true);
+    return text;
+}
 
 typedef OraclesAchievementsAccount account;
 
@@ -132,7 +177,7 @@ static OraclesAchievements *client_for(const char *offline, const char *core_ver
     OraclesAchievementsTransport transport;
     if (!transport_for(offline, &transport)) return NULL;
     char user_agent[160];
-    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, PLATFORM, core_version, user_agent, sizeof user_agent);
+    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, platform(), core_version, user_agent, sizeof user_agent);
     OraclesAchievements *a = oracles_achievements_create(&transport, user_agent, notify, opaque);
     if (!a && transport.destroy) transport.destroy(transport.opaque);
     return a;
@@ -360,7 +405,7 @@ OraclesSessionLogin *oracles_session_achievements_login_begin(oracles_settings *
 {
     char path[ORACLES_SETTINGS_PATH_LENGTH] = "", user_agent[160];
     if (!offline) account_path(settings, path, sizeof path);   /* the offline answers keep nothing */
-    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, PLATFORM, NULL, user_agent, sizeof user_agent);
+    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, platform(), NULL, user_agent, sizeof user_agent);
     OraclesAchievementsTransport transport;
     const int ready = transport_for(offline, &transport);
     return oracles_achievements_home_login_begin(ready ? &transport : NULL, user_agent, offline ? NULL : path, user, password, (double)SDL_GetTicks());
@@ -388,7 +433,7 @@ OraclesAchievementsLoad *oracles_session_achievements_load_begin(oracles_setting
         oracles_settings_achievements_path(settings, "achievement-badges", badges, sizeof badges);
     }
     if (!SDL_CreateDirectory(badges)) { fprintf(stderr, "oracles: achievements: %s cannot be made: %s\n", badges, SDL_GetError()); badges[0] = 0; }
-    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, PLATFORM, NULL, user_agent, sizeof user_agent);
+    oracles_achievements_user_agent(ORACLES_PRODUCT_VERSION, platform(), NULL, user_agent, sizeof user_agent);
     /* The page's client: leaving the page never waits for a request under way. */
     OraclesAchievementsTransport transport;
     if (offline ? !oracles_achievements_offline_transport(offline, &transport) : !oracles_achievements_page_transport(&transport)) return NULL;

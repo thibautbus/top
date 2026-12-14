@@ -846,10 +846,10 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
     }
     text(draw, st->row_text, &l.quality_text, t.quality_text, oracles_ui_rgba(NOTE, quality));
     text(draw, st->row_note, &l.quality_note, t.quality_note, oracles_ui_rgba(NOTE_ITALIC, quality));
-    /* The windows the pause refuses, dimmed. */
+    /* The windows refused (none fits the screen at its scale, or the pause refuses them), dimmed. */
     for (int i = 0; i < 4; i++)
         option(draw, st, lk, &l.windows[i], 1, t.window_names[i], t.window_sizes[i], i == nav->display.window,
-               row == ORACLES_DISPLAY_WINDOW, accent, OPTION_OFF, nav->display.windows_refused >> i & 1u ? ROW_NOT_APPLIED : window);
+               row == ORACLES_DISPLAY_WINDOW, accent, OPTION_OFF, oracles_display_window_refused(nav, i) ? ROW_NOT_APPLIED : window);
     text(draw, st->row_note, &l.window_one, oracles_display_one_size_note, oracles_ui_rgba(NOTE_ITALIC, window));
     wrapped(draw, st->row_text, &l.view_explanation, oracles_ui_rgba(NOTE, applied));
     text(draw, st->row_note, &l.view_note, t.view_note, oracles_ui_rgba(NOTE_ITALIC, applied));

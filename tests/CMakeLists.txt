@@ -434,6 +434,7 @@ if(BUILD_TESTING)
         add_executable(oracles-test-launcher-save-transfer test_launcher_save_transfer.c ${ORACLES_LAUNCHER_DIR}/save_transfer.c ${ORACLES_LAUNCHER_DIR}/file_dialog.c)
         target_include_directories(oracles-test-launcher-save-transfer PRIVATE ${ORACLES_LAUNCHER_DIR})
         target_link_libraries(oracles-test-launcher-save-transfer PRIVATE oracles_core ${ORACLES_SDL_TARGET})
+        target_compile_definitions(oracles-test-launcher-save-transfer PRIVATE ORACLES_PATH_WINDOWS_LIMITS=1)   # Windows' path limits on every system
         oracles_set_warnings(oracles-test-launcher-save-transfer)
         add_test(NAME oracles-launcher-save-transfer COMMAND oracles-test-launcher-save-transfer ${CMAKE_CURRENT_BINARY_DIR}/test_launcher_save_transfer.tmp)
 
@@ -441,6 +442,7 @@ if(BUILD_TESTING)
         add_executable(oracles-test-launcher-saves-folder test_launcher_saves_folder.c ${ORACLES_LAUNCHER_DIR}/saves_folder.c)
         target_include_directories(oracles-test-launcher-saves-folder PRIVATE ${ORACLES_LAUNCHER_DIR})
         target_link_libraries(oracles-test-launcher-saves-folder PRIVATE ${ORACLES_SDL_TARGET})
+        target_compile_definitions(oracles-test-launcher-saves-folder PRIVATE ORACLES_PATH_WINDOWS_LIMITS=1)
         oracles_set_warnings(oracles-test-launcher-saves-folder)
         add_test(NAME oracles-launcher-saves-folder COMMAND oracles-test-launcher-saves-folder ${CMAKE_CURRENT_BINARY_DIR}/test_launcher_saves_folder.tmp)
 

@@ -739,6 +739,18 @@ static void refresh(void *opaque, OraclesHomeNav *nav, struct SDL_Window *window
     oracles_home_files_forget(&games->files);
 }
 
+static void refresh_files(void *opaque, OraclesHomeNav *nav)
+{
+    OraclesHomeGames *games = opaque;
+    for (int g = 0; g < ORACLES_SETTINGS_GAMES; g++) {
+        inspect(games, (OraclesSettingsGame)g, &nav->games[g]);
+        inspect_eu(games, (OraclesSettingsGame)g, &nav->games[g]);
+    }
+    for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) inspect_fan(games, &oracles_home_fan_games[f], &nav->games[oracles_home_fan_games[f].game]);
+    for (int g = 0; nav->cheats_fixed && g < ORACLES_HOME_GAMES; g++) nav->games[g].cheats = games->options->cheats;
+    oracles_home_files_forget(&games->files);
+}
+
 static void store(void *opaque, const OraclesHomeNav *nav)
 {
     OraclesHomeGames *games = opaque;
@@ -1169,7 +1181,10 @@ static void saves_adopt(OraclesHomeGames *games, int game)
     OraclesSavesCopy copy;
     const int ok = oracles_saves_copy(f, t, 1u, time(NULL), &copy);
     oracles_saves_release(&copy);
-    if (!ok)
+    if (!ok && copy.too_long)
+        snprintf(games->saves_note, sizeof games->saves_note, "The saves folder's path is too long for Windows: the save stays beside the file, and the "
+                 "game plays %s.", played_there(to));
+    else if (!ok)
         snprintf(games->saves_note, sizeof games->saves_note, "Its save could not be copied to the saves folder (%.80s): it stays beside the file, and the game "
                  "plays %s.", copy.error, played_there(to));
     else if (copy.kept || copy.tied) {
@@ -1250,6 +1265,11 @@ static void saves_moved(void *opaque, OraclesHomeNav *nav, int result, const cha
     else if (!oracles_saves_copy(from, to, count, time(NULL), &copy)) {
         oracles_saves_release(&copy);
         if (copy.clash[0]) snprintf(text, sizeof text, "Two games would both save as %.80s there: rename one of their files first. Nothing changed.", copy.clash);
+        else if (copy.too_long && !copy.stranded && folder[0])
+            snprintf(text, sizeof text, "This folder's path is too long for Windows once a save's name is added: choose a shorter one. Nothing changed.");
+        else if (copy.too_long && !copy.stranded)
+            snprintf(text, sizeof text, "%.80s, beside its game's file, would have a path too long for Windows: move that file to a shorter folder first. "
+                     "Nothing changed.", copy.failed);
         else {
             char cause[ORACLES_HOME_TEXT_LENGTH];
             snprintf(cause, sizeof cause, "%.80s could not be copied (%.80s)", copy.failed, copy.error);
@@ -1268,6 +1288,7 @@ static void saves_moved(void *opaque, OraclesHomeNav *nav, int result, const cha
         oracles_saves_release(&copy);
         saves_undone_text(&copy, "settings.txt cannot be written", text, sizeof text);
         saves_status(nav, ORACLES_TONE_ERROR, text);
+        oracles_settings_unwritten(NULL, 0);   /* said here: no toast besides */
         return;
     }
     oracles_saves_release(&copy);
@@ -1615,6 +1636,7 @@ void oracles_home_games_host(OraclesHomeGames *games, OraclesHomeHost *host)
     memset(host, 0, sizeof *host);
     host->opaque = games;
     host->refresh = refresh;
+    host->refresh_files = refresh_files;
     host->drop = drop;
     host->store = store;
     host->choose_rom = choose_rom;

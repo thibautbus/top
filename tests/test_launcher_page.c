@@ -4489,6 +4489,42 @@ static void editions_dot(void)
     }
 }
 
+/* Cartridge's Editions row with every edition: the summary keeps whole names, an ellipsis after the last one kept; in
+ * 16:9 the explanation beside it keeps two lines at most, in 4:3 the arrow stays in the row.  A summary that fits keeps
+ * every name. */
+static void editions_summary_cut(void)
+{
+    static OraclesHomeNav nav;
+    for (int four_three = 0; four_three < 2; four_three++) {
+        oracles_home_init(&nav);
+        nav.layout = four_three ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.screen = ORACLES_SCREEN_GAME;
+        OraclesHomeGame *g = &nav.games[ORACLES_HOME_GAME_AGES];
+        game_1h(g);
+        g->eu = ORACLES_ROM_ORIGINAL;
+        for (int e = 0; e < ORACLES_PAGE_EDITIONS - 1; e++) g->editions[e].state = ORACLES_ROM_ORIGINAL;
+        OraclesUiGameTexts t;
+        OraclesUiGameTones tones;
+        OraclesUiGameLayout l;
+        char state[ORACLES_HOME_STATE_LENGTH];
+        oracles_ui_game_texts(&nav, &t, state, &tones);
+        CHECK(!strcmp(t.editions_summary, "European, Japanese, Polish, Brazilian Portuguese, Simplified Chinese, Traditional Chinese, Korean"));
+        oracles_ui_layout_game(nav.layout, &t, &l);
+        const size_t length = strlen(t.editions_summary);
+        CHECK(length > 3 && !strcmp(t.editions_summary + length - 3, "\xe2\x80\xa6"));
+        CHECK(!strncmp(t.editions_summary, "European, Japanese, Polish, Brazilian Portuguese, Simplified Chinese, Traditional Chinese, Korean", length - 3));
+        const char after = "European, Japanese, Polish, Brazilian Portuguese, Simplified Chinese, Traditional Chinese, Korean"[length - 3];
+        CHECK(after == ',');
+        CHECK(l.editions_summary.w > 0.0f && l.editions_arrow.x + l.editions_arrow.w <= l.rows[ORACLES_ROW_EDITIONS].x + l.rows[ORACLES_ROW_EDITIONS].w);
+        if (!four_three) CHECK(l.editions_explanation.count >= 1 && l.editions_explanation.count <= 2 && l.editions_explanation.lines[0].x + l.editions_explanation.w < l.editions_summary.x);
+        /* Two names fit: kept whole, without an ellipsis. */
+        for (int e = 1; e < ORACLES_PAGE_EDITIONS - 1; e++) g->editions[e].state = ORACLES_ROM_NONE;
+        oracles_ui_game_texts(&nav, &t, state, &tones);
+        oracles_ui_layout_game(nav.layout, &t, &l);
+        CHECK(!strcmp(t.editions_summary, "European, Japanese"));
+    }
+}
+
 /* The alert icon beside Cartridge and beside a fan game in the list: the worst tone of the status lines its page shows,
  * the one the page writes (oracles_page_alert).  Orange: an Oracle's unrecognised ROM (Faithful only), an image of
  * Oracles Combined under it; a fan game's base ROM that is not its Oracle's original, its patched image not recognised,
@@ -4815,6 +4851,7 @@ int main(int argc, char **argv)
     combined_older();
     alert_icon();
     editions_dot();
+    editions_summary_cut();
     credit_4_3();
     navigation();
     layout_turn_14();

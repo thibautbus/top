@@ -30,6 +30,9 @@ typedef struct OraclesHomeHost {
      * screen, for a capture drawn offscreen): at the start, after a drop, after a session and when the window moves to
      * another display. */
     void (*refresh)(void *opaque, OraclesHomeNav *nav, struct SDL_Window *window);
+    /* The games' files alone as they are now, into nav->games, a file unchanged not read again: when the window gets
+     * the focus back.  NULL: the whole refresh instead. */
+    void (*refresh_files)(void *opaque, OraclesHomeNav *nav);
     /* A file dropped on the window, with the game whose page is open (ORACLES_HOME_GAME_*), for which it is a ROM (a fan
      * game's base ROM, or its patch), or -1: the entry it was given to, or -1; *message is what to show. NULL: drops are
      * ignored. */

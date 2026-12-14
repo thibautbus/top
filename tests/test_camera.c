@@ -946,6 +946,32 @@ int main(void)
             free(table); free(raw);
         }
 
+        /* The frame's gutters while the game fades toward white: the border
+         * while a whole line of the image keeps black unfaded (the intro's
+         * letterbox), black faded otherwise; a fade toward black still
+         * darkens them. */
+        {
+            uint32_t *boxed = malloc(160u * 144u * sizeof *boxed);
+            memcpy(boxed, core, 160u * 144u * sizeof *boxed);
+            for (unsigned x = 0; x < 160u; x++) boxed[143u * 160u + x] = 0xff000000u;
+            fc.border = 0xff101010u;
+            fc.fade = 5;
+            oracles_enhanced_compose(core, &fc, surface);
+            CHECK(surface[0] == 0xff292929u);   /* black faded 5 steps */
+            oracles_enhanced_compose(boxed, &fc, surface);
+            CHECK(surface[0] == 0xff101010u && surface[0 * NORMAL_W + NORMAL_W - 1] == 0xff101010u);
+            CHECK(surface[0 * NORMAL_W + NORMAL_HUD_X] == boxed[0]);
+            boxed[143u * 160u + 80u] = 0xff000001u;   /* no whole line black: the fade again */
+            oracles_enhanced_compose(boxed, &fc, surface);
+            CHECK(surface[0] == 0xff292929u);
+            boxed[143u * 160u + 80u] = 0xff000000u;
+            fc.fade = -5;
+            oracles_enhanced_compose(boxed, &fc, surface);
+            CHECK(surface[0] == 0xff000000u);
+            fc.fade = 0; fc.border = 0xff112233u;
+            free(boxed);
+        }
+
         free(core); free(surface); free(left); free(again);
     }
 

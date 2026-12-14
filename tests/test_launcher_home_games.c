@@ -4,7 +4,7 @@
  * to be its own on the two joined; another made for other ROMs refused; its image recognised, and built again when
  * Seasons' European ROM alone changes; a patch of release 1.5, when the folder has one, its image recognised as that older
  * release, in every profile, on its page and dropped as Ages' ROM as 1.6's is, and the patch of 1.6 put in its place under
- * the same name keeping the game's save, item hotkeys and language.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
+ * the same name keeping the game's save, item hotkeys and language, read again at the focus back without the rest.  An Oracle's editions: its Japanese ROM and Kaxus's patch chosen, dropped and
  * removed, and the command line's --eu-rom taken for Japanese or Polish only when it is that language's source.  Before
  * them, ROMs or not, Settings' Saves folder as the host changes it: each game's saves copied into the folder chosen and
  * kept beside their files, settings.txt then naming it; back beside each ROM, the files already there kept, said in the
@@ -504,6 +504,13 @@ int main(int argc, char **argv)
         CHECK(copy_file(f.combined, same_name));
         struct utimbuf replaced = { 1100000000, 1100000000 };
         CHECK(utime(same_name, &replaced) == 0);
+        /* Read again as the window gets the focus back: the games' files alone, the rest of the page as it was. */
+        nav.display.filter_shown = 3;
+        nav.display.window_chosen = 1;
+        nav.mods[ORACLES_HOME_GAME_AGES].count = 1;
+        host.refresh_files(host.opaque, &nav);
+        CHECK(nav.games[ORACLES_HOME_GAME_COMBINED].image == ORACLES_ROM_ORIGINAL && !nav.games[ORACLES_HOME_GAME_COMBINED].image_older);
+        CHECK(nav.display.filter_shown == 3 && nav.display.window_chosen == 1 && nav.mods[ORACLES_HOME_GAME_AGES].count == 1);
         game = refresh();
         oracles_home_games_save_path(&games, ORACLES_HOME_GAME_COMBINED, save, sizeof save);
         CHECK(game->image == ORACLES_ROM_ORIGINAL && !game->image_older && game->usable && game->hotkeys == ORACLES_HOTKEYS_USE);

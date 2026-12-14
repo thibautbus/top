@@ -401,13 +401,22 @@ int oracles_display_fullscreen(const OraclesHomeNav *nav)
 const char oracles_display_one_size_note[] = "One size only here; Scaling in Picture can fill the screen.";
 const char oracles_display_windows_refused_note[] = "Smaller windows change from the home screen.";
 const char oracles_display_windows_refused_tail[] = "; smaller ones from the home screen.";
+const char oracles_display_windows_unfit_note[] = "2\xc3\x97, 3\xc3\x97 and 4\xc3\x97 do not fit this screen";
+
+int oracles_display_window_refused(const OraclesHomeNav *nav, int window)
+{
+    if (window < 0 || window >= 3) return 0;
+    return (nav->display.windows_refused >> window & 1u) || oracles_display_fit(nav) < 2;
+}
 
 void oracles_display_reduced(const OraclesHomeNav *nav, char *out, size_t capacity)
 {
     const int fit = oracles_display_fit(nav);
+    const char *tail = nav->display.windows_refused ? oracles_display_windows_refused_tail : ".";
     if (oracles_display_one_size(nav)) snprintf(out, capacity, "%s", oracles_display_one_size_note);
     else if (nav->display.window >= 0 && nav->display.window < 3 && oracles_display_scale(nav, nav->display.window) > fit)
-        snprintf(out, capacity, "Reduced to %d\xc3\x97 to fit this screen%s", fit, nav->display.windows_refused ? oracles_display_windows_refused_tail : ".");
+        snprintf(out, capacity, "Reduced to %d\xc3\x97 to fit this screen%s", fit, tail);
+    else if (fit < 2) snprintf(out, capacity, "%s.", oracles_display_windows_unfit_note);
     else if (nav->display.windows_refused) snprintf(out, capacity, "%s", oracles_display_windows_refused_note);
     else if (capacity) out[0] = 0;
 }
@@ -730,7 +739,7 @@ static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int val
         return ORACLES_HOME_STAY;
     value = (value % counts[row] + counts[row]) % counts[row];
     if (row == ORACLES_DISPLAY_UNVISITED) value = oracles_display_unvisited_value(value);
-    if (*fields[row] == value || (row == ORACLES_DISPLAY_WINDOW && (nav->display.windows_refused >> value & 1u))) return ORACLES_HOME_STAY;
+    if (*fields[row] == value || (row == ORACLES_DISPLAY_WINDOW && oracles_display_window_refused(nav, value))) return ORACLES_HOME_STAY;
     *fields[row] = value;
     if (row == ORACLES_DISPLAY_WINDOW) nav->display.window_chosen = 1;
     nav->display.profile = (OraclesProfile)profile;
@@ -751,11 +760,11 @@ static int display_value(const OraclesHomeNav *nav, unsigned row)
     return row < ORACLES_DISPLAY_PANELS ? values[row] : 0;
 }
 
-/* The value `step` from a row's: Window's steps over the windows the pause refuses. */
+/* The value `step` from a row's: Window's steps over the windows refused. */
 static int display_step(const OraclesHomeNav *nav, unsigned row, int step)
 {
     int value = display_value(nav, row) + step;
-    for (int i = 0; row == ORACLES_DISPLAY_WINDOW && i < 3 && (nav->display.windows_refused >> ((value % 4 + 4) % 4) & 1u); i++) value += step;
+    for (int i = 0; row == ORACLES_DISPLAY_WINDOW && i < 3 && oracles_display_window_refused(nav, (value % 4 + 4) % 4); i++) value += step;
     return value;
 }
 

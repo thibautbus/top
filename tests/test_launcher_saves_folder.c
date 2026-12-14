@@ -6,7 +6,9 @@
  * mods), the same date with other bytes keeping both; a pair given twice copied once; the same place copying nothing;
  * two games whose saves would take one name, the case not counted, refused before any copy; a copy that fails while
  * writing, after sending files to Backups or after naming copies, undoing all it did, no Backups folder left; a change
- * undone after it went through; a backup's name, with the folder's own separator. */
+ * undone after it went through; a backup's name, with the folder's own separator; Windows' limits on a path's length,
+ * which this test builds with on every system: a change that would write a file longer, refused before any is. */
+#include "path_length.h"
 #include "saves_folder.h"
 
 #include <SDL3/SDL.h>
@@ -376,6 +378,58 @@ static void cut_short(const char *root)
     CHECK(move_one(here, target, "Ages", &copy) && copy.backed == 1u && holds(target, "Ages.state", "ages state"));
 }
 
+/* `root`/`name` and a folder in it, `length` characters long all told; 0 when `root` is already too long for it. */
+static int folder_of(const char *root, const char *name, size_t length, char *out, size_t capacity)
+{
+    char base[512];
+    fresh(root, name, base, sizeof base);
+    const size_t have = strlen(base) + 1u;
+    if (have + 1u > length || length - have > 255u) return 0;
+    char padding[256];
+    memset(padding, 'p', length - have);
+    padding[length - have] = 0;
+    snprintf(out, capacity, "%s/%s", base, padding);
+    /* Windows itself refuses a folder past 247 characters. */
+    if (!SDL_CreateDirectory(out)) {
+        fprintf(stderr, "skipped: no folder of %zu characters here\n", length);
+        return 0;
+    }
+    return 1;
+}
+
+static void windows_lengths(const char *root)
+{
+    char path[300];
+    CHECK(oracles_path_windows_units("C:\\Zo\xc3\xa9 \xe6\x97\xa5\xf0\x9f\x98\x80") == 10u);
+    memset(path, 'a', 259);
+    path[259] = 0;
+    CHECK(!oracles_path_windows_too_long(path, 0) && oracles_path_windows_too_long(path, 1) && oracles_path_too_long(path, 1));
+    path[247] = 0;
+    CHECK(!oracles_path_windows_too_long(path, 1));
+    memset(path, 'a', 299);
+    path[299] = 0;
+    memcpy(path, "\\\\?\\", 4);
+    CHECK(!oracles_path_windows_too_long(path, 0));
+
+    /* A folder of 230 characters: its saves fit and are copied there, but the backup of an older save in its Backups
+     * would not, "Backups/NAME YYYY-MM-DD HH-MM.sav" adding 34. */
+    char here[512], target[512];
+    OraclesSavesCopy copy;
+    fresh(root, "long-here", here, sizeof here);
+    if (!folder_of(root, "long-target", 230u, target, sizeof target)) {
+        fprintf(stderr, "skipped: %s too long for the path-length checks\n", root);
+        return;
+    }
+    put(here, "Ages.sav", "ages", T0 + 100);
+    CHECK(move_one(here, target, "Ages", &copy) && copy.copied == 1u && !copy.too_long && holds(target, "Ages.sav", "ages"));
+    put(target, "Ages.sav", "older ages", T0);
+    CHECK(!move_one(here, target, "Ages", &copy) && copy.too_long && !strcmp(copy.failed, "Ages.sav") && !copy.stranded);
+    CHECK(holds(target, "Ages.sav", "older ages") && !there(target, "Backups") && !there(target, "Ages.sav.part") && files_in(target) == 1u);
+    /* One of 250: no room for a copy's temporary name. */
+    if (!folder_of(root, "longer-target", 250u, target, sizeof target)) return;
+    CHECK(!move_one(here, target, "Ages", &copy) && copy.too_long && files_in(target) == 0u);
+}
+
 int main(int argc, char **argv)
 {
     if (argc != 2) { fprintf(stderr, "usage: %s FOLDER\n", argv[0]); return 2; }
@@ -390,6 +444,7 @@ int main(int argc, char **argv)
     undone(argv[1]);
     undone_two(argv[1]);
     cut_short(argv[1]);
+    windows_lengths(argv[1]);
     if (failures) fprintf(stderr, "%d failure(s)\n", failures);
     else printf("saves folder: all checks passed\n");
     return failures != 0;

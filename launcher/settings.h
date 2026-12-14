@@ -269,6 +269,9 @@ void oracles_settings_load(oracles_settings *settings);
 /* Writes every setting through a temporary file renamed over settings.txt, the unknown keys read kept after the key they
  * followed: 1 when done; 0 leaves the file as it was. */
 int oracles_settings_store(const oracles_settings *settings);
+/* 1 once after settings.txt could not be written (read-only, its folder not writable), with the home screen's line
+ * saying so in `message`; 0 until a write fails again after one went through.  The log says it at the failure. */
+int oracles_settings_unwritten(char *message, size_t capacity);
 /* The core the games run on: the one chosen, else the build's default. */
 int oracles_settings_core(const oracles_settings *settings);
 /* The sub-pixel camera on (1) or off (0) for a game whose view the screen shows at the whole scale `scale` (Display ›

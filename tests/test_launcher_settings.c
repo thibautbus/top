@@ -6,7 +6,8 @@
  * not know is kept as it was, spaces and capitals are read as meant; menu_pad=
  * is taken as the session plays it; the end of a session reports the predictions
  * of the transitions, the wrong ones and those left to the load; a savestate taken with other Display settings finds
- * the settings nearest to the player's that load it. */
+ * the settings nearest to the player's that load it; settings.txt that cannot be written said once, until a write goes
+ * through again. */
 #include "compositor.h"
 #include "home_choices.h"
 #include "home_fixture.h"
@@ -191,6 +192,35 @@ static void achievements_sound_line(const char *path)
     CHECK(oracles_settings_store(&s) == 1);
     CHECK(file_has_line(path, "achievements_sound=off\n"));
 #endif
+}
+
+static void unwritten(const char *path)
+{
+    oracles_settings s;
+    char message[256] = "", folder[1100];
+    oracles_settings_defaults(&s);
+    CHECK(!oracles_settings_unwritten(message, sizeof message));
+    /* Its temporary file cannot be made (no such folder), then settings.txt cannot be replaced (a folder in its place,
+     * as a read-only file on Windows): said once, the second failure not again. */
+    snprintf(s.path, sizeof s.path, "%s.none/settings.txt", path);
+    CHECK(oracles_settings_store(&s) == 0);
+    CHECK(oracles_settings_unwritten(message, sizeof message) && strstr(message, "settings.txt cannot be written"));
+    CHECK(!oracles_settings_unwritten(message, sizeof message));
+    snprintf(folder, sizeof folder, "%s.folder", path);
+    CHECK(SDL_CreateDirectory(folder));
+    snprintf(s.path, sizeof s.path, "%s", folder);
+    CHECK(oracles_settings_store(&s) == 0 && !oracles_settings_unwritten(message, sizeof message));
+    char temporary[1200];
+    snprintf(temporary, sizeof temporary, "%s.tmp", folder);
+    CHECK(!SDL_GetPathInfo(temporary, NULL));
+    /* Written again, then failing again: said again. */
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(oracles_settings_store(&s) == 1 && !oracles_settings_unwritten(message, sizeof message));
+    snprintf(s.path, sizeof s.path, "%s", folder);
+    CHECK(oracles_settings_store(&s) == 0 && oracles_settings_unwritten(NULL, 0) && !oracles_settings_unwritten(message, sizeof message));
+    CHECK(SDL_RemovePath(folder));
+    snprintf(s.path, sizeof s.path, "%s", path);
+    CHECK(oracles_settings_store(&s) == 1);
 }
 
 /* The portable mode's paths: a ROM or a patch below the executable's folder written relative to it, a Windows one
@@ -430,6 +460,49 @@ static void menu_pad_resolved(void)
     snprintf(s.menu_pad, sizeof s.menu_pad, "lefttrigger");
     oracles_home_resolve_menu_pad(&s);
     CHECK(!strcmp(s.menu_pad, "lefttrigger"));
+}
+
+/* Display's screen read again, as a resize of the screen (Android's, a foldable's, a window shared with another
+ * application) has the home screen do: its size and the room a window has there, Display's sizes following them, the
+ * choices untouched; with a window, the screen of the display it is on. */
+static void screen_reread(void)
+{
+    oracles_settings s;
+    oracles_settings_defaults(&s);
+    static OraclesHomeNav nav;
+    oracles_home_init(&nav);
+    oracles_home_inspect_display(&s, &nav.display, NULL);
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.view = 2;
+    nav.display.far_fixed = 0;
+    nav.display.window = 1;
+    nav.display.window_chosen = 1;
+    nav.display.filter_shown = 2;
+    nav.display.screen_w = nav.display.room_w = 1440;
+    nav.display.screen_h = 1080;
+    nav.display.room_h = 1080 - 64;
+    int w = 0, h = 0;
+    oracles_display_surface(&nav, &w, &h);
+    CHECK(w == 480 && h == 360);
+    oracles_home_inspect_screen(&nav.display, NULL);
+    CHECK(nav.display.screen_w == 1920 && nav.display.screen_h == 1080 && nav.display.room_w == 1920 && nav.display.room_h == 1080 - 64);
+    oracles_display_surface(&nav, &w, &h);
+    CHECK(w == 480 && h == 270);
+    CHECK(nav.display.profile == ORACLES_PROFILE_ENHANCED && nav.display.view == 2 && nav.display.window == 1 && nav.display.window_chosen
+          && nav.display.filter_shown == 2);
+    SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
+    if (!SDL_InitSubSystem(SDL_INIT_VIDEO)) return;
+    SDL_Window *window = SDL_CreateWindow("screen", 320, 240, SDL_WINDOW_HIDDEN);
+    const SDL_DisplayMode *mode = window ? SDL_GetDesktopDisplayMode(SDL_GetDisplayForWindow(window)) : NULL;
+    CHECK(mode != NULL);
+    if (mode) {
+        oracles_home_inspect_screen(&nav.display, window);
+        CHECK(nav.display.screen_w == mode->w && nav.display.screen_h == mode->h && nav.display.room_w > 0 && nav.display.room_h > 0
+              && nav.display.room_h < mode->h);
+        CHECK(nav.display.view == 2 && nav.display.window_chosen && nav.display.filter_shown == 2);
+    }
+    if (window) SDL_DestroyWindow(window);
+    SDL_QuitSubSystem(SDL_INIT_VIDEO);
 }
 
 /* Display's choices written back: from the pause, the running game's core and workers are not; a margin
@@ -1408,6 +1481,7 @@ int main(int argc, char **argv)
     offered_profiles();
     combined_offered();
     achievements_sound_line(path);
+    unwritten(path);
     turbo_defaults(path);
     saves_folder(path);
     chinese_korean_settings(path);
@@ -2334,6 +2408,7 @@ int main(int argc, char **argv)
     spaces_and_case(path);
     menu_pad_resolved();
     display_stored();
+    screen_reread();
     pause_changes();
     text_layout();
     pause_live_changes();

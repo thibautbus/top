@@ -34,6 +34,20 @@ int oracles_home_capture(OraclesHomeNav *nav, const SDL_Event *event, OraclesHom
  * which a finger or a controller gives as well as a keyboard. */
 int oracles_home_input_device(const SDL_Event *event, OraclesInputDevice *device);
 
+/* What the home screen reads again after an event: its files when the window gets the focus back (a ROM or a patch
+ * replaced meanwhile under its name, in a file manager or by a copy), Cartridge then saying what is there now; the
+ * screen's size when a display's mode or bounds, the window's size or its safe area change (Android's screen resized, a
+ * foldable unfolded, a window shared with another application), Display's sizes then those of the screen as it is. */
+typedef enum OraclesHomeReread {
+    ORACLES_HOME_REREAD_NONE,
+    ORACLES_HOME_REREAD_FILES,
+    ORACLES_HOME_REREAD_SCREEN,
+} OraclesHomeReread;
+OraclesHomeReread oracles_home_reread(const SDL_Event *event);
+/* Whether the home screen reads its files again as the navigation goes from the screen `before` to `now`: a game's
+ * page opened, Cartridge showing the files as they are. */
+int oracles_home_page_rereads(OraclesScreen before, OraclesScreen now);
+
 /* The click that gives the window the focus back, in the pause (one Pause when unfocused opened, or another): a press
  * made while a focus gain is still in the queue (`gain_pending`), or the first press within ORACLES_FOCUS_CLICK_NS after
  * the gain, and its release, are not the menu's.  1 when `event` is one of them. */

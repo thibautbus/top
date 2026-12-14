@@ -30,7 +30,8 @@ int oracles_saves_same_name(const char *a, const char *b);
  * same there), of them those whose older files there went to its Backups first (`backed`); those whose newer files
  * there were kept (`kept`), the first one's save name and the two dates, there and here; those whose files there have
  * the same date as here but differ, kept too (`tied`, the first one's save name and that date); two games whose saves
- * would take one name there (that name); or the file whose copy failed and why, and when undoing the change could not
+ * would take one name there (that name); or the file whose copy failed and why (`too_long` when a file of the change
+ * would be longer than Windows takes, refused before any is written), and when undoing the change could not
  * put a file back (`stranded`, the first one's path, which the log names with the others).  `plan` and `planned` hold
  * what it did, for oracles_saves_undo, until oracles_saves_release. */
 typedef struct OraclesSavesCopy {
@@ -41,6 +42,7 @@ typedef struct OraclesSavesCopy {
     time_t tied_date;
     char clash[256];
     char failed[256], error[256];
+    int too_long;
     unsigned stranded;
     char stranded_path[512];
     void *plan;

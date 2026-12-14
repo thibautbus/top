@@ -12,7 +12,7 @@
 #                                     @executable_path/../Frameworks
 #     Frameworks/libSDL3.0.dylib      the SDL 3 it loads: the one built with the engine (-DORACLES_SDL3_FROM_SOURCE=ON,
 #                                     as a release builds it) or the system's (Homebrew's sdl3)
-#     Resources/the-oracles-project.icns, and the licences of the fonts, SameBoy and SDL 3
+#     Resources/the-oracles-project.icns, and the licences of what it embeds and of the SDL 3 it loads
 #
 # The application is signed ad hoc, as a Mac with Apple Silicon requires of any code it runs; it is not signed by a
 # developer nor notarised, so the first opening goes through a right-click, Open.  OUT_DIR is the current directory by

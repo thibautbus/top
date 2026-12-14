@@ -64,6 +64,7 @@ void pl_page_head_4_3(const char *section, const char *over, const char *title, 
 #define EDITIONS_ARROW_GAP 14.0f
 #define EDITIONS_ARROW_W 9.0f
 #define EDITIONS_ARROW_H 12.0f
+#define EDITIONS_EXPLANATION_LINES 2   /* the lines Editions' explanation keeps beside a long summary */
 #define LANGUAGE_COLUMNS 3          /* the frames of a line */
 #define LANGUAGE_GAP 8.0f           /* between the frames, and under them */
 #define LANGUAGE_LINE 29.0f         /* Language's explanation and its note, each line kept */

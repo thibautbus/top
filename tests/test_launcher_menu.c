@@ -4,7 +4,8 @@
  * from, which the key hints follow, kept from the home screen to the pause and back; the toast over the first game
  * started with a controller, shown once it was drawn; the game's image under the darkening on every page of the pause;
  * the mouse cursor hidden while the mouse stays still in play, shown in the pause and back on the home screen; the
- * click that brings the focus back to the pause, ignored; Settings in 4:3 scrolled in its room, its edges faded, the key
+ * click that brings the focus back to the pause, ignored; the files read again at the focus back and as a game's page
+ * opens, the screen's size at a resize; Settings in 4:3 scrolled in its room, its edges faded, the key
  * hints untouched. */
 #include "backends.h"
 #include "cursor_idle.h"
@@ -1543,6 +1544,34 @@ static void focus_click(void)
     CHECK(!oracles_home_focus_click(&c, &e, 0));
 }
 
+/* The home screen reads its files again when the window gets the focus back and when a game's page opens: a patch
+ * replaced under its name while the launcher is open (Oracles Combined's 1.5 by its 1.6) is then the one Cartridge
+ * shows, as Play takes it; its screen's size read again when the screen or the window is resized, for Display's sizes. */
+static void home_rereads(void)
+{
+    SDL_Event e = window_event(SDL_EVENT_WINDOW_FOCUS_GAINED, 0);
+    CHECK(oracles_home_reread(&e) == ORACLES_HOME_REREAD_FILES);
+    e = window_event(SDL_EVENT_WINDOW_FOCUS_LOST, 0);
+    CHECK(oracles_home_reread(&e) == ORACLES_HOME_REREAD_NONE);
+    e = button_event(SDL_EVENT_MOUSE_BUTTON_DOWN, SDL_BUTTON_LEFT, 0);
+    CHECK(oracles_home_reread(&e) == ORACLES_HOME_REREAD_NONE);
+    CHECK(oracles_home_page_rereads(ORACLES_SCREEN_HOME, ORACLES_SCREEN_GAME));
+    CHECK(oracles_home_page_rereads(ORACLES_SCREEN_DISPLAY, ORACLES_SCREEN_GAME));
+    CHECK(!oracles_home_page_rereads(ORACLES_SCREEN_GAME, ORACLES_SCREEN_GAME));
+    CHECK(!oracles_home_page_rereads(ORACLES_SCREEN_GAME, ORACLES_SCREEN_HOME));
+    CHECK(!oracles_home_page_rereads(ORACLES_SCREEN_HOME, ORACLES_SCREEN_DISPLAY));
+    /* The screen resized: its size read again, for Display's sizes. */
+    const Uint32 resized[] = { SDL_EVENT_DISPLAY_DESKTOP_MODE_CHANGED, SDL_EVENT_DISPLAY_CURRENT_MODE_CHANGED, SDL_EVENT_DISPLAY_USABLE_BOUNDS_CHANGED,
+                               SDL_EVENT_DISPLAY_ORIENTATION, SDL_EVENT_WINDOW_RESIZED, SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED,
+                               SDL_EVENT_WINDOW_SAFE_AREA_CHANGED };
+    for (size_t i = 0; i < sizeof resized / sizeof resized[0]; i++) {
+        e = window_event(resized[i], 0);
+        CHECK(oracles_home_reread(&e) == ORACLES_HOME_REREAD_SCREEN);
+    }
+    e = window_event(SDL_EVENT_WINDOW_MOVED, 0);
+    CHECK(oracles_home_reread(&e) == ORACLES_HOME_REREAD_NONE);
+}
+
 int main(void)
 {
     SDL_SetHint(SDL_HINT_VIDEO_DRIVER, "dummy");
@@ -1580,6 +1609,7 @@ int main(void)
     picture_drawn();
     cartridge_scroll_hits();
     focus_click();
+    home_rereads();
     if (failures) { fprintf(stderr, "%d failure(s)\n", failures); return 1; }
     printf("oracles-launcher-menu: ok\n");
     return 0;

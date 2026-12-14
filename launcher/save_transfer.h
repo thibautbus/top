@@ -45,7 +45,7 @@ typedef struct OraclesSaveKept {
  * "NAME YYYY-MM-DD HH-MM.state"), and the game with mods' save, savestate and mods' storage (NAME.mods.sav,
  * NAME.mods.state, NAME.mods.store, "NAME.mods YYYY-MM-DD HH-MM.sav"...); then `data` written as the save.  *kept says
  * where each went.  1, or 0 with the reason in `error`: the save replaced only once all are in Backups, those moved put
- * back when it cannot be. */
+ * back when it cannot be; nothing written when one of these files would be longer than Windows takes (path_length.h). */
 int oracles_save_transfer_import(const char *save, const uint8_t *data, size_t size, time_t now, OraclesSaveKept *kept, char *error,
                                  size_t error_capacity);
 

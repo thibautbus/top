@@ -422,9 +422,17 @@ extern const char oracles_display_one_size_note[];   /* "One size only here; Sca
 extern const char oracles_display_windows_refused_note[];
 /* After "Reduced to 3x to fit this screen" while the pause refuses some: "; smaller ones from the home screen." */
 extern const char oracles_display_windows_refused_tail[];
+/* Window's windowed choice `window` (0 to 2: 2x to 4x) refused, dimmed and inert: every windowed choice comes down to 1x
+ * in the display's room (oracles_display_fit), a size the row does not have (a 480x360 view on a 1024x768 screen), or
+ * the pause refuses it (nav->display.windows_refused).  A choice reduced to another the row has stays: "Reduced to". */
+int oracles_display_window_refused(const OraclesHomeNav *nav, int window);
+/* Where every windowed choice comes down to 1x: "2x, 3x and 4x do not fit this screen", before "." alone, the home
+ * screen graying them too. */
+extern const char oracles_display_windows_unfit_note[];
 /* The line under the windows: oracles_display_one_size_note at one size, else that a windowed scale chosen above the
- * fit is reduced to it, "Reduced to 3x to fit this screen.", else oracles_display_windows_refused_note while the pause
- * refuses some, the two on one line when both hold; empty when it fits. */
+ * fit is reduced to it, "Reduced to 3x to fit this screen.", else oracles_display_windows_unfit_note where no window
+ * fits, else oracles_display_windows_refused_note while the pause refuses some, the two on one line when both hold;
+ * empty when the window fits. */
 void oracles_display_reduced(const OraclesHomeNav *nav, char *out, size_t capacity);
 /* The page's texts: a window's name and size, the note under the windows, the diagram's line, the profile's note. */
 void oracles_display_window_texts(const OraclesHomeNav *nav, int window, char *name, char *size, size_t capacity);

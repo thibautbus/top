@@ -494,7 +494,8 @@ static void display_in_game(void)
 }
 
 /* Display from the pause steps over the windows whose pause would lose Display (nav->display.windows_refused), which
- * a click leaves alone too, and says that they change from the home screen; on the home screen every window changes. */
+ * a click leaves alone too, and says that they change from the home screen; on the home screen every window changes,
+ * unless none fits the screen at its scale. */
 static void windows_refused(void)
 {
     OraclesHomeNav nav;
@@ -558,6 +559,62 @@ static void windows_refused(void)
         if (layout) CHECK(t.help_note == t.window_reduced && l.help_note.x + l.help_note.w <= 1440.0f - 64.0f);
         else CHECK(t.window_fit == t.window_reduced && l.window_reduced.count >= 1 && l.window_reduced.count <= 2);
     }
+    /* A 4:3 screen of 1024x768, Far's 480x360: 2x, 3x and 4x all come down to 1x with the window's frame, a size the row
+     * does not have: refused, dimmed and inert, each saying so, a stored one reduced; Fullscreen, 2x, alone stays.  On
+     * the 1366x768 laptop, 4x comes down to 3x, a size the row has: it stays, reduced. */
+    oracles_home_init(&nav);
+    nav.screen = ORACLES_SCREEN_DISPLAY;
+    nav.row = ORACLES_DISPLAY_WINDOW;
+    nav.display.profile = ORACLES_PROFILE_ENHANCED;
+    nav.display.view = 2;
+    nav.display.screen_w = nav.display.room_w = 1024;
+    nav.display.screen_h = 768;
+    nav.display.room_h = 768 - 64;
+    int w = 0, h = 0;
+    oracles_display_surface(&nav, &w, &h);
+    CHECK(w == 480 && h == 360 && oracles_display_fit(&nav) == 1 && !oracles_display_one_size(&nav) && oracles_display_scale(&nav, 3) == 2);
+    for (int v = 0; v < 3; v++) CHECK(oracles_display_window_refused(&nav, v));
+    CHECK(!oracles_display_window_refused(&nav, 3));
+    nav.display.window = 3;
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.window == 3);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STAY && nav.display.window == 3);
+    for (int v = 0; v < 3; v++) CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_WINDOW, v) == ORACLES_HOME_STAY && nav.display.window == 3);
+    oracles_display_reduced(&nav, note, sizeof note);
+    CHECK(!strcmp(note, "2\xc3\x97, 3\xc3\x97 and 4\xc3\x97 do not fit this screen."));
+    for (int layout = 0; layout < 2; layout++) {
+        nav.layout = layout ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        OraclesUiDisplayTexts t;
+        oracles_ui_display_texts(&nav, &t);
+        OraclesUiDisplayLayout l;
+        oracles_ui_layout_display(nav.layout, &t, &l);
+        if (layout) CHECK(t.help_note == t.window_reduced && l.help_note.x + l.help_note.w <= 1440.0f - 64.0f);
+        else CHECK(t.window_fit == t.window_reduced && l.window_reduced.count >= 1 && l.window_reduced.count <= 2);
+    }
+    nav.display.window = 1;   /* 3x, stored on another screen */
+    oracles_display_reduced(&nav, note, sizeof note);
+    CHECK(!strcmp(note, "Reduced to 1\xc3\x97 to fit this screen."));
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.window == 3);
+    nav.display.view = 1;   /* Medium's 320x240: 2x fits, every window stays */
+    for (int v = 0; v < 3; v++) CHECK(!oracles_display_window_refused(&nav, v));
+    nav.display.screen_w = nav.display.room_w = 1366;
+    nav.display.room_h = 728 - 64;
+    nav.display.view = 1;
+    nav.display.window = 2;
+    CHECK(oracles_display_fit(&nav) == 3 && !oracles_display_window_refused(&nav, 2));
+    oracles_display_reduced(&nav, note, sizeof note);
+    CHECK(!strcmp(note, "Reduced to 3\xc3\x97 to fit this screen."));
+    /* From the pause of a game fullscreen on the 1024x768 screen, or in a window resized by hand, with windows it
+     * refuses: the same line as at home, which grays them too, without the home screen's tail. */
+    nav.display.view = 2;
+    nav.display.screen_w = nav.display.room_w = 1024;
+    nav.display.room_h = 768 - 64;
+    nav.display.windows_refused = 1u << 0 | 1u << 1;
+    for (int window = 3; window >= -1; window -= 4) {
+        nav.display.window = window;
+        oracles_display_reduced(&nav, note, sizeof note);
+        CHECK(!strcmp(note, "2\xc3\x97, 3\xc3\x97 and 4\xc3\x97 do not fit this screen."));
+    }
+    nav.display.windows_refused = 0;
 }
 
 /* The newer version's notice and the Settings button (turns 32 and 39): without the notice, down from Exit reaches the button,

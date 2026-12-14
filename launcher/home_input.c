@@ -69,6 +69,17 @@ int oracles_home_button_action(const OraclesHomeNav *nav, const SDL_Event *event
     }
 }
 
+OraclesHomeReread oracles_home_reread(const SDL_Event *event)
+{
+    if (event->type == SDL_EVENT_WINDOW_FOCUS_GAINED) return ORACLES_HOME_REREAD_FILES;
+    if ((event->type >= SDL_EVENT_DISPLAY_FIRST && event->type <= SDL_EVENT_DISPLAY_LAST) || event->type == SDL_EVENT_WINDOW_RESIZED
+        || event->type == SDL_EVENT_WINDOW_PIXEL_SIZE_CHANGED || event->type == SDL_EVENT_WINDOW_SAFE_AREA_CHANGED)
+        return ORACLES_HOME_REREAD_SCREEN;
+    return ORACLES_HOME_REREAD_NONE;
+}
+
+int oracles_home_page_rereads(OraclesScreen before, OraclesScreen now) { return now == ORACLES_SCREEN_GAME && before != ORACLES_SCREEN_GAME; }
+
 int oracles_home_menu_device(int source)
 {
     switch (source) {

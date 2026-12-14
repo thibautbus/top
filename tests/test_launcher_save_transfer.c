@@ -5,7 +5,8 @@
  * one numbered; no backup without a save; the savestate moved there with it, and the game with mods' save, savestate
  * and storage; all left in place when the new save cannot be written, or when a move fails midway; a copy out, of the
  * save and of the game with mods' save, that file found beside the save; the folder Android's
- * document picker gives a save in, read in its address. */
+ * document picker gives a save in, read in its address; Windows' limits on a path's length, which this test builds with
+ * on every system: an import whose backup would be longer, refused before anything is written. */
 #include "file_dialog.h"
 #include "save_transfer.h"
 
@@ -194,6 +195,42 @@ static void import(const char *folder)
     CHECK(!oracles_save_transfer_export(save, expected, error, sizeof error) && error[0]);
 }
 
+/* `folder`/`name` and a folder in it, `length` characters long all told; 0 when `folder` is already too long for it. */
+static int deep_folder(const char *folder, const char *name, size_t length, char *out, size_t capacity)
+{
+    char base[1100], padding[256];
+    snprintf(base, sizeof base, "%s/%s", folder, name);
+    const size_t have = strlen(base) + 1u;
+    if (have >= length || length - have > 255u) { fprintf(stderr, "skipped: %s too long for the path-length checks\n", folder); return 0; }
+    memset(padding, 'p', length - have);
+    padding[length - have] = 0;
+    snprintf(out, capacity, "%s/%s", base, padding);
+    CHECK(SDL_CreateDirectory(out));
+    return 1;
+}
+
+/* A folder of 230 characters: a save imported there with none to replace, but not over one, whose backup
+ * "Backups/NAME YYYY-MM-DD HH-MM.sav", written as ".partial" first, would add 42.  One of 242, too long for Backups
+ * alone: a first save imported all the same, none going there. */
+static void too_long(const char *folder)
+{
+    static uint8_t first[ORACLES_SAVE_SIZE], second[ORACLES_SAVE_SIZE];
+    static OraclesSaveKept kept;
+    char deep[1100], save[1200], backups[1200], error[256];
+    if (!deep_folder(folder, "long", 230u, deep, sizeof deep)) return;
+    build(first, ORACLES_GAME_AGES, 0, 1);
+    build(second, ORACLES_GAME_AGES, 0, 2);
+    snprintf(save, sizeof save, "%s/Ages.sav", deep);
+    snprintf(backups, sizeof backups, "%s/Backups", deep);
+    CHECK(oracles_save_transfer_import(save, first, sizeof first, 1800000000, &kept, error, sizeof error) && holds(save, first, sizeof first));
+    CHECK(!oracles_save_transfer_import(save, second, sizeof second, 1800000000, &kept, error, sizeof error));
+    CHECK(strstr(error, "too long for Windows") && holds(save, first, sizeof first) && !SDL_GetPathInfo(backups, NULL) && !kept.save[0]);
+    if (!deep_folder(folder, "longer", 242u, deep, sizeof deep)) return;
+    snprintf(save, sizeof save, "%s/A.sav", deep);
+    CHECK(oracles_save_transfer_import(save, first, sizeof first, 1800000000, &kept, error, sizeof error) && holds(save, first, sizeof first) && !kept.save[0]);
+    CHECK(!oracles_save_transfer_import(save, second, sizeof second, 1800000000, &kept, error, sizeof error) && strstr(error, "too long for Windows"));
+}
+
 /* A file chosen as a save: a save read whole, a smaller file too (the check refuses it), a larger one refused unread. */
 static void read_chosen(const char *folder)
 {
@@ -273,6 +310,7 @@ int main(int argc, char **argv)
     import(argv[1]);
     read_chosen(argv[1]);
     uri_folders();
+    too_long(argv[1]);
     if (failures) fprintf(stderr, "%d failure(s)\n", failures);
     else printf("save transfer: all checks passed\n");
     return failures != 0;

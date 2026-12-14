@@ -12,6 +12,9 @@
 struct SDL_Window;
 
 void oracles_home_inspect_display(const oracles_settings *settings, OraclesHomeDisplay *display, struct SDL_Window *window);
+/* Display's screen alone, read again: the size of the screen the window is on, the room a window has there and the
+ * lines each screen margin takes, the choices untouched; without a window, a 1080p screen. */
+void oracles_home_inspect_screen(OraclesHomeDisplay *display, struct SDL_Window *window);
 void oracles_home_inspect_controls(const oracles_settings *settings, OraclesHomeControls *c);
 /* menu_pad= as every screen and the session take it, once the settings are read: an unknown name the default, and
  * none, Guide alone, when the game's buttons, the d-pad or an item hotkey slot have it (oracles_controls_menu_free);

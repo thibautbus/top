@@ -101,6 +101,11 @@ void oracles_home_inspect_display(const oracles_settings *settings, OraclesHomeD
     display->margin_fixed = 0;
     display->cores = SDL_GetNumLogicalCPUCores();   /* as the session counts them for Auto */
     display->fullscreen_only = oracles_sdl_fullscreen_only();
+    oracles_home_inspect_screen(display, window);
+}
+
+void oracles_home_inspect_screen(OraclesHomeDisplay *display, struct SDL_Window *window)
+{
     /* Without a window (a capture drawn offscreen), a 1080p screen. */
     SDL_Rect usable;
     const SDL_DisplayID index = window ? SDL_GetDisplayForWindow(window) : 0;

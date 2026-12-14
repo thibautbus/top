@@ -3,9 +3,11 @@
 #include "audio_warmup.h"
 #include "backends.h"
 #include "file_dialog.h"
+#include "home_choices.h"
 #include "home_input.h"
 #include "portable.h"
 #include "safe_area.h"
+#include "settings.h"
 #include "filter_preview.h"
 #include "sdl_filter.h"
 #include "touch_controls.h"
@@ -101,11 +103,15 @@ static double now_ms(void)
     return (double)SDL_GetPerformanceCounter() * 1000.0 / (double)SDL_GetPerformanceFrequency();
 }
 
+static void refresh(home_app *app);
+
 static void changed(home_app *app)
 {
     /* Mods opened: the folder is read again, for the mods the player put there meanwhile. */
     if (app->nav.screen == ORACLES_SCREEN_MODS && app->screen != ORACLES_SCREEN_MODS && app->host && app->host->read_mods)
         app->host->read_mods(app->host->opaque, &app->nav);
+    /* A game's page opened: its files read again, for a ROM or a patch replaced meanwhile under its name. */
+    if (oracles_home_page_rereads(app->screen, app->nav.screen)) refresh(app);
     app->screen = app->nav.screen;
     oracles_ui_home_follow(&app->view, &app->nav, now_ms());
     app->dirty = 1;
@@ -679,6 +685,19 @@ static void handle(home_app *app, const SDL_Event *e)
         || e->type == SDL_EVENT_WINDOW_HIDDEN || e->type == SDL_EVENT_WINDOW_SHOWN)
         fprintf(stderr, "oracles: home screen window: %s\n", e->type == SDL_EVENT_WINDOW_FOCUS_GAINED ? "focus gained" : e->type == SDL_EVENT_WINDOW_FOCUS_LOST ? "focus lost"
                 : e->type == SDL_EVENT_WINDOW_DISPLAY_CHANGED ? "moved to another display" : e->type == SDL_EVENT_WINDOW_HIDDEN ? "hidden" : "shown");
+    /* The focus back: the games' files read again, the rest of the page as it is; not while a dialog or the portable
+     * mode's switch is under way, whose end reads them. */
+    const OraclesHomeReread reread = oracles_home_reread(e);
+    if (reread == ORACLES_HOME_REREAD_FILES && !app->dialog_open && !app->portable.thread && app->host) {
+        if (app->host->refresh_files) app->host->refresh_files(app->host->opaque, &app->nav);
+        else refresh(app);
+        app->dirty = 1;
+    }
+    /* The screen resized (Android's, a foldable's, a window shared with another application): Display's sizes follow. */
+    if (reread == ORACLES_HOME_REREAD_SCREEN) {
+        oracles_home_inspect_screen(&app->nav.display, app->window);
+        app->dirty = 1;
+    }
     switch (e->type) {
         case SDL_EVENT_QUIT: app->running = 0; break;
         case SDL_EVENT_KEY_DOWN:
@@ -939,6 +958,12 @@ static int run(const OraclesHomeHost *host, int *width, int *height, OraclesHome
             }
         }
         while (app.running) {
+            /* settings.txt not written (read-only): said once, after any toast shown. */
+            char unwritten[ORACLES_HOME_TEXT_LENGTH];
+            if (oracles_ui_home_due_ms(&app.view) < 0.0 && oracles_settings_unwritten(unwritten, sizeof unwritten)) {
+                oracles_ui_home_toast(&app.view, unwritten, now_ms());
+                app.dirty = 1;
+            }
             SDL_Event e;
             const int wait = wait_ms(&app, now_ms());
             if (wait < 0 ? SDL_WaitEvent(&e) : SDL_WaitEventTimeout(&e, wait)) {

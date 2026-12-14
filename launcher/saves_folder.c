@@ -1,5 +1,6 @@
 #include "saves_folder.h"
 
+#include "path_length.h"
 #include "path_separator.h"
 
 #include <SDL3/SDL.h>
@@ -126,13 +127,20 @@ int oracles_saves_backup_name(const char *folder, const char *name, const char *
     return written > 0 && (size_t)written < capacity;
 }
 
+/* A backup's time, " YYYY-MM-DD HH-MM" at the local time `now`. */
+static void backup_stamp(time_t now, char *out, size_t capacity)
+{
+    const struct tm *local = localtime(&now);
+    out[0] = 0;
+    if (local) strftime(out, capacity, " %Y-%m-%d %H-%M", local);
+}
+
 /* The first free name in `folder` for a backup of `name` at the local time `now`: "NAME YYYY-MM-DD HH-MM.ext", then
  * " (2)"... before the extension.  0 when none is found free, or a name cannot be looked up. */
 static int backup_path(const char *folder, const char *name, time_t now, char *out, size_t capacity)
 {
-    const struct tm *local = localtime(&now);
-    char stamp[32] = "";
-    if (local) strftime(stamp, sizeof stamp, " %Y-%m-%d %H-%M", local);
+    char stamp[32];
+    backup_stamp(now, stamp, sizeof stamp);
     for (int n = 1; n < 1000; n++) {
         if (!oracles_saves_backup_name(folder, name, stamp, n, out, capacity)) return 0;
         struct stat info;
@@ -205,6 +213,25 @@ static int failed(OraclesSavesCopy *result, const char *file, const char *what)
     return 0;
 }
 
+/* Whether the first backup's name of `name` in `folder` at `now` is longer than Windows takes. */
+static int backup_path_long(const char *folder, const char *name, time_t now, char *out, size_t capacity)
+{
+    char stamp[32];
+    backup_stamp(now, stamp, sizeof stamp);
+    return oracles_saves_backup_name(folder, name, stamp, 1, out, capacity) && oracles_path_too_long(out, 0);
+}
+
+/* The change refused, nothing written: `path` (a folder with `folder`), for `file` at the new place, longer than Windows
+ * takes. */
+static int too_long(OraclesSavesCopy *result, const char *file, const char *path, int folder)
+{
+    result->too_long = 1;
+    snprintf(result->error, sizeof result->error, "its path is too long for Windows");
+    fprintf(stderr, "oracles: %s would need %s, %u characters, more than the %d Windows takes\n", file, path,
+            (unsigned)oracles_path_windows_units(path), folder ? ORACLES_PATH_WINDOWS_FOLDER : ORACLES_PATH_WINDOWS_FILE);
+    return failed(result, file, "not copied");
+}
+
 int oracles_saves_copy(const char *const *from, const char *const *to, unsigned count, time_t now, OraclesSavesCopy *result)
 {
     memset(result, 0, sizeof *result);
@@ -256,6 +283,26 @@ int oracles_saves_copy(const char *const *from, const char *const *to, unsigned 
         }
         g->action = REPLACE;
     }
+    /* No file of the change longer than Windows takes (the copies' temporary names, Backups and the backups in it):
+     * refused before any is written, rather than undone at Windows' "path not found". */
+    for (unsigned i = 0; i < count; i++) {
+        game_plan *g = &plans[i];
+        if (g->action == LEAVE) continue;
+        char path[PATH + 64];
+        for (unsigned e = 0; e < ORACLES_SAVES_FILES; e++) {
+            part_path(g->there.paths[e], path, sizeof path);
+            if ((g->copies >> e & 1u) && oracles_path_too_long(path, 0)) return too_long(result, g->there.paths[e], path, 0);
+        }
+        if (g->action != REPLACE) continue;
+        const char *name = name_of(g->there.paths[0]);
+        snprintf(path, sizeof path, "%.*sBackups", (int)(name - g->there.paths[0]), g->there.paths[0]);
+        if (oracles_path_too_long(path, 1)) return too_long(result, g->there.paths[0], path, 1);
+        for (unsigned e = 0; e < ORACLES_SAVES_FILES; e++) {
+            char backup[PATH + 64];
+            if ((g->there.there >> e & 1u) && backup_path_long(path, name_of(g->there.paths[e]), now, backup, sizeof backup))
+                return too_long(result, g->there.paths[e], backup, 0);
+        }
+    }
     /* Every copy written whole under its temporary name, dated, first. */
     for (unsigned i = 0; i < count; i++) {
         game_plan *g = &plans[i];
@@ -287,7 +334,9 @@ int oracles_saves_copy(const char *const *from, const char *const *to, unsigned 
                 return failed(result, g->there.paths[e], "cannot go to Backups");
             }
             if (!SDL_RenamePath(g->there.paths[e], g->backups[e])) {
-                snprintf(result->error, sizeof result->error, "%s", SDL_GetError());
+                /* A numbered backup's name, longer than the first one looked at. */
+                result->too_long = oracles_path_too_long(g->backups[e], 0);
+                snprintf(result->error, sizeof result->error, "%s", result->too_long ? "its path is too long for Windows" : SDL_GetError());
                 return failed(result, g->there.paths[e], "cannot go to Backups");
             }
             g->moved |= 1u << e;

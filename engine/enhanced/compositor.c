@@ -469,11 +469,26 @@ static unsigned compose_row(const OraclesEnhancedCompose *in, const edge_set *ed
     return uncovered;
 }
 
+/* The frame's gutters: black faded with the game, so that a flash covers them
+ * as well; the border while the game fades toward white and a whole line of
+ * the image keeps black unfaded (the intro's letterbox). */
+static uint32_t framed_gutter(const uint32_t *core, const OraclesEnhancedCompose *in)
+{
+    if (in->fade <= 0) return gutter_pixel(in, in->border);
+    const uint32_t black = pixel_of(in->colours, 0);
+    for (unsigned y = 0; y < ORACLES_PPU_HEIGHT; y++) {
+        unsigned x = 0;
+        while (x < CORE_W && core[y * CORE_W + x] == black) x++;
+        if (x == CORE_W) return in->border;
+    }
+    return faded(in, 0, in->fade);
+}
+
 /* The framed core: its 160x144 image centred in the surface (vertically too
  * in the drawn-back view's taller one), the rest the border. */
 static void compose_framed(const uint32_t *core, const OraclesEnhancedCompose *in, OraclesEnhancedSize size, uint32_t *out)
 {
-    const uint32_t gutter = gutter_pixel(in, in->border);   /* a flash covers the frame's gutters as well */
+    const uint32_t gutter = framed_gutter(core, in);
     const unsigned W = size.width, H = size.height, HUD_X = oracles_enhanced_hud_x(size), top = (H - ORACLES_PPU_HEIGHT) / 2u;
     for (unsigned y = 0; y < H; y++)
         for (unsigned x = 0; x < W; x++)

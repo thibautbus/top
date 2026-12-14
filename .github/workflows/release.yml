@@ -89,7 +89,7 @@ jobs:
             build-windows/*-OFL.txt build-windows/SameBoy-LICENSE.txt build-windows/xBR-LICENSE.txt build-windows/mGBA-LICENSE.txt \
             build-windows/mGBA-NOTICE.txt build-windows/mGBA-boot-rom.patch build-windows/inih-LICENSE.txt build-windows/Lua-LICENSE.txt \
             build-windows/SDL3-LICENSE.txt build-windows/libwinpthread-COPYING.txt build-windows/rcheevos-LICENSE.txt "dist/$name/"
-          sed -e "s/X\.Y\.Z/${VERSION}/" -e "s/PLATFORM/Windows/" .github/release-readme.txt > "dist/$name/README.txt"
+          ./tools/release_readme.sh "$VERSION" Windows "dist/$name" "dist/$name/README.txt"
           (cd dist && python -m zipfile -c "$name.zip" "$name")
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:
@@ -123,7 +123,8 @@ jobs:
           archs="$(lipo -archs "dist/stage/The Oracles Project.app/Contents/MacOS/The Oracles Project")"
           case " $archs " in *" arm64 "*) ;; *) echo "no arm64 in the application: $archs" >&2; exit 1 ;; esac
           case " $archs " in *" x86_64 "*) ;; *) echo "no x86_64 in the application: $archs" >&2; exit 1 ;; esac
-          sed -e "s/X\.Y\.Z/${VERSION}/" -e "s/PLATFORM/macOS/" .github/release-readme.txt > dist/stage/README.txt
+          ./tools/release_readme.sh "$VERSION" macOS "dist/stage/The Oracles Project.app/Contents/Resources" dist/stage/README.txt \
+            "in the application, in its Contents/Resources folder"
           ditto -c -k --sequesterRsrc dist/stage "dist/the-oracles-project-${VERSION}-macos.zip"
       - uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a
         with:

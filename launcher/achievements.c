@@ -72,6 +72,47 @@ void oracles_achievements_hash(const uint8_t *rom, size_t size, char hash[33])
     if (!rc_hash_generate_from_buffer(hash, RC_CONSOLE_GAMEBOY_COLOR, rom, size)) hash[0] = 0;
 }
 
+void oracles_achievements_system(const char *name, const char *separator, const char *version, char *out, size_t capacity)
+{
+    /* The version within a User-Agent's comment: printable ASCII but '(', ')' and '\\', spaces run together, at most
+     * ORACLES_ACHIEVEMENTS_SYSTEM_VERSION characters. */
+    char kept[ORACLES_ACHIEVEMENTS_SYSTEM_VERSION + 1];
+    size_t n = 0;
+    for (const unsigned char *c = (const unsigned char *)(version ? version : ""); *c && n < ORACLES_ACHIEVEMENTS_SYSTEM_VERSION; c++) {
+        if (*c < 0x20u || *c > 0x7eu || *c == '(' || *c == ')' || *c == '\\') continue;
+        if (*c == ' ' && (n == 0 || kept[n - 1] == ' ')) continue;
+        kept[n++] = (char)*c;
+    }
+    while (n && kept[n - 1] == ' ') n--;
+    kept[n] = 0;
+    if (kept[0]) snprintf(out, capacity, "%s%s%s", name, separator, kept);
+    else snprintf(out, capacity, "%s", name);
+}
+
+void oracles_achievements_windows_version(unsigned major, unsigned minor, unsigned build, char *out, size_t capacity)
+{
+    if (major == 10u && minor == 0u) snprintf(out, capacity, "%s", build >= 22000u ? "11" : "10");
+    else if (major == 6u && minor == 3u) snprintf(out, capacity, "8.1");
+    else if (major == 6u && minor == 2u) snprintf(out, capacity, "8");
+    else if (major == 6u && minor == 1u) snprintf(out, capacity, "7");
+    else if (major) snprintf(out, capacity, "NT %u.%u", major, minor);
+    else if (capacity) out[0] = 0;
+}
+
+int oracles_achievements_os_release(const char *text, char *out, size_t capacity)
+{
+    if (capacity) out[0] = 0;
+    for (const char *line = text; line && *line; line = strchr(line, '\n') ? strchr(line, '\n') + 1 : NULL) {
+        if (strncmp(line, "PRETTY_NAME=", 12)) continue;
+        const char *value = line + 12, *end = value;
+        while (*end && *end != '\n' && *end != '\r') end++;
+        if (end > value && (*value == '"' || *value == '\'') && end[-1] == *value && end - value >= 2) { value++; end--; }
+        snprintf(out, capacity, "%.*s", (int)(end - value), value);
+        return out[0] != 0;
+    }
+    return 0;
+}
+
 void oracles_achievements_user_agent(const char *version, const char *platform, const char *core_version, char *out, size_t capacity)
 {
     /* "sameboy-1.0.3" is the core's product and version: "sameboy/1.0.3". */
