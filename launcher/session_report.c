@@ -221,6 +221,7 @@ void oracles_session_finish(session *s, const OraclesSessionOptions *o)
     if (s->fingerprints) fclose(s->fingerprints);
     oracles_route_free(&s->play);
     if (s->backend_ready) { if (o->no_window) oracles_null_backend_release(&s->backend); else oracles_sdl_backend_release(&s->backend); }
+    oracles_session_soundtrack_stop(s);
     if (s->core) oracles_core_destroy(s->core);
     free(s->rom);
 }

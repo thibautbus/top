@@ -777,6 +777,7 @@ OraclesPauseResult oracles_pause_run(OraclesPause *pause, SDL_Window *window, SD
     p.nav.cheats_refused = !session->has_cheats;
     p.nav.text_speed_refused = !session->has_text_instant;
     p.nav.text_cjk = session->text_cjk;
+    p.nav.display.music_none = session->no_soundtrack;
     /* RetroAchievements: the menu's Achievements while they run for the game, its list, why they stopped. */
     p.nav.achievements.active = session->achievements;
     p.nav.achievements.suspended = session->achievements_suspended;

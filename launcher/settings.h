@@ -179,6 +179,7 @@ typedef struct oracles_settings {
                                    * when a game turns a channel off and on between two notes (clean, 0), or with them (console, 1);
                                    * -1 until the player chooses, clean then playing and the file holding no sound= line, so that
                                    * another default can come; Fast (mGBA) has no such pops either way */
+    int soundtrack;               /* soundtrack=on|off: the songs of the soundtrack folder in place of the game's, off by default (Display's Music, F4 in a game) */
     int menus_large;              /* menus=large|view: the game's menus, its map and its cutscenes, which the Enhanced view shows
                                    * framed, at their own largest whole scale (large) or the view's (view); large on Android */
     int hud;                      /* hud=original|full|wide|floating, 0 to 3 as OraclesEnhancedHud: the status bar in Enhanced as the
@@ -360,6 +361,8 @@ void oracles_settings_portable_turned(oracles_settings *settings, int on, Oracle
 /* The mods folder, one folder per mod: mods_path when set, else mods beside settings.txt; empty when there is no
  * settings directory. */
 void oracles_settings_mods_folder(const oracles_settings *settings, char *out, size_t capacity);
+/* The folder of a game's own songs, soundtrack/ages or soundtrack/seasons beside the mods folder; empty as it is. */
+void oracles_settings_soundtrack_folder(const oracles_settings *settings, OraclesSettingsGame game, char *out, size_t capacity);
 /* RetroAchievements' files beside settings.txt: `name` is achievements.txt (the account's name and token, never a
  * password), achievements-pending.txt (the unlocks not yet acknowledged) or achievement-badges (the badges' images);
  * empty when there is no settings directory. */

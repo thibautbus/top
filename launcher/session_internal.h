@@ -19,6 +19,7 @@
 #include "state.h"
 #include "mod_session.h"
 #include "language_session.h"
+#include "soundtrack.h"
 #include "turbo.h"
 
 #include <stdio.h>
@@ -133,6 +134,9 @@ typedef struct session {
     int state_restart;          /* the pause's Load state asked for the game again with the savestate's Display */
     char state_notice[192];     /* what that changed */
     OraclesStateDisplay state_previous;   /* the choices of Display it changed, as they were */
+    OraclesSoundtrack *soundtrack;   /* the player's songs in place of the game's (session_soundtrack.c), or NULL; */
+    int soundtrack_on;               /* heard, or the game's own */
+    int soundtrack_setting;          /* settings.txt's soundtrack= as the session last took it: a change from the pause wins over --soundtrack */
     struct OraclesSessionAchievements *achievements;   /* RetroAchievements watching the game (session_achievements.c), or NULL */
     char achievements_hash[33];                 /* the game's identity for them, taken before a mod or a language changed the image */
 } session;
@@ -188,6 +192,15 @@ int oracles_session_present_waits_now(void *opaque);
 uint32_t oracles_session_late_frames(const oracles_host_run_report *report);
 void oracles_session_report_frames(const session *s, const oracles_host_run_report *report);
 void oracles_session_finish(session *s, const OraclesSessionOptions *o);
+/* session_soundtrack.c: the player's soundtrack opened for the game and armed, once the guest's other hooks are, a session
+ * without one, or that cannot arm it, playing the game's music; its mix given to the host; switched with the game's
+ * music (F4), the choice stored, or as Display's Music now has it, from the pause; faded in again after the host cut the sound; closed. */
+void oracles_session_soundtrack_start(session *s, const OraclesSessionOptions *o, unsigned rate_hz);
+void oracles_session_soundtrack_configure(session *s, oracles_host_run_config *config);
+void oracles_session_soundtrack_toggle(session *s);
+void oracles_session_soundtrack_follow_setting(session *s);
+void oracles_session_soundtrack_cleared(session *s);
+void oracles_session_soundtrack_stop(session *s);
 /* session_achievements.c: the game's identity taken from the image as read, where the session may have achievements;
  * the client started once the core exists, logged in with the account kept and asking for the game; the frame's
  * evaluation, after the frame; the pause's idle; a state loaded; a cheat turned on, which suspends them for the

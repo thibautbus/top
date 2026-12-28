@@ -241,6 +241,7 @@ static void on_command(void *opaque, int command)
                 fprintf(stderr, "oracles: Enhanced %s\n", oracles_enhanced_view_framed_only(s->view) ? "shows the framed core" : "shows the wide world");
             }
             break;
+        case ORACLES_COMMAND_TOGGLE_SOUNDTRACK: oracles_session_soundtrack_toggle(s); break;
         case ORACLES_COMMAND_SAVE_STATE: oracles_session_save_state(s, message, sizeof message); break;
         case ORACLES_COMMAND_LOAD_STATE:
             /* Refused, the reason over the game: the pause shows it otherwise. */
@@ -915,6 +916,7 @@ static void configure(session *s, const OraclesSessionOptions *o, oracles_host_r
         config->frame_width = oracles_enhanced_view_width(s->view);
         config->frame_height = oracles_enhanced_view_height(s->view);
     }
+    oracles_session_soundtrack_configure(s, config);
     if (s->mod) oracles_mod_session_configure(s->mod, config);   /* over whichever frame source is set */
     if (!o->no_window) {   /* the turbo, everywhere a game runs in a window; its mark over the frame without the view */
         config->turbo_frames = turbo_frames;
@@ -1013,6 +1015,7 @@ int oracles_session_run(const OraclesSessionOptions *o, oracles_settings *settin
         if (!s->backend_ready) ok = failed(result, "out of memory");
     }
     ok = ok && attach(s, o, result);
+    if (ok) oracles_session_soundtrack_start(s, o, SAMPLE_RATE_HZ);
     if (ok) oracles_session_achievements_start(s, o);
     if (ok) {
         oracles_host_run_config config;

@@ -3,6 +3,10 @@
 *.gbc
 *.bps
 
+# The player's own soundtrack (tools/split_soundtrack.py), and what it is cut from
+/soundtrack/
+*.mp3
+
 # Private outputs derived from a ROM
 /generated/
 /cache/

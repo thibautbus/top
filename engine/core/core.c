@@ -41,6 +41,8 @@ int oracles_core_set_clean_sound(OraclesCore *core, int enabled)
     return core->ops->set_clean_sound(core, enabled);
 }
 
+void oracles_core_mute_channels(OraclesCore *core, unsigned mask) { core->ops->mute_channels(core, mask); }
+
 /* Asked of the core during the logo only: its hand-over is kept, until a state is loaded. */
 static int in_boot_rom(OraclesCore *core)
 {

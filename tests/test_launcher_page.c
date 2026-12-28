@@ -2698,12 +2698,13 @@ static void display_sound(void)
     nav.row = ORACLES_DISPLAY_ADVANCED;
     CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_VSYNC);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_TRANSITIONS);
+    CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_MUSIC);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_UP) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_SOUND);
     CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.sound == 1);
     oracles_ui_display_texts(&nav, &t);
     CHECK(!strcmp(t.sound_note, "Applies at once.") && t.help_note && !strcmp(t.help_note, "Applies at once."));
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
-    CHECK(!strcmp(oracles_display_explanation(ORACLES_DISPLAY_ADVANCED), "Core, sound, transitions, Vsync, workers, camera."));
+    CHECK(!strcmp(oracles_display_explanation(ORACLES_DISPLAY_ADVANCED), "Core, sound, music, transitions, Vsync, workers, camera."));
 }
 
 static void display_navigation(void)
@@ -2788,9 +2789,11 @@ static void display_navigation(void)
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STAY && nav.display.core == 0);
     CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_CORE, 1) == ORACLES_HOME_STAY && nav.display.core == 0);
     nav.in_game = 0;
-    /* The transitions under Core and Sound toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
+    /* The transitions under Core, Sound and Music toggle in Enhanced, not from a game, which keeps them, nor in Faithful. */
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_SOUND);
+    oracles_home_act(&nav, ORACLES_HOME_DOWN);
+    CHECK(nav.row == ORACLES_DISPLAY_MUSIC);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(nav.row == ORACLES_DISPLAY_TRANSITIONS && nav.display.transitions == 1);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.transitions == 0);
@@ -3145,6 +3148,44 @@ static void display_4_3_nav(OraclesHomeNav *nav, int width, int height)
     nav->display.room_h = height - 64;
 }
 
+/* Music, under Sound: Original by default, a key and a click changing it on either core and in either profile; from the
+ * pause it changes at once too, or the game has no soundtrack; the whole page stays over the hints with every note. */
+static void display_music(void)
+{
+    static OraclesHomeNav nav;
+    static OraclesUiDisplayTexts t;
+    static OraclesUiDisplayLayout l;
+    for (int frame = 0; frame < 2; frame++) {
+        display_4_3_nav(&nav, frame ? 640 : 1920, frame ? 480 : 1080);
+        nav.layout = frame ? ORACLES_UI_LAYOUT_4_3 : ORACLES_UI_LAYOUT_16_9;
+        nav.advanced = 1;
+        nav.row = ORACLES_DISPLAY_SOUND;
+        nav.display.core = 1;
+        nav.display.profile = ORACLES_PROFILE_FAITHFUL;
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_DOWN) == ORACLES_HOME_STAY && nav.row == ORACLES_DISPLAY_MUSIC && nav.display.music == 0);
+        oracles_ui_display_texts(&nav, &t);
+        oracles_ui_layout_display(nav.layout, &t, &l);
+        const OraclesUiBox *sound = &l.rows[ORACLES_DISPLAY_SOUND], *music = &l.rows[ORACLES_DISPLAY_MUSIC], *next = &l.rows[ORACLES_DISPLAY_TRANSITIONS];
+        CHECK(sound->y + sound->h < music->y && music->y + music->h < next->y && music->x == sound->x && music->w == sound->w);
+        CHECK(l.music[0].box.w > 0.0f && l.music[0].box.x + l.music[0].box.w < l.music[1].box.x && l.music[1].box.x + l.music[1].box.w <= music->x + music->w);
+        CHECK(!strcmp(t.music_note, "") && !t.help_note && !strcmp(t.help, "Original: the game's. Soundtrack: your own MP3 files."));
+        if (!frame) CHECK(l.music_explanation.count == 2);
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.display.music == 1);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_MUSIC, 1) == ORACLES_HOME_STAY);
+        CHECK(oracles_display_click(&nav, ORACLES_DISPLAY_MUSIC, 0) == ORACLES_HOME_STORE && nav.display.music == 0);
+        nav.in_game = 1;
+        nav.playing = ORACLES_PROFILE_FAITHFUL;
+        CHECK(oracles_display_act(&nav, ORACLES_HOME_OK) == ORACLES_HOME_STORE && nav.display.music == 1);
+        oracles_ui_display_texts(&nav, &t);
+        CHECK(!strcmp(t.music_note, "Applies at once.") && t.help_note && !strcmp(t.help_note, "Applies at once."));
+        nav.display.music_none = 1;
+        oracles_ui_display_texts(&nav, &t);
+        CHECK(!strcmp(t.music_note, "No soundtrack for this game."));
+        oracles_ui_layout_display(nav.layout, &t, &l);
+        if (!frame) CHECK(l.panel.y + l.panel.h <= 1003.0f);   /* as far down as Picture's */
+    }
+}
+
 static void display_4_3(void)
 {
     OraclesHomeNav nav;
@@ -3231,7 +3272,7 @@ static void display_4_3(void)
     nav.display.window = 2;
     nav.row = ORACLES_DISPLAY_ADVANCED;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera.") && !t.help_note);
+    CHECK(!strcmp(t.help, "Core, sound, music, transitions, Vsync, workers, camera.") && !t.help_note);
     nav.row = ORACLES_DISPLAY_TRANSITIONS;
     oracles_ui_display_texts(&nav, &t);
     CHECK(!strcmp(t.help, "Rooms scroll into one another, swimming too.") && !strcmp(t.help_note, "Savestates with it on need it on."));
@@ -4874,6 +4915,7 @@ int main(int argc, char **argv)
     android_folders();
     display_navigation();
     display_sound();
+    display_music();
     layout_10d();
     layout_10e();
     display_4_3();

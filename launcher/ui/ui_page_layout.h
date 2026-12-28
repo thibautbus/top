@@ -279,6 +279,7 @@ typedef struct OraclesUiDisplayTexts {
     const char *flashes_explanation, *flashes_note;   /* Flashes': from a game, its note says it applies at once ("": none) */
     const char *sound_explanation, *sound_note;       /* Sound's, its note on Fast or from a game ("": none) */
     int sound_live;                                   /* Sound changes something (Accurate): else dimmed */
+    const char *music_explanation, *music_note;       /* Music's, its note from a game ("": none) */
     const char *camera_explanation, *camera_note;   /* Camera's, and its note (NULL: none) where it has no effect */
     /* Display › Picture's Menus & scenes, Far size, Unvisited rooms and Screen edge: their explanations and notes (empty:
      * none). */
@@ -422,6 +423,10 @@ typedef struct OraclesUiDisplayLayout {
     OraclesUiOptionLayout sound[2];
     OraclesUiWrapped sound_explanation;
     OraclesUiLine sound_note;
+    /* Its Music: Original and Soundtrack, the same. */
+    OraclesUiOptionLayout music[2];
+    OraclesUiWrapped music_explanation;
+    OraclesUiLine music_note;
     OraclesUiBox filter_preview;
     OraclesUiWrapped filter_caption;
 } OraclesUiDisplayLayout;

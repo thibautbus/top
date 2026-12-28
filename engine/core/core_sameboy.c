@@ -79,6 +79,11 @@ static int set_clean_sound(OraclesCore *core, int enabled)
     return 0;
 }
 
+static void mute_channels(OraclesCore *core, unsigned mask)
+{
+    for (unsigned c = 0; c < GB_N_CHANNELS; c++) GB_set_channel_muted(gb_of(core), (GB_channel_t)c, (mask >> c) & 1u);
+}
+
 static void set_keys(OraclesCore *core, unsigned key_mask) { GB_set_key_mask(gb_of(core), (GB_key_mask_t)key_mask); }
 
 static uint8_t on_read(GB_gameboy_t *gb, uint16_t address, uint8_t data);
@@ -218,7 +223,7 @@ static void hooks_changed(OraclesCore *core)
 }
 
 const OraclesCoreOps oracles_core_sameboy_ops = {
-    destroy, set_joypad_bouncing, set_clean_sound, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, mute_channels, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "sameboy-" ORACLES_SAMEBOY_VERSION,
 };

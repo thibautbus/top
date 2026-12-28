@@ -195,6 +195,7 @@ static int pause_settings_changed(void *opaque)
         s->sound_setting = s->settings->sound_console;
         oracles_core_set_clean_sound(s->core, s->sound_setting != 1);
     }
+    oracles_session_soundtrack_follow_setting(s);              /* and its Music, over --soundtrack */
     s->sdl.turbo_toggle = s->settings->turbo_toggle;          /* and Turbo's Hold or Toggle, and its x2 or x4 */
     s->turbo_speed = s->settings->turbo_speed;
     oracles_sdl_backend_rebind(&s->backend, &s->sdl);   /* s->sdl's names are the settings' own */
@@ -332,6 +333,7 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
     int width, height;
     oracles_sdl_backend_pause_view(&s->backend, &window, &renderer, &frame, &width, &height);
     oracles_sdl_backend_hold(&s->backend, 1);
+    oracles_session_soundtrack_cleared(s);
     oracles_turbo_log_stopped(&s->turbo, stderr);   /* the hold stopped it: said as the key's stop is */
     oracles_session_turbo_unmark(s);
     /* The world alone behind the menu: the floating panels taken off the pause's picture, and left out of it while the
@@ -361,7 +363,7 @@ oracles_host_pause_result oracles_session_pause(void *opaque)
 #else
                                            , 0, 0, NULL
 #endif
-                                           , text_cjk(s)
+                                           , text_cjk(s), s->soundtrack == NULL
                                          };
     OraclesPauseResult result = oracles_pause_run(s->pause, window, renderer, frame, width, height, &services);
     if (result == ORACLES_PAUSE_RESUME && s->state_restart) result = ORACLES_PAUSE_QUIT;   /* the game starts again for its savestate */

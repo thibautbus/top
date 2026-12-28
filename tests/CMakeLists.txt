@@ -110,6 +110,14 @@ if(BUILD_TESTING)
     add_test(NAME oracles-advance-shop-roms COMMAND oracles-test-advance-shop roms)
     set_tests_properties(oracles-advance-shop-roms PROPERTIES SKIP_RETURN_CODE 77)
 
+    # The songs the guest reads from the sound driver, for the player's soundtrack: skipped unless ORACLES_ROM_DIR names a
+    # directory with the ROMs.
+    add_executable(oracles-test-guest-music test_guest_music.c)
+    target_link_libraries(oracles-test-guest-music PRIVATE oracles_guest)
+    oracles_set_warnings(oracles-test-guest-music)
+    add_test(NAME oracles-guest-music-roms COMMAND oracles-test-guest-music)
+    set_tests_properties(oracles-guest-music-roms PROPERTIES SKIP_RETURN_CODE 77)
+
     # Keys held during the boot ROM's logo change nothing for a Game Boy Color game, on both cores: a synthetic
     # cartridge, and the games themselves, skipped unless ORACLES_ROM_DIR names a directory with them.
     add_executable(oracles-test-boot-keys test_boot_keys.c)
@@ -217,6 +225,19 @@ if(BUILD_TESTING)
     target_include_directories(oracles-test-audio-fade PRIVATE ${ORACLES_LAUNCHER_DIR})
     oracles_set_warnings(oracles-test-audio-fade)
     add_test(NAME oracles-audio-fade COMMAND oracles-test-audio-fade)
+    # The player's soundtrack, on files of silence it writes in a folder of its own.
+    add_executable(oracles-test-soundtrack test_soundtrack.c ${ORACLES_LAUNCHER_DIR}/soundtrack.c ${ORACLES_LAUNCHER_DIR}/soundtrack_mp3.c)
+    target_include_directories(oracles-test-soundtrack PRIVATE ${ORACLES_LAUNCHER_DIR})
+    target_include_directories(oracles-test-soundtrack SYSTEM PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/../third_party/dr_mp3)
+    if(NOT MSVC)
+        set_source_files_properties(${ORACLES_LAUNCHER_DIR}/soundtrack_mp3.c PROPERTIES COMPILE_OPTIONS "-w")
+    endif()
+    if(NOT WIN32)
+        target_link_libraries(oracles-test-soundtrack PRIVATE m)
+    endif()
+    oracles_set_warnings(oracles-test-soundtrack)
+    file(MAKE_DIRECTORY ${CMAKE_CURRENT_BINARY_DIR}/soundtrack)
+    add_test(NAME oracles-soundtrack COMMAND oracles-test-soundtrack ${CMAKE_CURRENT_BINARY_DIR}/soundtrack)
     add_executable(oracles-test-touch-controls test_touch_controls.c ${ORACLES_LAUNCHER_DIR}/touch_controls.c)
     target_include_directories(oracles-test-touch-controls PRIVATE ${ORACLES_LAUNCHER_DIR})
     target_link_libraries(oracles-test-touch-controls PRIVATE oracles_core)

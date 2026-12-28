@@ -216,6 +216,7 @@ static int usage(void)
                     "                           [--view near|medium|far]   (Enhanced: how much of the world it shows, in the screen's shape)\n"
                     "                           [--core sameboy|mgba]   (the core: Accurate, the reference, or Fast, lighter)\n");
     fprintf(stderr, "                           [--sound clean|console]   (Accurate: the sound without the console's pops when a game turns a sound off and on, or with them)\n"
+                    "                           [--soundtrack DIR]   (Ages and Seasons: the MP3 files of DIR in place of the game's songs, mus_overworld.mp3 and the others)\n"
                     "                           [--aspect auto|16:9|4:3]   (the view's shape: the screen's, or the one named)\n"
                     "                           [--screen-margin off|auto|small|large]   (the band of the screen kept to, for this run: the whole screen,\n"
                     "                           clear of a cutout Android reports above or below, or 24 or 48 dp clear at the top and the bottom)\n");
@@ -373,6 +374,7 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
             o->sound = !strcmp(name, "clean") ? 1 : !strcmp(name, "console") ? 2 : 0;
             if (!o->sound) return 1;
         }
+        else if (!strcmp(argv[i], "--soundtrack") && more) o->soundtrack_dir = argv[++i];
         else if (!strcmp(argv[i], "--ghosts") && more) {
             const char *name = argv[++i];
             o->ghosts = !strcmp(name, "auto") ? 1 : !strcmp(name, "1") ? 2 : !strcmp(name, "2") ? 3 : 0;

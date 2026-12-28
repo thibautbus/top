@@ -591,7 +591,7 @@ static void layouts(void)
     nav.row = ORACLES_DISPLAY_ADVANCED;
     nav.advanced = 0;
     oracles_ui_display_texts(&nav, &t);
-    CHECK(!strcmp(t.help, "Core, sound, transitions, Vsync, workers, camera."));
+    CHECK(!strcmp(t.help, "Core, sound, music, transitions, Vsync, workers, camera."));
 }
 
 /* The keys and the pointer: the link opens the page on Scaling, Back returns to the link; left and right change a live

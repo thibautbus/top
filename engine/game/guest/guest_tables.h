@@ -102,6 +102,11 @@ typedef struct OraclesGuestTables {
      * counts a mod reads before it pays or gives, and the font of the text box (ROM: character c at font_start + 16 c). */
     OraclesGuestSym remove_rupee_value, lose_treasure, play_sound, set_global_flag, unset_global_flag, num_rupees, link_health, link_max_health, num_gasha_seeds, seed_satchel_level, num_ember_seeds,
         font_start;
+    /* The player's soundtrack (guest_music.c): the sound driver's entries and its table of sounds, of so many bytes, three
+     * a sound; its channels in use, its volumes, and the bank and address each channel reads its song at. */
+    OraclesGuestSym driver_play_sound, driver_update_sound, sound_pointers, channels_enabled, sound_volume, music_volume, sound_disabled,
+        sound_channel_banks, sound_channel_addresses;
+    uint16_t sound_pointers_size;
     /* A mod's storage: the entry of the game's four file operations (c: 0 create, 1 save, 2 load, 3 erase) and the slot
      * of the file concerned. */
     OraclesGuestSym file_management_function, active_file_slot;

@@ -331,6 +331,14 @@ void oracles_settings_mods_folder(const oracles_settings *s, char *out, size_t c
     else beside(s, "mods", out, capacity);
 }
 
+void oracles_settings_soundtrack_folder(const oracles_settings *s, OraclesSettingsGame game, char *out, size_t capacity)
+{
+    const char *name = game == ORACLES_SETTINGS_SEASONS ? "soundtrack/seasons" : "soundtrack/ages";
+    const size_t mods = strlen(s->mods_path);
+    if (mods >= 4u) snprintf(out, capacity, "%.*s%s", (int)(mods - 4u), s->mods_path, name);   /* .../mods: Android's shared storage */
+    else beside(s, name, out, capacity);
+}
+
 void oracles_settings_achievements_path(const oracles_settings *s, const char *name, char *out, size_t capacity)
 {
     beside(s, name, out, capacity);
@@ -511,6 +519,10 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
     }
     if (!strcmp(name, "sound")) {
         if (!strcmp(word, "clean") || !strcmp(word, "console")) s->sound_console = !strcmp(word, "console");
+        return 1;
+    }
+    if (!strcmp(name, "soundtrack")) {
+        if (!strcmp(word, "on") || !strcmp(word, "off")) s->soundtrack = !strcmp(word, "on");
         return 1;
     }
     if (!strcmp(name, "menus")) {
@@ -987,6 +999,9 @@ int oracles_settings_store(const oracles_settings *s)
                "# two notes) or console (with them, as the Game Boy Color plays); mgba has no such pops either way.  Without a\n"
                "# sound= line, clean.\n");
     if (s->sound_console == 0 || s->sound_console == 1) put(&w, "sound=%s\n", s->sound_console ? "console" : "clean");
+    put(&w, "# The songs of soundtrack/ages and soundtrack/seasons, beside this file, in place of the game's (mus_overworld.mp3,\n"
+               "# ...): on or off, as Display's Music and F4 in a game set it.\n");
+    put(&w, "soundtrack=%s\n", s->soundtrack ? "on" : "off");
     put(&w, "# The game's menus, its map and its cutscenes in Enhanced: large (at their own largest whole scale, as Faithful\n"
                "# shows them) or view (framed at the view's scale).\n");
     put(&w, "menus=%s\n", s->menus_large ? "large" : "view");

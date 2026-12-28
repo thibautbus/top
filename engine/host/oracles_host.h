@@ -190,6 +190,10 @@ typedef struct oracles_host_run_config {
      * record: a route carries the keys the scene saw, and its replay gives the scene the same keys again. */
     unsigned (*input_hold)(void *opaque, uint32_t frame, unsigned mask);
     void *input_hold_opaque;
+    /* The core's samples, interleaved stereo at sample_rate_hz, before the backend gets them: the host adds its own sound
+     * to them in place (the player's soundtrack).  NULL: as the core made them. */
+    void (*mix_audio)(void *opaque, int16_t *samples, size_t count);
+    void *mix_audio_opaque;
     /* Frame boundaries: before the core runs frame `frame`, and after the
      * frame ran and was presented, before any save or pacing. */
     void (*on_frame_begin)(void *opaque, uint32_t frame);

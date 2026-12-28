@@ -254,7 +254,12 @@ def guest_table(spec: dict, name: str, source: str, header: str | None) -> str:
     # Every other field is named too: a size, a constant, or left empty with its
     # reason; none takes the zero of C by being forgotten.
     texts = spec.get("guest_table_texts", {})
-    for section, expected in guest_table_values().items():
+    # A size may be left empty too, for a feature whose symbols are absent.
+    values = guest_table_values()
+    no_size = values["guest_table_sizes"] & set(spec.get("guest_table_empty", {}))
+    values["guest_table_sizes"] -= no_size
+    values["guest_table_empty"] |= no_size
+    for section, expected in values.items():
         check_exhaustive(section, expected - set(texts) if section == "guest_table_empty" else expected, set(spec.get(section, {})))
     lines = [f'/* Generated from {source}. */',
              '#include "guest_tables.h"', '#include "oracles_rom.h"',

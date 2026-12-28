@@ -145,6 +145,9 @@ static void on_event(void *opaque, const OraclesGuestEvent *e)
         case ORACLES_EVENT_PART_CREATED:
             say(d, "[%u] part slot %02x created\n", e->frame, e->h);
             break;
+        case ORACLES_EVENT_SOUND_PLAYED:
+        case ORACLES_EVENT_SOUND_TICK:
+            break;   /* the soundtrack's, never sent */
         case ORACLES_EVENT_RANDOM_PLACEMENT:
         case ORACLES_EVENT_RANDOM_PLACEMENT_DONE:
         case ORACLES_EVENT_OBJECT_DRAW:

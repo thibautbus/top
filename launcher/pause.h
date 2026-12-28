@@ -65,6 +65,7 @@ typedef struct OraclesPauseSession {
     /* Its language keeps the game's text box and the classic text: 1 Chinese, 2 Korean, 0 neither; Display › Text greys
      * Compact and Wide with the reason. */
     int text_cjk;
+    int no_soundtrack;   /* it has no soundtrack to play (session_soundtrack.c): Display's Music says so */
 } OraclesPauseSession;
 
 typedef enum OraclesPauseResult {

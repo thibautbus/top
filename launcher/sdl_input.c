@@ -336,6 +336,7 @@ static void handle_event(sdl_backend *backend, const SDL_Event *e)
             if (e->key.key == SDLK_F11) { toggle_fullscreen(backend); break; }
             if (e->key.key == SDLK_F2) { sb_push_command(backend, ORACLES_COMMAND_TOGGLE_COLOUR_CORRECTION); break; }
             if (e->key.key == SDLK_F3) { sb_push_command(backend, ORACLES_COMMAND_TOGGLE_ENHANCED); break; }
+            if (e->key.key == SDLK_F4 && !(e->key.mod & SDL_KMOD_ALT)) { sb_push_command(backend, ORACLES_COMMAND_TOGGLE_SOUNDTRACK); break; }   /* Alt+F4 closes */
             if (e->key.key == SDLK_F5) { sb_push_command(backend, ORACLES_COMMAND_SAVE_STATE); break; }
             if (e->key.key == SDLK_F7) { sb_push_command(backend, ORACLES_COMMAND_LOAD_STATE); break; }
             if (translate_key(backend, e->key.key, &button)) sb_push_button(backend, button, 1);
