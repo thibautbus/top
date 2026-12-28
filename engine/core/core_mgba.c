@@ -343,6 +343,12 @@ static int set_clean_sound(OraclesCore *core, int enabled)
     return -1;   /* its mix gives a silent channel zero already: no pop to take out */
 }
 
+static void mute_channels(OraclesCore *core, unsigned mask)
+{
+    struct GB *gb = mgba_of(core)->core->board;
+    for (unsigned c = 0; c < 4u; c++) gb->audio.forceDisableCh[c] = (mask >> c) & 1u;
+}
+
 static void set_keys(OraclesCore *core, unsigned key_mask)
 {
     /* Opposite directions held together, as SameBoy gives them to a game that reads the directions alone (joypad.c,
@@ -515,7 +521,7 @@ static void set_registers(OraclesCore *core, const OraclesCoreRegisters *in)
 
 
 const OraclesCoreOps oracles_core_mgba_ops = {
-    destroy, set_joypad_bouncing, set_clean_sound, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
+    destroy, set_joypad_bouncing, set_clean_sound, mute_channels, set_keys, booting, set_colour_correction, convert_rgb555, set_sample_rate, run_frame,
     sram_size, load_sram, save_sram, state_size, save_state, load_state, memory, peek, write_vram, registers, set_registers,
     hooks_changed, "mgba-" ORACLES_MGBA_VERSION,
 };

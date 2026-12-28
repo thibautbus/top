@@ -408,6 +408,7 @@ int oracles_host_run(const oracles_host_run_config *config, const oracles_host_b
                 for (;;) {
                     const size_t count = oracles_core_take_audio(config->core, audio_chunk, AUDIO_CHUNK_SAMPLES);
                     if (count == 0) break;
+                    if (config->mix_audio) config->mix_audio(config->mix_audio_opaque, audio_chunk, count);
                     const oracles_host_audio_chunk chunk = { audio_chunk, count, config->sample_rate_hz };
                     if (!backend->queue_audio(backend->opaque, &chunk)) {
                         set_error(error, error_capacity, "backend audio queue failed");

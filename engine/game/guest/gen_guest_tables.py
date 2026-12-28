@@ -73,6 +73,9 @@ FUNCTIONS = [
     # each takes its parameter in a (bank0.s).
     ("remove_rupee_value", "removeRupeeValue"), ("lose_treasure", "loseTreasure"), ("play_sound", "playSound"),
     ("set_global_flag", "setGlobalFlag"), ("unset_global_flag", "unsetGlobalFlag"),
+    # The player's soundtrack: where the sound driver takes a sound and where its tick begins (audio.s), and its table of
+    # sounds (ROM: a bank from the driver's and a pointer to the sound's channels).
+    ("driver_play_sound", "b39_playSound"), ("driver_update_sound", "b39_updateSound"), ("sound_pointers", "soundPointers"),
     # A mod's storage follows the game's files: the one entry of their four operations (c: create, save, load, erase).
     ("file_management_function", "fileManagementFunction"),
     # A language: the routine that turns wTextIndexH:wTextIndexL into the text's address (hl) and bank (w7ActiveBank),
@@ -108,6 +111,9 @@ FUNCTIONS = [
     ("inventory_text_first_pass", "doInventoryTextFirstPass@nextCharacter"), ("inventory_text_draw_character", "inventoryTextCode@drawCharacter"),
 ]
 VARIABLES = [
+    # The player's soundtrack: the sound driver's channels in use, its volumes, and where each channel reads its song.
+    ("channels_enabled", "wChannelsEnabled"), ("sound_volume", "wSoundVolume"), ("music_volume", "wMusicVolume"), ("sound_disabled", "wSoundDisabled"),
+    ("sound_channel_banks", "hSoundChannelBanks"), ("sound_channel_addresses", "hSoundChannelAddresses"),
     ("active_group", "wActiveGroup"), ("active_room", "wActiveRoom"), ("loading_room", "wLoadingRoom"),
     ("room_is_large", "wRoomIsLarge"), ("room_state_modifier", "wRoomStateModifier"),
     ("room_layout", "wRoomLayout"), ("room_collisions", "wRoomCollisions"),
@@ -355,7 +361,8 @@ DUPLICATES = {"saveFile": 0,   # the bank-0 wrapper the game calls (bank0.s)
 # Sizes the host needs, from the `_sizeof_` entries of the symbol table.
 SIZES = [("global_flags_size", "_sizeof_wGlobalFlags", 1), ("room_flags_size", "_sizeof_wGroup0RoomFlags", 4),
          ("obtained_treasure_flags_size", "_sizeof_wObtainedTreasureFlags", 1), ("gasha_spots_planted_size", "_sizeof_wGashaSpotsPlantedBitset", 1),
-         ("vblank_function_queue_size", "_sizeof_wVBlankFunctionQueue", 1), ("inventory_storage_size", "_sizeof_wInventoryStorage", 1)]
+         ("vblank_function_queue_size", "_sizeof_wVBlankFunctionQueue", 1), ("inventory_storage_size", "_sizeof_wInventoryStorage", 1),
+         ("sound_pointers_size", "_sizeof_soundPointers", 1)]
 # Constants of the build, from the same entries of the symbol table:
 # the first ROM bank of the objects' sprite data (drawAllSprites@drawObject).
 CONSTANTS = [("oam_data_bank", "BASE_OAM_DATA_BANK")]

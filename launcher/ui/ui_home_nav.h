@@ -372,6 +372,9 @@ typedef struct OraclesHomeDisplay {
                                  * where it applies at once */
     int sound;                  /* Sound: 0 Clean (the default), 1 Console, the settings' sound=; on Accurate alone, from a game too,
                                  * where it applies at once */
+    int music;                  /* Music: 0 Original (the default), 1 Soundtrack, the settings' soundtrack=; from a game too, where it
+                                 * applies at once */
+    int music_none;             /* from the pause: the game has no soundtrack, which the row's note says */
     int filters_basic;          /* the device runs no shader filter (no GPU device): Off and Smooth alone */
     unsigned filters_refused;   /* the filters the device refused (1 << index): greyed as the device's */
     float picture_scale;        /* from the pause, the scale the game's picture has on the screen; 0: worked out from the choices */

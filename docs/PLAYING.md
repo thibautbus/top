@@ -237,6 +237,7 @@ Dungeons, Visited and Hidden change only the picture, never the game or its save
 | --- | --- | --- | --- | --- | --- |
 | **Core** | Accurate (SameBoy), Fast (mGBA) | Fast on Android, Accurate elsewhere | The emulator the game runs on. Accurate: the reference. Fast: lighter, for small devices. A savestate loads only on the core it was taken on. | both | grayed |
 | **Sound** | Clean, Console | Clean | Clean: no pops between notes. Console: the Game Boy Color's own sound, the small pops it makes when a game turns a sound off and on between two notes. Grayed on Fast, which has no such pops: "Fast has no console pops.". | both; Accurate | at once |
+| **Music** | Original, Soundtrack | Original | Original: the game's music. Soundtrack: your own MP3 files in its place, where a song has one ([Your own soundtrack](#your-own-soundtrack)), on the original US ROMs of Ages and Seasons; **F4** switches it in a game. | both | at once |
 | **Continuous transitions** | Off, On | On | Rooms scroll into one another instead of stopping at each edge, Link walking and swimming through. A savestate taken with it on needs it on. | Enhanced | grayed |
 | **Vsync** | Auto, On, Off | Auto | Shows each frame in step with the display, whole instead of torn across the screen. Auto: on at 60 Hz and at 100 Hz or more, such as 120 or 144 Hz; off on Android, which composes the frames itself. | both | when the game resumes |
 | **Neighbor workers** | Auto, 1, 2 | Auto | The background workers that prepare the rooms around Link, each on a processor core of its own. Two fill the view faster after a warp or a load. Auto takes two on a device of four processor threads or more, and says which. | Enhanced | grayed |
@@ -254,7 +255,7 @@ Dungeons, Visited and Hidden change only the picture, never the game or its save
 | Hotkeys | Bind to B, Bind to A | Left Shift, Left Ctrl | | Held with a slot's key, puts the item of B or of A in that slot. |
 | In game | Menu | Esc | L3 | Opens the pause menu, as the controller's Guide button does. The controller's button may be any button the game leaves free, or a trigger. |
 | In game | Turbo | Tab | R3 | Plays the game at twice or four times its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. The controller's button may be any button the game leaves free, or a trigger. |
-| In game | F2, F3, F5, F7, F11 | | | Color correction, wide world or frame, save state, load state, fullscreen. These keys do not change. |
+| In game | F2, F3, F4, F5, F7, F11 | | | Color correction, wide world or frame, soundtrack, save state, load state, fullscreen. These keys do not change. |
 
 | Row | Choices | Default | What it does | Plays in | From the pause |
 | --- | --- | --- | --- | --- | --- |
@@ -472,6 +473,23 @@ On Android, the **Save** row above Play has **Export save with mods…**: Androi
 
 To try the two examples, [`mods/claw-game`](../mods/claw-game/) and [`mods/fortune-teller`](../mods/fortune-teller/): the release does not include them, so download the repository from GitHub (**Code › Download ZIP**) and copy both folders, as they are, into the mods folder. Open Ages' Mods page, switch both on, and choose Play. The claw game's house is on the big island in the south of Lynna City, by the bridge, and the fortune teller's on the island east of the red house. The fortune teller counts Link's visits, which it keeps with the save in `NAME.mods.store`.
 
+## Your own soundtrack
+
+Oracle of Ages and Oracle of Seasons can play your own MP3 files in place of their songs, on the original US ROMs. The sound effects stay the game's, and a song you have no file for plays as it always did.
+
+Put the files in `soundtrack/ages` or `soundtrack/seasons`, folders you make beside `settings.txt` ([Settings and privacy](#settings-and-privacy) says where that is), each under the game's own name for the song: `mus_overworld.mp3`, `mus_titlescreen.mp3`, `mus_boss.mp3`. The names are those of [the disassembly's list](https://github.com/Stewmath/oracles-disasm/blob/master/constants/common/music.s), in lower case. Then choose **Display › Advanced › Music › Soundtrack**: the game plays its own music until you do. In a game, **F4** switches between the two, each going on from where the song is, and the choice is kept. Files added while a game runs are found the next time it starts. A line over the game then says which file plays, or that the song of the moment has none and sounds the same either way, as the opening's does until you give it one.
+
+A file named `soundtrack.txt` beside them is optional:
+
+```
+volume 45
+loop mus_overworld 0.00 77.84
+```
+
+`volume` is the files' volume in percent, to balance them with the effects. `loop` gives two times in seconds: at the second the song goes on from the first. A song without a `loop` line plays whole, again and again.
+
+A soundtrack in one long MP3 can be cut at the silences between its songs with `tools/split_soundtrack.py`, which needs Python and ffmpeg: run it on the file alone to list the pieces, then with `--names` and `--out` to write them.
+
 ## Fan games
 
 The Fan games entry lists four games, each with its state:
@@ -549,6 +567,7 @@ In Ages, Seasons and Oracles Combined with the item hotkeys off, a discreet line
 | Pause menu | Escape | L3 (the left stick's click), Guide |
 | Color correction | F2 | |
 | Wide view or the game's screen | F3 | |
+| Your soundtrack or the game's music ([Your own soundtrack](#your-own-soundtrack)) | F4 | |
 | Save state, load state | F5, F7 | |
 | Fullscreen | F11 | |
 | Item hotkeys | A, S, Q, W | X, Y, LB, RB |

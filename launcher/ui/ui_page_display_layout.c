@@ -223,6 +223,11 @@ static void display_16_9(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout 
         y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[ORACLES_DISPLAY_SOUND], left, t->sound_explanation, ADVANCED_EXPLANATION_H,
                          sound_notes, t->sound_note[0] ? 1 : 0, oracles_display_sound_choices, NULL, 2, &out->labels[ORACLES_DISPLAY_SOUND],
                          &out->sound_explanation, sound_out, out->sound, &out->rows[ORACLES_DISPLAY_SOUND]) + DISPLAY_ROW_GAP;
+        const char *const music_notes[1] = { t->music_note };
+        OraclesUiLine *const music_out[1] = { &out->music_note };
+        y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[ORACLES_DISPLAY_MUSIC], left, t->music_explanation, ADVANCED_EXPLANATION_H,
+                         music_notes, t->music_note[0] ? 1 : 0, oracles_display_music_choices, NULL, 2, &out->labels[ORACLES_DISPLAY_MUSIC],
+                         &out->music_explanation, music_out, out->music, &out->rows[ORACLES_DISPLAY_MUSIC]) + DISPLAY_ROW_GAP;
         y += oracles_ui_display_row(value_x, y, value_w, oracles_display_labels[ORACLES_DISPLAY_TRANSITIONS], left, t->explanations[1], ADVANCED_EXPLANATION_H,
                          transitions_notes, 1, oracles_ui_transition_choices, NULL, 2, &out->labels[ORACLES_DISPLAY_TRANSITIONS], &out->explanations[1],
                          transitions_out, out->transitions, &out->rows[ORACLES_DISPLAY_TRANSITIONS]) + DISPLAY_ROW_GAP;
@@ -488,6 +493,7 @@ static void display_4_3(const OraclesUiDisplayTexts *t, OraclesUiDisplayLayout *
         for (int i = 0; i < 3; i++) workers[i] = t->workers_names[i];
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_CORE, oracles_display_core_choices, NULL, NULL, 2, out->core, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_SOUND, oracles_display_sound_choices, NULL, NULL, 2, out->sound, out) + DISPLAY_ROW_GAP_4_3;
+        y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_MUSIC, oracles_display_music_choices, NULL, NULL, 2, out->music, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_TRANSITIONS, oracles_ui_transition_choices, NULL, NULL, 2, out->transitions, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_VSYNC, oracles_display_vsync_choices, NULL, NULL, 3, out->vsync, out) + DISPLAY_ROW_GAP_4_3;
         y = oracles_ui_display_options_row_4_3(y, ORACLES_DISPLAY_WORKERS, workers, NULL, NULL, 3, out->workers, out) + DISPLAY_ROW_GAP_4_3;
@@ -605,6 +611,8 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
     t->sound_explanation = oracles_display_explanation(ORACLES_DISPLAY_SOUND);
     t->sound_note = oracles_display_sound_note(nav);
     t->sound_live = oracles_display_sound_applies(nav);
+    t->music_explanation = oracles_display_explanation(ORACLES_DISPLAY_MUSIC);
+    t->music_note = oracles_display_music_note(nav);
     if (nav->in_game) snprintf(t->filter_caption, sizeof t->filter_caption, "Your game, as it resumes");
     else if (nav->display.last_picture[0]) snprintf(t->filter_caption, sizeof t->filter_caption, "%s, where you left it", nav->display.last_picture);
     else snprintf(t->filter_caption, sizeof t->filter_caption, "Sample picture: play to see your own.");
@@ -626,13 +634,13 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
      * game plays in Faithful), Window's with the line on its size or the diagram's, the quality in effect. */
     static const char *const help_4_3[ORACLES_DISPLAY_ROWS] = {
         NULL, NULL, "Whole multiples of the picture: pixels stay sharp.", "How much of the world shows; farther asks more.",
-        "Wide layout: hearts left, items right.", NULL, NULL, "Core, sound, transitions, Vsync, workers, camera.",
+        "Wide layout: hearts left, items right.", NULL, NULL, "Core, sound, music, transitions, Vsync, workers, camera.",
         "Accurate: the reference. Fast: lighter.", "Rooms scroll into one another, swimming too.", VSYNC_SHORT, "Two fill the view faster, on one more core.",
         "Sharp: exact pixels. Fill: the whole screen.", "Smooth: diagonal walks glide.", "Keeps the picture clear of hidden screen edges.", NULL, NULL,
         NULL, NULL, "Scaling, filter, margin, colors, menus and scenes.", "Large: menus and scenes at their largest scale.",
         "Fitted: a Far made for this screen.", NULL, "Marks the game's screen: rooms around dimmed, or a line.", NULL,
         "Color, layout, opacity, size and corner.", NULL, NULL, NULL, NULL, NULL, "Soft: flashes fade in, three a second at most.",
-        "Clean: no pops between notes. Console: the real sound.",
+        "Clean: no pops between notes. Console: the real sound.", "Original: the game's. Soundtrack: your own MP3 files.",
     };
     const unsigned row = nav->row < ORACLES_DISPLAY_ROWS ? nav->row : ORACLES_DISPLAY_PROFILE;
     t->help = row == ORACLES_DISPLAY_COLOUR ? oracles_display_colour_explanation(nav, 1)
@@ -685,6 +693,9 @@ void oracles_ui_display_texts(const OraclesHomeNav *nav, OraclesUiDisplayTexts *
             break;
         case ORACLES_DISPLAY_SOUND:
             if (t->sound_note[0]) t->help_note = t->sound_note;
+            break;
+        case ORACLES_DISPLAY_MUSIC:
+            if (t->music_note[0]) t->help_note = t->music_note;
             break;
         case ORACLES_DISPLAY_MENUS:
         case ORACLES_DISPLAY_FAR_SIZE:

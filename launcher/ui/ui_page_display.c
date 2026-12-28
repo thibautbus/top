@@ -24,7 +24,7 @@ const char *const oracles_display_labels[ORACLES_DISPLAY_ROWS] = { "Profile", "Q
                                                                    "Continuous transitions", "Vsync", "Neighbor workers", "Scaling", "Camera", "Screen margin",
                                                                    "Text", "Text box", "Text size", "Text speed", "Picture", "Menus & scenes", "Far size",
                                                                    "Unvisited rooms", "Screen edge", "Filter", "Panels", "Color", "Layout", "Opacity", "Size",
-                                                                   "Corner", "Flashes", "Sound" };
+                                                                   "Corner", "Flashes", "Sound", "Music" };
 const char *const oracles_display_view_names[3] = { "Near", "Medium", "Far" };
 const char *const oracles_display_colour_choices[2] = { "Off", "On" };
 const char *const oracles_display_flashes_choices[2] = { "Original", "Soft" };
@@ -33,6 +33,11 @@ int oracles_display_sound_applies(const OraclesHomeNav *nav) { return nav->displ
 const char *oracles_display_sound_note(const OraclesHomeNav *nav)
 {
     return !oracles_display_sound_applies(nav) ? "Fast has no console pops." : nav->in_game ? "Applies at once." : "";
+}
+const char *const oracles_display_music_choices[2] = { "Original", "Soundtrack" };
+const char *oracles_display_music_note(const OraclesHomeNav *nav)
+{
+    return !nav->in_game ? "" : nav->display.music_none ? "No soundtrack for this game." : "Applies at once.";
 }
 const char *const oracles_display_hud_choices[ORACLES_DISPLAY_HUDS] = { "Original", "Full width", "Wide layout", "Floating" };
 const char *const oracles_display_hud_short[ORACLES_DISPLAY_HUDS] = { "Original", "Full", "Wide", "Floating" };
@@ -73,8 +78,8 @@ int oracles_display_hud_applies(const OraclesHomeNav *nav)
  * Far size among them where it changes something (oracles_display_far_size_shown); the Text rows. */
 static const unsigned main_rows[] = { ORACLES_DISPLAY_PROFILE, ORACLES_DISPLAY_QUALITY, ORACLES_DISPLAY_WINDOW, ORACLES_DISPLAY_VIEW,
                                       ORACLES_DISPLAY_HUD, ORACLES_DISPLAY_PANELS, ORACLES_DISPLAY_TEXT, ORACLES_DISPLAY_PICTURE, ORACLES_DISPLAY_ADVANCED };
-static const unsigned advanced_rows[] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS,
-                                          ORACLES_DISPLAY_CAMERA };
+static const unsigned advanced_rows[] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_MUSIC, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC,
+                                          ORACLES_DISPLAY_WORKERS, ORACLES_DISPLAY_CAMERA };
 static const unsigned picture_rows[] = { ORACLES_DISPLAY_SCALING, ORACLES_DISPLAY_FILTER, ORACLES_DISPLAY_FLASHES, ORACLES_DISPLAY_MARGIN, ORACLES_DISPLAY_COLOUR, ORACLES_DISPLAY_FAR_SIZE,
                                          ORACLES_DISPLAY_MENUS, ORACLES_DISPLAY_UNVISITED, ORACLES_DISPLAY_SCREEN_EDGE };
 static const unsigned text_rows[] = { ORACLES_DISPLAY_LETTERS, ORACLES_DISPLAY_TEXT_BOX, ORACLES_DISPLAY_TEXT_SIZE, ORACLES_DISPLAY_TEXT_SPEED };
@@ -647,7 +652,7 @@ const char *oracles_display_explanation(unsigned row)
         case ORACLES_DISPLAY_MARGIN:
             return "Keeps the picture clear of screen edges a device hides. Auto follows what the system reports; Small and Large keep a fixed margin at "
                    "the top and bottom.";
-        case ORACLES_DISPLAY_ADVANCED: return "Core, sound, transitions, Vsync, workers, camera.";
+        case ORACLES_DISPLAY_ADVANCED: return "Core, sound, music, transitions, Vsync, workers, camera.";
         case ORACLES_DISPLAY_PICTURE: return "Scaling, filter, screen margin, colors, and the size of menus and scenes.";
         case ORACLES_DISPLAY_MENUS:
             return "Large: menus, map, cutscenes and the file screen alone, at their own largest scale, easier to read on a small screen. View: "
@@ -659,6 +664,7 @@ const char *oracles_display_explanation(unsigned row)
         case ORACLES_DISPLAY_SCREEN_EDGE: return "Marks the game's own screen: the rooms around it dimmed, or a faint line around it.";
         case ORACLES_DISPLAY_FLASHES: return "Soft: sudden flashes become half-second fades, three a second at most.";
         case ORACLES_DISPLAY_SOUND: return "Clean: no pops between notes. Console: the Game Boy Color's own sound.";
+        case ORACLES_DISPLAY_MUSIC: return "Original: the game's music. Soundtrack: your own MP3 files, where a song has one.";
         default: return "";   /* Quality's says what is in effect: oracles_display_quality_text */
     }
 }
@@ -713,6 +719,12 @@ static OraclesHomeCommand display_set(OraclesHomeNav *nav, unsigned row, int val
         nav->display.sound = value;
         return ORACLES_HOME_STORE;
     }
+    if (row == ORACLES_DISPLAY_MUSIC) {   /* the same, on either core */
+        value = (value % 2 + 2) % 2;
+        if (value == nav->display.music) return ORACLES_HOME_STAY;
+        nav->display.music = value;
+        return ORACLES_HOME_STORE;
+    }
     if (row == ORACLES_DISPLAY_FLASHES) {   /* in either profile, from the pause too */
         value = (value % 2 + 2) % 2;
         if (value == nav->display.flashes) return ORACLES_HOME_STAY;
@@ -757,6 +769,7 @@ static int display_value(const OraclesHomeNav *nav, unsigned row)
     if (row >= ORACLES_DISPLAY_PANEL_COLOR && row <= ORACLES_DISPLAY_PANEL_CORNER) return oracles_display_panels_choice(nav, row);
     if (row == ORACLES_DISPLAY_FLASHES) return nav->display.flashes;
     if (row == ORACLES_DISPLAY_SOUND) return nav->display.sound;
+    if (row == ORACLES_DISPLAY_MUSIC) return nav->display.music;
     return row < ORACLES_DISPLAY_PANELS ? values[row] : 0;
 }
 
@@ -779,6 +792,7 @@ static void display_advanced(OraclesHomeNav *nav, int open)
         const unsigned r = advanced_rows[i];
         if (oracles_display_row_fixed(nav, r) || (r == ORACLES_DISPLAY_TRANSITIONS && !oracles_display_transitions_apply(nav))) continue;
         if (r == ORACLES_DISPLAY_SOUND && (nav->in_game || !oracles_display_sound_applies(nav))) continue;   /* from a game, on Vsync still */
+        if (r == ORACLES_DISPLAY_MUSIC && nav->in_game) continue;
         nav->row = r;
         break;
     }

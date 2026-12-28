@@ -355,6 +355,7 @@ typedef enum OraclesDisplayRow {
     ORACLES_DISPLAY_PANEL_CORNER,  /* its Corner, the last: Bottom left or Bottom right */
     ORACLES_DISPLAY_FLASHES,       /* Display › Picture's Flashes, after Filter: Original or Soft */
     ORACLES_DISPLAY_SOUND,         /* Display › Advanced's Sound, under Core: Clean or Console, on Accurate alone */
+    ORACLES_DISPLAY_MUSIC,         /* its Music, under Sound: Original or Soundtrack */
     ORACLES_DISPLAY_ROWS
 } OraclesDisplayRow;
 
@@ -466,6 +467,9 @@ extern const char *const oracles_display_sound_choices[2];     /* "Clean", "Cons
 int oracles_display_sound_applies(const OraclesHomeNav *nav);
 /* Sound's note: why it is dimmed on Fast, else from a game that it applies at once ("" otherwise). */
 const char *oracles_display_sound_note(const OraclesHomeNav *nav);
+extern const char *const oracles_display_music_choices[2];     /* "Original", "Soundtrack" */
+/* Music's note, from a game: that it applies at once, or that the game has no soundtrack ("" on the home screen). */
+const char *oracles_display_music_note(const OraclesHomeNav *nav);
 /* HUD's choices, settings.txt's hud= original, full, wide, floating: "Original", "Full width", "Wide layout", "Floating", and
  * the short names 16:9's row gives them, "Original", "Full", "Wide", "Floating".  Floating, the bar's parts floating over the
  * world in panels, has Panels under it, the link to Display › Panels (a line of HUD's row in 16:9, a row of its own in 4:3),

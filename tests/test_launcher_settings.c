@@ -537,6 +537,16 @@ static void display_stored(void)
     CHECK(s.sound_console == 0);
     oracles_home_inspect_display(&s, &display, NULL);
     CHECK(display.sound == 0);
+    /* Music: the game's own by default; the soundtrack stored from the home screen and from the pause. */
+    CHECK(s.soundtrack == 0 && display.music == 0);
+    display.music = 1;
+    oracles_home_store_display(&display, 1, &s);
+    CHECK(s.soundtrack == 1);
+    oracles_home_inspect_display(&s, &display, NULL);
+    CHECK(display.music == 1);
+    display.music = 0;
+    oracles_home_store_display(&display, 0, &s);
+    CHECK(s.soundtrack == 0);
     display.camera = 0;
     oracles_home_store_display(&display, 1, &s);
     CHECK(s.subpixel_camera == 0);
@@ -2183,6 +2193,14 @@ int main(int argc, char **argv)
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);
     CHECK(read_back.sound_console == 0);
+    /* The soundtrack: off without its line, read back on once written on. */
+    CHECK(read_back.soundtrack == 0);
+    write_text(path, "soundtrack=on\n");
+    oracles_settings_defaults(&read_back);
+    oracles_settings_load(&read_back);
+    CHECK(read_back.soundtrack == 1);
+    oracles_settings_store(&read_back);
+    CHECK(file_has_line(path, "soundtrack=on\n"));
     write_text(path, "sound=loud\n");
     oracles_settings_defaults(&read_back);
     oracles_settings_load(&read_back);

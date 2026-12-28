@@ -2,6 +2,12 @@
 
 What changed in each version of The Oracles Project, the newest first. The release page of each version on GitHub carries the same text, under the installation notes.
 
+## Unreleased
+
+### New
+
+- **Your own soundtrack.** MP3 files in `soundtrack/ages` or `soundtrack/seasons` play in place of the game's songs, the effects kept, once **Display › Advanced › Music** is on Soundtrack; the game's own music stays the default. **F4** switches back and forth.
+
 ## 1.6.0 (2026-12-14)
 
 Much of this release comes from players' requests and pull requests. Thank you for every report and log.

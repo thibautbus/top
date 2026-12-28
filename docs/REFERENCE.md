@@ -57,6 +57,7 @@ build/the-oracles-project --play ages                         # Ages as the home
 | `--language-pack FILE` | the language's pack of the game `--rom` starts: read when it exists, else extracted from `--eu-rom` and written there; the games the home screen starts each take their own beside `settings.txt` and ignore it |
 | `--record ROUTE`, `--play ROUTE` | record the session's inputs, replay them ([`ROUTES.md`](ROUTES.md)); without `--rom`, `--play` names a game (above) |
 | `--scale N`, `--fullscreen` | the window |
+| `--soundtrack DIR` | Ages and Seasons, the original US ROMs: the MP3 files of `DIR` in place of the game's songs, for the run (below, the player's soundtrack); without it, those of `soundtrack/ages` or `soundtrack/seasons` beside the settings, `soundtrack=` in the settings |
 | `--colour-correction on\|off`, `--vsync auto\|on\|off`, `--mute` | image, pacing, sound |
 | `--frames N`, `--no-window`, `--screenshot PATH.ppm` | quit after N frames; no window and no pacing; the last frame as an image at exit, at the view's size, twice it where the Floating panels stand at half the game's scale and four times at three quarters, each of their pixels whole |
 | `--pretend-slow` | each game in Enhanced counts as one that ran slowly: back on the home screen, the suggestion of a lighter quality, to try it |
@@ -111,6 +112,7 @@ profile=enhanced
 view=far
 core=sameboy
 sound=console
+soundtrack=on
 menus=view
 hud=full
 aspect=auto
@@ -296,6 +298,7 @@ A key's name and its value may have spaces around them and capitals, as in `upda
 - `screen_edge=` (`off`, `dim` or `outline`) is Display › Picture's Screen edge in Enhanced (below), for every game, `--screen-edge` overriding it for a run without changing it; a value the launcher does not know is `off`.
 - `cheats_ages=`, `cheats_seasons=`, `cheats_kinomi=`, `cheats_moonrise=` and `cheats_temple=` are each game's Cheats page, the cheats it starts with from the home screen (below), a fan game's its own and not its Oracle's, a list of their names; a cheat the launcher does not know (a later version's) is dropped, with a line on the standard error, the others kept.
 - `core=sameboy` or `core=mgba` appears once the player chooses a core in Display's Advanced rows: without it, the application's default plays (Accurate on the desktops, Fast on Android), so that an update that changes the default reaches a player who never chose. A game's save (`.sav`, the cartridge's RAM) is the same file on both cores: a game saved on one opens on the other; a savestate does not.
+- `soundtrack=` (`on` or `off`, `off` by default) is whether the player's soundtrack plays where there is one, as Display › Advanced › Music (Original, Soundtrack), under Sound, or F4 leaves it; from the pause the row applies at once, over `--soundtrack`, and says "No soundtrack for this game." where there is none. The guest reads the game's sound driver at two entries, `playSound` for the song and `updateSound` for each tick: while a song has a file, the Game Boy channels no effect holds are muted in the core's mix, and the file is added to the core's sound at the volume the driver gives the music, its fades included. With the soundtrack off the file goes on unheard, so that F4 finds it where the song is. Nothing is written in the game, so a route, a savestate and the game's state are the same with it and without. A savestate loaded starts its song from the beginning. The files are MP3 at any sample rate, decoded as they play.
 - `sound=` (`clean` or `console`) is the sound on Accurate (SameBoy), `--sound` overriding it for a run without changing it. `clean` mixes it without the pops the console makes when a game turns a sound off and on between two notes, such as the three notes at the end of a text: the square and noise channels mixed as on the Game Boy Advance, a square or noise channel stopped or turned off silent, the wave channel silent once its sound turned off has faded as the console's does, the wave channel otherwise as the console plays it. `console` keeps them, as the Game Boy Color plays. The game, its saves and its savestates are the same either way. Display › Advanced › Sound (Clean, Console), under Core, writes it once a player chooses Console, and from then on either choice; from the pause it applies at once. Without the line, `clean` plays, so that another default can reach a player who never chose. Fast (mGBA) has no such pops, and the key changes nothing there: on Fast the row is grayed, Clean lit, "Fast has no console pops.". Advanced opened from the pause still opens on Vsync.
 
 `update_check=` is the update check, `on` by default: when the home screen opens, the launcher asks GitHub once, in the background and never waiting for it, for the latest release of the port, and compares its version with its own.
@@ -942,7 +945,7 @@ The end-of-game report says the scaling in effect at the last frame. The pause h
 
 ### Keys and buttons
 
-Keyboard by default: arrows, X = A, Z = B, Enter = Start, Backspace = Select; F2 color correction, F3 wide world or framed core, F5 save state, F7 load state, F11 fullscreen, Escape quit (the pause menu for a game the home screen started).
+Keyboard by default: arrows, X = A, Z = B, Enter = Start, Backspace = Select; F2 color correction, F3 wide world or framed core, F4 the player's soundtrack or the game's music, F5 save state, F7 load state, F11 fullscreen, Escape quit (the pause menu for a game the home screen started).
 
 Controller by default: d-pad or left stick, A, B, Start, Back = Select (on Android, Android's Back opens the pause menu, a handheld's included: [Android](PLAYING.md#android)), the left stick's click (L3) = Escape, the pause menu, as Guide (the Home button) is too wherever the system gives it to the application (with `--rom`, which has no pause menu, neither does anything); every controller plugged in plays, several at once included (a handheld whose system counts another input as a controller, a phone with a Bluetooth pad).
 

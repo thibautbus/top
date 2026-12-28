@@ -168,6 +168,7 @@ int oracles_guest_half_crossed(const OraclesGuest *guest) { return guest ? guest
 static void emit(OraclesGuest *guest, OraclesGuestEventType type, uint16_t pc, uint16_t address, uint8_t value)
 {
     if (type == ORACLES_EVENT_HALF_SWITCH) { half_switch(guest); return; }
+    if (type == ORACLES_EVENT_SOUND_TICK || type == ORACLES_EVENT_SOUND_PLAYED) { oracles_guest_music_point(guest, type); return; }
     if (type == ORACLES_EVENT_FRAME_DONE) oracles_guest_apply_transition_entry(guest);
     if (type == ORACLES_EVENT_FRAME_DRAWN) {
         if (!guest->transition_at_entry) oracles_guest_apply_transition_policy(guest, 0);
@@ -429,6 +430,7 @@ void oracles_guest_reset_execution_state(OraclesGuest *guest)
     guest->boot_finished = 1;   /* a saved state is always past the boot ROM */
     guest->half_crossed = 0;
     guest->half_state_loaded = 1;
+    guest->music_unknown = 1;   /* the loaded state's song, not the one before */
     guest->oam_scanned_valid = 0;
     guest->link_shown_vblanks = 0;
     {   /* where the OAM of the loaded state draws Link, not the execution it replaced: the replay is the same whatever ran before the load */

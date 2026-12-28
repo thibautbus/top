@@ -1358,7 +1358,16 @@
   "link_name": null,
   "kid_name": null,
   "name_buffer": null,
-  "name_buffer_end": null
+  "name_buffer_end": null,
+  "driver_play_sound": null,
+  "driver_update_sound": null,
+  "sound_pointers": null,
+  "channels_enabled": null,
+  "sound_volume": null,
+  "music_volume": null,
+  "sound_disabled": null,
+  "sound_channel_banks": null,
+  "sound_channel_addresses": null
  },
  "guest_table_absent": {
   "text_sound_effect": "the Chinese text plays on the US ROMs alone",
@@ -1378,7 +1387,16 @@
   "link_name": "Japanese names in capitals: Japanese is not served in Oracles Combined",
   "kid_name": "Japanese names in capitals: Japanese is not served in Oracles Combined",
   "name_buffer": "Japanese names in capitals: Japanese is not served in Oracles Combined",
-  "name_buffer_end": "Japanese names in capitals: Japanese is not served in Oracles Combined"
+  "name_buffer_end": "Japanese names in capitals: Japanese is not served in Oracles Combined",
+  "driver_play_sound": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "driver_update_sound": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "sound_pointers": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "channels_enabled": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "sound_volume": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "music_volume": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "sound_disabled": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "sound_channel_banks": "the player's soundtrack is for the original games: this game's sound driver is not located",
+  "sound_channel_addresses": "the player's soundtrack is for the original games: this game's sound driver is not located"
  },
  "guest_table_sizes": {
   "global_flags_size": 16,
@@ -1468,7 +1486,8 @@
  "guest_table_empty": {
   "ring_names": "mods not qualified for this revision: they play on the original ROMs only",
   "treasure_names": "mods not qualified for this revision: they play on the original ROMs only",
-  "global_flag_names": "mods not qualified for this revision: they play on the original ROMs only"
+  "global_flag_names": "mods not qualified for this revision: they play on the original ROMs only",
+  "sound_pointers_size": "the player's soundtrack is for the original games: this game's sound driver is not located"
  },
  "guest_table_texts": {
   "item_labels": [

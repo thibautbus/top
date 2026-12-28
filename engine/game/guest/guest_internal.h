@@ -185,6 +185,10 @@ struct OraclesGuest {
     unsigned half_switches, half_hooks_armed, half_returns_dropped, half_features_refused;   /* oracles_guest_half_counts */
     struct { OraclesGuestHalfFn fn; void *opaque; } half_listeners[12];   /* told of a switch, in the order they asked */
     unsigned half_listener_count;
+    int music_armed, music_unknown;                  /* the soundtrack (guest_music.c): armed; its song to be read again from the driver */
+    uint8_t music_song;
+    unsigned music_starts;
+    const uint8_t *music_replaced;
 };
 
 /* guest.c: whether the cartridge's RAM maps one of the game's code banks and holds there its own half's copy of
@@ -269,6 +273,8 @@ void oracles_guest_compact_text_point(OraclesGuest *guest, OraclesGuestEventType
 void oracles_guest_text_skip_point(OraclesGuest *guest, OraclesGuestEventType type);
 /* guest_advance_shop.c: at begin's write of hGameboyType. */
 void oracles_guest_advance_shop_point(OraclesGuest *guest);
+/* guest_music.c: at the sound driver's entries. */
+void oracles_guest_music_point(OraclesGuest *guest, OraclesGuestEventType type);
 /* guest_text_box.c: at drawLineOfText's return, at dmaTextGfxBuffer's and vblankDmaFunction's entries; the line composed
  * from its characters laid out at the host's width and its tiles (`gfx`, the host's width's, the compact text's
  * transaction's); the compact text's reveal written in the VRAM's line `which` at the vblank, its first `whole` tile

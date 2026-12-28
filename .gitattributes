@@ -5,6 +5,7 @@ third_party/stb/** -whitespace
 third_party/nanosvg/** -whitespace
 third_party/fonts/** -whitespace
 third_party/lua/** -whitespace
+third_party/dr_mp3/** -whitespace
 # Byte for byte in every checkout, autocrlf or not: the audit hashes the tree (config/mgba.json).
 third_party/mgba/** -whitespace -text
 third_party/rcheevos/** -whitespace -text

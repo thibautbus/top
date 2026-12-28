@@ -165,7 +165,7 @@ The port is under the MIT license ([`LICENSE`](LICENSE)). It vendors or embeds, 
 - the picture filters: SameBoy's CRT, LCD, HQ2x and OmniScale shaders (Expat/MIT) and Hyllian's xBR (MIT), in [`launcher/shaders/`](launcher/shaders/);
 - [Lua](third_party/lua/) (MIT), the mods' runtime;
 - [SDL 3](https://libsdl.org/) (zlib), built from the release pinned in `config/sdl3.json`;
-- [stb_truetype](third_party/stb/) (MIT or public domain) and [NanoSVG](third_party/nanosvg/) (zlib), the launcher's text and motifs;
+- [stb_truetype](third_party/stb/) (MIT or public domain) and [NanoSVG](third_party/nanosvg/) (zlib), the launcher's text and motifs, and [dr_mp3](third_party/dr_mp3/) (public domain or MIT-0), the player's soundtrack;
 - [rcheevos](third_party/rcheevos/) (MIT), for RetroAchievements;
 - the fonts [Marcellus](third_party/fonts/marcellus/), [Alegreya Sans](third_party/fonts/alegreya-sans/), [JetBrains Mono](third_party/fonts/jetbrains-mono/) and a subset of [Noto Sans CJK](third_party/fonts/noto-sans-cjk/) (SIL Open Font License);
 - the Gradle wrapper of the Android build (Apache 2.0).

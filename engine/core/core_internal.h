@@ -24,6 +24,7 @@ typedef struct OraclesCoreOps {
     void (*destroy)(OraclesCore *core);
     int (*set_joypad_bouncing)(OraclesCore *core, int enabled);
     int (*set_clean_sound)(OraclesCore *core, int enabled);
+    void (*mute_channels)(OraclesCore *core, unsigned mask);
     void (*set_keys)(OraclesCore *core, unsigned key_mask);
     /* 1 while the boot ROM runs, mapped over the cartridge; 0 once it has handed over. */
     int (*booting)(OraclesCore *core);

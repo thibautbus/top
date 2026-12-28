@@ -69,6 +69,10 @@ int oracles_core_set_joypad_bouncing(OraclesCore *core, int enabled);
  * (mGBA, whose mix has no such pops). */
 int oracles_core_set_clean_sound(OraclesCore *core, int enabled);
 
+/* The Game Boy's four sound channels left out of the core's audio, a bit each (bit 0 the first square, 1 the second, 2 the
+ * wave, 3 the noise); 0, as created, none.  They go on playing for the game: the emulated state is the same either way. */
+void oracles_core_mute_channels(OraclesCore *core, unsigned mask);
+
 /* The keys held, until the next call.  For a Game Boy Color game they reach the core once the boot ROM has handed over,
  * as on the console: held during its logo they choose nothing. */
 void oracles_core_set_keys(OraclesCore *core, unsigned key_mask);

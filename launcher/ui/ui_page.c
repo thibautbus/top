@@ -757,10 +757,10 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
                                           ? 1.0f : ROW_NOT_APPLIED;
         const float camera_applied = oracles_display_camera_applies(nav) ? 1.0f : ROW_NOT_APPLIED;
         const float sound_applied = t.sound_live ? 1.0f : ROW_NOT_APPLIED;   /* on Fast, dimmed, Clean still lit */
-        const unsigned rows[6] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS,
-                                   ORACLES_DISPLAY_CAMERA };
-        const float opacities[6] = { core_applied, sound_applied, transitions_applied, vsync_applied, workers_applied, camera_applied };
-        for (unsigned i = 0; i < 6u; i++) {
+        const unsigned rows[7] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_MUSIC, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC,
+                                   ORACLES_DISPLAY_WORKERS, ORACLES_DISPLAY_CAMERA };
+        const float opacities[7] = { core_applied, sound_applied, 1.0f, transitions_applied, vsync_applied, workers_applied, camera_applied };
+        for (unsigned i = 0; i < 7u; i++) {
             highlight_dimmed(draw, lk, &l.rows[rows[i]], rows[i] == row, opacities[i]);
             wrapped(draw, st->row_label, &l.labels[rows[i]], oracles_ui_rgba(LABEL, opacities[i]));
         }
@@ -780,6 +780,11 @@ void oracles_ui_display_draw(OraclesUiDraw *draw, const OraclesHomeNav *nav, Ora
         for (int c = 0; c < 2; c++)
             option(draw, st, lk, &l.sound[c], 0, oracles_display_sound_choices[c], NULL, c == nav->display.sound, row == ORACLES_DISPLAY_SOUND, accent,
                    CHOICE_OFF, sound_applied);
+        wrapped(draw, st->row_text, &l.music_explanation, oracles_ui_rgb(NOTE));
+        text(draw, st->row_note, &l.music_note, t.music_note, oracles_ui_rgb(NOTE_ITALIC));
+        for (int c = 0; c < 2; c++)
+            option(draw, st, lk, &l.music[c], 0, oracles_display_music_choices[c], NULL, c == nav->display.music, row == ORACLES_DISPLAY_MUSIC, accent,
+                   CHOICE_OFF, 1.0f);
         for (int c = 0; c < 2; c++)
             option(draw, st, lk, &l.transitions[c], 0, oracles_ui_transition_choices[c], NULL, c == nav->display.transitions,
                    row == ORACLES_DISPLAY_TRANSITIONS, accent, CHOICE_OFF, transitions_applied);
@@ -939,13 +944,14 @@ int oracles_ui_display_hit(const OraclesHomeNav *nav, float x, float y, int *opt
     if (t.advanced) {
         for (int c = 0; c < 2; c++) if (inside(&l.core[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_CORE; }
         for (int c = 0; c < 2; c++) if (inside(&l.sound[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_SOUND; }
+        for (int c = 0; c < 2; c++) if (inside(&l.music[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_MUSIC; }
         for (int c = 0; c < 2; c++) if (inside(&l.transitions[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_TRANSITIONS; }
         for (int c = 0; c < 3; c++) if (inside(&l.vsync[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_VSYNC; }
         for (int c = 0; c < 3; c++) if (inside(&l.workers[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_WORKERS; }
         for (int c = 0; c < 2; c++) if (inside(&l.camera[c].box, x, y)) { *option = c; return ORACLES_DISPLAY_CAMERA; }
-        const unsigned rows[6] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC, ORACLES_DISPLAY_WORKERS,
-                                   ORACLES_DISPLAY_CAMERA };
-        for (int i = 0; i < 6; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
+        const unsigned rows[7] = { ORACLES_DISPLAY_CORE, ORACLES_DISPLAY_SOUND, ORACLES_DISPLAY_MUSIC, ORACLES_DISPLAY_TRANSITIONS, ORACLES_DISPLAY_VSYNC,
+                                   ORACLES_DISPLAY_WORKERS, ORACLES_DISPLAY_CAMERA };
+        for (int i = 0; i < 7; i++) if (inside(&l.rows[rows[i]], x, y)) return (int)rows[i];
         return -1;
     }
     /* 4:3: the rows of a page taller than its room, scrolled in it, reached there alone; Advanced above it. */

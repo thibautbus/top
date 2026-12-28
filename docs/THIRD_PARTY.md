@@ -30,6 +30,7 @@ The Oracles Project is under the MIT license. The launcher builds in, or ships b
 | [SDL 3](https://libsdl.org/): the window, the sound, the controllers, built from the release `config/sdl3.json` pins | zlib | [`LICENSE.txt`](https://github.com/libsdl-org/SDL/blob/main/LICENSE.txt) of SDL's repository, shipped as `SDL3-LICENSE.txt` |
 | [Lua](https://www.lua.org/): the mods' runtime | MIT | [`third_party/lua/LICENSE`](../third_party/lua/LICENSE) |
 | [stb_truetype](https://github.com/nothings/stb): the launcher's text | MIT or public domain, as you choose | [`third_party/stb/LICENSE`](../third_party/stb/LICENSE) |
+| [dr_mp3](https://github.com/mackron/dr_libs): the player's soundtrack | public domain or MIT-0, as you choose | [`third_party/dr_mp3/LICENSE`](../third_party/dr_mp3/LICENSE) |
 | [NanoSVG](https://github.com/memononen/nanosvg): the launcher's motifs | zlib | [`third_party/nanosvg/LICENSE.txt`](../third_party/nanosvg/LICENSE.txt) |
 | [rcheevos](https://github.com/RetroAchievements/rcheevos): RetroAchievements, in the builds that have them | MIT | [`third_party/rcheevos/LICENSE`](../third_party/rcheevos/LICENSE), shipped as `rcheevos-LICENSE.txt` |
 

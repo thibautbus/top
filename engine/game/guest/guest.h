@@ -112,7 +112,9 @@ typedef enum OraclesGuestEventType {
     ORACLES_EVENT_CHINESE_TEXT_OPENED,     /* and where showText and showTextOnInventoryMenu meet, as a text opens */
     ORACLES_EVENT_KOREAN_CHARACTER,        /* entry of retrieveTextCharacter, with the Korean text armed: its transaction runs here, */
     ORACLES_EVENT_KOREAN_CHARACTER_DRAWN,  /* at its return, */
-    ORACLES_EVENT_KOREAN_COUNT             /* and at the `inc e` of the inventory text's first pass, which counts a line's characters */
+    ORACLES_EVENT_KOREAN_COUNT,            /* and at the `inc e` of the inventory text's first pass, which counts a line's characters */
+    ORACLES_EVENT_SOUND_PLAYED,            /* entry of the sound driver's playSound, with the soundtrack armed: a = the sound; never sent, */
+    ORACLES_EVENT_SOUND_TICK               /* and of its updateSound, once a tick; never sent */
 } OraclesGuestEventType;
 
 typedef struct OraclesGuestEvent {
@@ -516,6 +518,26 @@ int oracles_guest_call_may_run(const OraclesGuestInventoryState *state, const Or
 /* Calls queued and not yet run; calls run since the attach. */
 unsigned oracles_guest_calls_pending(const OraclesGuest *guest);
 unsigned oracles_guest_calls_done(const OraclesGuest *guest);
+
+/* ---- the player's soundtrack (guest_music.c) ------------------------------------------------
+ *
+ * Which song the game's sound driver plays, read as it runs, so that the host can play another recording of it.  The
+ * driver keeps the music on its channels 0, 1, 4 and 6 and the effects on 2, 3, 5 and 7, which take the Game Boy's four
+ * from it while they sound: for a song the host replaces, the guest mutes in the core's mix those of the four no effect
+ * holds, at the entry of each tick, before a note of it is written.  Nothing is written in the game: its state is the same. */
+typedef struct OraclesGuestMusic {
+    uint8_t song;        /* the sound the music channels play (constants/common/music.s); 0: none known */
+    uint8_t playing;     /* one of them at least is in use */
+    uint8_t held;        /* the driver is stopped where it is (wSoundDisabled) */
+    uint8_t volume;      /* the driver's volume of the music, 0 to 3 (wMusicVolume), */
+    uint8_t master;      /* and of every sound, 0 to 7, which its fades move (wSoundVolume) */
+    unsigned starts;     /* the songs started since the guest was armed: the same one started again counts */
+} OraclesGuestMusic;
+/* Arms the two points; -1 when the game's table has no sound driver or the hooks are full. */
+int oracles_guest_arm_music(OraclesGuest *guest);
+/* The songs the host plays itself, 256 bytes the caller keeps, one a sound; NULL: none, the game's music heard again at once. */
+void oracles_guest_replace_songs(OraclesGuest *guest, const uint8_t *songs);
+void oracles_guest_music(OraclesGuest *guest, OraclesGuestMusic *out);
 
 /* ---- the language transaction ------------------------------------------------------------
  *
