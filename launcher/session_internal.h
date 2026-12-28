@@ -176,7 +176,7 @@ void oracles_session_follow_subpixel(session *s);
 int oracles_session_view_subpixel(void *opaque, oracles_host_video_subpixel *out);
 /* session_pause.c: the item hotkeys' keys taken from the game or given back to it; the pause's renderer prepared once the
  * window is open; the pause menu run over the game, and the pacing its vsync leaves. */
-void oracles_session_hotkey_keys(session *s, int on);
+void oracles_session_hotkey_keys(session *s, OraclesHotkeysMode mode);
 void oracles_session_started(void *opaque);
 oracles_host_pause_result oracles_session_pause(void *opaque);
 int oracles_session_display_paces_now(void *opaque);

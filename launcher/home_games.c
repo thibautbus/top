@@ -219,6 +219,7 @@ static OraclesRomState rom_found(OraclesHomeGames *games, OraclesSettingsGame g,
     return found->state;
 }
 
+_Static_assert(ORACLES_HOTKEYS_OFF == 0 && ORACLES_HOTKEYS_USE == 1 && ORACLES_HOTKEYS_CYCLE == 3, "the modes ui_controls_nav.c names");
 /* A game as the launcher finds it: its ROM identified, its save, its item hotkeys' mode. */
 /* Cheats' rows are the guest's cheats, bit for bit. */
 _Static_assert(ORACLES_CHEAT_NO_DAMAGE == 1u && ORACLES_CHEAT_AMMO == 2u && ORACLES_CHEAT_RUPEES == 4u && ORACLES_CHEATS == ORACLES_CHEATS_ROWS,
@@ -1526,7 +1527,7 @@ static int start(void *opaque, OraclesHomeCommand game, OraclesHomeNav *nav, str
     const OraclesProfile profile = oracles_session_display_options(&o, games->settings, oracles_page_profile_allowed(&state, ORACLES_PROFILE_ENHANCED),
                                                                    window, &surface);
     if (profile != chosen) fprintf(stderr, "oracles: an unrecognized ROM plays in the Faithful profile, not %s\n", oracles_settings_profile_name(chosen));
-    static const char *const hotkey_names[3] = { "off", "use", "equip" };
+    static const char *const hotkey_names[4] = { "off", "use", "equip", "cycle" };
     /* The swim's hold, in either profile: the command line's, else settings.txt's swim_hold=. */
     o.swim_hold = o.swim_hold || games->settings->swim_hold;
     /* The text speed, in either profile, a fan game's too: the command line's, else settings.txt's text_speed=. */

@@ -26,16 +26,18 @@ static void pause_state_time(void *opaque, char *out, size_t capacity)
 }
 
 /* The item hotkeys' keys and buttons, and the two keys that bind from a button, handed to the backend while the
- * hotkeys are on; none otherwise, as when they were never on. */
-void oracles_session_hotkey_keys(session *s, int on)
+ * hotkeys are on; in `cycle`, the two keys that change A's item alone; none otherwise, as when they were never on. */
+void oracles_session_hotkey_keys(session *s, OraclesHotkeysMode mode)
 {
+    const int slots = mode != ORACLES_HOTKEYS_OFF && mode != ORACLES_HOTKEYS_CYCLE;
     const oracles_settings *prefs = s->settings;
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) {
+        const int on = slots || (mode == ORACLES_HOTKEYS_CYCLE && (i == ORACLES_HOTKEY_CYCLE_PREVIOUS || i == ORACLES_HOTKEY_CYCLE_NEXT));
         s->sdl.hotkey_key_names[i] = on ? prefs->hotkey_key_names[i] : NULL;
         s->sdl.hotkey_pad_names[i] = on ? prefs->hotkey_pad_names[i] : NULL;
     }
-    s->sdl.hotkey_bind_b = on ? prefs->hotkey_bind_b : NULL;
-    s->sdl.hotkey_bind_a = on ? prefs->hotkey_bind_a : NULL;
+    s->sdl.hotkey_bind_b = slots ? prefs->hotkey_bind_b : NULL;
+    s->sdl.hotkey_bind_a = slots ? prefs->hotkey_bind_a : NULL;
 }
 
 /* Controls or Display changed the settings: the keys, the touch vibration, the colour correction, vsync, the scaling, the status bar's width,
@@ -184,7 +186,7 @@ static int pause_settings_changed(void *opaque)
         s->hotkeys_setting = applied.hotkeys;
         s->hotkeys_next = (OraclesHotkeysMode)applied.hotkeys;
         s->hotkeys_pending = 1;
-        oracles_session_hotkey_keys(s, s->hotkeys_next != ORACLES_HOTKEYS_OFF);   /* off: the slots' keys do nothing from now on */
+        oracles_session_hotkey_keys(s, s->hotkeys_next);   /* off: the slots' keys do nothing from now on */
     }
     s->sdl.touch_vibration = s->settings->touch_vibration;   /* Controls' Touch vibration, from the pause too */
     if (s->settings->flashes != s->flashes_setting) {          /* and the flashes, at once, over --flashes */

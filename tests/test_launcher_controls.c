@@ -104,9 +104,13 @@ static void moves(void)
     CHECK(c->column == 2 && c->row == 4);
     for (int i = 0; i < 6; i++) oracles_home_act(&nav, ORACLES_HOME_UP);
     CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MODE);
-    /* There left and right turn the line: Off, then On again, each stored. */
-    CHECK(oracles_controls_hotkeys_on(&nav));
+    /* There left and right turn the line, Off, On, Cycle and round, each stored; in Cycle the last two slots' rows alone act (3: ORACLES_HOTKEYS_CYCLE). */
+    CHECK(oracles_controls_hotkeys_on(&nav) && oracles_controls_hotkeys_row_live(&nav, 0) && oracles_controls_hotkeys_row_live(&nav, 5));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.games[0].hotkeys == 3 && oracles_controls_hotkeys_on(&nav));
+    for (int row = 0; row < ORACLES_HOME_HOTKEY_ROWS; row++)
+        CHECK(oracles_controls_hotkeys_row_live(&nav, row) == (row == 2 || row == 3));
     CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && nav.games[0].hotkeys == 0 && !oracles_controls_hotkeys_on(&nav));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.games[0].hotkeys == 3);
     CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && nav.games[0].hotkeys == 1);
     /* On keeps equip when the file has it; Off and On again is use. */
     nav.games[0].hotkeys = 2;
@@ -341,6 +345,7 @@ static void layout(void)
     layout_line_top("7g", "Item hotkeys title", &l.mode_title);
     layout_box("7g", "Off", &l.mode_choices[0].box);
     layout_box("7g", "On", &l.mode_choices[1].box);
+    CHECK(l.mode_choices[2].box.x + l.mode_choices[2].box.w == l.mode.x + l.mode.w - 20.0f);   /* Cycle, last, at the line's right */
     layout_line_top("7g", "explanation", &l.mode_text);
     layout_line_top("7g", "note", &l.mode_note);
     layout_line_top("7g", "Hotkeys", &l.heading_hotkeys);
@@ -469,8 +474,8 @@ static void tabs_4_3(void)
     oracles_home_act(&nav, ORACLES_HOME_RIGHT);
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     CHECK(c->column == 2 && c->row == ORACLES_CONTROLS_ROW_MODE && oracles_controls_tab(&nav) == ORACLES_CONTROLS_TAB_HOTKEYS);
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && !oracles_controls_hotkeys_on(&nav));
-    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && oracles_controls_hotkeys_on(&nav));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_LEFT) == ORACLES_HOME_STORE && !oracles_controls_hotkeys_on(&nav));
+    CHECK(oracles_home_act(&nav, ORACLES_HOME_RIGHT) == ORACLES_HOME_STORE && oracles_controls_hotkeys_on(&nav));
     oracles_home_act(&nav, ORACLES_HOME_DOWN);
     oracles_home_act(&nav, ORACLES_HOME_RIGHT);
     CHECK(c->column == 3 && c->row == 0);
@@ -695,6 +700,7 @@ static void layout_4_3(void)
     layout_box("10j", "On", &l.mode_choices[1].box);
     layout_line("10j", "Off text", &l.mode_choices[0].name);
     layout_line("10j", "On text", &l.mode_choices[1].name);
+    CHECK(l.mode_title.x + l.mode_title.w < l.mode_choices[0].box.x);   /* three choices still leave the title its room */
     layout_line("10j", "explanation", &l.mode_text);
     layout_line("10j", "note", &l.mode_note);
     layout_line("10j", "Hotkeys", &l.heading_hotkeys);

@@ -102,7 +102,7 @@ void oracles_session_change_text_speed(session *s, uint32_t frame, int instant)
  * recording. */
 void oracles_session_hotkeys_settled(session *s, uint32_t frame, int settled)
 {
-    static const char *const names[3] = { "off", "use", "equip" };
+    static const char *const names[4] = { "off", "use", "equip", "cycle" };
     if (!settled) return;
     if (settled < 0) fprintf(stderr, "oracles: item hotkeys: the policy could not start again; they stay off\n");
     const OraclesHotkeysMode mode = oracles_hotkeys_session_mode(s->hotkeys);

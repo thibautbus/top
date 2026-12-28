@@ -2,6 +2,12 @@
 
 What changed in each version of The Oracles Project, the newest first. The release page of each version on GitHub carries the same text, under the installation notes.
 
+## Unreleased
+
+### New
+
+- **Cycle A's item.** With **Controls › Item hotkeys** on Cycle, **LB** and **RB** (Q and W) put the previous or the next item on A without opening the inventory, with the game's equip sound. Off by default.
+
 ## 1.6.0 (2026-12-14)
 
 Much of this release comes from players' requests and pull requests. Thank you for every report and log.

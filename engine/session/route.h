@@ -25,9 +25,10 @@
 #define ORACLES_ROUTE_FORMAT_LINE 15       /* written with the transitions at the line among the options: the same */
 #define ORACLES_ROUTE_FORMAT_SCENE_WALKS 16   /* written with the continuous transitions among the options: a scene's walk across an edge with the
                                               * game's own keys is the game's transition; a route before it replays that walk as the transitions took it */
-#define ORACLES_ROUTE_FORMAT_ADVANCE_SHOP 17   /* written with the Advance Shop among the options (a reader before it would replay with the shop closed), and,
-                                              * the latest, by every session that may write a `cheat`, `set` or `sound` line (one with a pause menu) */
-#define ORACLES_ROUTE_FORMAT_LATEST ORACLES_ROUTE_FORMAT_ADVANCE_SHOP
+#define ORACLES_ROUTE_FORMAT_ADVANCE_SHOP 17   /* written with the Advance Shop among the options (a reader before it would replay with the shop closed) */
+#define ORACLES_ROUTE_FORMAT_CYCLE 18      /* may carry a `set item-hotkeys cycle` line, a value a reader before it does not know: written, the latest,
+                                              * by every session that may write a `cheat`, `set` or `sound` line (one with a pause menu) */
+#define ORACLES_ROUTE_FORMAT_LATEST ORACLES_ROUTE_FORMAT_CYCLE
 #define ORACLES_ROUTE_MAX_EVENTS 200000u
 
 typedef struct OraclesRouteHeader {
@@ -104,7 +105,7 @@ typedef struct OraclesRouteCheat {
 /* Format 10, `set <name> <value>`: a setting changed at the start of that frame (from the pause menu).  The names and
  * their values, which the reader checks, an unknown one stopping it as an unknown verb does:
  *   swim-hold off|on          the swim's hold (the options' swim-hold, from the start); it changes the game
- *   item-hotkeys off|use|equip  the item hotkeys' mode: a note, their exchanges being the `equip` lines
+ *   item-hotkeys off|use|equip|cycle  the item hotkeys' mode: a note, their exchanges being the `equip` lines; cycle, format 18
  *   window 2|3|4|full         the window's scale, or fullscreen (settings.txt's window_scale=): presentation alone
  *   text-speed classic|instant  the instant text (the options' text-instant, from the start); it changes the game; format 12 */
 typedef enum OraclesRouteSettingName { ORACLES_ROUTE_SET_SWIM_HOLD = 0, ORACLES_ROUTE_SET_ITEM_HOTKEYS, ORACLES_ROUTE_SET_WINDOW, ORACLES_ROUTE_SET_TEXT_SPEED,
@@ -112,7 +113,7 @@ typedef enum OraclesRouteSettingName { ORACLES_ROUTE_SET_SWIM_HOLD = 0, ORACLES_
 typedef struct OraclesRouteSetting {
     uint32_t frame;
     OraclesRouteSettingName name;
-    int value;   /* swim-hold 0 or 1; item-hotkeys an OraclesHotkeysMode (0 off, 1 use, 2 equip); window 2 to 4, 0 fullscreen; text-speed 0 classic, 1 instant */
+    int value;   /* swim-hold 0 or 1; item-hotkeys an OraclesHotkeysMode (0 off, 1 use, 2 equip, 3 cycle); window 2 to 4, 0 fullscreen; text-speed 0 classic, 1 instant */
 } OraclesRouteSetting;
 /* The name a `set` line writes ("swim-hold"), NULL past the last; `value`'s text for that name ("on"), NULL for a value
  * it does not have. */

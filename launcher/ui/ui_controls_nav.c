@@ -204,10 +204,21 @@ const char *oracles_controls_prompt(const OraclesHomeNav *nav)
 
 static int hotkey_game(const OraclesHomeNav *nav);
 
-int oracles_controls_hotkeys_on(const OraclesHomeNav *nav)
+/* A game's mode as nav and settings.txt hold it (OraclesHotkeysMode); equip, between the two, stays the command line's. */
+enum { MODE_OFF = 0, MODE_USE = 1, MODE_CYCLE = 3 };
+
+int oracles_controls_hotkeys_choice(const OraclesHomeNav *nav)
 {
-    const int g = hotkey_game(nav);
-    return g >= 0 && nav->games[g].hotkeys != 0;
+    const int g = hotkey_game(nav), mode = g >= 0 ? nav->games[g].hotkeys : MODE_OFF;
+    return mode == MODE_OFF ? ORACLES_CONTROLS_HOTKEYS_OFF : mode == MODE_CYCLE ? ORACLES_CONTROLS_HOTKEYS_CYCLE : ORACLES_CONTROLS_HOTKEYS_ON;
+}
+
+int oracles_controls_hotkeys_on(const OraclesHomeNav *nav) { return oracles_controls_hotkeys_choice(nav) != ORACLES_CONTROLS_HOTKEYS_OFF; }
+
+int oracles_controls_hotkeys_row_live(const OraclesHomeNav *nav, int row)
+{
+    const int choice = oracles_controls_hotkeys_choice(nav);
+    return choice == ORACLES_CONTROLS_HOTKEYS_ON || (choice == ORACLES_CONTROLS_HOTKEYS_CYCLE && row >= ORACLES_HOME_SLOTS - 2 && row < ORACLES_HOME_SLOTS);
 }
 
 int oracles_controls_hotkeys_off_line(const OraclesHomeNav *nav) { return hotkey_game(nav) >= 0 && !nav->hotkeys_refused && !oracles_controls_hotkeys_on(nav); }
@@ -395,19 +406,25 @@ static void move(OraclesHomeNav *nav, OraclesHomeAction action)
     settle(nav, c);
 }
 
-static OraclesHomeCommand toggle_hotkeys(OraclesHomeNav *nav, int on)
+static OraclesHomeCommand choose_hotkeys(OraclesHomeNav *nav, int choice)
 {
     /* Another fan game's hotkeys stay off: no other fan game's profile allows them yet; nor from the pause of a game whose profile has none. */
     const int g = hotkey_game(nav);
     if (g < 0 || nav->hotkeys_refused) return ORACLES_HOME_STAY;
-    const int now = nav->games[g].hotkeys != 0;
-    if (now == on) return ORACLES_HOME_STAY;
-    nav->games[g].hotkeys = on ? 1 : 0;   /* On is the use mode; equip stays the command line's */
-    if (on) {   /* found: the pause menu's line on them is done, Off again or not */
+    if (choice == oracles_controls_hotkeys_choice(nav)) return ORACLES_HOME_STAY;
+    static const int modes[ORACLES_CONTROLS_HOTKEYS_CHOICES] = { MODE_OFF, MODE_USE, MODE_CYCLE };
+    nav->games[g].hotkeys = modes[choice];
+    if (choice != ORACLES_CONTROLS_HOTKEYS_OFF) {   /* found: the pause menu's line on them is done, Off again or not */
         nav->controls.hotkeys_tip = ORACLES_TIP_OFF;
         nav->hotkeys_line = 0;
     }
     return ORACLES_HOME_STORE;
+}
+
+/* Off, On, Cycle, one further or back, wrapping. */
+static OraclesHomeCommand step_hotkeys(OraclesHomeNav *nav, int step)
+{
+    return choose_hotkeys(nav, (oracles_controls_hotkeys_choice(nav) + step + ORACLES_CONTROLS_HOTKEYS_CHOICES) % ORACLES_CONTROLS_HOTKEYS_CHOICES);
 }
 
 /* Swimming: Tap (0) or Hold (1), for every game; not from the pause of a game whose profile has no swim's hold (a fan
@@ -469,7 +486,7 @@ static OraclesHomeCommand activate(OraclesHomeNav *nav)
     OraclesHomeControls *c = &nav->controls;
     if (c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == ORACLES_CONTROLS_TURBO_MODE) return set_turbo(nav, !c->turbo_toggle);
     if (c->row == ORACLES_CONTROLS_ROW_TURBO && c->column == ORACLES_CONTROLS_TURBO_SPEED) return set_turbo_speed(nav, c->turbo_speed == 4 ? 2 : 4);
-    if (c->row == ORACLES_CONTROLS_ROW_MODE) return toggle_hotkeys(nav, !oracles_controls_hotkeys_on(nav));
+    if (c->row == ORACLES_CONTROLS_ROW_MODE) return step_hotkeys(nav, 1);
     if (c->row == ORACLES_CONTROLS_ROW_SWIM) return set_swim(nav, !c->swim_hold);
     if (c->row == ORACLES_CONTROLS_ROW_VIBRATION) return set_vibration(nav, !c->touch_vibration);
     if (c->row == ORACLES_CONTROLS_ROW_RESET) return reset(nav);
@@ -507,7 +524,7 @@ OraclesHomeCommand oracles_controls_act(OraclesHomeNav *nav, OraclesHomeAction a
     switch (action) {
         case ORACLES_HOME_LEFT:
         case ORACLES_HOME_RIGHT:
-            if (c->row == ORACLES_CONTROLS_ROW_MODE) return toggle_hotkeys(nav, !oracles_controls_hotkeys_on(nav));
+            if (c->row == ORACLES_CONTROLS_ROW_MODE) return step_hotkeys(nav, action == ORACLES_HOME_LEFT ? -1 : 1);
             if (c->row == ORACLES_CONTROLS_ROW_SWIM) return set_swim(nav, !c->swim_hold);
             if (c->row == ORACLES_CONTROLS_ROW_VIBRATION) return set_vibration(nav, !c->touch_vibration);
             move(nav, action);
@@ -546,7 +563,7 @@ OraclesHomeCommand oracles_controls_click(OraclesHomeNav *nav, int column, int r
     c->column = column;
     c->row = row;
     settle(nav, c);
-    if (row == ORACLES_CONTROLS_ROW_MODE) return option >= 0 ? toggle_hotkeys(nav, option == 1) : ORACLES_HOME_STAY;
+    if (row == ORACLES_CONTROLS_ROW_MODE) return option >= 0 && option < ORACLES_CONTROLS_HOTKEYS_CHOICES ? choose_hotkeys(nav, option) : ORACLES_HOME_STAY;
     if (row == ORACLES_CONTROLS_ROW_SWIM) return option >= 0 ? set_swim(nav, option == 1) : ORACLES_HOME_STAY;
     if (row == ORACLES_CONTROLS_ROW_VIBRATION) return option >= 0 ? set_vibration(nav, option == 0) : ORACLES_HOME_STAY;
     if (row == ORACLES_CONTROLS_ROW_TURBO && column == ORACLES_CONTROLS_TURBO_MODE) return option >= 0 ? set_turbo(nav, option == 1) : ORACLES_HOME_STAY;

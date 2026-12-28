@@ -146,8 +146,12 @@ int oracles_controls_hotkeys_line(const OraclesHomeNav *nav);
 /* The line over the panels while a cell waits: "Press a key · Esc cancels", a controller's cell after a controller's
  * input naming the button that gives up ("Press a gamepad button · L3 cancels"); empty otherwise. */
 const char *oracles_controls_prompt(const OraclesHomeNav *nav);
-/* The game shown's hotkeys: on (use, or equip from the file), and whether its grid is dimmed. */
+/* The game shown's hotkeys: the choice of their line (use, or equip from the file, is On), and whether they are not Off. */
+enum { ORACLES_CONTROLS_HOTKEYS_OFF = 0, ORACLES_CONTROLS_HOTKEYS_ON, ORACLES_CONTROLS_HOTKEYS_CYCLE, ORACLES_CONTROLS_HOTKEYS_CHOICES };
+int oracles_controls_hotkeys_choice(const OraclesHomeNav *nav);
 int oracles_controls_hotkeys_on(const OraclesHomeNav *nav);
+/* Whether the grid's `row` does something in the choice made: every row On, the last two slots' in Cycle; the others are dimmed. */
+int oracles_controls_hotkeys_row_live(const OraclesHomeNav *nav, int row);
 /* The item hotkeys of the Oracle shown are off, where they can be turned on (not a fan game's, nor refused): the
  * sentence under their grid says what On does. */
 int oracles_controls_hotkeys_off_line(const OraclesHomeNav *nav);
@@ -158,8 +162,8 @@ const char *oracles_controls_item_heading(const OraclesHomeNav *nav, OraclesUiLa
 const char *oracles_controls_item(const OraclesHomeNav *nav, int slot);
 
 OraclesHomeCommand oracles_controls_act(OraclesHomeNav *nav, OraclesHomeAction action);
-/* The pointer: a cell clicked (it waits), Reset, the Item hotkeys line's Off (0) or On (1), Swimming's Tap (0) or Hold
- * (1), Touch vibration's On (0) or Off (1), a tab (row -2, its index in `option`). */
+/* The pointer: a cell clicked (it waits), Reset, the Item hotkeys line's Off (0), On (1) or Cycle (2), Swimming's Tap (0)
+ * or Hold (1), Touch vibration's On (0) or Off (1), a tab (row -2, its index in `option`). */
 void oracles_controls_hover(OraclesHomeNav *nav, int column, int row);
 OraclesHomeCommand oracles_controls_click(OraclesHomeNav *nav, int column, int row, int option);
 

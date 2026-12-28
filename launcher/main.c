@@ -5,7 +5,7 @@
  *   the-oracles-project --rom PATH [--save PATH] [--scale N] [--fullscreen]
  *                       [--colour-correction on|off] [--vsync auto|on|off] [--camera 1|2]
  *                       [--mute] [--frames N] [--no-window]
- *                       [--screenshot PATH.ppm] [--record ROUTE] [--play ROUTE] [--continuous-transitions] [--continuous-swim] [--item-hotkeys=off|use|equip]
+ *                       [--screenshot PATH.ppm] [--record ROUTE] [--play ROUTE] [--continuous-transitions] [--continuous-swim] [--item-hotkeys=off|use|equip|cycle]
  *                       [--continuous-diagonal] [--continuous-steps] [--continuous-line]
  *                       [--swim-hold] [--cheats LIST] [--text classic|compact] [--text-speed classic|instant] [--advance-shop]
  *                       [--zoom-out]
@@ -235,7 +235,7 @@ static int usage(void)
                     "                           its pack read, or written once extracted;\n"
                     "                           a fan game with --patch: its texts that are the US game's, the European ROM being its Oracle's; not in Japanese nor in a fan\n"
                     "                           translation)\n"
-                    "                           [--item-hotkeys=off|use|equip]   (item hotkeys: four keys that use or equip an item without the menu, for this run; the slots and the keys are remembered)\n"
+                    "                           [--item-hotkeys=off|use|equip|cycle]   (item hotkeys: four keys that use or equip an item without the menu, or two that change the item of A, for this run; the slots and the keys are remembered)\n"
                     "                           [--pretend-slow]   (each game in Enhanced counts as one that ran slowly: the home screen suggests a lighter quality)\n"
                     "       --patch: a fan game, the BPS patch applied to --rom in memory at each start; its save beside the patch\n"
                     "       --joined-rom: with --patch, a ROM joined after --rom before the patch applies (Oracles Combined: --rom Ages' European ROM,\n"
@@ -422,7 +422,7 @@ static int parse(int argc, char **argv, OraclesSessionOptions *o, launcher_optio
     if (o->colour_option && strcmp(o->colour_option, "on") != 0 && strcmp(o->colour_option, "off") != 0) return 1;
     if (o->vsync_option && strcmp(o->vsync_option, "on") != 0 && strcmp(o->vsync_option, "off") != 0 && strcmp(o->vsync_option, "auto") != 0) return 1;
     if (o->start_house && (!o->mods_count || o->play_path)) return 1;
-    if (o->hotkeys_option && strcmp(o->hotkeys_option, "off") != 0 && strcmp(o->hotkeys_option, "use") != 0 && strcmp(o->hotkeys_option, "equip") != 0) return 1;
+    if (o->hotkeys_option && !oracles_settings_hotkeys_known(o->hotkeys_option)) return 1;
     if (l->width <= 0 || l->height <= 0 || l->width > 16384 || l->height > 16384) return 1;
     /* Without a window there is no home screen, and a save, a route to play, a frame count or a screenshot belong to
      * the game --rom starts: the home screen's games have their own save and no end.  The view and gameplay options

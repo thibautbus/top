@@ -510,7 +510,7 @@ static void window_options(session *s, const OraclesSessionOptions *o)
     s->sdl.turbo_pad_name = prefs->turbo_pad;
     s->sdl.turbo_toggle = prefs->turbo_toggle;
     s->turbo_speed = prefs->turbo_speed;
-    if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF) oracles_session_hotkey_keys(s, 1);
+    oracles_session_hotkey_keys(s, s->hotkeys_mode);
 }
 
 unsigned oracles_session_hotkey_slots(const session *s)
@@ -779,7 +779,11 @@ static int attach(session *s, const OraclesSessionOptions *o, OraclesSessionResu
         if (!s->hotkeys && from_home && !route_exchanges) drop_hotkeys(s, result, why);
         else if (!s->hotkeys) return failed(result, "%s; --item-hotkeys=off to play without them", why);
         if (s->hotkeys && s->recording) oracles_hotkeys_session_record(s->hotkeys, &s->record);
-        if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF)
+        if (s->hotkeys_mode == ORACLES_HOTKEYS_CYCLE)
+            fprintf(stderr, "oracles: item hotkeys on, mode cycle: keys %s and %s, buttons %s and %s put the previous or the next item on A\n",
+                    s->settings->hotkey_key_names[ORACLES_HOTKEY_CYCLE_PREVIOUS], s->settings->hotkey_key_names[ORACLES_HOTKEY_CYCLE_NEXT],
+                    s->settings->hotkey_pad_names[ORACLES_HOTKEY_CYCLE_PREVIOUS], s->settings->hotkey_pad_names[ORACLES_HOTKEY_CYCLE_NEXT]);
+        else if (s->hotkeys_mode != ORACLES_HOTKEYS_OFF)
             fprintf(stderr, "oracles: item hotkeys on, mode %s: keys %s %s %s %s; held with %s or %s a key takes the item of B or of A, in the inventory the item under the cursor\n",
                     o->hotkeys_option, s->settings->hotkey_key_names[0], s->settings->hotkey_key_names[1], s->settings->hotkey_key_names[2],
                     s->settings->hotkey_key_names[3], s->settings->hotkey_bind_b, s->settings->hotkey_bind_a);

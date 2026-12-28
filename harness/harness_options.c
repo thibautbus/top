@@ -61,7 +61,7 @@ int harness_usage(void)
                     "                       [--object-animation-check]   (the objects' animation stepped from the game's data against the live game, each room entered captured as a neighbour: its poses' tiles; in DIR of --neighbour-objects-check if given)\n"
                     "                       [--hotkeys-check DIR]   (item hotkeys: the inventory frame by frame in DIR; a route's exchanges are applied either way)\n"
                     "                       [--hotbar-forget-at FRAME]   (with --enhanced-check: the hotbar's icons forgotten at that frame, as a game's half changing under the view does; they are found again, nothing shown changes)\n"
-                    "                       [--hotkeys-live use|equip] [--hotkey-slot N=<b|a>:<item>:<variant or -->]... [--hotkey-press FRAME:SLOT:FRAMES]... [--hotkeys-record ROUTE] [--hotkey-labels keys|pad] [--hotkey-layout pad|keys]\n"
+                    "                       [--hotkeys-live use|equip|cycle] [--hotkey-slot N=<b|a>:<item>:<variant or -->]... [--hotkey-press FRAME:SLOT:FRAMES]... [--hotkeys-record ROUTE] [--hotkey-labels keys|pad] [--hotkey-layout pad|keys]\n"
                     "                                                (the live policy with scripted keys over the route's inputs, and the format 2 route of that session; the floating tiles as a pad's diamond or the keyboard's block)\n"
                     "                       [--surface-at FRAME FILE.ppm]...   (with --enhanced-check: the surface composed at that frame, to look at)\n"
                     "                       [--poke-at FRAME BANK:ADDR=VALUE]...   (a byte of WRAM written at the end of that frame, in hexadecimal (0:cc04=08): a test's way into a scene no route reaches, the variables the game's own caller sets)\n"
@@ -310,7 +310,7 @@ int harness_parse_options(int argc, char **argv, harness_options *o)
             o->text_box_wide = !strcmp(v, "wide");
         }
         else if (!strcmp(argv[i], "--hotkeys-check") && i + 1 < argc) o->hotkeys_dir = argv[++i];
-        else if (!strcmp(argv[i], "--hotkeys-live") && i + 1 < argc) { o->hotkeys_live.mode = argv[++i]; if (strcmp(o->hotkeys_live.mode, "use") != 0 && strcmp(o->hotkeys_live.mode, "equip") != 0) return -1; }
+        else if (!strcmp(argv[i], "--hotkeys-live") && i + 1 < argc) { o->hotkeys_live.mode = argv[++i]; if (strcmp(o->hotkeys_live.mode, "use") != 0 && strcmp(o->hotkeys_live.mode, "equip") != 0 && strcmp(o->hotkeys_live.mode, "cycle") != 0) return -1; }
         else if (!strcmp(argv[i], "--hotkey-slot") && i + 1 < argc) { const char *v = argv[++i]; if (v[0] < '1' || v[0] > '4' || v[1] != '=') return -1; o->hotkeys_live.slots[v[0] - '1'] = v + 2; }
         else if (!strcmp(argv[i], "--hotkey-press") && i + 1 < argc) { if (!oracles_hotkeys_live_parse_press(&o->hotkeys_live, argv[++i])) return -1; }
         else if (!strcmp(argv[i], "--hotkeys-record") && i + 1 < argc) o->hotkeys_live.record_path = argv[++i];

@@ -96,7 +96,7 @@ OraclesHotkeysLive *oracles_hotkeys_live_start(OraclesGuest *guest, const Oracle
     if (!l) return NULL;
     l->guest = guest;
     l->options = *options;
-    const OraclesHotkeysMode mode = !strcmp(options->mode, "equip") ? ORACLES_HOTKEYS_EQUIP : ORACLES_HOTKEYS_USE;
+    const OraclesHotkeysMode mode = !strcmp(options->mode, "equip") ? ORACLES_HOTKEYS_EQUIP : !strcmp(options->mode, "cycle") ? ORACLES_HOTKEYS_CYCLE : ORACLES_HOTKEYS_USE;
     l->policy = oracles_item_hotkeys_start(guest, mode);
     if (!l->policy) { free(l); return NULL; }
     for (unsigned n = 0; n < ORACLES_HOTKEY_SLOTS; n++) {

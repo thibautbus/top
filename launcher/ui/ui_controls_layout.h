@@ -39,7 +39,8 @@ typedef struct OraclesUiControlsLayout {
     OraclesUiBox mode;                          /* the Item hotkeys line's box */
     OraclesUiLine mode_title, mode_text, mode_note, mode_later;
     const char *mode_later_text;                /* mode_later's, as swim_later_text */
-    OraclesUiChipLayout mode_choices[2];
+    const char *mode_text_text;                 /* mode_text's, what the choice made does (oracles_ui_controls_mode_text) */
+    OraclesUiChipLayout mode_choices[ORACLES_CONTROLS_HOTKEYS_CHOICES];
     OraclesUiLine heading_hotkeys, heading_hotkeys_keyboard, heading_hotkeys_gamepad, heading_items;
     const char *heading_items_text;             /* heading_items' (oracles_controls_item_heading) */
     OraclesUiLine hotkey_names[ORACLES_HOME_HOTKEY_ROWS];
@@ -104,8 +105,8 @@ extern const OraclesUiTextStyle oracles_ui_controls_turbo_chip, oracles_ui_contr
 /* Menu's controller cell, smaller than the grids' (20 px in 16:9, 30 in 4:3), italic while it waits; Turbo's cells too. */
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell, oracles_ui_controls_menu_cell_waiting;
 extern const OraclesUiTextStyle oracles_ui_controls_menu_cell_4_3, oracles_ui_controls_menu_cell_waiting_4_3;
-extern const char oracles_ui_controls_mode_text[], oracles_ui_controls_mode_note[], oracles_ui_controls_slots[], oracles_ui_controls_hotkeys_off[];
-extern const char *const oracles_ui_controls_mode_choices[2];
+extern const char oracles_ui_controls_mode_text[], oracles_ui_controls_cycle_text[], oracles_ui_controls_mode_note[], oracles_ui_controls_slots[], oracles_ui_controls_hotkeys_off[];
+extern const char *const oracles_ui_controls_mode_choices[ORACLES_CONTROLS_HOTKEYS_CHOICES];
 extern const char oracles_ui_controls_swim_text[];
 extern const char *const oracles_ui_controls_swim_choices[2];   /* "Tap", "Hold" */
 /* Touch vibration's: 16:9's explanation, 4:3's and its note, its choices "On", "Off". */
