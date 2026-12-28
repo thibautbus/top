@@ -58,10 +58,11 @@ static const OraclesUiControlsStyles styles_4_3 = {
 const OraclesUiControlsStyles *oracles_ui_controls_styles(OraclesUiLayout layout) { return layout == ORACLES_UI_LAYOUT_4_3 ? &styles_4_3 : &styles_16_9; }
 
 const char oracles_ui_controls_mode_text[] = "A hotkey uses its item at once, without opening the menu.";
+const char oracles_ui_controls_cycle_text[] = "The keys of slots 3 and 4 put the previous or next item on A.";
 const char oracles_ui_controls_mode_note[] = "Loading a savestate drops an exchange under way; hotkeys keep working.";
 const char oracles_ui_controls_slots[] = "Slots fill in game; the item column is read-only.";
 const char oracles_ui_controls_hotkeys_off[] = "Off: turn it on to use an item with one key, without opening the inventory.";
-const char *const oracles_ui_controls_mode_choices[2] = { "Off", "On" };
+const char *const oracles_ui_controls_mode_choices[ORACLES_CONTROLS_HOTKEYS_CHOICES] = { "Off", "On", "Cycle" };
 const char oracles_ui_controls_swim_text[] =
     "Hold a direction to swim at full speed, instead of tapping A with the flippers or the direction with the mermaid suit.";
 const char *const oracles_ui_controls_swim_choices[2] = { "Tap", "Hold" };
@@ -275,11 +276,11 @@ static void layout_title(const OraclesHomeNav *nav, OraclesUiControlsLayout *out
     move_line(&out->prompt, TITLE_X + out->title.w + TITLE_GAP, out->title.baseline - (out->prompt.baseline - out->prompt.y));
 }
 
-/* Two choices framed at the right of a line from `y`, the second's right at `right`; returns their height. */
-static float chips(const char *const *names, float right, float y, OraclesUiChipLayout *out)
+/* `count` choices framed at the right of a line from `y`, the last's right at `right`; returns their height. */
+static float chips(const char *const *names, int count, float right, float y, OraclesUiChipLayout *out)
 {
     float x = right;
-    for (int i = 1; i >= 0; i--) {
+    for (int i = count - 1; i >= 0; i--) {
         OraclesUiChipLayout *c = &out[i];
         c->name = line_at(&oracles_ui_controls_chip, names[i], 0.0f, 0.0f, 0.0f);
         c->box = box(x - c->name.w - 2.0f * (CHIP_PAD_X + BORDER), y, c->name.w + 2.0f * (CHIP_PAD_X + BORDER), c->name.h + 2.0f * (CHIP_PAD_Y + BORDER));
@@ -290,10 +291,10 @@ static float chips(const char *const *names, float right, float y, OraclesUiChip
 }
 
 /* 4:3's: 90 tall, as Display's options. */
-static void chips_4_3(const char *const *names, float right, float y, OraclesUiChipLayout *out)
+static void chips_4_3(const char *const *names, int count, float right, float y, OraclesUiChipLayout *out)
 {
     float x = right;
-    for (int i = 1; i >= 0; i--) {
+    for (int i = count - 1; i >= 0; i--) {
         OraclesUiChipLayout *c = &out[i];
         c->name = line_at(&oracles_ui_row_button_4_3, names[i], 0.0f, 0.0f, CHIP_LINE_4_3);
         const float w = max_f(CHIP_MIN_W_4_3, c->name.w + 2.0f * (CHIP_PAD_X_4_3 + CHIP_BORDER_4_3));
@@ -314,6 +315,11 @@ static const char *swim_later(const OraclesHomeNav *nav)
 static const char *mode_later(const OraclesHomeNav *nav)
 {
     return nav->hotkeys_refused ? oracles_display_original_reason : pause_refuses(nav, ORACLES_HOME_REFUSES_HOTKEYS) ? oracles_display_fan_reason : NULL;
+}
+
+static const char *mode_text(const OraclesHomeNav *nav)
+{
+    return oracles_controls_hotkeys_choice(nav) == ORACLES_CONTROLS_HOTKEYS_CYCLE ? oracles_ui_controls_cycle_text : oracles_ui_controls_mode_text;
 }
 
 /* The fan game shown from the home screen whose profile refuses the item hotkeys, which stay off: the line that says so,
@@ -350,7 +356,7 @@ static float swim_lines(OraclesUiLayout layout, const OraclesHomeNav *nav, Oracl
 static void swim_16_9(const OraclesHomeNav *nav, OraclesUiControlsLayout *out, float left, float width, float y)
 {
     const float pad = swim_fan(nav) || swim_later(nav) ? SWIM_PAD_Y_LINE : MODE_PAD_Y, inner_x = left + MODE_PAD_X, inner_y = y + pad;
-    const float top_h = chips(oracles_ui_controls_swim_choices, left + width - MODE_PAD_X, inner_y, out->swim_choices);
+    const float top_h = chips(oracles_ui_controls_swim_choices, 2, left + width - MODE_PAD_X, inner_y, out->swim_choices);
     out->swim_title = line_at(&oracles_ui_controls_mode_title, "Swimming", inner_x, 0.0f, 0.0f);
     move_line(&out->swim_title, inner_x, inner_y + (top_h - out->swim_title.h) * 0.5f);
     oracles_ui_wrap_pretty(&oracles_ui_controls_mode_text_style, oracles_ui_controls_swim_text, width - 2.0f * MODE_PAD_X, inner_x,
@@ -393,13 +399,14 @@ static void layout_hotkeys(const OraclesHomeNav *nav, OraclesUiControlsLayout *o
     const float left = RIGHT_X + BORDER + PANEL_PAD_X, width = RIGHT_W - 2.0f * (BORDER + PANEL_PAD_X);
     const float pad_y = nav->android ? PANEL_PAD_Y : HOT_PANEL_PAD_Y;   /* on a computer, room for In game under the panel */
     float y = PANEL_Y + BORDER + pad_y;
-    /* The Item hotkeys line: its title and Off, On on one line; its explanation, its note, and a fan game's line that
+    /* The Item hotkeys line: its title and Off, On, Cycle on one line; its explanation, its note, and a fan game's line that
      * they stay off, or from its pause why they are dimmed. */
     const float inner_x = left + MODE_PAD_X, inner_y = y + MODE_PAD_Y;
-    const float top_h = chips(oracles_ui_controls_mode_choices, left + width - MODE_PAD_X, inner_y, out->mode_choices);
+    const float top_h = chips(oracles_ui_controls_mode_choices, ORACLES_CONTROLS_HOTKEYS_CHOICES, left + width - MODE_PAD_X, inner_y, out->mode_choices);
     out->mode_title = line_at(&oracles_ui_controls_mode_title, "Item hotkeys", inner_x, 0.0f, 0.0f);
     move_line(&out->mode_title, inner_x, inner_y + (top_h - out->mode_title.h) * 0.5f);
-    out->mode_text = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_mode_text, inner_x, inner_y + top_h + MODE_LINE_GAP, 0.0f);
+    out->mode_text_text = mode_text(nav);
+    out->mode_text = line_at(&oracles_ui_controls_mode_text_style, out->mode_text_text, inner_x, inner_y + top_h + MODE_LINE_GAP, 0.0f);
     out->mode_note = line_at(&oracles_ui_controls_note, oracles_ui_controls_mode_note, inner_x, out->mode_text.y + out->mode_text.h + MODE_LINE_GAP, 0.0f);
     float bottom = out->mode_note.y + out->mode_note.h;
     fan_note(nav, out->mode_fan_text, sizeof out->mode_fan_text);
@@ -644,7 +651,7 @@ static void layout_vibration(OraclesUiControlsLayout *out)
     const float text_h = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_vibration_text, 0.0f, 0.0f, 0.0f).h;
     const float h = 2.0f * MODE_PAD_Y + chip_h + MODE_LINE_GAP + text_h, y = VIBRATION_BOTTOM - h;
     const float inner_x = SHORTCUTS_X + MODE_PAD_X, inner_y = y + MODE_PAD_Y;
-    const float top_h = chips(oracles_ui_controls_vibration_choices, SHORTCUTS_X + SHORTCUTS_W - MODE_PAD_X, inner_y, out->vibration_choices);
+    const float top_h = chips(oracles_ui_controls_vibration_choices, 2, SHORTCUTS_X + SHORTCUTS_W - MODE_PAD_X, inner_y, out->vibration_choices);
     out->vibration_title = line_at(&oracles_ui_controls_mode_title, "Touch vibration", inner_x, 0.0f, 0.0f);
     move_line(&out->vibration_title, inner_x, inner_y + (top_h - out->vibration_title.h) * 0.5f);
     out->vibration_text = line_at(&oracles_ui_controls_mode_text_style, oracles_ui_controls_vibration_text, inner_x, inner_y + top_h + MODE_LINE_GAP, 0.0f);
@@ -722,13 +729,14 @@ static void buttons_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 static void hotkeys_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *out)
 {
     const float left = LEFT_4_3 + GRID_PAD_X_4_3, right = LEFT_4_3 + WIDTH_4_3 - GRID_PAD_X_4_3;
-    /* The Item hotkeys line, 90 tall: its title at the left, Off and On at the right, framed as Display's options. */
+    /* The Item hotkeys line, 90 tall: its title at the left, Off, On and Cycle at the right, framed as Display's options. */
     out->mode = box(LEFT_4_3, GRID_Y_4_3, WIDTH_4_3, MODE_H_4_3);
-    chips_4_3(oracles_ui_controls_mode_choices, right, out->mode.y, out->mode_choices);
+    chips_4_3(oracles_ui_controls_mode_choices, ORACLES_CONTROLS_HOTKEYS_CHOICES, right, out->mode.y, out->mode_choices);
     out->mode_title = line_at(&oracles_ui_row_title_4_3, "Item hotkeys", left, 0.0f, 0.0f);
     move_line(&out->mode_title, left, out->mode.y + (MODE_H_4_3 - out->mode_title.h) * 0.5f);
     /* Under it, its explanation and its note; a fan game's line, or from its pause why it is dimmed. */
-    out->mode_text = line_at(&oracles_ui_row_text_4_3, oracles_ui_controls_mode_text, left, out->mode.y + MODE_H_4_3 + MODE_TEXT_PAD_TOP_4_3, 0.0f);
+    out->mode_text_text = mode_text(nav);
+    out->mode_text = line_at(&oracles_ui_row_text_4_3, out->mode_text_text, left, out->mode.y + MODE_H_4_3 + MODE_TEXT_PAD_TOP_4_3, 0.0f);
     out->mode_note = line_at(&oracles_ui_page_note_4_3, oracles_ui_controls_mode_note, left, out->mode_text.y + out->mode_text.h + MODE_LINE_GAP, 0.0f);
     float bottom = out->mode_note.y + out->mode_note.h;
     fan_note(nav, out->mode_fan_text, sizeof out->mode_fan_text);
@@ -894,7 +902,7 @@ static void shortcuts_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *ou
         y = columns > y ? columns : y + SHORTCUTS_GAP_4_3;
     }
     out->swim = box(LEFT_4_3, y + (nav->android ? SWIM_MARGIN_ANDROID_4_3 : SWIM_MARGIN_4_3), WIDTH_4_3, MODE_H_4_3);
-    chips_4_3(oracles_ui_controls_swim_choices, right, out->swim.y, out->swim_choices);
+    chips_4_3(oracles_ui_controls_swim_choices, 2, right, out->swim.y, out->swim_choices);
     out->swim_title = line_at(&oracles_ui_row_title_4_3, "Swimming", left, 0.0f, 0.0f);
     move_line(&out->swim_title, left, out->swim.y + (MODE_H_4_3 - out->swim_title.h) * 0.5f);
     oracles_ui_wrap_pretty(&oracles_ui_row_text_4_3, oracles_ui_controls_swim_text, WIDTH_4_3 - 2.0f * GRID_PAD_X_4_3, left,
@@ -903,7 +911,7 @@ static void shortcuts_4_3(const OraclesHomeNav *nav, OraclesUiControlsLayout *ou
     out->swim.h = bottom + MODE_TEXT_PAD_BOTTOM_4_3 - out->swim.y;
     if (!nav->android) return;
     const float top = out->swim.y + out->swim.h + SHORTCUTS_GAP_4_3;
-    chips_4_3(oracles_ui_controls_vibration_choices, right, top, out->vibration_choices);
+    chips_4_3(oracles_ui_controls_vibration_choices, 2, right, top, out->vibration_choices);
     out->vibration_title = line_at(&oracles_ui_row_title_4_3, "Touch vibration", left, 0.0f, 0.0f);
     move_line(&out->vibration_title, left, top + (MODE_H_4_3 - out->vibration_title.h) * 0.5f);
     out->vibration_text = line_at(&oracles_ui_row_text_4_3, oracles_ui_controls_vibration_text_4_3, left, top + MODE_H_4_3 + MODE_TEXT_PAD_TOP_4_3,

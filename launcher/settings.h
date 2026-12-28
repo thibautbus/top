@@ -334,6 +334,7 @@ const char *oracles_settings_profile_name(OraclesProfile profile);
 const char *oracles_settings_game_name(OraclesSettingsGame game);
 /* off, use or equip, as the policy names them; NULL or anything else is off. */
 OraclesHotkeysMode oracles_settings_hotkeys_mode(const char *text);
+int oracles_settings_hotkeys_known(const char *text);   /* whether `text` names a mode, off included */
 /* The generated tables that name the items of a game's hotkey slots (0 ages, 1 seasons, 2 Oracles Combined's). */
 const OraclesGuestTables *oracles_settings_hotkey_tables(unsigned game);
 

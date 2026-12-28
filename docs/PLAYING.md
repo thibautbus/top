@@ -250,7 +250,7 @@ Dungeons, Visited and Hidden change only the picture, never the game or its save
 | --- | --- | --- | --- | --- |
 | Buttons | Right, Left, Up, Down | arrows | D-pad, left stick | Link's moves. On a controller the d-pad and the left stick always move. |
 | Buttons | A, B, Select, Start | X, Z, Backspace, Enter | A, B, Back, Start | The game's buttons. |
-| Hotkeys | Slot 1 to Slot 4 | A, S, Q, W | X, Y, LB, RB | Each key acts on the item in its slot ([Item hotkeys](#item-hotkeys)). |
+| Hotkeys | Slot 1 to Slot 4 | A, S, Q, W | X, Y, LB, RB | Each key acts on the item in its slot; with **Item hotkeys** on Cycle, slot 3's and slot 4's put the previous and the next item on A ([Item hotkeys](#item-hotkeys)). |
 | Hotkeys | Bind to B, Bind to A | Left Shift, Left Ctrl | | Held with a slot's key, puts the item of B or of A in that slot. |
 | In game | Menu | Esc | L3 | Opens the pause menu, as the controller's Guide button does. The controller's button may be any button the game leaves free, or a trigger. |
 | In game | Turbo | Tab | R3 | Plays the game at twice or four times its speed ([Turbo](#turbo)), in every game, whatever **Item hotkeys** says. The controller's button may be any button the game leaves free, or a trigger. |
@@ -258,7 +258,7 @@ Dungeons, Visited and Hidden change only the picture, never the game or its save
 
 | Row | Choices | Default | What it does | Plays in | From the pause |
 | --- | --- | --- | --- | --- | --- |
-| **Item hotkeys** (Hotkeys) | Off, On | Off | The item hotkeys of the game shown. | both; Ages and Seasons, original ROMs, and Oracles Combined | when the game resumes |
+| **Item hotkeys** (Hotkeys) | Off, On, Cycle | Off | The item hotkeys of the game shown. | both; Ages and Seasons, original ROMs, and Oracles Combined | when the game resumes |
 | **Turbo** (In game, after its button) | Hold, Toggle | Hold | Hold: while the key is held. Toggle: one press on, one off. | both; every game | at once |
 | **Turbo** (In game, after Hold and Toggle) | ×2, ×4 | ×2 | The turbo's speed: twice or four times the game's. | both; every game | at once |
 | **Swimming** (In game) | Tap, Hold | Tap | Hold: a direction held swims at full speed, instead of tapping A with the flippers or the direction with the mermaid suit. | both; Ages and Seasons, original ROMs, and the fan games but Moonrise Regalia | when the game resumes |
@@ -317,7 +317,9 @@ With **Controls › Item hotkeys** on, a slot's key is one more item button: its
 
 Taking an item into a slot, and equipping one in that other mode, plays the game's own equip sound, as the inventory does. Using an item through its key makes no such sound.
 
-In Enhanced, a hotbar beside the status bar shows the four slots: each item's icon, from the start of play, its key and the button it is on. In Medium and Far each slot looks like the game's own B and A, the key's letter then the item between brackets, drawn where B and A draw it with its count or level as they show it (bombs and seeds counted, a sword's "L-3") ("LB" shows a big L with a small B under it, which the button's badge replaces while the item is on B or A); in Near it is more compact. An empty slot has dotted brackets or frame, an item Link does not have a faded icon; a slot blinks while it waits, and turns red when the game refuses. The hotbar comes and goes with the status bar, and never shows on the game's own screen that F3 switches to. In Near on a 4:3 screen there is no room for it, but the keys work all the same, and **Controls › Hotkeys** shows the slots' items. With **HUD** on Floating there is no bar: the slots float as tiles beside B and A, as [HUD](#hud) says.
+With **Controls › Item hotkeys** on **Cycle**, the slots rest and two keys change the item of A without the inventory: **LB** puts the previous item there and **RB** the next (Q and W on the keyboard; they are slot 3's and slot 4's keys, and change with them). They go round every item you carry but the one on B, always in the same order, with the game's equip sound at each change. With one item or none, they do nothing. Biggoron's Sword, which takes both buttons, is left to the inventory, which works as before.
+
+In Enhanced, with **Item hotkeys** On, a hotbar beside the status bar shows the four slots: each item's icon, from the start of play, its key and the button it is on. In Medium and Far each slot looks like the game's own B and A, the key's letter then the item between brackets, drawn where B and A draw it with its count or level as they show it (bombs and seeds counted, a sword's "L-3") ("LB" shows a big L with a small B under it, which the button's badge replaces while the item is on B or A); in Near it is more compact. An empty slot has dotted brackets or frame, an item Link does not have a faded icon; a slot blinks while it waits, and turns red when the game refuses. The hotbar comes and goes with the status bar, and never shows on the game's own screen that F3 switches to. In Near on a 4:3 screen there is no room for it, but the keys work all the same, and **Controls › Hotkeys** shows the slots' items. With **HUD** on Floating there is no bar: the slots float as tiles beside B and A, as [HUD](#hud) says.
 
 The keys hold for every game, and each game keeps its own slots, Oracles Combined one set for both its games. Loading a savestate cancels an exchange under way, and the hotkeys go on working after it. Item hotkeys play in Faithful and Enhanced, in Ages and Seasons on their original ROMs and in [Oracles Combined](#oracles-combined); the other fan games do not have them yet. From the pause, a change applies when the game resumes.
 
@@ -551,7 +553,7 @@ In Ages, Seasons and Oracles Combined with the item hotkeys off, a discreet line
 | Wide view or the game's screen | F3 | |
 | Save state, load state | F5, F7 | |
 | Fullscreen | F11 | |
-| Item hotkeys | A, S, Q, W | X, Y, LB, RB |
+| Item hotkeys (on Cycle, the last two: previous and next item on A) | A, S, Q, W | X, Y, LB, RB |
 | Turbo, the game at twice or four times its speed ([Turbo](#turbo)) | Tab | R3 (the right stick's click) |
 
 [Controls](#controls) changes them, but for the F keys and Escape. Every controller plugged in plays, several at once too, such as a handheld's own controls and a Bluetooth pad. On a Nintendo controller, A is the button labeled A. On Android, Back opens the pause menu ([Android](#android)).

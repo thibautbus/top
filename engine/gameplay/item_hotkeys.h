@@ -77,7 +77,10 @@ void oracles_item_hotkeys_replay_stop(OraclesItemHotkeysReplay *replay);
 #define ORACLES_HOTKEY_SLOTS 4u
 #define ORACLES_HOTKEY_PATIENCE 30u        /* write points a postponed request waits, and the quiet frames before a return */
 
-typedef enum OraclesHotkeysMode { ORACLES_HOTKEYS_OFF = 0, ORACLES_HOTKEYS_USE, ORACLES_HOTKEYS_EQUIP } OraclesHotkeysMode;
+/* `cycle`: no slot acts; the last two slots' keys put on A the previous and the next of the items Link carries. */
+typedef enum OraclesHotkeysMode { ORACLES_HOTKEYS_OFF = 0, ORACLES_HOTKEYS_USE, ORACLES_HOTKEYS_EQUIP, ORACLES_HOTKEYS_CYCLE } OraclesHotkeysMode;
+#define ORACLES_HOTKEY_CYCLE_PREVIOUS 2u   /* LB on a controller, by default */
+#define ORACLES_HOTKEY_CYCLE_NEXT 3u       /* RB */
 typedef enum OraclesHotkeyModifier { ORACLES_HOTKEY_PLAIN = 0, ORACLES_HOTKEY_BIND_B, ORACLES_HOTKEY_BIND_A } OraclesHotkeyModifier;
 /* What a key did, for the launcher to say and to persist. */
 typedef enum OraclesHotkeyOutcome { ORACLES_HOTKEY_IGNORED = 0, ORACLES_HOTKEY_TRIGGERED, ORACLES_HOTKEY_ASSIGNED, ORACLES_HOTKEY_EMPTIED } OraclesHotkeyOutcome;
@@ -137,6 +140,11 @@ int oracles_item_hotkeys_idle(const OraclesItemHotkeys *hotkeys);
  * (the memory of `equip`'s previous item may stay): the policy may stop without a button keeping a hotkey's item. */
 int oracles_item_hotkeys_at_rest(const OraclesItemHotkeys *hotkeys);
 void oracles_item_hotkeys_live_stats(const OraclesItemHotkeys *hotkeys, OraclesItemHotkeysLiveStats *out);
+/* The item `cycle` puts on A after the one there: the next (`forward`) or the previous by identifier, wrapping, among A's
+ * and the storage's; B's and Biggoron's sword, which takes both buttons, are left out.  The order stands however the
+ * exchanges shuffle the storage: the keys go through every item, and each undoes the other.  0 when Link carries fewer
+ * than two items, or none but A's could go there.  Pure. */
+uint8_t oracles_item_hotkeys_cycled(const OraclesGuestInventoryState *state, int forward);
 /* For the hotbar: whether slot `n`'s request is waiting, and how many of its requests were refused or given up so far. */
 void oracles_item_hotkeys_slot_status(const OraclesItemHotkeys *hotkeys, unsigned n, int *pending, unsigned *dropped);
 /* The policy's entries, which the guest calls; public for the ROM-free tests. */

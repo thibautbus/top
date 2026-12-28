@@ -1,4 +1,4 @@
-/* Item hotkeys, the live policy: four slots, the two modes, the
+/* Item hotkeys, the live policy: four slots, the three modes, the
  * `use` mode's simulated press and the return of the button's own item.
  *
  * Nothing is decided at the key press: a request waits for the write point,
@@ -14,7 +14,7 @@
 #include <stdlib.h>
 #include <string.h>
 
-enum { ASKED_NOTHING = 0, ASKED_USE, ASKED_EQUIP, ASKED_RETURN };
+enum { ASKED_NOTHING = 0, ASKED_USE, ASKED_EQUIP, ASKED_CYCLE, ASKED_RETURN };
 
 struct OraclesItemHotkeys {
     OraclesGuest *guest;
@@ -25,7 +25,7 @@ struct OraclesItemHotkeys {
     int turned_down[ORACLES_HOTKEY_SLOTS];                       /* its request was dropped since the key went down: no heir until pressed again */
     unsigned key_order[ORACLES_HOTKEY_SLOTS], presses;          /* which held key was pressed last */
     unsigned slot_dropped[ORACLES_HOTKEY_SLOTS];                 /* requests of each slot refused or given up: the hotbar's red frame */
-    struct { int active; unsigned slot, age; } request;          /* one at a time, a new one replacing the old */
+    struct { int active; unsigned slot, age; int steps; } request;   /* one at a time, a new one replacing the old; steps: `cycle`'s presses not yet played, next above 0 */
     int asked;                                                   /* what the operation handed at this write point is for */
     unsigned asked_button;
     struct {
@@ -64,6 +64,7 @@ static void drop_request(OraclesItemHotkeys *h, int refused, OraclesGuestInvento
 {
     const unsigned slot = h->request.slot;
     h->request.active = 0;
+    h->request.steps = 0;
     h->slot_dropped[slot]++;
     h->turned_down[slot] = 1;   /* two keys held through a text would otherwise hand the request to each other at every write point */
     if (refused) h->stats.dropped_refused++; else h->stats.dropped_postponed++;
@@ -180,6 +181,34 @@ static void ask_equip(OraclesItemHotkeys *h, const OraclesGuestInventoryState *s
     h->asked_button = target;
 }
 
+uint8_t oracles_item_hotkeys_cycled(const OraclesGuestInventoryState *s, int forward)
+{
+    const uint8_t held = s->slots[ORACLES_INVENTORY_SLOT_A];
+    unsigned carried = 0;
+    uint8_t beyond = 0, around = 0;   /* the closest past A's, and the first from the other end */
+    for (unsigned i = 0; i < s->slot_count; i++) {
+        const uint8_t item = s->slots[i];
+        if (!item) continue;
+        carried++;
+        if (i == ORACLES_INVENTORY_SLOT_B || item == held || item >= s->num_inventory_items || item == s->item_biggoron_sword) continue;
+        if ((forward ? item > held : item < held) && (!beyond || (forward ? item < beyond : item > beyond))) beyond = item;
+        if (!around || (forward ? item < around : item > around)) around = item;
+    }
+    return carried < 2u ? 0u : beyond ? beyond : around;
+}
+
+/* `cycle`: one step at a write point, each with its exchange and its sound, so that quick presses all count. */
+static void ask_cycle(OraclesItemHotkeys *h, const OraclesGuestInventoryState *s, OraclesGuestInventoryOp *op)
+{
+    const uint8_t item = h->request.steps ? oracles_item_hotkeys_cycled(s, h->request.steps > 0) : 0u;
+    if (!item || !oracles_item_hotkeys_equip(s, item, ORACLES_HOTKEY_NO_VARIANT, ORACLES_INVENTORY_SLOT_A, op)) {   /* nothing to change for: no sound either */
+        h->request.active = h->request.steps = 0;
+        return;
+    }
+    h->asked = ASKED_CYCLE;
+    h->asked_button = ORACLES_INVENTORY_SLOT_A;
+}
+
 static void ask_return(OraclesItemHotkeys *h, const OraclesGuestInventoryState *s, OraclesGuestInventoryOp *op)
 {
     for (unsigned b = 0; b < 2u; b++) {
@@ -223,7 +252,9 @@ void oracles_item_hotkeys_on_write_point(OraclesItemHotkeys *h, const OraclesGue
     if (h->request.active) {
         /* The press of another slot, given up for this one, first lasts until the game has read it where it uses items. */
         if (h->press.active && h->press.slot != h->request.slot && !h->press.used && h->press.polls_released <= ORACLES_HOTKEY_PATIENCE) return;
-        if (h->mode == ORACLES_HOTKEYS_USE) ask_use(h, s, op); else ask_equip(h, s, op);
+        if (h->mode == ORACLES_HOTKEYS_USE) ask_use(h, s, op);
+        else if (h->mode == ORACLES_HOTKEYS_CYCLE) ask_cycle(h, s, op);
+        else ask_equip(h, s, op);
         /* A request that waits with nothing asked (a key held on a mount) leaves the write point to the returns. */
         if (h->asked != ASKED_NOTHING || h->press.active) return;
     }
@@ -259,6 +290,11 @@ void oracles_item_hotkeys_on_result(OraclesItemHotkeys *h, const OraclesGuestInv
         if (asked == ASKED_USE) {
             if (applied) note_return(h, h->asked_button, before, slot->item);
             begin_press(h, h->request.slot, h->asked_button, slot->item);
+        } else if (asked == ASKED_CYCLE) {
+            h->sound_pending = 1;
+            h->request.steps += h->request.steps > 0 ? -1 : 1;
+            h->request.active = h->request.steps != 0;
+            h->request.age = 0;
         } else {
             if (applied && op->swap) { h->previous[h->asked_button].valid = 1; h->previous[h->asked_button].item = before->slots[h->asked_button]; }
             if (applied) h->sound_pending = 1;   /* the `equip` mode equips as the inventory does, with its sound */
@@ -332,6 +368,17 @@ unsigned oracles_item_hotkeys_filter_keys(OraclesItemHotkeys *h, uint32_t frame,
     return h->sent_mask;
 }
 
+/* A press of `cycle`: one step more its way, over those still waiting; the other slots' keys do nothing. */
+static OraclesHotkeyOutcome cycle_key(OraclesItemHotkeys *h, unsigned n)
+{
+    if (n != ORACLES_HOTKEY_CYCLE_PREVIOUS && n != ORACLES_HOTKEY_CYCLE_NEXT) return ORACLES_HOTKEY_IGNORED;
+    h->key_down[n] = 1;
+    h->stats.requests++;
+    ask_for(h, n);
+    h->request.steps += n == ORACLES_HOTKEY_CYCLE_NEXT ? 1 : -1;
+    return ORACLES_HOTKEY_TRIGGERED;
+}
+
 static void assign(OraclesItemHotkeys *h, unsigned n, const OraclesGuestInventoryState *s, uint8_t item, unsigned target)
 {
     memset(&h->slots[n], 0, sizeof h->slots[n]);
@@ -352,6 +399,7 @@ OraclesHotkeyOutcome oracles_item_hotkeys_key(OraclesItemHotkeys *h, unsigned n,
         if (h->press.active && h->press.slot == n) h->press.released = 1;
         return ORACLES_HOTKEY_IGNORED;
     }
+    if (h->mode == ORACLES_HOTKEYS_CYCLE) return cycle_key(h, n);   /* nothing to assign: with the inventory open, the write point refuses */
     if (h->guest) {
         OraclesGuestInventoryState s;
         unsigned cursor = 0;

@@ -113,15 +113,15 @@ static void buttons(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Oracle
     text(draw, st->reset, &l->reset_dot, oracles_ui_item_dot, reset ? accent : oracles_ui_rgb(BUTTON));
 }
 
-/* A line of two choices (the Item hotkeys', Swimming's): its highlight while focused, its title, the choices framed,
+/* A line of `count` choices (the Item hotkeys', Swimming's): its highlight while focused, its title, the choices framed,
  * the one chosen brighter, in the accent while focused. */
 static void choice_line(OraclesUiDraw *draw, const OraclesUiBox *b, const OraclesUiLine *title, const char *title_text, const OraclesUiChipLayout *choices,
-                        const char *const *names, int chosen, int focused, const OraclesUiControlsStyles *st, const look *lk, OraclesUiColor accent,
+                        const char *const *names, int count, int chosen, int focused, const OraclesUiControlsStyles *st, const look *lk, OraclesUiColor accent,
                         float opacity)
 {
     if (focused) oracles_ui_fill_round_rect(draw, b->x, b->y, b->w, b->h, lk->row_radius, oracles_ui_rgba(0xffffffu, ROW_HIGHLIGHT_OPACITY * opacity));
     text(draw, st->mode_title, title, title_text, oracles_ui_rgba(NAME, opacity));
-    for (int i = 0; i < 2; i++) {
+    for (int i = 0; i < count; i++) {
         const OraclesUiChipLayout *c = &choices[i];
         const OraclesUiColor frame = i == chosen ? (focused ? accent : oracles_ui_rgba(0xffffffu, 0.4f)) : oracles_ui_rgba(0xffffffu, 0.1f);
         oracles_ui_stroke_round_rect(draw, c->box.x, c->box.y, c->box.w, c->box.h, lk->chip_radius, lk->chip_border, oracles_ui_fade(frame, opacity));
@@ -141,9 +141,10 @@ static void mode_line(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Orac
                       OraclesUiColor accent)
 {
     const float opacity = nav->hotkeys_refused ? ROW_NOT_APPLIED : pause_locked(nav, ORACLES_HOME_REFUSES_HOTKEYS);
-    choice_line(draw, &l->mode, &l->mode_title, "Item hotkeys", l->mode_choices, oracles_ui_controls_mode_choices, oracles_controls_hotkeys_on(nav),
+    choice_line(draw, &l->mode, &l->mode_title, "Item hotkeys", l->mode_choices, oracles_ui_controls_mode_choices, ORACLES_CONTROLS_HOTKEYS_CHOICES,
+                oracles_controls_hotkeys_choice(nav),
                 nav->controls.row == ORACLES_CONTROLS_ROW_MODE, st, lk, accent, opacity);
-    text(draw, st->mode_text, &l->mode_text, oracles_ui_controls_mode_text, oracles_ui_rgba(TEXT, opacity));
+    text(draw, st->mode_text, &l->mode_text, l->mode_text_text, oracles_ui_rgba(TEXT, opacity));
     text(draw, st->note, &l->mode_note, oracles_ui_controls_mode_note, oracles_ui_rgba(NOTE, opacity));
     if (l->mode_fan.h > 0.0f) text(draw, st->mode_text, &l->mode_fan, l->mode_fan_text, oracles_ui_rgb(WARN));
     if (l->mode_later.h > 0.0f) text(draw, st->note, &l->mode_later, l->mode_later_text, oracles_ui_rgba(NOTE, opacity));
@@ -155,7 +156,7 @@ static void swim(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUi
                  OraclesUiColor accent)
 {
     const float opacity = nav->swim_refused ? ROW_NOT_APPLIED : pause_locked(nav, ORACLES_HOME_REFUSES_SWIM_HOLD);
-    choice_line(draw, &l->swim, &l->swim_title, "Swimming", l->swim_choices, oracles_ui_controls_swim_choices, nav->controls.swim_hold != 0,
+    choice_line(draw, &l->swim, &l->swim_title, "Swimming", l->swim_choices, oracles_ui_controls_swim_choices, 2, nav->controls.swim_hold != 0,
                 nav->controls.row == ORACLES_CONTROLS_ROW_SWIM, st, lk, accent, opacity);
     for (unsigned i = 0; i < l->swim_text.count; i++) text(draw, st->mode_text, &l->swim_text.lines[i], l->swim_text.text[i], oracles_ui_rgba(TEXT, opacity));
     if (l->swim_fan.h > 0.0f) text(draw, st->mode_text, &l->swim_fan, oracles_display_fan_reason, oracles_ui_rgb(WARN));
@@ -167,32 +168,33 @@ static void vibration(OraclesUiDraw *draw, const OraclesHomeNav *nav, const Orac
                       OraclesUiColor accent)
 {
     if (l->vibration.w <= 0.0f) return;
-    choice_line(draw, &l->vibration, &l->vibration_title, "Touch vibration", l->vibration_choices, oracles_ui_controls_vibration_choices,
+    choice_line(draw, &l->vibration, &l->vibration_title, "Touch vibration", l->vibration_choices, oracles_ui_controls_vibration_choices, 2,
                 nav->controls.touch_vibration ? 0 : 1, nav->controls.row == ORACLES_CONTROLS_ROW_VIBRATION, st, lk, accent, 1.0f);
     const int four_three = nav->layout == ORACLES_UI_LAYOUT_4_3;
     text(draw, st->mode_text, &l->vibration_text, four_three ? oracles_ui_controls_vibration_text_4_3 : oracles_ui_controls_vibration_text, oracles_ui_rgb(TEXT));
     if (four_three) text(draw, st->note, &l->vibration_note, oracles_ui_controls_vibration_note_4_3, oracles_ui_rgb(NOTE));
 }
 
-/* The item hotkeys: their line, then the grid, dimmed while they are off. */
+/* The item hotkeys: their line, then the grid, dimmed where the choice made leaves a row idle. */
 static void hotkeys(OraclesUiDraw *draw, const OraclesHomeNav *nav, const OraclesUiControlsLayout *l, const OraclesUiControlsStyles *st, const look *lk,
                     OraclesUiColor accent)
 {
     mode_line(draw, nav, l, st, lk, accent);
-    const float grid = oracles_controls_hotkeys_on(nav) ? 1.0f : GRID_OFF_OPACITY;
-    text(draw, st->heading, &l->heading_hotkeys, "Hotkeys", oracles_ui_rgba(HEADING, grid));
-    text(draw, st->heading, &l->heading_hotkeys_keyboard, "Keyboard", oracles_ui_rgba(HEADING, grid));
-    text(draw, st->heading, &l->heading_hotkeys_gamepad, "Gamepad", oracles_ui_rgba(HEADING, grid));
-    text(draw, st->heading, &l->heading_items, l->heading_items_text, oracles_ui_rgba(HEADING, grid));
+    const float head = oracles_controls_hotkeys_on(nav) ? 1.0f : GRID_OFF_OPACITY, items = oracles_controls_hotkeys_row_live(nav, 0) ? 1.0f : GRID_OFF_OPACITY;
+    text(draw, st->heading, &l->heading_hotkeys, "Hotkeys", oracles_ui_rgba(HEADING, head));
+    text(draw, st->heading, &l->heading_hotkeys_keyboard, "Keyboard", oracles_ui_rgba(HEADING, head));
+    text(draw, st->heading, &l->heading_hotkeys_gamepad, "Gamepad", oracles_ui_rgba(HEADING, head));
+    text(draw, st->heading, &l->heading_items, l->heading_items_text, oracles_ui_rgba(HEADING, items));
     for (int row = 0; row < ORACLES_HOME_HOTKEY_ROWS; row++) {
+        const float grid = oracles_controls_hotkeys_row_live(nav, row) ? 1.0f : GRID_OFF_OPACITY;
         text(draw, st->name, &l->hotkey_names[row], oracles_controls_hotkey_rows[row], oracles_ui_rgba(NAME, grid));
         cell(draw, nav, l, st, lk, 2, row, accent, grid);
         if (row >= ORACLES_HOME_SLOTS) continue;
         cell(draw, nav, l, st, lk, 3, row, accent, grid);
         const int empty = !oracles_controls_item(nav, row)[0];
-        text(draw, empty ? st->item_empty : st->item, &l->items[row], oracles_ui_controls_item_text(nav, row), oracles_ui_rgba(empty ? ITEM_EMPTY : ITEM, grid));
+        text(draw, empty ? st->item_empty : st->item, &l->items[row], oracles_ui_controls_item_text(nav, row), oracles_ui_rgba(empty ? ITEM_EMPTY : ITEM, items));
     }
-    if (st->slots_note) text(draw, st->slots_note, &l->slots_note, oracles_ui_controls_slots, oracles_ui_rgba(TEXT, grid));
+    if (st->slots_note) text(draw, st->slots_note, &l->slots_note, oracles_ui_controls_slots, oracles_ui_rgba(TEXT, items));
     if (l->hotkeys_off.h > 0.0f) text(draw, st->mode_text, &l->hotkeys_off, oracles_ui_controls_hotkeys_off, oracles_ui_rgb(TEXT));
 }
 
@@ -336,7 +338,7 @@ int oracles_ui_controls_hit(const OraclesHomeNav *nav, float x, float y, int *co
     for (int i = 0; i < 2; i++)
         if (inside(&l.vibration_choices[i].box, x, y)) { *column = vibration_column; *row = ORACLES_CONTROLS_ROW_VIBRATION; *option = i; return 1; }
     if (inside(&l.vibration, x, y)) { *column = vibration_column; *row = ORACLES_CONTROLS_ROW_VIBRATION; return 1; }
-    for (int i = 0; i < 2; i++) if (inside(&l.mode_choices[i].box, x, y)) { *column = 2; *row = ORACLES_CONTROLS_ROW_MODE; *option = i; return 1; }
+    for (int i = 0; i < ORACLES_CONTROLS_HOTKEYS_CHOICES; i++) if (inside(&l.mode_choices[i].box, x, y)) { *column = 2; *row = ORACLES_CONTROLS_ROW_MODE; *option = i; return 1; }
     if (inside(&l.mode, x, y)) { *column = 2; *row = ORACLES_CONTROLS_ROW_MODE; return 1; }
     return 0;
 }

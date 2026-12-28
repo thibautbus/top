@@ -80,7 +80,7 @@ int main(int argc, char **argv)
         if (older) { fprintf(older, "oracles-route 4\ngame ages\noptions swim-hold\ninputs\n0 keys 00\n"); fclose(older); }
         CHECK(oracles_route_read(path, &back, error, sizeof error) == -1 && strstr(error, "format 5"));
         older = fopen(path, "w");
-        if (older) { fprintf(older, "oracles-route 18\ngame ages\ninputs\n0 keys 00\n"); fclose(older); }
+        if (older) { fprintf(older, "oracles-route 19\ngame ages\ninputs\n0 keys 00\n"); fclose(older); }
         CHECK(oracles_route_read(path, &back, error, sizeof error) == -1);   /* a later format */
     }
     {
@@ -341,6 +341,7 @@ int main(int argc, char **argv)
         CHECK(oracles_route_writer_set(&writer_set, 601, ORACLES_ROUTE_SET_ITEM_HOTKEYS, 2) == 0);
         CHECK(oracles_route_writer_set(&writer_set, 602, ORACLES_ROUTE_SET_SWIM_HOLD, 2) == -1);   /* no such value */
         CHECK(oracles_route_writer_set(&writer_set, 602, ORACLES_ROUTE_SET_WINDOW, 1) == -1);
+        CHECK(oracles_route_writer_set(&writer_set, 602, ORACLES_ROUTE_SET_ITEM_HOTKEYS, 3) == -1);   /* cycle: format 18's */
         CHECK(oracles_route_writer_set(&writer_set, 602, ORACLES_ROUTE_SETTINGS, 0) == -1);
         CHECK(oracles_route_writer_close(&writer_set) == 0);
         FILE *text = fopen(path, "r");
@@ -375,13 +376,18 @@ int main(int argc, char **argv)
             "oracles-route 10\ninputs\n10 set item-hotkeys on\n",
             "oracles-route 10\ninputs\n10 set view far\n",                                /* a setting this reader does not know */
             "oracles-route 10\ninputs\n10 set swim-hold on now\n",
-            "oracles-route 18\ninputs\n0 keys 00\n",                                      /* a later format */
+            "oracles-route 17\ninputs\n10 set item-hotkeys cycle\n",                     /* a value of format 18 */
+            "oracles-route 19\ninputs\n0 keys 00\n",                                      /* a later format */
         };
         for (unsigned i = 0; i < sizeof malformed / sizeof malformed[0]; i++) {
             FILE *bad = fopen(path, "w");
             if (bad) { fputs(malformed[i], bad); fclose(bad); }
             CHECK(oracles_route_read(path, &back, error, sizeof error) == -1);
         }
+        CHECK(oracles_route_writer_open_format(&writer_set, path, &compact, ORACLES_ROUTE_FORMAT_CYCLE) == 0);
+        CHECK(oracles_route_writer_set(&writer_set, 10, ORACLES_ROUTE_SET_ITEM_HOTKEYS, 3) == 0 && oracles_route_writer_close(&writer_set) == 0);
+        CHECK(oracles_route_read(path, &back, error, sizeof error) == 0 && back.setting_count == 1 && back.settings[0].value == 3);
+        oracles_route_free(&back);
         FILE *two = fopen(path, "w");   /* the routes of every earlier format still read: one of format 8 with its cheat */
         if (two) { fputs("oracles-route 8\ninputs\n0 keys 00\n10 cheat ammo on\n", two); fclose(two); }
         CHECK(oracles_route_read(path, &back, error, sizeof error) == 0 && back.cheat_count == 1 && back.setting_count == 0);
@@ -405,7 +411,7 @@ int main(int argc, char **argv)
     CHECK(oracles_route_read(path, &route, error, sizeof error) == -1);
     CHECK(strstr(error, "line 5") != NULL);
     f = fopen(path, "w");
-    fprintf(f, "oracles-route 18\ninputs\n");
+    fprintf(f, "oracles-route 19\ninputs\n");
     fclose(f);
     CHECK(oracles_route_read(path, &route, error, sizeof error) == -1);
     /* Format 2: the verbs that change the game's state, written and read back.  Two verbs may share a
@@ -487,7 +493,7 @@ int main(int argc, char **argv)
         "oracles-route 2\ninputs\n10 equip\n",
         "oracles-route 2\ninputs\n10 use s3 0a\n",                               /* a use is carried by a button */
         "oracles-route 2\nmods claw-game@2fd4e1c67a2d28fced849ee1bb76e7391b93eb12\ninputs\n0 keys 00\n",   /* mods need format 3 */
-        "oracles-route 18\ninputs\n0 keys 00\n",                                /* a format to come */
+        "oracles-route 19\ninputs\n0 keys 00\n",                                /* a format to come */
         "oracles-route 13\ninputs\n10 sound 56\n",                             /* the sound needs format 14 */
         "oracles-route 13\ninputs\n10 throw b\n",                              /* and the throw */
         "oracles-route 14\ninputs\n10 throw s3\n",                             /* a throw is on a button */

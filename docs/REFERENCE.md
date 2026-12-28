@@ -49,7 +49,7 @@ build/the-oracles-project --play ages                         # Ages as the home
 | `--text-box standard\|wide` | Enhanced, Ages, Seasons and the fan games: the game's text box, or a wider one the port draws, 192 pixels of text, the texts laid out again for it, classic or compact (below); `text_box=` in the settings |
 | `--unvisited-rooms shown\|hidden\|dungeons\|visited` | Enhanced: every room around Link drawn (`shown`), or in a dungeon the room he is in alone, as in the game, every room drawn elsewhere (`dungeons`), or the same in a dungeon and elsewhere the rooms he has never entered kept dark until he enters them, as on the game's map (`hidden`, below), or those kept dark everywhere, dungeons included (`visited`), for this run; `unvisited_rooms=` in the settings |
 | `--screen-edge off\|dim\|outline` | Enhanced: the game's own screen marked in the wide view, where the next scroll starts: nothing (`off`), the rooms around it dimmed (`dim`) or a faint line just outside it (`outline`), for this run; `screen_edge=` in the settings |
-| `--item-hotkeys=off\|use\|equip` | the item hotkeys for this run |
+| `--item-hotkeys=off\|use\|equip\|cycle` | the item hotkeys for this run |
 | `--camera 1\|2` | the Enhanced camera's profile |
 | `--mods DIR` | a mod, repeated for several ([`MODDING.md`](MODDING.md)) |
 | `--language en-eu\|fr\|de\|it\|es\|ja\|pl\|pt-br\|zh-cn\|zh-tw\|ko` | Ages or Seasons in the European edition's English (`en-eu`) or an official translation, from the European ROM of the same game (below), or a fan game (`--patch`) in its Oracle's for the texts it shares with it; `ja`, Ages or Seasons in Japanese, from the Japanese ROM of the same game ([Japanese](#languages-in-detail)); `pl`, in Polish, Kaxus's fan translation 1.0, from the Polish ROM or its patch ([Polish](#languages-in-detail)); `pt-br`, in Brazilian Portuguese, Kl3b1nh0's fan translation 1.0, from the Brazilian Portuguese ROM or its patch ([Brazilian Portuguese](#languages-in-detail)); `zh-cn` and `zh-tw`, in simplified or traditional Chinese, the Chinese fan translation, from the Chinese ROM or its patch of the Japanese ROM, and `ko`, in Korean, Herrero and team's fan translation, from the Korean ROM or its patch ([Chinese and Korean](#languages-in-detail)); none of these for a fan game; `en`, the default, plays the US text |
@@ -241,7 +241,7 @@ On Windows, Linux and a macOS build run outside an application bundle, a file `p
 | `mods_ages`, `mods_seasons` | the mods' folder names, comma-separated, eight at most | empty | the Mods page's switches | at the Mods page's Play |
 | `cheats_ages`, `cheats_seasons`, `cheats_kinomi`, `cheats_moonrise`, `cheats_temple`, `cheats_combined` | `no-damage`, `ammo`, `rupees`, comma-separated | empty | the Cheats page | at the next Play; from the pause when the game resumes |
 | `advance_shop_ages`, `advance_shop_seasons`, `advance_shop_combined` | `off`, `on` | `off` | Cartridge › Advance Shop | at the next Play (the game reads it at power on) |
-| `item_hotkeys_ages`, `item_hotkeys_seasons`, `item_hotkeys_combined` | `off`, `use`, `equip` | `off` | Controls › Item hotkeys (Off, On: `use`; `equip` only by hand) | at the next Play; from the pause when the game resumes |
+| `item_hotkeys_ages`, `item_hotkeys_seasons`, `item_hotkeys_combined` | `off`, `use`, `equip`, `cycle` | `off` | Controls › Item hotkeys (Off, On: `use`, Cycle: `cycle`; `equip` only by hand) | at the next Play; from the pause when the game resumes |
 | `swim_hold` | `off`, `on` | `off` | Controls › Swimming (Tap, Hold) | at the next Play; from the pause when the game resumes |
 | `touch_vibration` | `on`, `off` | `on` | Controls › Touch vibration (On, Off), on Android: a short vibration as a finger presses a touch control, a button or a direction it adds on the d-pad, when the system's touch feedback is on too; nothing elsewhere | at once, from the pause too |
 | `key_right`, `key_left`, `key_up`, `key_down`, `key_a`, `key_b`, `key_select`, `key_start` | an SDL key name, or empty for none | `Right`, `Left`, `Up`, `Down`, `X`, `Z`, `Backspace`, `Return` | Controls › Buttons, Keyboard | at once, from the pause too |
@@ -674,7 +674,7 @@ The rooms are prepared as before: the dark is the view's choice, never a room wa
 
 ### Item hotkeys
 
-**Item hotkeys** (`--item-hotkeys=off|use|equip`, in Faithful and Enhanced, originals and Oracles Combined): four keys (`A`, `S`, `Q`, `W`; `x`, `y`, `leftshoulder` and `rightshoulder` on a controller, X, Y, LB and RB) act on four slots. Held with left Shift or left Ctrl, a key takes the item of B or of A into its slot; with the inventory open on the items, it takes the item under the cursor.
+**Item hotkeys** (`--item-hotkeys=off|use|equip|cycle`, in Faithful and Enhanced, originals and Oracles Combined): four keys (`A`, `S`, `Q`, `W`; `x`, `y`, `leftshoulder` and `rightshoulder` on a controller, X, Y, LB and RB) act on four slots. Held with left Shift or left Ctrl, a key takes the item of B or of A into its slot; with the inventory open on the items, it takes the item under the cursor.
 
 In `use` mode the key is one more item button: the item moves onto one of the two buttons the game reads in the current state, that button is held for the player as long as the key is, and the button's own item comes back after thirty quiet frames.
 
@@ -682,7 +682,9 @@ While Link holds a bomb or an object the bracelet lifted, the game reads no item
 
 In `equip` mode the key equips the item on its target, and pressed again brings the previous item back.
 
-The game's equip sound (`snd_selectitem`, which the inventory plays as it equips) sounds through its own `playSound` for each item the `equip` mode equips or gives back and each item a key takes into its slot, in play or from the inventory open on its items (where it plays at once, the menu still open, as the menu's own equip does), never for a use of the `use` mode, whose item only borrows a button; it goes from the start of the next frame, and a route notes it as a `sound` line ([`ROUTES.md`](ROUTES.md#the-format)).
+In `cycle` mode the slots do nothing, their keys but the last two's and the bind keys are left free, and no hotbar shows: slot 3's key puts the previous item on A, slot 4's the next. The items go by their identifier, wrapping, among A's and the storage's, B's and Biggoron's Sword left out, so that the order stands whatever the exchanges do to the storage. A press is a step, each its own exchange and sound; those made during a scroll or while A's item is in use follow it, and those the game refuses (a text, a menu, a cutscene) are dropped. With fewer than two items, nothing happens.
+
+The game's equip sound (`snd_selectitem`, which the inventory plays as it equips) sounds through its own `playSound` for each item the `equip` mode equips or gives back, each the `cycle` mode puts on A and each item a key takes into its slot, in play or from the inventory open on its items (where it plays at once, the menu still open, as the menu's own equip does), never for a use of the `use` mode, whose item only borrows a button; it goes from the start of the next frame, and a route notes it as a `sound` line ([`ROUTES.md`](ROUTES.md#the-format)).
 
 In Enhanced, a hotbar in the status bar's gutters shows the four slots: the item's icon as the game draws it, the key, and the button the item is on.
 

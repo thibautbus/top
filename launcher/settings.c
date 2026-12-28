@@ -633,7 +633,7 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         if (!strcmp(name, expected)) { s->cheats[g] = cheats_value(name, value, word); return 1; }
         snprintf(expected, sizeof expected, "item_hotkeys_%s", game_names[g]);
         if (!strcmp(name, expected)) {
-            if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[g] = oracles_settings_hotkeys_mode(word);
+            if (oracles_settings_hotkeys_known(word)) s->item_hotkeys[g] = oracles_settings_hotkeys_mode(word);
             return 1;
         }
     }
@@ -645,7 +645,7 @@ static int load_launcher(oracles_settings *s, const char *name, const char *valu
         return 1;
     }
     if (!strcmp(name, "item_hotkeys_combined")) {
-        if (!strcmp(word, "off") || !strcmp(word, "use") || !strcmp(word, "equip")) s->item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] = oracles_settings_hotkeys_mode(word);
+        if (oracles_settings_hotkeys_known(word)) s->item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] = oracles_settings_hotkeys_mode(word);
         return 1;
     }
     for (unsigned f = 0; f < ORACLES_HOME_FAN_GAMES; f++) {
@@ -692,8 +692,11 @@ OraclesHotkeysMode oracles_settings_hotkeys_mode(const char *text)
 {
     if (text && !strcmp(text, "use")) return ORACLES_HOTKEYS_USE;
     if (text && !strcmp(text, "equip")) return ORACLES_HOTKEYS_EQUIP;
+    if (text && !strcmp(text, "cycle")) return ORACLES_HOTKEYS_CYCLE;
     return ORACLES_HOTKEYS_OFF;
 }
+
+int oracles_settings_hotkeys_known(const char *text) { return oracles_settings_hotkeys_mode(text) != ORACLES_HOTKEYS_OFF || (text && !strcmp(text, "off")); }
 
 /* `prefix<suffix>=value`: 1 when the line was that name.  An empty value is a key or a button left without one
  * (Controls gives a key taken by another cell away); a name SDL does not know is the backend's to report. */
@@ -922,9 +925,9 @@ int oracles_settings_store(const oracles_settings *s)
 #endif
     if (s->subpixel_camera >= 0) put(&w, "subpixel_camera=%d\n", s->subpixel_camera != 0);
     put(&w, "# The home screen: each game's ROM (Cartridge's Choose ROM, or a file dropped on the window) and its item hotkeys\n"
-               "# (off|use, Controls' Off or On, for the games the home screen starts; equip as --item-hotkeys=equip), and the\n"
+               "# (off|use|cycle, Controls' Off, On or Cycle, for the games the home screen starts; equip as --item-hotkeys=equip), and the\n"
                "# launcher window's size.\n");
-    static const char *const hotkey_names[3] = { "off", "use", "equip" };
+    static const char *const hotkey_names[4] = { "off", "use", "equip", "cycle" };
     char kept[ORACLES_SETTINGS_PATH_LENGTH];
     for (unsigned g = 0; g < ORACLES_SETTINGS_GAMES; g++) put(&w, "rom_%s=%s\n", game_names[g], written_path(s, s->rom[g], kept, sizeof kept));
     put(&w, "# Each fan game's BPS patch (Cartridge's Choose patch), applied to its Oracle's ROM: Gifts of Kinomi's to\n"
@@ -1078,7 +1081,7 @@ int oracles_settings_store(const oracles_settings *s)
     put(&w, "# The line under the pause menu of Ages, Seasons or Oracles Combined while their item hotkeys are off: the pause menus it was shown\n"
                "# in (0 to 2), or off once they were turned on; Reset to defaults brings it back.\n");
     put_tip(&w, "hotkeys_tip", s->hotkeys_tip);
-    put(&w, "# Item hotkeys (--item-hotkeys=use|equip, for the run that asks): a key per slot; held with the bind keys it takes the item of B or of A,\n"
+    put(&w, "# Item hotkeys (--item-hotkeys=use|equip|cycle, for the run that asks): a key per slot; held with the bind keys it takes the item of B or of A,\n"
                "# and in the inventory it takes the item under the cursor. A slot is <b|a>:<item>:<variant or -->, in the ROM's own identifiers.\n");
     for (unsigned i = 0; i < ORACLES_HOTKEY_SLOTS; i++) put(&w, "key_hotkey%u=%s\n", i + 1u, s->hotkey_key_names[i]);
     put(&w, "key_hotkey_bind_b=%s\nkey_hotkey_bind_a=%s\n", s->hotkey_bind_b, s->hotkey_bind_a);

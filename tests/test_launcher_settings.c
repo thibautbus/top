@@ -1557,6 +1557,7 @@ int main(int argc, char **argv)
     written.fan_cheats[ORACLES_HOME_FAN_TEMPLE] = ORACLES_CHEAT_AMMO;   /* its own, not Seasons' */
     written.item_hotkeys[ORACLES_SETTINGS_AGES] = ORACLES_HOTKEYS_EQUIP;
     written.item_hotkeys[ORACLES_SETTINGS_SEASONS] = ORACLES_HOTKEYS_USE;
+    written.item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] = ORACLES_HOTKEYS_CYCLE;
     written.window_scale = 0;   /* fullscreen */
     /* The Mods page's choices: kept in the order of their names, whatever the order they were made in. */
     CHECK(written.mods[ORACLES_SETTINGS_AGES][0] == 0 && written.mods[ORACLES_SETTINGS_SEASONS][0] == 0);
@@ -1607,7 +1608,8 @@ int main(int argc, char **argv)
     CHECK(!strcmp(read_back.turbo_key, "Right Alt") && read_back.turbo_pad[0] == 0 && read_back.turbo_toggle == 1 && read_back.turbo_speed == 4u);
     CHECK(read_back.cheats[ORACLES_SETTINGS_AGES] == 0 && read_back.cheats[ORACLES_SETTINGS_SEASONS] == (ORACLES_CHEAT_NO_DAMAGE | ORACLES_CHEAT_RUPEES));
     CHECK(read_back.fan_cheats[ORACLES_HOME_FAN_TEMPLE] == ORACLES_CHEAT_AMMO && read_back.fan_cheats[ORACLES_HOME_FAN_KINOMI] == 0);
-    CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE);
+    CHECK(read_back.item_hotkeys[ORACLES_SETTINGS_AGES] == ORACLES_HOTKEYS_EQUIP && read_back.item_hotkeys[ORACLES_SETTINGS_SEASONS] == ORACLES_HOTKEYS_USE
+          && read_back.item_hotkeys[ORACLES_HOTKEY_GAME_COMBINED] == ORACLES_HOTKEYS_CYCLE);
     CHECK(read_back.window_scale == 0);
     CHECK(!strcmp(read_back.mods[ORACLES_SETTINGS_AGES], "claw-game,fortune-teller") && !strcmp(read_back.mods[ORACLES_SETTINGS_SEASONS], "claw-game"));
     char names[ORACLES_SETTINGS_MODS_MAX][ORACLES_SETTINGS_MOD_NAME];

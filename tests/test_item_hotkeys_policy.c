@@ -588,6 +588,57 @@ static void test_equip_mode(void)
     oracles_item_hotkeys_stop(m.h);
 }
 
+/* `cycle`: the last two slots' keys put on A the next and the previous item by identifier, B's left out, each with the
+ * inventory's sound; a press each, however quick; nothing at all with one item or none. */
+static void test_cycle_mode(void)
+{
+    enum { PREVIOUS = ORACLES_HOTKEY_CYCLE_PREVIOUS, NEXT = ORACLES_HOTKEY_CYCLE_NEXT, HARP = 0x11 };
+    static const uint8_t around[5] = { HOOK, HARP, FEATHER, SATCHEL, SHIELD };       /* from the shield on A, the sword on B */
+    OraclesItemHotkeysLiveStats stats;
+    sim m = start(ORACLES_GAME_AGES, ORACLES_HOTKEYS_CYCLE);
+    for (unsigned i = 0; i < 10; i++) { tap(&m, NEXT); turns(&m, 2, 0); CHECK(m.s.slots[1] == around[i % 5u] && m.s.slots[0] == SWORD); }
+    for (unsigned i = 0; i < 5; i++) { tap(&m, PREVIOUS); turns(&m, 2, 0); CHECK(m.s.slots[1] == around[(8u - i) % 5u]); }
+    oracles_item_hotkeys_live_stats(m.h, &stats);
+    CHECK(m.exchanges == 15 && stats.sounds == 15 && m.held_frames == 0 && oracles_item_hotkeys_at_rest(m.h));
+    CHECK(oracles_item_hotkeys_key(m.h, 0, 1, ORACLES_HOTKEY_PLAIN) == ORACLES_HOTKEY_IGNORED);   /* the other slots' keys */
+    turns(&m, 3, 0);
+    CHECK(m.exchanges == 15);
+    m.s.scroll_mode = 0x04;                                                        /* three presses during a scroll: three steps after it */
+    for (unsigned i = 0; i < 3; i++) tap(&m, NEXT);
+    CHECK(m.exchanges == 15);
+    m.s.scroll_mode = 0;
+    turns(&m, 5, 0);
+    CHECK(m.s.slots[1] == FEATHER && m.exchanges == 18);
+    m.s.scroll_mode = 0x04;                                                        /* one each way: nothing */
+    tap(&m, NEXT); tap(&m, PREVIOUS);
+    m.s.scroll_mode = 0;
+    turns(&m, 3, 0);
+    CHECK(m.exchanges == 18 && oracles_item_hotkeys_at_rest(m.h));
+    m.s.text_is_active = 1;                                                        /* refused: not kept for later */
+    tap(&m, NEXT);
+    m.s.text_is_active = 0;
+    turns(&m, 3, 0);
+    CHECK(m.exchanges == 18 && oracles_item_hotkeys_at_rest(m.h));
+    oracles_item_hotkeys_stop(m.h);
+
+    m = start(ORACLES_GAME_SEASONS, ORACLES_HOTKEYS_CYCLE);
+    memset(m.s.slots, 0, sizeof m.s.slots);
+    static const uint8_t few[5][3] = { { 0, 0, 0 }, { SWORD, 0, 0 }, { 0, SWORD, 0 }, { 0, 0, SWORD }, { SWORD, SHIELD, 0 } };   /* B, A, the storage */
+    for (unsigned i = 0; i < 5; i++) {
+        memcpy(m.s.slots, few[i], 3);
+        tap(&m, NEXT); turns(&m, 2, 0); tap(&m, PREVIOUS); turns(&m, 2, 0);
+        CHECK(!memcmp(m.s.slots, few[i], 3));
+    }
+    oracles_item_hotkeys_live_stats(m.h, &stats);
+    CHECK(m.exchanges == 0 && stats.sounds == 0 && oracles_item_hotkeys_at_rest(m.h));
+    m.s.slots[0] = SWORD; m.s.slots[1] = 0; m.s.slots[2] = SHIELD;                 /* A empty: it takes the one in the storage */
+    tap(&m, NEXT);
+    CHECK(m.s.slots[1] == SHIELD && !m.s.slots[2]);
+    m.s.slots[2] = m.s.item_biggoron_sword;                                        /* never Biggoron's, which takes both buttons */
+    CHECK(!oracles_item_hotkeys_cycled(&m.s, 1) && !oracles_item_hotkeys_cycled(&m.s, 0));
+    oracles_item_hotkeys_stop(m.h);
+}
+
 /* At rest, where the pause's Off stops the policy: in `use`, not from the key's press to the return of the button's own
  * item, the key let go at once as the launcher lets it go; the first frame at rest, B holds the sword again.  In
  * `equip`, at rest once the exchange is applied and its sound handed over, the memory of the previous item kept. */
@@ -685,6 +736,7 @@ int main(void)
     test_use_throw();
     test_reset();
     test_equip_mode();
+    test_cycle_mode();
     test_half_switch();
     test_at_rest();
     test_item_buttons();

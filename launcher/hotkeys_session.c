@@ -142,7 +142,10 @@ void oracles_hotkeys_session_command(OraclesHotkeysSession *s, int command)
 void oracles_hotkeys_session_frame(OraclesHotkeysSession *s, struct OraclesEnhancedView *view)
 {
     if (!s || !view) return;
-    if (!s->live) { oracles_enhanced_view_set_hotbar((OraclesEnhancedView *)view, NULL); return; }   /* a route replayed: the keys do nothing */
+    if (!s->live || s->mode == ORACLES_HOTKEYS_CYCLE) {   /* a route replayed: the keys do nothing; `cycle`: the slots do not */
+        oracles_enhanced_view_set_hotbar((OraclesEnhancedView *)view, NULL);
+        return;
+    }
     const char *names[ORACLES_HOTKEY_SLOTS];
     const int controller = s->device.controller;
     for (unsigned n = 0; n < ORACLES_HOTKEY_SLOTS; n++) names[n] = controller ? s->settings->hotkey_pad_names[n] : s->settings->hotkey_key_names[n];
